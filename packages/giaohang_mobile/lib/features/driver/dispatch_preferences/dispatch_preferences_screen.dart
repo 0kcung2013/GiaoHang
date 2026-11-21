@@ -227,13 +227,6 @@ class _DispatchPreferencesScreenState
                               )
                             : const Text(DispatchPreferencesStrings.save),
                       ),
-                      const SizedBox(height: AppSpacing.sm),
-                      Text(
-                        DispatchPreferencesStrings.newOffersOnly,
-                        style: AppTextStyles.bodySmall.copyWith(
-                          color: AppColors.textSecondary,
-                        ),
-                      ),
                     ],
                   ),
                 ),

@@ -6,6 +6,8 @@ import 'business_repository.dart';
 import 'business_strings.dart';
 import 'dialogs/business_record_sheet.dart';
 import 'widgets/business_activity_tile.dart';
+import 'widgets/business_activity_filters.dart';
+import 'widgets/business_ui.dart';
 
 class BusinessActivityScreen extends ConsumerStatefulWidget {
   const BusinessActivityScreen({
@@ -89,10 +91,20 @@ class _BusinessActivityScreenState
       firstDate: DateTime(now.year - 5),
       lastDate: now,
       helpText: BusinessText.dateRange,
+      builder: (context, child) => Theme(
+        data: Theme.of(context).copyWith(
+          colorScheme: const ColorScheme.light(
+            primary: AppColors.primary,
+            secondary: AppColors.accent,
+            surface: AppColors.bgCard,
+          ),
+        ),
+        child: child!,
+      ),
     );
     if (selected == null || !mounted) return;
     if (selected.duration.inDays >= 366) {
-      setState(() => error = 'Chọn khoảng thời gian tối đa 366 ngày.');
+      setState(() => error = BusinessText.dateRangeLimit);
       return;
     }
     range = selected;
@@ -102,86 +114,102 @@ class _BusinessActivityScreenState
   @override
   Widget build(BuildContext context) => Scaffold(
     backgroundColor: AppColors.bgLight,
-    appBar: AppBar(
-      title: Text(widget.title),
-      backgroundColor: AppColors.bgLight,
-    ),
+    appBar: businessAppBar(widget.title),
     body: Center(
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 720),
         child: RefreshIndicator(
           onRefresh: () => load(),
-          child: ListView(
+          child: CustomScrollView(
             physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.all(AppSpacing.screenH),
-            children: [
-              OutlinedButton.icon(
-                onPressed: busy ? null : chooseRange,
-                icon: const Icon(Icons.date_range_rounded),
-                label: Text(
-                  '${businessDay(range.start)} – ${businessDay(range.end)}',
-                ),
-              ),
-              const SizedBox(height: AppSpacing.md),
-              DropdownButtonFormField<String>(
-                initialValue: actor ?? '',
-                isExpanded: true,
-                decoration: const InputDecoration(
-                  labelText: BusinessText.allEmployees,
-                ),
-                items: [
-                  const DropdownMenuItem(
-                    value: '',
-                    child: Text(BusinessText.allEmployees),
-                  ),
-                  DropdownMenuItem(
-                    value: widget.workspace.ownerId!,
-                    child: const Text('Chủ doanh nghiệp'),
-                  ),
-                  for (final member in {
-                    for (final m in widget.workspace.members.where(
-                      (m) => m.memberId != null,
-                    ))
-                      m.memberId!: m,
-                  }.values)
-                    DropdownMenuItem(
-                      value: member.memberId!,
-                      child: Text(
-                        member.email,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                ],
-                onChanged: busy
-                    ? null
-                    : (value) {
-                        actor = value == '' ? null : value;
+            slivers: [
+              SliverPadding(
+                padding: const EdgeInsets.all(AppSpacing.screenH),
+                sliver: SliverList.list(
+                  children: [
+                    BusinessActivityFilters(
+                      workspace: widget.workspace,
+                      range: range,
+                      actor: actor,
+                      busy: busy,
+                      onChooseRange: chooseRange,
+                      onActorChanged: (value) {
+                        actor = value;
                         load();
                       },
+                      onRangeChanged: (value) {
+                        range = value;
+                        load();
+                      },
+                    ),
+                    const SizedBox(height: AppSpacing.xl2),
+                    Wrap(
+                      alignment: WrapAlignment.spaceBetween,
+                      spacing: AppSpacing.sm,
+                      runSpacing: AppSpacing.xs,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        Text(
+                          widget.kind == 'orders'
+                              ? BusinessText.orderList
+                              : widget.kind == 'transactions'
+                              ? BusinessText.transactionList
+                              : BusinessText.audit,
+                          style: AppTextStyles.headingSmall,
+                        ),
+                        if (!busy && error == null)
+                          Text(
+                            widget.kind == 'orders'
+                                ? BusinessText.ordersLoaded(rows.length, more)
+                                : BusinessText.recordsLoaded(rows.length, more),
+                            style: AppTextStyles.bodySmall.copyWith(
+                              color: AppColors.textSecondary,
+                            ),
+                          ),
+                      ],
+                    ),
+                    if (busy) const BusinessLoading(),
+                    if (error != null)
+                      BusinessStatePanel(
+                        message: error!,
+                        onRetry: () => load(append: rows.isNotEmpty),
+                      ),
+                    if (!busy && error == null && rows.isEmpty)
+                      const BusinessStatePanel(message: BusinessText.empty),
+                  ],
+                ),
               ),
-              const SizedBox(height: AppSpacing.lg),
-              if (busy) const LinearProgressIndicator(color: AppColors.accent),
-              if (error != null)
-                TextButton(
-                  onPressed: () => load(append: rows.isNotEmpty),
-                  child: Text(error!),
+              SliverPadding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.screenH,
                 ),
-              if (!busy && error == null && rows.isEmpty)
-                const Padding(
-                  padding: EdgeInsets.all(AppSpacing.xl),
-                  child: Text(BusinessText.empty),
+                sliver: SliverList.builder(
+                  itemCount: rows.length,
+                  itemBuilder: (context, index) => BusinessActivityTile(
+                    row: rows[index],
+                    kind: widget.kind,
+                    onTap: () =>
+                        showBusinessRecord(context, widget.kind, rows[index]),
+                  ),
                 ),
-              for (final row in rows)
-                BusinessActivityTile(
-                  row: row,
-                  kind: widget.kind,
-                  onTap: () => showBusinessRecord(context, widget.kind, row),
+              ),
+              SliverToBoxAdapter(
+                child: SafeArea(
+                  top: false,
+                  minimum: const EdgeInsets.all(AppSpacing.screenH),
+                  child: more && error == null
+                      ? OutlinedButton(
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: AppColors.primary,
+                            minimumSize: const Size(48, 48),
+                            textStyle: AppTextStyles.labelMedium,
+                          ),
+                          onPressed: busy ? null : () => load(append: true),
+                          child: const Text(BusinessText.more),
+                        )
+                      : const SizedBox.shrink(),
                 ),
-              if (more && error == null)
-                TextButton(
-                  onPressed: busy ? null : () => load(append: true),
-                  child: const Text(BusinessText.more),
-                ),
+              ),
             ],
           ),
         ),

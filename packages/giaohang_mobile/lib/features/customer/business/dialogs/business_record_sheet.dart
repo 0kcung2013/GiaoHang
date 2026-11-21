@@ -3,7 +3,9 @@ import 'package:giaohang_design/giaohang_design.dart';
 import '../../../../core/mobile_app_role.dart';
 import '../../../../core/utils/money_formatter.dart';
 import '../../../help_center/screens/general_support_chat_screen.dart';
-import '../widgets/business_activity_tile.dart';
+import '../utils/business_activity_formatters.dart';
+import '../widgets/business_ui.dart';
+import '../business_strings.dart';
 
 Future<void> showBusinessRecord(
   BuildContext context,
@@ -13,6 +15,7 @@ Future<void> showBusinessRecord(
   context: context,
   useSafeArea: true,
   isScrollControlled: true,
+  showDragHandle: true,
   backgroundColor: AppColors.bgCard,
   shape: const RoundedRectangleBorder(
     borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
@@ -83,30 +86,58 @@ Future<void> showBusinessRecord(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(
-              kind == 'orders' ? 'Chi tiết đơn' : 'Thông tin đối chứng',
-              style: AppTextStyles.headingMedium,
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    kind == 'orders' ? 'Chi tiết đơn' : 'Thông tin đối chứng',
+                    style: AppTextStyles.headingMedium,
+                  ),
+                ),
+                IconButton(
+                  tooltip: BusinessText.close,
+                  onPressed: () => Navigator.pop(context),
+                  icon: const Icon(
+                    Icons.close_rounded,
+                    color: AppColors.textSecondary,
+                  ),
+                ),
+              ],
             ),
             const SizedBox(height: AppSpacing.lg),
-            for (final field in fields.entries)
-              Padding(
-                padding: const EdgeInsets.only(bottom: AppSpacing.md),
+            BusinessSurface(
+              child: Padding(
+                padding: const EdgeInsets.all(AppSpacing.lg),
                 child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Text(field.key, style: AppTextStyles.bodySmall),
-                    SelectableText(
-                      field.value,
-                      style: AppTextStyles.labelMedium,
-                    ),
+                    for (final field in fields.entries)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: AppSpacing.md),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              field.key,
+                              style: AppTextStyles.bodySmall.copyWith(
+                                color: AppColors.textSecondary,
+                              ),
+                            ),
+                            const SizedBox(height: AppSpacing.xs),
+                            SelectableText(
+                              field.value,
+                              style: AppTextStyles.labelMedium,
+                            ),
+                          ],
+                        ),
+                      ),
                   ],
                 ),
               ),
+            ),
+            const SizedBox(height: AppSpacing.xl2),
             FilledButton.icon(
-              style: FilledButton.styleFrom(
-                backgroundColor: AppColors.accent,
-                minimumSize: const Size(48, 48),
-              ),
+              style: businessPrimaryButtonStyle(),
               icon: const Icon(Icons.support_agent_rounded),
               label: const Text('Yêu cầu đối soát'),
               onPressed: () {

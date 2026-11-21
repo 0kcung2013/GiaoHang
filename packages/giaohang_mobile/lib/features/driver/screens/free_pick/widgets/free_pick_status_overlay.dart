@@ -41,8 +41,8 @@ class FreePickStatusOverlay extends StatelessWidget {
           )
         : radiusMeters <= minimumRadiusMeters
         ? (
-            Icons.add_circle_outline_rounded,
-            FreePickStrings.expandToFindOrders,
+            Icons.radar_rounded,
+            FreePickStrings.radiusBadge(radiusMeters),
             AppColors.info,
           )
         : (

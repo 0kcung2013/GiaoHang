@@ -129,11 +129,10 @@ class _DestinationPickerScreenState extends State<DestinationPickerScreen> {
                   ),
                 ),
               ),
-              const SizedBox(height: AppSpacing.md),
-              Text(
-                _selection?.label ?? DispatchPreferencesStrings.pickHint,
-                style: AppTextStyles.bodyMedium,
-              ),
+              if (_selection != null) ...[
+                const SizedBox(height: AppSpacing.md),
+                Text(_selection!.label, style: AppTextStyles.bodyMedium),
+              ],
               const SizedBox(height: AppSpacing.xl),
               FilledButton(
                 style: FilledButton.styleFrom(

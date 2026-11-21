@@ -84,13 +84,6 @@ class _DestinationUsageNoticeState extends ConsumerState<DestinationUsageNotice>
                         : AppColors.textPrimary,
                   ),
                 ),
-                const SizedBox(height: AppSpacing.xs),
-                Text(
-                  DispatchPreferencesStrings.usageReset,
-                  style: AppTextStyles.bodySmall.copyWith(
-                    color: AppColors.textSecondary,
-                  ),
-                ),
               ],
             ),
           ),

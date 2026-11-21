@@ -299,6 +299,16 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text(BusinessText.decline));
     await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.text(BusinessText.waiting),
+      -160,
+      scrollable: find
+          .descendant(
+            of: find.byType(ListView),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
     expect(find.text(BusinessText.waiting), findsOneWidget);
     expect(find.text('Home destination'), findsNothing);
     expect(repository.actions, ['decline']);

@@ -16,6 +16,25 @@ abstract final class BusinessText {
   static const noTodayOrders = 'Chưa có đơn doanh nghiệp hôm nay.';
   static const noActiveEmployees = 'Chưa có nhân viên đang hoạt động.';
   static const refreshTodayOrders = 'Làm mới đơn hôm nay';
+  static const viewAll = 'Xem tất cả';
+  static const loading = 'Đang tải dữ liệu';
+  static const owner = 'Chủ doanh nghiệp';
+  static const formerEmployee = 'Nhân viên trước đây';
+  static const today = 'Hôm nay';
+  static const thisMonth = 'Tháng này';
+  static const filters = 'Bộ lọc';
+  static const dateRangeLimit = 'Chọn khoảng thời gian tối đa 366 ngày.';
+  static const orderList = 'Danh sách đơn';
+  static const transactionList = 'Giao dịch';
+  static const reserved = 'Đang giữ';
+  static const serviceFees = 'Phí giao và dịch vụ';
+  static const close = 'Đóng';
+  static const management = 'Quản lý doanh nghiệp';
+  static String ordersLoaded(int count, bool more) =>
+      '${more ? 'Đã tải ' : ''}$count đơn';
+  static String recordsLoaded(int count, bool more) =>
+      '${more ? 'Đã tải ' : ''}$count bản ghi';
+  static String employeeCount(int count) => '$count nhân viên';
   static String orderServiceFees(String amount) =>
       'Phí giao và dịch vụ · $amount';
   static const invite = 'Mời nhân viên';

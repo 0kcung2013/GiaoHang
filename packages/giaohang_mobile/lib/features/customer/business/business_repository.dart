@@ -18,6 +18,17 @@ final businessWorkspaceProvider = FutureProvider.autoDispose<BusinessWorkspace>(
 class BusinessRepository {
   BusinessRepository(this.client);
   final SupabaseClient client;
+
+  Future<int> orderCount({
+    required String ownerId,
+    required DateTime start,
+    required DateTime end,
+  }) => client
+      .from('orders')
+      .count(CountOption.exact)
+      .eq('business_owner_id', ownerId)
+      .gte('created_at', start.toUtc().toIso8601String())
+      .lt('created_at', end.toUtc().toIso8601String());
   Future<void> chooseEmployee(bool enabled) async {
     await client.rpc(
       'choose_business_employee',

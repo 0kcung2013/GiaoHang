@@ -71,7 +71,8 @@ trang marketing có nhiều đoạn mô tả.
 
 ### Customer Home
 
-- Header dùng tên GiaoHang, giữ Hỗ trợ, thông báo và avatar.
+- Header dùng tên GiaoHang, giữ Hỗ trợ và thông báo; không đặt avatar chữ cái
+  không có thao tác. Thông tin cá nhân vẫn nằm ở tab Tài khoản.
 - Hero nền ấm, đặt tiêu đề **Gửi hàng** và hai điểm trên cùng một cột. Hình
   tài xế nằm bên phải. **Tạo đơn** chiếm cả hàng dưới, chữ navy trên nền cam.
   Toàn khối dùng chung một vùng chạm để mở luồng tạo đơn.
@@ -84,8 +85,16 @@ trang marketing có nhiều đoạn mô tả.
   Ngay bên dưới là số đơn đang hoạt động và thẻ đơn ưu tiên gồm trạng thái,
   địa chỉ, ETA và lối tắt theo dõi. Khi chưa có đơn, hiển thị một dòng trạng thái.
 - Lịch sử giao hàng chỉ hiển thị ở tab Đơn hàng, không lặp lại trên Trang chủ.
-- Trang chủ chủ doanh nghiệp dùng tên doanh nghiệp trên nền navy. Từng nhân
-  viên nằm trong cùng một danh sách có đường phân cách, trước các đơn hôm nay.
+- Trang chủ chủ doanh nghiệp bắt đầu bằng **Hoạt động nhân viên**, không có
+  khối tên doanh nghiệp. Từng nhân viên nằm trong cùng một danh sách có đường
+  phân cách. **Đơn tạo hôm nay** chỉ hiện số lượng chính xác theo ngày Việt Nam;
+  chạm vào mở danh sách ngày đó, không dựng thẻ đơn trên trang chủ.
+- Đơn doanh nghiệp, Dòng tiền và danh sách theo nhân viên dùng chung bộ lọc
+  ngày/người tạo trên nền `bgCard`, nút chọn nhanh Hôm nay/Tháng này và danh sách
+  bên dưới. Đơn giữ mã, trạng thái, hai địa chỉ, người tạo, thời gian và phí.
+  Dòng tiền nhấn số biến động có dấu, mã đơn và trạng thái giữ phí khi có.
+- Quản lý nhân viên ưu tiên nút mời, email, trạng thái và thao tác xem đơn/thu hồi.
+  Mời và xác nhận thu hồi dùng dialog theo token hệ thống, cuộn được khi mở bàn phím.
 - Thanh điều hướng đánh dấu tab hiện tại bằng biểu tượng sáng trên nền navy.
   Nhãn được phép xuống dòng khi người dùng phóng chữ.
 - Kiểm tra ở 320dp và 390dp, với cỡ chữ đến 160%. Chạy
@@ -178,8 +187,14 @@ trang marketing có nhiều đoạn mô tả.
 
 ### Driver — Không gian làm việc
 
-- Thanh dưới mở trực tiếp **Tổng quan / Đơn hàng / Tìm đơn / Ví / Tài khoản**.
-  Tìm đơn mở bản đồ FreePick. Menu giữ tùy chọn điều phối và công tắc nhận đơn.
+- Không có thanh điều hướng dưới. Menu bên trái mở **Tổng quan / Chế độ nhận đơn /
+  Đơn hàng / FreePick / Ví & Thu nhập / Tài khoản / Hỗ trợ**; Tổng quan là mục đầu
+  và màn mặc định. Menu giữ công tắc nhận đơn và đăng xuất.
+- Không đặt chú thích mô tả chức năng thường trực dưới form hoặc nút. Chế độ
+  nhận đơn chỉ giữ tên chế độ, trường chọn, giá trị hiện tại, số lượt còn lại và
+  thao tác lưu/kết thúc. Không hiển thị các dòng hướng dẫn chọn địa chỉ, bán kính
+  điểm lấy, mô tả mode, thời hạn 8 giờ hoặc ghi chú áp dụng cho lời mời mới.
+  Lỗi, trạng thái hết hạn, cảnh báo hạn mức và thông tin đối soát vẫn hiển thị.
 - Tổng quan ưu tiên việc đang giao và cảnh báo khóa. Mỗi thẻ đơn hiển thị mã,
   trạng thái, điểm đến của chặng hiện tại, khoản thu hoặc ứng, thực nhận và nút
   tiếp tục. Xem cả hành trình, thông tin hàng và chi tiết thanh toán trong luồng
@@ -192,6 +207,10 @@ trang marketing có nhiều đoạn mô tả.
 - Ví và Thu nhập dùng cùng kiểu nút lọc với Đơn hàng. Thẻ ví đặt số dư khả dụng
   trước khoản giữ và nút nạp tiền. Rút tiền hiển thị theo khả năng của luồng hiện có.
 - Bản đồ chiếm ưu tiên khi đang giao. Các control overlay chừa không gian cho route.
+- FreePick vẽ vòng tròn địa lý quanh vị trí tài xế, dùng đúng số mét của phạm vi
+  đang chọn. Nền mờ 8%, viền 2dp; màu info ở mức mặc định và accent khi mở rộng,
+  đặt dưới marker. Bấm +/− đổi vòng tròn cùng nhãn; chưa có GPS thì không vẽ.
+  Vòng tròn hỗ trợ quan sát, bộ lọc đơn vẫn dùng quãng đường bộ đã chốt.
 - Dùng cấu hình Driver hiện có và chạy từ `apps/driver_app`. Bố cục này dùng các
   token Flutter hiện có, không phát sinh dependency, biến môi trường hay migration.
 - Từ `packages/giaohang_mobile`, kiểm tra `test/driver_shell_screen_test.dart`,

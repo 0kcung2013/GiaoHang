@@ -88,8 +88,6 @@ class _ScalarEditor extends StatelessWidget {
       decoration: InputDecoration(
         labelText: label,
         hintText: 'Hiện tại: ${driverProfileChangeDisplayValue(currentValue)}',
-        helperText: 'Chỉ được cập nhật sau khi Admin duyệt',
-        helperMaxLines: 2,
         prefixIcon: Icon(driverProfileChangeFieldIcon(field), size: 20),
         filled: true,
         fillColor: AppColors.bgCard,

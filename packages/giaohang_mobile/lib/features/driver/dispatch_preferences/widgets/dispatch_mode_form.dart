@@ -45,11 +45,6 @@ class DispatchModeForm extends StatelessWidget {
       DispatchMode.area => DispatchPreferencesStrings.areaTitle,
       DispatchMode.destination => DispatchPreferencesStrings.destinationTitle,
     };
-    final description = switch (mode) {
-      DispatchMode.nearby => DispatchPreferencesStrings.nearbyDescription,
-      DispatchMode.area => DispatchPreferencesStrings.areaHint,
-      DispatchMode.destination => DispatchPreferencesStrings.destinationHint,
-    };
     return DecoratedBox(
       decoration: BoxDecoration(
         color: AppColors.bgCard,
@@ -78,13 +73,6 @@ class DispatchModeForm extends StatelessWidget {
               title,
               style: AppTextStyles.headingMedium.copyWith(
                 color: AppColors.textPrimary,
-              ),
-            ),
-            const SizedBox(height: AppSpacing.sm),
-            Text(
-              description,
-              style: AppTextStyles.bodyMedium.copyWith(
-                color: AppColors.textSecondary,
               ),
             ),
             const SizedBox(height: AppSpacing.xl),
@@ -158,38 +146,16 @@ class DispatchModeForm extends StatelessWidget {
                   height: 220,
                 ),
               ],
-              const SizedBox(height: AppSpacing.md),
-              Text(
-                expired
-                    ? DispatchPreferencesStrings.expired
-                    : DispatchPreferencesStrings.destinationSession,
-                style: AppTextStyles.bodySmall.copyWith(
-                  color: expired ? AppColors.error : AppColors.textSecondary,
-                ),
-              ),
-            ],
-            const SizedBox(height: AppSpacing.lg),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Icon(
-                  Icons.trip_origin_rounded,
-                  size: 18,
-                  color: AppColors.info,
-                ),
-                const SizedBox(width: AppSpacing.sm),
-                Expanded(
-                  child: Text(
-                    mode == DispatchMode.destination
-                        ? DispatchPreferencesStrings.pickupThree
-                        : DispatchPreferencesStrings.pickupTwo,
-                    style: AppTextStyles.bodySmall.copyWith(
-                      color: AppColors.textSecondary,
-                    ),
+              if (expired) ...[
+                const SizedBox(height: AppSpacing.md),
+                Text(
+                  DispatchPreferencesStrings.expired,
+                  style: AppTextStyles.bodySmall.copyWith(
+                    color: AppColors.error,
                   ),
                 ),
               ],
-            ),
+            ],
           ],
         ),
       ),

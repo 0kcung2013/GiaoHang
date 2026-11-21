@@ -120,6 +120,9 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
+      expect(find.text(DispatchPreferencesStrings.areaHint), findsNothing);
+      expect(find.text(DispatchPreferencesStrings.pickupTwo), findsNothing);
+      expect(find.text(DispatchPreferencesStrings.newOffersOnly), findsNothing);
       await tester.scrollUntilVisible(
         find.text('Thành phố Thủ Dầu Một'),
         200,
@@ -180,6 +183,10 @@ void main() {
       await tester.pumpAndSettle();
       expect(repository.saved?.nearbyDeliveryLimitMeters, 5000);
       expect(repository.saved?.mode, DispatchMode.nearby);
+      expect(
+        find.text(DispatchPreferencesStrings.nearbyDescription),
+        findsNothing,
+      );
     },
   );
 
@@ -216,7 +223,9 @@ void main() {
     },
   );
 
-  testWidgets('dispatch menu is first and opens its own tab', (tester) async {
+  testWidgets('overview is first and dispatch mode opens its own tab', (
+    tester,
+  ) async {
     int? selected;
     await tester.pumpWidget(
       MaterialApp(
@@ -232,8 +241,10 @@ void main() {
     await tester.tap(find.byTooltip('Open navigation menu'));
     await tester.pumpAndSettle();
     expect(
-      tester.getTopLeft(find.text(DispatchPreferencesStrings.title)).dy,
-      lessThan(tester.getTopLeft(find.text('Tổng quan')).dy),
+      tester.getTopLeft(find.text('Tổng quan')).dy,
+      lessThan(
+        tester.getTopLeft(find.text(DispatchPreferencesStrings.title)).dy,
+      ),
     );
     await tester.tap(find.text(DispatchPreferencesStrings.title));
     await tester.pumpAndSettle();

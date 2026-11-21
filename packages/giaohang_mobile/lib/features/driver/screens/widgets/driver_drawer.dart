@@ -70,13 +70,6 @@ class DriverDrawer extends StatelessWidget {
                                   fontWeight: FontWeight.w800,
                                 ),
                               ),
-                              const SizedBox(height: 2),
-                              Text(
-                                'Giao hàng thông minh',
-                                style: AppTextStyles.bodySmall.copyWith(
-                                  color: AppColors.textSecondary,
-                                ),
-                              ),
                             ],
                           ),
                         ),
@@ -96,16 +89,16 @@ class DriverDrawer extends StatelessWidget {
                     ),
                   const SizedBox(height: AppSpacing.md),
                   _DrawerItem(
-                    icon: Icons.tune_rounded,
-                    label: DispatchPreferencesStrings.title,
-                    active: currentIndex == 5,
-                    onTap: () => _navigate(context, 5),
-                  ),
-                  _DrawerItem(
                     icon: Icons.home_rounded,
                     label: 'Tổng quan',
                     active: currentIndex == 0,
                     onTap: () => _navigate(context, 0),
+                  ),
+                  _DrawerItem(
+                    icon: Icons.tune_rounded,
+                    label: DispatchPreferencesStrings.title,
+                    active: currentIndex == 5,
+                    onTap: () => _navigate(context, 5),
                   ),
                   _DrawerItem(
                     icon: Icons.list_alt_rounded,
@@ -202,34 +195,37 @@ class _DrawerItem extends StatelessWidget {
         child: InkWell(
           onTap: onTap,
           borderRadius: AppRadius.lg,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: AppSpacing.lg,
-              vertical: AppSpacing.md,
-            ),
-            child: Row(
-              children: [
-                Icon(icon, color: itemColor, size: 22),
-                const SizedBox(width: AppSpacing.md),
-                Expanded(
-                  child: Text(
-                    label,
-                    style: AppTextStyles.labelLarge.copyWith(
-                      color: itemColor,
-                      fontWeight: active ? FontWeight.w800 : FontWeight.w600,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 48),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.lg,
+                vertical: AppSpacing.md,
+              ),
+              child: Row(
+                children: [
+                  Icon(icon, color: itemColor, size: 22),
+                  const SizedBox(width: AppSpacing.md),
+                  Expanded(
+                    child: Text(
+                      label,
+                      style: AppTextStyles.labelLarge.copyWith(
+                        color: itemColor,
+                        fontWeight: active ? FontWeight.w800 : FontWeight.w600,
+                      ),
                     ),
                   ),
-                ),
-                if (active)
-                  Container(
-                    width: 6,
-                    height: 6,
-                    decoration: const BoxDecoration(
-                      color: AppColors.accent,
-                      shape: BoxShape.circle,
+                  if (active)
+                    Container(
+                      width: 6,
+                      height: 6,
+                      decoration: const BoxDecoration(
+                        color: AppColors.accent,
+                        shape: BoxShape.circle,
+                      ),
                     ),
-                  ),
-              ],
+                ],
+              ),
             ),
           ),
         ),

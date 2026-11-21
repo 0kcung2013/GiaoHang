@@ -94,7 +94,7 @@ class _DashboardBody extends ConsumerWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          DashboardHeader(user: user),
+          const DashboardHeader(),
           SizedBox(height: layout.sectionGap),
           if (profile.valueOrNull?.customerType == 'business')
             BusinessOwnerDashboard(ownerId: user.id)

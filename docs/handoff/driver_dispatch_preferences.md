@@ -1,7 +1,37 @@
 # Chế độ nhận đơn tài xế
 
-Triển khai ngày 2026-11-05. Điểm vào: **Menu tài xế → Chế độ nhận đơn**,
-đứng đầu danh sách chức năng; mở thành tab riêng, không còn nằm trên Tổng quan.
+Triển khai ngày 2026-11-05. Điểm vào: **Menu tài xế → Chế độ nhận đơn**;
+mở thành tab riêng, không còn nằm trên Tổng quan. Từ cập nhật UI 2026-11-21,
+**Tổng quan** đứng đầu menu, sau đó là Chế độ nhận đơn. Thanh điều hướng dưới
+đã bỏ; mở các trang bằng menu trên thanh tiêu đề. Chỉ số tab và deep link giữ nguyên.
+
+## UI gọn — 2026-11-21
+
+- Bỏ các chú thích mô tả mode, hướng dẫn chọn địa chỉ, thời hạn 8 giờ, bán kính
+  2/3 km, áp dụng cho lời mời mới và dòng nhắc reset thường trực. Giữ nhãn trường,
+  lựa chọn khoảng cách giao, số lượt thực tế, lỗi tải/lưu, hết hạn và hết lượt.
+- Placeholder điểm đến là **Chọn điểm đến**. Màn chọn điểm chỉ hiện địa chỉ khi
+  đã chọn, không dựng câu hướng dẫn dưới bản đồ. Bản đồ/tìm địa điểm giữ nguyên.
+- FreePick hiển thị phạm vi đang chọn thay câu hướng dẫn nhấn nút +. Form hồ sơ
+  không lặp chú thích chờ Admin duyệt dưới từng trường; ngữ cảnh duyệt ở đầu
+  yêu cầu vẫn giữ nguyên. Giới hạn nạp tiền, cảnh báo và xác nhận thao tác vẫn có.
+- Nội dung shell dùng SafeArea ở đáy sau khi bỏ thanh dưới; GPS, host nhận đơn,
+  trạng thái tab đã mở và luồng điều hướng hiện có được giữ nguyên.
+- Chỉ cập nhật Driver App/hot restart; không có migration, dependency, biến môi
+  trường hoặc secret mới. Giới hạn 8 giờ, bán kính, số lượt và RPC vẫn do backend
+  thực thi như trước. Khôi phục bằng bản app trước nếu cần, không sửa dữ liệu.
+
+Kiểm tra từ `packages/giaohang_mobile`:
+
+```sh
+flutter test --no-pub test/driver_shell_screen_test.dart test/driver_dispatch_preferences_test.dart test/destination_mode_daily_usage_test.dart test/driver_dashboard_offer_visibility_test.dart test/driver_profile_change_request_sheet_test.dart test/free_pick_map_radius_test.dart
+```
+
+Analyze tập trung các file shell/drawer, form chế độ, điểm đến, số lượt, FreePick,
+editor hồ sơ và test tương ứng. Kiểm tra 320/390 px, màn ngang và chữ 160%; các
+ảnh fixture nằm trong `artifacts/driver_drawer_overview_first_390.png`,
+`driver_dispatch_area_390.png` và `driver_destination_quota_390.png`.
+Chưa kiểm tra end-to-end trên thiết bị thật hoặc build phát hành cho lần sửa UI này.
 
 ## Nghiệp vụ
 

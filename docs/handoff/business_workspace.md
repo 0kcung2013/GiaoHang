@@ -16,7 +16,7 @@ sau deploy. Flutter đã triển khai trong mã nguồn, chưa build/phát hành
 - Nhân viên phải đăng nhập bằng email đã xác thực và chấp nhận trong cùng mục. Lời mời nằm trong app; không gửi email tự động.
 - Một nhân viên chỉ thuộc một doanh nghiệp đang hoạt động. Không có duyệt từng đơn, hạn mức chi hoặc chi nhánh.
 - Chủ xem đơn, dòng tiền, bảng kê, lịch sử đối chứng và thu hồi nhân viên. Màn chi tiết đơn của chủ chỉ đọc; thao tác giao nhận/hủy đơn vẫn theo luồng người đặt và CSKH hiện hành.
-- Trang chủ của chủ đưa **Hoạt động nhân viên** lên đầu, hiển thị tối đa ba nhân viên đang hoạt động và ba đơn mới nhất trong ngày Việt Nam. Chạm nhân viên mở đơn lọc theo người tạo. Mở **Quản lý nhân viên** để xem toàn bộ thành viên, mời, thu hồi hoặc mở đơn theo từng người. **Dòng tiền** mở giao dịch trong ngày và cho đổi khoảng thời gian. Nút **Tạo đơn** vẫn dùng được khi chủ cần tạo thay.
+- Trang chủ của chủ đưa **Hoạt động nhân viên** lên đầu, hiển thị tối đa ba nhân viên đang hoạt động. Không hiển thị khối tên doanh nghiệp hoặc avatar chữ cái không có thao tác. **Đơn tạo hôm nay** chỉ hiện số lượng, bấm mở danh sách đầy đủ của ngày Việt Nam (50 dòng/trang, bấm Xem thêm). Chạm nhân viên mở đơn lọc theo người tạo. Mở **Quản lý nhân viên** để xem toàn bộ thành viên, mời, thu hồi hoặc mở đơn theo từng người. **Dòng tiền** mở giao dịch trong ngày và cho đổi khoảng thời gian. **Đơn doanh nghiệp** mở từ đầu tháng đến hôm nay, giữ lựa chọn kỳ/người tạo. Nút **Tạo đơn** vẫn dùng được khi chủ cần tạo thay.
 - Nhân viên tạo đơn như trước. Đơn mới dùng mức phí doanh nghiệp; trả trước bằng ví cần **PIN của nhân viên** nhưng ghi nợ **ví chủ doanh nghiệp**. Nhân viên không có quyền xem số dư/sổ ví chủ hoặc nạp/rút/điều chỉnh ví chủ.
 - “Tiền hàng đã thanh toán” có nghĩa COD bằng 0; phí giao vẫn được thu riêng. COD là tiền thu hộ, không gọi là lợi nhuận doanh nghiệp.
 - Thu hồi chặn đơn mới trong ngữ cảnh doanh nghiệp cũ. Người tạo vẫn đọc/xử lý đơn mình đã tạo theo quyền hiện hành, kể cả đơn đang giao; không được đọc đơn nhân viên khác. Chủ giữ lịch sử để đối chứng.
@@ -33,7 +33,25 @@ Hai bảng mới cần thiết vì có vòng đời và quyền độc lập:
 
 Cả hai bật RLS, không cho truy cập bảng trực tiếp; RPC kiểm tra người đăng nhập và trạng thái tài khoản. `get_business_activity` chỉ dành cho chủ hoặc Support/Admin; tối đa 50 dòng/trang, khoảng ngày tối đa 366 ngày, lọc người tạo/người thao tác.
 
-Trang chủ doanh nghiệp dùng `get_business_workspace` và `get_business_activity`. Làm mới danh sách hôm nay bằng nút kế bên tiêu đề. Giá trên dòng đơn là phí giao và phí dịch vụ của riêng đơn đó. Dùng **Dòng tiền** để đối chiếu phát sinh ví và **Bảng kê** để xem báo cáo theo kỳ. Phần trang chủ dùng các migration doanh nghiệp hiện có. Kiểm tra bố cục bằng `customer_dashboard_ui_test.dart`.
+Trang chủ doanh nghiệp dùng `get_business_workspace` và phép HEAD count chính xác
+trên `orders`, lọc `business_owner_id` và cận ngày UTC được chuyển từ ngày Việt Nam.
+RLS `orders_business_owner_select` hiện có tiếp tục giới hạn chủ đọc đơn doanh nghiệp.
+Không tải các trang đơn chỉ để đếm, không lấy số dòng trang đầu làm tổng. Nút làm mới
+đọc lại số lượng; quay về từ danh sách/quản lý cũng làm mới số lượng và workspace.
+Số lượng là snapshot, không có subscription Realtime mới.
+
+Danh sách dùng `get_business_activity` như trước: chọn kỳ, người tạo, Hôm nay hoặc
+Tháng này; dòng số lượng ghi **Đã tải** khi còn trang sau. Giá trên dòng đơn là phí
+giao và phí dịch vụ của riêng đơn đó. Dùng **Dòng tiền** để đối chiếu phát sinh ví và
+**Bảng kê** để xem báo cáo theo kỳ. Màn chi tiết giữ mã tham chiếu, snapshot số dư và
+luồng Yêu cầu đối soát. Không thay phân quyền thành viên, PIN, ví, RPC hay pipeline media.
+
+UI cập nhật ngày 2026-11-21 dùng token `giaohang_design`, các component trong
+`business/widgets/` và formatter trong `business/utils/`. Chỉ cập nhật Customer App
+(hot restart phiên phát triển); không có migration, dependency, biến môi trường hoặc
+secret mới. Nếu không đọc được số lượng, dùng nút làm mới; kiểm tra session và policy
+SELECT hiện có, không nới RLS hoặc hiển thị 0 để che lỗi. Có thể quay lại bản app trước
+để khôi phục UI, giữ nguyên dữ liệu và backend.
 
 `orders.customer_id` giữ người đặt/liên hệ. `business_owner_id` và `created_by_user_id` chốt khi tạo và không cho đổi. Session VNPAY cũng chốt chủ ví. Trigger sổ ví dùng snapshot này cho cả hoàn phí/COD/bồi hoàn, kể cả khi thành viên đã bị thu hồi. Balance trước/sau và tác giả nằm trong metadata do server ghi; audit lưu bản sao sự kiện.
 
@@ -57,6 +75,21 @@ Thông thường dùng `supabase db push --linked --dry-run`, sau đó `supabase
 Trong phiên triển khai này CLI 2.109.1 gặp lỗi `Unsupported Config Type ""` ở `db push`; `db query --linked` vẫn hoạt động. Cách thay thế: một transaction có kiểm tra phiên bản history và định nghĩa RPC gốc, áp dụng SQL, ghi đúng ba bản ghi `supabase_migrations.schema_migrations`, thông báo PostgREST reload schema; thử toàn bộ bằng ROLLBACK trước COMMIT. Không ghi migration history riêng nếu SQL chưa thành công.
 
 ## Kiểm tra và giới hạn
+
+UI ngày 2026-11-21 được kiểm tra từ `packages/giaohang_mobile`:
+
+```sh
+flutter analyze --no-pub lib/features/customer/business lib/features/customer/screens/dashboard/dashboard_screen.dart lib/features/customer/screens/dashboard/widgets/dashboard_header.dart test/business_activity_ui_test.dart test/business_dashboard_count_test.dart test/customer_dashboard_ui_test.dart test/employee_invitation_test.dart
+flutter test --no-pub test/business_activity_ui_test.dart test/business_dashboard_count_test.dart test/business_workspace_test.dart test/customer_dashboard_ui_test.dart test/customer_home_navigation_test.dart test/employee_invitation_test.dart
+```
+
+Kiểm tra số đếm 137 đơn bằng một request HEAD; cận ngày Việt Nam, mở danh sách
+hôm nay, lọc người tạo/ngày, tải tiếp, lỗi/thử lại, chi tiết, xác nhận thu hồi và
+validation mời. Bố cục kiểm tra ở 320×568, 390×844, 844×390 và 1200×800, chữ đến
+160%; dialog mời có bàn phím giả lập. Xem render fixture tại
+`artifacts/business_home_390.png`, `business_orders_390.png`,
+`business_transactions_390.png` và `business_members_390.png`.
+Chưa kiểm tra end-to-end trên tài khoản thật hoặc build phát hành cho lần sửa UI này.
 
 - `supabase/tests/business_shared_wallet.sql`: fixture tổng hợp, luôn ROLLBACK; mời/nhận sai email, phân quyền ví, PIN riêng, thanh toán/retry, snapshot, thu hồi, hoàn, VNPAY sau thu hồi và callback lặp.
 - `supabase/tests/business_employee_onboarding.sql`: chọn/chọn lại, chặn tự sửa cờ/phân loại, chặn tạo đơn khi chờ, chấp nhận hoàn tất hồ sơ và khóa chọn lại sau tham gia; luôn rollback.

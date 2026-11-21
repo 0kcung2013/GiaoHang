@@ -10,6 +10,8 @@ import 'utils/create_order_formatters.dart';
 
 /// Màn đặt đơn thành công + điều hướng theo dõi / danh sách đơn.
 class OrderSuccessScreen extends ConsumerWidget {
+  static const _deliveryDistanceLabel = 'Lấy → giao';
+
   const OrderSuccessScreen({
     super.key,
     required this.orderId,
@@ -158,7 +160,7 @@ class OrderSuccessScreen extends ConsumerWidget {
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
                           Text(
-                            'Khoảng cách ước tính',
+                            _deliveryDistanceLabel,
                             style: AppTextStyles.bodySmall.copyWith(
                               color: AppColors.textSecondary,
                             ),

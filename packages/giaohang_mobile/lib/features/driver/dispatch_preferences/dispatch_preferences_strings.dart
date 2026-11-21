@@ -26,7 +26,7 @@ class DispatchPreferencesStrings {
   static const catalogInfo = 'Thông tin vùng hoạt động';
   static const legacyLabel = 'Địa giới trước 07/2025';
   static const destinationField = 'Nơi muốn về';
-  static const destinationPlaceholder = 'Tìm địa chỉ hoặc chọn trên bản đồ';
+  static const destinationPlaceholder = 'Chọn điểm đến';
   static const destinationSession = 'Mỗi lượt có hiệu lực tối đa 8 giờ';
   static const usageLoading = 'Đang kiểm tra lượt hôm nay…';
   static const usageError = 'Chưa tải được lượt sử dụng hôm nay.';

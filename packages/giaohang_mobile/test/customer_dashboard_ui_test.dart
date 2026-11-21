@@ -207,16 +207,8 @@ void main() {
                 ],
               ),
             ),
-            businessDashboardOrdersProvider.overrideWith(
-              (ref, _) async => const BusinessActivityPage([
-                {
-                  'tracking_code': 'GH-10220',
-                  'status': 'delivering',
-                  'creator_name': 'Nhân viên',
-                  'delivery_address': '58 Lê Lợi',
-                  'delivery_fee': 30000,
-                },
-              ], false),
+            businessDashboardOrderCountProvider.overrideWith(
+              (ref, _) async => 137,
             ),
           ],
           child: const _SectionPreview(
@@ -229,7 +221,9 @@ void main() {
 
       expect(find.text(BusinessText.employeeActivity), findsOneWidget);
       expect(find.text(employee), findsOneWidget);
-      expect(find.text('GH-10220 · Đang giao'), findsOneWidget);
+      expect(find.text('137'), findsOneWidget);
+      expect(find.text('Cửa hàng'), findsNothing);
+      expect(find.textContaining('GH-10220'), findsNothing);
       expect(find.byType(DashboardCreateDeliveryHero), findsNothing);
       expect(
         tester.getTopLeft(find.text(BusinessText.employeeActivity)).dy,

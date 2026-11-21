@@ -24,7 +24,6 @@ import 'home/widgets/driver_incoming_offer_overlay.dart';
 import 'home/widgets/driver_incoming_offer_host.dart';
 import 'orders/driver_orders_screen.dart';
 import 'widgets/driver_drawer.dart';
-import 'widgets/driver_tab_bar.dart';
 import 'widgets/driver_active_delivery_location_tracker.dart';
 import 'widgets/driver_cold_start_gate.dart';
 import 'widgets/driver_online_presence_host.dart';
@@ -190,12 +189,7 @@ class _DriverShellScreenState extends ConsumerState<DriverShellScreen> {
             currentIndex: _currentIndex,
             onNavigate: _selectTab,
           ),
-          bottomNavigationBar: DriverTabBar(
-            currentIndex: _currentIndex,
-            onSelected: _selectTab,
-          ),
           body: SafeArea(
-            bottom: false,
             child: currentUser == null
                 ? _buildDriverContent(currentUser)
                 : DriverColdStartGate(

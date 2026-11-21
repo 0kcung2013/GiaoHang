@@ -18,7 +18,6 @@ import 'package:giaohang_mobile/features/driver/screens/home/widgets/driver_data
 import 'package:giaohang_mobile/features/driver/screens/home/widgets/driver_home_layout.dart';
 import 'package:giaohang_mobile/features/driver/screens/home/widgets/driver_order_card_components.dart';
 import 'package:giaohang_mobile/features/driver/screens/home/widgets/driver_order_finance_panel.dart';
-import 'package:giaohang_mobile/features/driver/screens/widgets/driver_tab_bar.dart';
 import 'package:giaohang_mobile/features/help_center/widgets/help_center_button.dart';
 
 import 'helpers/utraffic_capture_fonts.dart';
@@ -111,7 +110,7 @@ void main() {
       expect(continueButton.hitTestable(), findsOneWidget);
       expect(
         tester.getRect(continueButton).bottom,
-        lessThanOrEqualTo(tester.getRect(find.byType(DriverTabBar)).top),
+        lessThanOrEqualTo(tester.view.physicalSize.height),
       );
       expect(tester.takeException(), isNull);
 
@@ -227,15 +226,14 @@ Future<void> _mount(
                   ),
                 ],
               ),
-              bottomNavigationBar: DriverTabBar(
-                currentIndex: 0,
-                onSelected: (_) {},
-              ),
-              body: SingleChildScrollView(
-                padding: const EdgeInsets.all(AppSpacing.screenH),
-                child: DriverDashboardBody(
-                  userId: 'driver',
-                  layout: DriverHomeLayout.fromWidth(size.width),
+              body: SafeArea(
+                top: false,
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.all(AppSpacing.screenH),
+                  child: DriverDashboardBody(
+                    userId: 'driver',
+                    layout: DriverHomeLayout.fromWidth(size.width),
+                  ),
                 ),
               ),
             ),

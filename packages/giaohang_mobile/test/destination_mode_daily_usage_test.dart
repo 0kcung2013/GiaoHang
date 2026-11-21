@@ -123,12 +123,22 @@ void main() {
         );
         await tester.pumpAndSettle();
         expect(find.text('Còn 1/2 lượt hôm nay'), findsOneWidget);
+        expect(
+          find.text(DispatchPreferencesStrings.destinationSession),
+          findsNothing,
+        );
+        expect(
+          find.text(DispatchPreferencesStrings.destinationHint),
+          findsNothing,
+        );
+        expect(find.text(DispatchPreferencesStrings.pickupThree), findsNothing);
+        expect(
+          find.text(DispatchPreferencesStrings.newOffersOnly),
+          findsNothing,
+        );
         await tester.ensureVisible(find.text('Còn 1/2 lượt hôm nay'));
         await tester.pumpAndSettle();
-        expect(
-          find.text(DispatchPreferencesStrings.usageReset),
-          findsOneWidget,
-        );
+        expect(find.text(DispatchPreferencesStrings.usageReset), findsNothing);
         expect(tester.takeException(), isNull);
         if (size.width == 390) {
           await tester.runAsync(() async {

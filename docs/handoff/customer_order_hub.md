@@ -46,6 +46,16 @@ Triển khai ngày 2026-11-20 tại `packages/giaohang_mobile/lib/features/custo
 - Mỗi lần sửa có `order_status_logs.details` lưu giá trị trước/sau và phí cũ/mới;
   `description` chỉ chứa câu nghiệp vụ đọc được. Không tạo bảng mới, không đổi GPS/R2.
 
+## Đối soát quãng đường khi đặt đơn
+
+- Màn đặt đơn thành công ghi **Lấy → giao**: khoảng cách của tuyến dùng để báo
+  phí, không bao gồm chặng tài xế đến điểm lấy. Nhãn được làm rõ ngày 2026-11-21.
+- Lời mời tài xế ghi **Tổng 2 chặng**, gồm **Đến điểm lấy** + **Lấy → giao**.
+  Khi đối soát hai app, kiểm tra cùng mã vận đơn rồi so sánh chặng **Lấy → giao**;
+  tổng hành trình tài xế có thể lớn hơn vì có thêm chặng đến lấy hàng.
+- Thay đổi nhãn chỉ cần cập nhật Customer App/hot reload phiên phát triển;
+  không có migration, dependency, biến môi trường hay secret mới.
+
 ## Setup / triển khai
 
 Các migration đã áp dụng vào project Supabase đã liên kết:

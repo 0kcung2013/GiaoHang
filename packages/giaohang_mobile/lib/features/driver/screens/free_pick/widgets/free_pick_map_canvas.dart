@@ -72,6 +72,21 @@ class FreePickMapCanvas extends StatelessWidget {
                 userAgentPackageName: 'com.datn.giaohang',
                 maxNativeZoom: 19,
               ),
+            if (driverPosition != null &&
+                searchRadiusMeters.isFinite &&
+                searchRadiusMeters > 0)
+              CircleLayer(
+                circles: [
+                  CircleMarker(
+                    point: driverPosition!,
+                    radius: searchRadiusMeters,
+                    useRadiusInMeter: true,
+                    color: _radiusColor.withValues(alpha: 0.08),
+                    borderColor: _radiusColor.withValues(alpha: 0.7),
+                    borderStrokeWidth: 2,
+                  ),
+                ],
+              ),
             MarkerLayer(
               markers: [
                 if (driverPosition != null) _driverMarker(driverPosition!),
@@ -180,6 +195,10 @@ class FreePickMapCanvas extends StatelessWidget {
       ],
     );
   }
+
+  Color get _radiusColor => searchRadiusMeters > minimumRadiusMeters
+      ? AppColors.accent
+      : AppColors.info;
 
   Marker _driverMarker(LatLng position) {
     return Marker(
