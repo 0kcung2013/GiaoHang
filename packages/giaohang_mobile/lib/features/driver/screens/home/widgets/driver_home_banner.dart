@@ -1,158 +1,69 @@
 import 'package:flutter/material.dart';
-
 import 'package:giaohang_design/giaohang_design.dart';
+
 import '../driver_home_strings.dart';
 
 class DriverHomeBanner extends StatelessWidget {
   const DriverHomeBanner({super.key, required this.isOnline});
 
-  static const _assetPath = 'packages/giaohang_mobile/assets/images/driver_home_courier_banner_v2.png';
-  static const _assetAspectRatio = 1.78;
-  static const _assetPixelWidth = 1672;
-
   final bool isOnline;
 
   @override
   Widget build(BuildContext context) {
-    final subtitle = isOnline
+    final scaffold = Scaffold.maybeOf(context);
+    final canOpenMenu = scaffold?.hasDrawer ?? false;
+    final label = isOnline
         ? DriverHomeStrings.bannerOnlineSubtitle
         : DriverHomeStrings.bannerOfflineSubtitle;
 
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final textScale = MediaQuery.textScalerOf(context).scale(1);
-        final useStackedLayout = constraints.maxWidth < 340 || textScale > 1.3;
-        final cacheWidth =
-            (constraints.maxWidth * MediaQuery.devicePixelRatioOf(context))
-                .round()
-                .clamp(1, _assetPixelWidth);
-
-        return Semantics(
-          container: true,
-          child: Container(
-            width: double.infinity,
-            clipBehavior: Clip.antiAlias,
-            decoration: BoxDecoration(
-              color: AppColors.accentLight,
-              borderRadius: AppRadius.xl2,
-              border: Border.all(
-                color: AppColors.accent.withValues(alpha: 0.14),
+    return Material(
+      color: AppColors.bgCard,
+      shape: const RoundedRectangleBorder(
+        borderRadius: AppRadius.lg,
+        side: BorderSide(color: AppColors.border),
+      ),
+      child: InkWell(
+        onTap: canOpenMenu ? scaffold!.openDrawer : null,
+        borderRadius: AppRadius.lg,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.md,
+            vertical: AppSpacing.sm,
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: AppSpacing.xl3,
+                height: AppSpacing.xl3,
+                decoration: BoxDecoration(
+                  color: isOnline
+                      ? AppColors.success.withValues(alpha: 0.12)
+                      : AppColors.bgLight,
+                  borderRadius: AppRadius.md,
+                ),
+                child: Icon(
+                  isOnline ? Icons.wifi_rounded : Icons.wifi_off_rounded,
+                  color: isOnline ? AppColors.primary : AppColors.textSecondary,
+                  size: 18,
+                ),
               ),
-              boxShadow: AppShadow.card,
-            ),
-            child: useStackedLayout
-                ? _StackedBanner(subtitle: subtitle, cacheWidth: cacheWidth)
-                : AspectRatio(
-                    aspectRatio: _assetAspectRatio,
-                    child: Stack(
-                      fit: StackFit.expand,
-                      children: [
-                        _BannerImage(cacheWidth: cacheWidth),
-                        Align(
-                          alignment: Alignment.centerLeft,
-                          child: FractionallySizedBox(
-                            widthFactor: 0.48,
-                            child: Padding(
-                              padding: const EdgeInsets.all(AppSpacing.lg),
-                              child: _BannerCopy(subtitle: subtitle),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
+              const SizedBox(width: AppSpacing.md),
+              Expanded(
+                child: Text(
+                  label,
+                  style: AppTextStyles.labelMedium.copyWith(
+                    color: AppColors.primary,
                   ),
-          ),
-        );
-      },
-    );
-  }
-}
-
-class _StackedBanner extends StatelessWidget {
-  const _StackedBanner({required this.subtitle, required this.cacheWidth});
-
-  final String subtitle;
-  final int cacheWidth;
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(
-            AppSpacing.lg,
-            AppSpacing.lg,
-            AppSpacing.lg,
-            AppSpacing.sm,
-          ),
-          child: _BannerCopy(subtitle: subtitle),
-        ),
-        AspectRatio(
-          aspectRatio: DriverHomeBanner._assetAspectRatio,
-          child: _BannerImage(cacheWidth: cacheWidth),
-        ),
-      ],
-    );
-  }
-}
-
-class _BannerCopy extends StatelessWidget {
-  const _BannerCopy({required this.subtitle});
-
-  final String subtitle;
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          DriverHomeStrings.bannerTitle,
-          maxLines: 2,
-          overflow: TextOverflow.ellipsis,
-          style: AppTextStyles.headingMedium.copyWith(
-            color: AppColors.textPrimary,
-            fontWeight: FontWeight.w800,
-          ),
-        ),
-        const SizedBox(height: AppSpacing.xs),
-        Text(
-          subtitle,
-          maxLines: 2,
-          overflow: TextOverflow.ellipsis,
-          style: AppTextStyles.bodySmall.copyWith(
-            color: AppColors.textSecondary,
-            height: 1.45,
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _BannerImage extends StatelessWidget {
-  const _BannerImage({required this.cacheWidth});
-
-  final int cacheWidth;
-
-  @override
-  Widget build(BuildContext context) {
-    return Image.asset(
-      DriverHomeBanner._assetPath,
-      fit: BoxFit.cover,
-      alignment: Alignment.centerRight,
-      cacheWidth: cacheWidth,
-      filterQuality: FilterQuality.medium,
-      semanticLabel: DriverHomeStrings.bannerSemanticLabel,
-      errorBuilder: (_, _, _) => const ColoredBox(
-        color: AppColors.accentLight,
-        child: Center(
-          child: Icon(
-            Icons.local_shipping_rounded,
-            size: 32,
-            color: AppColors.accent,
+                ),
+              ),
+              if (canOpenMenu) ...[
+                const SizedBox(width: AppSpacing.sm),
+                const Icon(
+                  Icons.chevron_right_rounded,
+                  color: AppColors.textSecondary,
+                ),
+              ],
+            ],
           ),
         ),
       ),

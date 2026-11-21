@@ -20,6 +20,11 @@ Triển khai ngày 2026-11-05. Điểm vào: **Menu tài xế → Chế độ nh
   yêu cầu điểm giao gần B, bám polyline hoặc giới hạn đường vòng. Ví dụ đang cách
   B 10 km thì điểm giao còn dưới 10 km là phù hợp. B giữ nguyên qua nhiều đơn,
   GPS hiện tại thay đổi theo mỗi chặng; hoàn thành một đơn không kết thúc chế độ.
+  Từ 2026-11-20, tối đa **2 lượt mỗi ngày**, sang ngày mới lúc **00:00 giờ Việt Nam**.
+  Một lượt bắt đầu khi lưu bật chế độ thành công hoặc đổi sang điểm đến khác.
+  Lưu lại cùng điểm đến trong lượt còn hiệu lực giữ lượt và hạn cũ; hết hạn bật
+  lại tính lượt mới. Kết thúc chế độ không hoàn lượt. Mở lại app hoặc tắt/bật
+  Online trong lượt đang hiệu lực không tiêu thêm lượt.
   Nhiều tài xế cùng chế độ: gần điểm lấy trước; khoảng cách bằng nhau giữ rating,
   thời gian và ID làm tiêu chí phụ hiện có.
 - Một chế độ tại một thời điểm. FreePick tiếp tục luồng hiển thị/nhận đơn theo
@@ -31,6 +36,80 @@ Triển khai ngày 2026-11-05. Điểm vào: **Menu tài xế → Chế độ nh
   Khi GPS trong 300 m quanh B hoặc hết hiệu lực, không phát thêm lời mời theo chế
   độ này. Tài xế dùng “Kết thúc về điểm đến” để trở lại Gần tôi. Cần bật trạng thái
   hoạt động như bình thường; lưu chế độ không tự bật online.
+
+### Giới hạn Về điểm đến — 2026-11-20
+
+Người dùng chọn giữ thiết kế đơn giản: điểm lấy trong 3 km đường bộ, giao xong
+gần điểm đến hơn; tài xế phù hợp chế độ này giữ ưu tiên hiện có. **Không áp
+điều kiện giới hạn đường vòng 20%/3 km hay thời gian phát sinh** từng được đề
+xuất trong trao đổi. Đơn dài vẫn hợp lệ nếu thỏa hai điều kiện đường bộ trên.
+
+Migration: `supabase/migrations/20261120131733_destination_mode_daily_usage.sql`.
+Tái sử dụng hai cột trên `drivers`: `destination_usage_date` và
+`destination_usage_count`. Dữ liệu chỉ là bộ đếm theo hồ sơ tài xế, không có
+vòng đời độc lập nên không cần bảng mới. Mặc định tối đa 2 lượt/ngày, múi giờ
+`Asia/Ho_Chi_Minh`; giới hạn này được đặt ở server, hiện không phải trường
+runtime trong màn cấu hình Admin.
+
+- RPC 5 tham số `set_driver_dispatch_preferences` kiểm tra và trừ lượt trong
+  cùng transaction đổi mode/B; overload 6 tham số hiện tại gọi qua nó. Dùng
+  advisory lock phân công theo tài xế và khóa dòng, đọc giờ server sau khi lấy
+  khóa. Các request đồng thời được xử lý tuần tự trên cùng hồ sơ.
+- Bắt đầu từ `nearby`/`area`, đổi tọa độ B hoặc bật lại sau hết hạn tính một
+  lượt. Đổi nhãn cùng tọa độ, retry cùng B còn hiệu lực không tính thêm và không
+  gia hạn 8 giờ. Dùng cùng tolerance tọa độ `1e-9` như quote phân công.
+- Lưu lỗi, lời mời còn chờ xử lý và validation lỗi không trừ lượt. Dùng hết
+  lượt vẫn kết thúc hoặc chuyển về chế độ khác được; lượt đã dùng không hoàn.
+- Sang 00:00 Việt Nam, ngày lưu cũ được đọc thành 0 lượt hôm nay. Lần bật mới
+  đầu ngày ghi lại ngày và count=1. **Không cần cron để quét/reset toàn bảng.**
+  Lượt đang hiệu lực qua nửa đêm giữ B/hạn cũ, không tự gia hạn hoặc trừ lượt mới.
+- Trigger hiện có được mở rộng để chặn client trực tiếp sửa hai cột đếm. RPC
+  đọc mới `get_driver_destination_usage()` chỉ trả hồ sơ của `auth.uid()` đã
+  duyệt, gồm used_today/daily_limit/server_now/resets_at. Không nhận ngày hoặc
+  user ID tùy ý từ client. RLS hiện có không thay đổi.
+- Khi triển khai, phiên B đang hiệu lực được ghi nhận 1 lượt ở ngày bắt đầu
+  suy ra từ hạn 8 giờ. Không có sổ lịch sử bật chế độ trước rollout, nên không
+  dựng số lượt cũ không xác minh được. Không sửa lời mời hay đơn đang giao.
+
+Màn Về điểm đến hiển thị `Còn x/2 lượt hôm nay` và mốc 00:00 giờ Việt Nam.
+Dữ liệu lấy từ RPC riêng; lỗi mạng có nút thử lại. Màn làm mới số lượt khi lưu,
+nhận lỗi hết lượt, đến mốc server trả về hoặc khi app quay lại foreground.
+Server vẫn quyết định quyền bật chế độ nếu app cũ/chưa cập nhật hoặc giao diện
+chưa kịp làm mới. RPC save trả `DESTINATION_DAILY_LIMIT_REACHED` được hiển thị
+bằng tiếng Việt; nút kết thúc chế độ vẫn sử dụng được.
+
+Áp migration trước khi phát hành Flutter mới. Đã áp lên DATN
+`erlpzwfbpjogvaulcxni`; không cần deploy Edge Function, tạo secret, dependency,
+cron hoặc đổi GPS/R2. Cần hot restart/cập nhật app để thấy bộ đếm và lời báo mới.
+Nếu cần khôi phục, dùng migration tiếp theo thay hàm save về phiên bản đã đối
+chiếu và đồng bộ thông báo quota; giữ các cột và số lượt đã ghi, không xóa lịch
+sử/đơn hay reset hàng loạt lượt của tài xế để xử lý lỗi giao diện.
+
+Đã tái hiện RPC cũ cho phép bắt đầu lượt thứ ba trong transaction rollback.
+SQL regression mới `supabase/tests/destination_mode_daily_usage.sql` kiểm tra
+hai overload, lượt thứ ba, lưu lại cùng B/hạn cũ, đổi B, kết thúc không hoàn,
+gia hạn phiên hết hiệu lực, ngày hôm trước, biên 23:59:59→00:00 Việt Nam, tiếp
+tục phiên qua nửa đêm, quyền owner và chặn client sửa counter. Tất cả fixture
+đều rollback. Chạy kèm bốn SQL kiểm tra vùng/rating/quote/giới hạn giao bên dưới.
+
+```sh
+node tool/check_fast_dispatch.mjs
+cd packages/giaohang_mobile
+flutter test --no-pub test/destination_mode_daily_usage_test.dart test/driver_dispatch_preferences_test.dart
+flutter analyze --no-pub lib/features/driver/dispatch_preferences test/destination_mode_daily_usage_test.dart
+```
+
+Widget test kiểm tra số lượt, làm mới qua nửa đêm/foreground, hết lượt vẫn kết
+thúc được, retry lỗi mạng và đóng màn khi request còn chờ. Viewport 320×568,
+390×844 và 1024×768; chữ đến 160%. Ảnh fixture:
+`artifacts/driver_destination_quota_390.png`. Chưa thử trên phiên Chrome/Edge
+thật của người dùng, chưa chạy full suite/build phát hành.
+
+Kết quả lượt triển khai này: **16 Flutter tests, 46 Node tests, 5 SQL scripts
+đạt**; analyze feature và file test mới sạch. Đã xem ảnh render 390 px. Security
+advisors có thêm finding authenticated SECURITY DEFINER cho RPC đọc quota: có
+chủ đích, đã kiểm tra owner/KYC, chặn anon và quyền gọi helper private. Các nhóm
+cảnh báo RLS/search_path/anon sẵn có không tăng trong lần sửa này.
 
 ### Kiểm tra thuận đường
 

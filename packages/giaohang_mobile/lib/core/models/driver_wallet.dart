@@ -112,6 +112,8 @@ class DriverWalletTransaction {
       'cod_settlement' => 'Thu nhập COD',
       'return_delivery_earning' => 'Cước giao của đơn hoàn',
       'return_earning' => 'Phí hoàn hàng',
+      'review_goods_charge' => 'Ghi nợ bồi hoàn hàng hóa',
+      'review_goods_reversal' => 'Hoàn khoản trừ bồi hoàn',
       _ => 'Giao dịch ví',
     };
   }

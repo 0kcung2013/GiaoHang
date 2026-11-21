@@ -3,6 +3,7 @@ import 'package:giaohang_storage/giaohang_storage.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../models/delivery_proof_model.dart';
+import 'delivery_proof_watermark_service.dart';
 
 class DeliveryProofService {
   DeliveryProofService({SupabaseClient? client, R2MediaClient? r2Client})
@@ -14,6 +15,72 @@ class DeliveryProofService {
 
   final SupabaseClient _supabase;
   final R2MediaClient _r2;
+  static const maxProofPhotos = 5;
+
+  Future<void> submitPickupProofs({
+    required String orderId,
+    required String driverId,
+    required List<DeliveryProofCapture> photos,
+    required Map<DeliveryProofCapture, String> uploadedPaths,
+  }) async {
+    await _submitPhotoSet(
+      orderId: orderId,
+      driverId: driverId,
+      photos: photos,
+      uploadedPaths: uploadedPaths,
+      stage: DeliveryProofStage.pickup,
+      function: 'save_pickup_proofs',
+    );
+  }
+
+  Future<void> completeDelivery({
+    required String orderId,
+    required String driverId,
+    required List<DeliveryProofCapture> photos,
+    required Map<DeliveryProofCapture, String> uploadedPaths,
+  }) async {
+    await _submitPhotoSet(
+      orderId: orderId,
+      driverId: driverId,
+      photos: photos,
+      uploadedPaths: uploadedPaths,
+      stage: DeliveryProofStage.delivery,
+      function: 'complete_delivery_with_proofs',
+    );
+  }
+
+  Future<void> _submitPhotoSet({
+    required String orderId,
+    required String driverId,
+    required List<DeliveryProofCapture> photos,
+    required Map<DeliveryProofCapture, String> uploadedPaths,
+    required DeliveryProofStage stage,
+    required String function,
+  }) async {
+    _checkDriver(driverId);
+    if (photos.isEmpty || photos.length > maxProofPhotos) {
+      throw ArgumentError('Cần từ 1 đến $maxProofPhotos ảnh xác nhận.');
+    }
+    final payload = <Map<String, dynamic>>[];
+    for (final photo in photos) {
+      final storagePath = uploadedPaths[photo] ??= await _uploadImage(
+        orderId: orderId,
+        stage: stage,
+        image: photo.image,
+        separateProofPhoto: true,
+      );
+      payload.add({
+        'storage_path': storagePath,
+        'captured_at': photo.capturedAt.toUtc().toIso8601String(),
+        'captured_lat': photo.location.latitude,
+        'captured_lng': photo.location.longitude,
+      });
+    }
+    await _supabase.rpc(
+      function,
+      params: {'p_order_id': orderId, 'p_photos': payload},
+    );
+  }
 
   Future<DeliveryProofModel> submitProof({
     required String orderId,
@@ -24,31 +91,11 @@ class DeliveryProofService {
     double? capturedLat,
     double? capturedLng,
   }) async {
-    final userId = _supabase.auth.currentUser?.id;
-    if (userId == null || userId != driverId) {
-      throw Exception('Phiên tài xế không hợp lệ. Vui lòng đăng nhập lại.');
-    }
-
-    final bytes = await image.readAsBytes();
-    if (bytes.isEmpty) {
-      throw Exception('Ảnh xác nhận bị trống. Vui lòng chụp lại.');
-    }
-    if (bytes.length > maxFileSizeBytes) {
-      throw Exception('Ảnh xác nhận phải nhỏ hơn 5 MB.');
-    }
-
-    final contentType = _contentTypeFor(image);
-    if (contentType == null) {
-      throw Exception('Chỉ hỗ trợ ảnh JPG, PNG hoặc WebP.');
-    }
-
-    final storagePath = await _r2.uploadBytes(
-      purpose: R2MediaPurpose.deliveryProof,
-      bytes: bytes,
-      contentType: contentType,
-      extension: _extensionFor(image),
-      contextId: orderId,
-      stage: stage.value,
+    _checkDriver(driverId);
+    final storagePath = await _uploadImage(
+      orderId: orderId,
+      stage: stage,
+      image: image,
     );
 
     final payload = <String, dynamic>{
@@ -69,6 +116,48 @@ class DeliveryProofService {
     final proof = DeliveryProofModel.fromJson(response);
     // Lưu ảnh không xác nhận giữ hàng. Mã từ người tạo đơn được kiểm tra riêng.
     return proof;
+  }
+
+  void _checkDriver(String driverId) {
+    final userId = _supabase.auth.currentUser?.id;
+    if (userId == null || userId != driverId) {
+      throw Exception('Phiên tài xế không hợp lệ. Vui lòng đăng nhập lại.');
+    }
+  }
+
+  Future<String> _uploadImage({
+    required String orderId,
+    required DeliveryProofStage stage,
+    required XFile image,
+    bool separateProofPhoto = false,
+  }) async {
+    final bytes = await image.readAsBytes();
+    if (bytes.isEmpty) {
+      throw Exception('Ảnh xác nhận bị trống. Vui lòng chụp lại.');
+    }
+    if (bytes.length > maxFileSizeBytes) {
+      throw Exception('Ảnh xác nhận phải nhỏ hơn 5 MB.');
+    }
+    final contentType = _contentTypeFor(image);
+    if (contentType == null) {
+      throw Exception('Chỉ hỗ trợ ảnh JPG, PNG hoặc WebP.');
+    }
+    return _r2.uploadBytes(
+      purpose: R2MediaPurpose.deliveryProof,
+      bytes: bytes,
+      contentType: contentType,
+      extension: switch (contentType) {
+        'image/png' => 'png',
+        'image/webp' => 'webp',
+        _ => 'jpg',
+      },
+      contextId: orderId,
+      stage: stage.value,
+      separatePickupPhoto:
+          separateProofPhoto && stage == DeliveryProofStage.pickup,
+      separateDeliveryPhoto:
+          separateProofPhoto && stage == DeliveryProofStage.delivery,
+    );
   }
 
   /// Ảnh chỉ là bằng chứng chuẩn bị; server xác nhận bàn giao mới khóa hủy.
@@ -133,12 +222,5 @@ class DeliveryProofService {
     if (name.endsWith('.png')) return 'image/png';
     if (name.endsWith('.webp')) return 'image/webp';
     return null;
-  }
-
-  String _extensionFor(XFile image) {
-    final name = image.name.toLowerCase();
-    if (name.endsWith('.png')) return 'png';
-    if (name.endsWith('.webp')) return 'webp';
-    return 'jpg';
   }
 }

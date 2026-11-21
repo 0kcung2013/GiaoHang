@@ -78,6 +78,8 @@ class R2MediaClient {
     String? contextId,
     String? groupId,
     String? stage,
+    bool separatePickupPhoto = false,
+    bool separateDeliveryPhoto = false,
   }) async {
     if (bytes.isEmpty) {
       throw const R2MediaException('Không thể tải tệp rỗng lên R2.');
@@ -90,6 +92,8 @@ class R2MediaClient {
       if (contextId != null) 'contextId': contextId,
       if (groupId != null) 'groupId': groupId,
       if (stage != null) 'stage': stage,
+      if (separatePickupPhoto) 'separatePickupPhoto': true,
+      if (separateDeliveryPhoto) 'separateDeliveryPhoto': true,
       'size': bytes.length,
     });
     final uploadUrl = ticket['uploadUrl']?.toString();
@@ -97,6 +101,20 @@ class R2MediaClient {
     if (uploadUrl == null || objectUri == null) {
       throw const R2MediaException(
         'R2 Gateway trả về upload ticket không hợp lệ.',
+      );
+    }
+    if (separatePickupPhoto &&
+        !objectUri.startsWith(
+          'r2://media/orders/$contextId/delivery-proofs/pickup/photos/',
+        )) {
+      throw const R2MediaException('Chưa thể lưu nhiều ảnh lấy hàng.');
+    }
+    if (separateDeliveryPhoto &&
+        !objectUri.startsWith(
+          'r2://media/orders/$contextId/delivery-proofs/delivery/photos/',
+        )) {
+      throw const R2MediaException(
+        'Chưa thể lưu ảnh giao hàng. Vui lòng thử lại.',
       );
     }
 

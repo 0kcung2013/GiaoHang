@@ -1,6 +1,8 @@
 import 'package:giaohang_domain/giaohang_domain.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../../core/utils/customer_order_feedback_window.dart';
+
 abstract interface class ParticipantSupportTicketRepository {
   Future<SupportTicket> create(SupportTicketDraft draft);
   Future<List<SupportTicket>> fetchForOrder(String orderId);
@@ -91,6 +93,11 @@ class SupabaseParticipantSupportTicketRepository
           .single();
       return SupportTicket.fromJson(row);
     } on PostgrestException catch (error) {
+      if (error.message == CustomerOrderFeedbackWindow.expiredCode) {
+        throw const CustomerSupportTicketException(
+          CustomerOrderFeedbackWindow.expiredMessage,
+        );
+      }
       if (error.code == '23514') {
         throw const CustomerSupportTicketException(
           'Nội dung yêu cầu chưa hợp lệ. Vui lòng kiểm tra lại.',

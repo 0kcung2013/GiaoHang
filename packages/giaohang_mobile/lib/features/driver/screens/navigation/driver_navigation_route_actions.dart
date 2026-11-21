@@ -69,6 +69,7 @@ extension _DriverNavigationRouteActions on _DriverNavigationScreenState {
       _routeFailed = false;
     });
     OsrmRouteResult? result;
+    DeliveryEtaRouteProfile? routeSpeedProfile;
     try {
       final profile = order.trafficDemoKey == null ? null : _speedProfile;
       if (profile != null &&
@@ -78,6 +79,7 @@ extension _DriverNavigationRouteActions on _DriverNavigationScreenState {
               ) <=
               30 &&
           const Distance()(profile.points.last, waypoints.last) <= 100) {
+        routeSpeedProfile = profile;
         final remaining = DeliveryMapUtils.remainingRoute(
           fullRoute: profile.points,
           current: origin,
@@ -96,16 +98,22 @@ extension _DriverNavigationRouteActions on _DriverNavigationScreenState {
       debugPrint('[DriverRoute] route pending: $error');
     }
     if (!mounted || key != _routeKey) return;
+    if (_routeCompleted && _arrivedAtTarget) {
+      _updateUi(() => _isRouting = false);
+      return;
+    }
     final current = ref.read(driverPhysicalPositionProvider);
     if (current == null) {
       _updateUi(() => _isRouting = false);
       return;
     }
     if (result == null || result.points.length < 2) {
+      _simTimer?.cancel();
       _updateUi(() {
         _isRouting = false;
         _routeFailed = true;
         _routePoints = null;
+        _routeSpeedProfile = null;
         _navigationSteps = const [];
         _totalDistance = null;
         _totalDuration = null;
@@ -135,12 +143,16 @@ extension _DriverNavigationRouteActions on _DriverNavigationScreenState {
       _isRouting = false;
       _routeFailed = false;
       _routePoints = points;
+      _routeSpeedProfile = routeSpeedProfile;
       _navigationSteps = result!.steps;
       _activeNavigationStepIndex = 0;
       _totalDistance = DeliveryMapUtils.remainingMeters(points);
       _totalDuration = result.durationSeconds;
       _routeCompleted = false;
-      _simRouteIndex = 0;
+      _simRouteIndex = DeliveryMapUtils.nextRouteVertexIndex(
+        route: points,
+        current: current,
+      );
     });
     _fitMapBounds();
     if (_canSimulateMovement && !(_simTimer?.isActive ?? false)) {

@@ -71,7 +71,7 @@ void main() {
               final now = DateTime.now().toUtc();
               final events = <String>[];
               final orders = _Orders(events, failFirstTransition);
-              final proof = _Proof(events);
+              final proof = _Proof(orders);
               final sessions = DriverNavSessionsNotifier();
               await sessions.hydrate();
               if (demo != 'new') {
@@ -238,19 +238,21 @@ void main() {
               await tester.pumpAndSettle();
               final pickupConfirmation = DriverDeliveryConfirmationResult(
                 pickupCode: '0012',
-                proof: DeliveryProofCapture(
-                  image: XFile.fromData(
-                    Uint8List.fromList([1]),
-                    name: 'proof.png',
-                    mimeType: 'image/png',
+                pickupProofs: [
+                  DeliveryProofCapture(
+                    image: XFile.fromData(
+                      Uint8List.fromList([1]),
+                      name: 'proof.png',
+                      mimeType: 'image/png',
+                    ),
+                    capturedAt: now,
+                    location: DeliveryProofLocation(
+                      latitude: view().driverLatitude!,
+                      longitude: view().driverLongitude!,
+                    ),
+                    address: 'Điểm lấy',
                   ),
-                  capturedAt: now,
-                  location: DeliveryProofLocation(
-                    latitude: view().driverLatitude!,
-                    longitude: view().driverLongitude!,
-                  ),
-                  address: 'Điểm lấy',
-                ),
+                ],
               );
               final submitPickup = tester
                   .widget<DriverDeliveryConfirmationSheet>(
@@ -289,9 +291,9 @@ void main() {
               await view().onPrepareDeliveryArrival!();
               view().onPrimaryAction!();
               await tester.pumpAndSettle();
-              Navigator.of(tester.element(find.byType(BottomSheet))).pop(
-                DriverDeliveryConfirmationResult(
-                  proof: DeliveryProofCapture(
+              final deliveryConfirmation = DriverDeliveryConfirmationResult(
+                deliveryProofs: [
+                  DeliveryProofCapture(
                     image: XFile.fromData(
                       Uint8List.fromList([1]),
                       name: 'delivery.png',
@@ -304,8 +306,16 @@ void main() {
                     ),
                     address: 'Điểm giao',
                   ),
-                ),
+                ],
               );
+              await tester
+                  .widget<DriverDeliveryConfirmationSheet>(
+                    find.byType(DriverDeliveryConfirmationSheet),
+                  )
+                  .onConfirm!(deliveryConfirmation);
+              Navigator.of(
+                tester.element(find.byType(BottomSheet)),
+              ).pop(deliveryConfirmation);
               await tester.pumpAndSettle();
               expect(view().order.status, 'delivered');
               expect(proof.submissions, 2);
@@ -410,41 +420,52 @@ class _Handoff implements PickupHandoffService {
 }
 
 class _Proof implements DeliveryProofService {
-  _Proof(this.events);
-  final List<String> events;
+  _Proof(this.orders);
+  final _Orders orders;
+  List<String> get events => orders.events;
   int submissions = 0;
+
   @override
-  Future<DeliveryProofModel> submitProof({
+  Future<void> submitPickupProofs({
     required String orderId,
     required String driverId,
-    required DeliveryProofStage stage,
-    required XFile image,
-    DateTime? capturedAt,
-    double? capturedLat,
-    double? capturedLng,
+    required List<DeliveryProofCapture> photos,
+    required Map<DeliveryProofCapture, String> uploadedPaths,
+  }) async => _recordProofs(photos, DeliveryProofStage.pickup);
+
+  @override
+  Future<void> completeDelivery({
+    required String orderId,
+    required String driverId,
+    required List<DeliveryProofCapture> photos,
+    required Map<DeliveryProofCapture, String> uploadedPaths,
   }) async {
+    _recordProofs(photos, DeliveryProofStage.delivery);
+    await orders.updateDriverOrderStatus(
+      orderId: orderId,
+      driverId: driverId,
+      currentStatus: 'delivering',
+    );
+  }
+
+  void _recordProofs(
+    List<DeliveryProofCapture> photos,
+    DeliveryProofStage stage,
+  ) {
+    expect(photos, hasLength(1));
+    final location = photos.single.location;
     final target = stage == DeliveryProofStage.pickup
         ? const LatLng(10.773, 106.703)
         : const LatLng(10.776, 106.701);
-    if (capturedLat == null ||
-        capturedLng == null ||
-        const Distance(roundResult: false)(
-              LatLng(capturedLat, capturedLng),
-              target,
-            ) >
-            100) {
+    if (const Distance(roundResult: false)(
+          LatLng(location.latitude, location.longitude),
+          target,
+        ) >
+        100) {
       throw StateError('HANDOFF_OUTSIDE_GEOFENCE');
     }
     submissions++;
     events.add('proof:${stage.value}');
-    return DeliveryProofModel(
-      id: 'proof',
-      orderId: orderId,
-      driverId: driverId,
-      stage: stage,
-      storagePath: 'proof.png',
-      capturedAt: capturedAt!,
-    );
   }
 
   @override

@@ -3,7 +3,10 @@ abstract final class CustomerClassificationStrings {
   static const accountTitle = 'Loại khách hàng';
   static const individual = 'Cá nhân';
   static const individualHint = 'Gửi hàng cho nhu cầu cá nhân';
-  static const business = 'Doanh nghiệp';
+  static const business = 'Chủ doanh nghiệp';
+  static const employee = 'Nhân viên doanh nghiệp';
+  static const employeeHint = 'Nhận lời mời để tham gia doanh nghiệp';
+  static const employeeBeforeSave = 'Bạn cần chấp nhận lời mời trước khi sử dụng ứng dụng.';
   static const businessHint = 'Doanh nghiệp, hộ kinh doanh hoặc shop';
   static const businessName = 'Tên doanh nghiệp / shop';
   static const businessAddress = 'Địa chỉ kinh doanh';
@@ -18,6 +21,7 @@ abstract final class CustomerClassificationStrings {
   static const activeOrders = 'Xem đơn hàng';
   static const support = 'Hỗ trợ';
   static const businessProfile = 'Hồ sơ kinh doanh';
+  static const manageBusiness = 'Quản lý doanh nghiệp';
   static const locked =
       'Loại khách hàng đã được xác nhận và không thể thay đổi.';
   static const beforeSave =

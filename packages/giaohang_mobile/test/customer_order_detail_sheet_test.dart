@@ -13,6 +13,7 @@ import 'package:giaohang_mobile/core/providers/customer_providers.dart';
 import 'package:giaohang_mobile/core/services/customer_order_command_service.dart';
 import 'package:giaohang_mobile/core/services/customer_order_service.dart';
 import 'package:giaohang_mobile/core/services/realtime_service.dart';
+import 'package:giaohang_mobile/core/utils/customer_order_feedback_window.dart';
 import 'package:giaohang_mobile/features/customer/screens/order/dialogs/order_detail_sheet.dart';
 import 'package:giaohang_mobile/features/customer/screens/order/dialogs/order_detail_strings.dart';
 import 'package:giaohang_mobile/features/customer/screens/order/dialogs/widgets/order_cancel_section.dart';
@@ -21,6 +22,8 @@ import 'package:giaohang_mobile/features/customer/screens/order/dialogs/widgets/
 import 'package:giaohang_mobile/features/customer/screens/order/dialogs/widgets/order_tracking_action.dart';
 import 'package:giaohang_mobile/features/customer/screens/order/widgets/order_card_image.dart';
 import 'package:giaohang_mobile/features/order_help/data/customer_support_ticket_repository.dart';
+import 'package:giaohang_mobile/features/order_help/order_help_strings.dart';
+import 'package:giaohang_mobile/features/reviews/review_strings.dart';
 import 'package:giaohang_mobile/features/risk_reports/data/participant_risk_report_query_repository.dart';
 import 'package:giaohang_mobile/features/risk_reports/models/participant_risk_report_summary.dart';
 
@@ -118,6 +121,12 @@ void main() {
     expect(find.byKey(orderTrackingActionKey), findsOneWidget);
     expect(find.text('GH-2026-001'), findsOneWidget);
     expect(find.text('Đang giao'), findsOneWidget);
+    expect(find.text(order.deliveryAddress), findsOneWidget);
+    expect(find.text('Bánh kem sinh nhật'), findsNothing);
+    final details = find.text(OrderDetailStrings.detailsGroup);
+    await tester.ensureVisible(details);
+    await tester.tap(details);
+    await tester.pumpAndSettle();
     expect(find.text('Bánh kem sinh nhật'), findsOneWidget);
     expect(find.text('ĐỒ ĂN'), findsOneWidget);
     expect(find.byKey(orderCardImagePlaceholderKey), findsOneWidget);
@@ -139,6 +148,76 @@ void main() {
     expect(find.text(OrderDetailStrings.paymentTitle), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets(
+    'delivered order shows current feedback actions and keeps expired case history',
+    (tester) async {
+      tester.view.physicalSize = const Size(320, 568);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final now = DateTime.now();
+      final base = _order(status: 'delivered').copyWith(driverId: 'driver-1');
+      final ticket = SupportTicket(
+        id: 'ticket-1',
+        requesterId: base.customerId,
+        orderId: base.id,
+        subject: 'Hồ sơ đã gửi',
+        message: 'CSKH đang xử lý.',
+        status: SupportTicketStatus.open,
+        priority: SupportTicketPriority.normal,
+        createdAt: now,
+        updatedAt: now,
+      );
+
+      Future<void> showOrder(DateTime deliveredAt) async {
+        final order = base.copyWith(actualDeliveredAt: deliveredAt);
+        await tester.pumpWidget(
+          ProviderScope(
+            key: ValueKey(deliveredAt),
+            overrides: [
+              orderByTrackingCodeProvider.overrideWith(
+                (ref, code) async => order,
+              ),
+              trackedOrderRealtimeProvider.overrideWith(
+                (ref, request) async {},
+              ),
+              orderReviewProvider.overrideWith((ref, id) async => null),
+            ],
+            child: MaterialApp(
+              home: Scaffold(
+                body: OrderDetailSheet(
+                  customerId: order.customerId,
+                  order: order,
+                  supportRepository: _EmptySupportRepository([ticket]),
+                  riskRepository: const _EmptyRiskRepository(),
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+      }
+
+      await showOrder(now.subtract(const Duration(days: 6)));
+      expect(find.text(ReviewStrings.reviewNow), findsOneWidget);
+      expect(find.text(OrderHelpStrings.reportChannel), findsOneWidget);
+      expect(find.textContaining('Có thể phản hồi đến'), findsOneWidget);
+      expect(find.text('Bánh kem sinh nhật'), findsNothing);
+
+      await showOrder(now.subtract(const Duration(days: 7)));
+      expect(find.text(ReviewStrings.reviewNow), findsNothing);
+      expect(find.byKey(const Key('open-order-help')), findsNothing);
+      expect(
+        find.text(CustomerOrderFeedbackWindow.expiredMessage),
+        findsOneWidget,
+      );
+      expect(find.text(ticket.subject), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpAndSettle();
+    },
+  );
 
   testWidgets(
     'tracking action opens the selected order without typing its code',
@@ -398,14 +477,16 @@ void main() {
 }
 
 class _EmptySupportRepository implements ParticipantSupportTicketRepository {
-  const _EmptySupportRepository();
+  const _EmptySupportRepository([this.tickets = const []]);
+
+  final List<SupportTicket> tickets;
 
   @override
   Future<SupportTicket> create(SupportTicketDraft draft) =>
       throw UnsupportedError('Not used by this test.');
 
   @override
-  Future<List<SupportTicket>> fetchForOrder(String orderId) async => const [];
+  Future<List<SupportTicket>> fetchForOrder(String orderId) async => tickets;
 
   @override
   Stream<List<SupportTicket>> watchForOrder(String orderId) =>

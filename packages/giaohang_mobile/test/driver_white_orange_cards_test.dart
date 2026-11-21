@@ -6,19 +6,13 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:giaohang_design/giaohang_design.dart';
 
 void main() {
-  testWidgets('driver orders overview uses a white orange surface', (
+  testWidgets('driver orders summary uses a flat white surface', (
     tester,
   ) async {
     await tester.pumpWidget(
       const MaterialApp(
         home: Scaffold(
-          body: DriverOrdersOverview(
-            isAvailable: true,
-            hasActiveOrder: true,
-            availableCount: 0,
-            activeCount: 1,
-            completedCount: 43,
-          ),
+          body: DriverOrdersOverview(isAvailable: true, hasActiveOrder: true),
         ),
       ),
     );
@@ -33,9 +27,7 @@ void main() {
     expect(decoration.border, isNotNull);
   });
 
-  testWidgets('driver wallet balance uses a white orange surface', (
-    tester,
-  ) async {
+  testWidgets('driver wallet balance uses a dark navy surface', (tester) async {
     await tester.pumpWidget(
       const MaterialApp(
         home: Scaffold(
@@ -56,8 +48,7 @@ void main() {
     );
     final decoration = card.decoration! as BoxDecoration;
 
-    expect(decoration.color, AppColors.bgCard);
-    expect(decoration.border, isNotNull);
+    expect(decoration.color, AppColors.primary);
     expect(find.byIcon(Icons.account_balance_wallet_rounded), findsOneWidget);
   });
 }

@@ -8,6 +8,7 @@ import '../data/customer_classification_repository.dart';
 import '../providers/customer_account_providers.dart';
 import 'customer_type_choice.dart';
 import 'customer_classification_summary.dart';
+import '../../../business/business_repository.dart';
 
 class CustomerClassificationForm extends ConsumerStatefulWidget {
   const CustomerClassificationForm({
@@ -52,6 +53,14 @@ class _FormState extends ConsumerState<CustomerClassificationForm> {
       _error = null;
     });
     try {
+      if (_type == 'employee') {
+        await ref.read(businessRepositoryProvider).chooseEmployee(true);
+        if (!mounted) return;
+        refreshCustomerAccount(ref, widget.profile.id);
+        ref.invalidate(businessWorkspaceProvider);
+        context.go('/employee-invitations');
+        return;
+      }
       await ref
           .read(customerClassificationRepositoryProvider)
           .save(
@@ -63,8 +72,11 @@ class _FormState extends ConsumerState<CustomerClassificationForm> {
           );
       if (!mounted) return;
       refreshCustomerAccount(ref, widget.profile.id);
+      ref.invalidate(businessWorkspaceProvider);
       if (widget.onboarding) {
-        context.go('/customer-home');
+        context.go(
+          _type == 'business' ? '/customer-home?tab=account' : '/customer-home',
+        );
       } else {
         Navigator.pop(context, true);
       }
@@ -120,6 +132,19 @@ class _FormState extends ConsumerState<CustomerClassificationForm> {
                             _error = null;
                           }),
                   ),
+                  const SizedBox(height: AppSpacing.md),
+                  CustomerTypeChoice(
+                    title: CustomerClassificationStrings.employee,
+                    description: CustomerClassificationStrings.employeeHint,
+                    icon: Icons.badge_outlined,
+                    selected: _type == 'employee',
+                    onTap: _busy
+                        ? null
+                        : () => setState(() {
+                            _type = 'employee';
+                            _error = null;
+                          }),
+                  ),
                   if (_type == 'business') ...[
                     const SizedBox(height: AppSpacing.xl),
                     _field(
@@ -167,7 +192,9 @@ class _FormState extends ConsumerState<CustomerClassificationForm> {
                     ),
                   const SizedBox(height: AppSpacing.xl),
                   Text(
-                    CustomerClassificationStrings.beforeSave,
+                    _type == 'employee'
+                        ? CustomerClassificationStrings.employeeBeforeSave
+                        : CustomerClassificationStrings.beforeSave,
                     style: AppTextStyles.bodySmall,
                   ),
                   const SizedBox(height: AppSpacing.md),
@@ -188,7 +215,7 @@ class _FormState extends ConsumerState<CustomerClassificationForm> {
                       style: AppTextStyles.labelLarge,
                     ),
                   ),
-                  if (widget.onboarding)
+                  if (widget.onboarding && _type != 'employee')
                     TextButton(
                       onPressed: _busy
                           ? null

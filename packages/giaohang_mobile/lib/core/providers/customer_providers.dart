@@ -104,6 +104,11 @@ final customerOrdersProvider = FutureProvider.family<List<OrderModel>, String>((
   return service.getCustomerOrders(customerId);
 });
 
+/// Revision for the paginated order hub; other order consumers keep their APIs.
+final customerOrderListRevisionProvider = StateProvider.family<int, String>(
+  (ref, customerId) => 0,
+);
+
 final customerProfileProvider = FutureProvider.family<UserModel?, String>((
   ref,
   customerId,
@@ -238,6 +243,7 @@ final ordersRealtimeProvider = FutureProvider.family<void, String>((
     ref.invalidate(customerOrdersProvider(customerId));
     ref.invalidate(recentOrdersProvider(customerId));
     ref.invalidate(activeOrderProvider(customerId));
+    ref.read(customerOrderListRevisionProvider(customerId).notifier).state++;
   });
   ref.onDispose(() async {
     await realtimeService.unsubscribe('orders:$customerId');

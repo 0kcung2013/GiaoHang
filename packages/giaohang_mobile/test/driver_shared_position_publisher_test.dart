@@ -3,7 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:latlong2/latlong.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:giaohang_mobile/core/location/driver_arrival_fix.dart';
+import 'package:giaohang_mobile/core/location/driver_latest_fix_store.dart';
 import 'package:giaohang_mobile/core/location/driver_location_producer_policy.dart';
 import 'package:giaohang_mobile/core/location/location_ingest_service.dart';
 import 'package:giaohang_mobile/core/models/order_model.dart';
@@ -33,6 +35,79 @@ OrderModel _task(String id) => OrderModel.fromJson({
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+  setUp(() => SharedPreferences.setMockInitialValues({}));
+  test(
+    'reload uses a fresh matching capture without republishing it',
+    () async {
+      const savedPoint = LatLng(10.8, 106.72);
+      const newerPoint = LatLng(10.81, 106.73);
+      final now = DateTime.now();
+      DriverArrivalFix saved({
+        DateTime? at,
+        DriverLocationMode mode = DriverLocationMode.deviceGps,
+        String? trafficDemoKey,
+      }) => DriverArrivalFix(
+        position: savedPoint,
+        capturedAt: at ?? now,
+        accuracy: 8,
+        mode: mode,
+        trafficDemoKey: trafficDemoKey,
+      );
+
+      final wire = _Wire();
+      final container = _container(wire);
+      addTearDown(container.dispose);
+      final position = container.listen(
+        driverPhysicalPositionProvider,
+        (_, _) {},
+      );
+      final capture = container.listen(driverArrivalFixProvider, (_, _) {});
+      final publisher = container.read(driverPositionPublisherProvider);
+      final store = DriverLatestFixStore();
+      container.read(activeDriverNavigationOrderProvider.notifier).state = 'A';
+      Future<void> restore({String orderId = 'A'}) =>
+          publisher.restoreLatest(driverUserId: 'driver', orderId: orderId);
+
+      await store.save('other-driver', saved());
+      await restore();
+      expect(position.read(), isNull);
+      await store.save(
+        'driver',
+        saved(at: now.subtract(const Duration(seconds: 91))),
+      );
+      await restore();
+      expect(position.read(), isNull);
+      await store.save('driver', saved(mode: DriverLocationMode.demoHcm));
+      await restore();
+      expect(position.read(), isNull);
+      await store.save('driver', saved(trafficDemoKey: 'demo'));
+      await restore();
+      expect(position.read(), isNull);
+
+      await store.save('driver', saved());
+      await restore(orderId: 'B');
+      expect(position.read(), isNull);
+      await restore();
+      expect(position.read(), savedPoint);
+      expect(capture.read()?.capturedAt.isAtSameMomentAs(now), isTrue);
+      expect(publisher.stationarySimulationFix(), isNull);
+
+      container
+          .read(driverArrivalFixProvider.notifier)
+          .state = DriverArrivalFix(
+        position: newerPoint,
+        capturedAt: now.add(const Duration(seconds: 1)),
+        accuracy: 8,
+        mode: DriverLocationMode.deviceGps,
+      );
+      container.read(driverPhysicalPositionProvider.notifier).state =
+          newerPoint;
+      await restore();
+      expect(position.read(), newerPoint);
+      expect(wire.ingests, isEmpty);
+      expect(wire.broadcasts, isEmpty);
+    },
+  );
   for (final delayed in [false, true]) {
     test(
       'one capture is sent to both parcels with its capture time; late responses $delayed',

@@ -68,10 +68,8 @@ class _AdminDriverKycSheetState extends State<_AdminDriverKycSheet> {
         params: {'p_driver_id': widget.driver.id},
       );
       if (!mounted) return;
-      final messenger = ScaffoldMessenger.of(context);
       Navigator.of(context).pop();
       widget.onChanged();
-      messenger.showSnackBar(const SnackBar(content: Text('Đã duyệt tài xế')));
     } catch (_) {
       if (!mounted) return;
       ScaffoldMessenger.of(
@@ -98,10 +96,8 @@ class _AdminDriverKycSheetState extends State<_AdminDriverKycSheet> {
         params: {'p_driver_id': widget.driver.id, 'p_reason': reason},
       );
       if (!mounted) return;
-      final messenger = ScaffoldMessenger.of(context);
       Navigator.of(context).pop();
       widget.onChanged();
-      messenger.showSnackBar(const SnackBar(content: Text('Đã từ chối hồ sơ')));
     } catch (_) {
       if (!mounted) return;
       ScaffoldMessenger.of(

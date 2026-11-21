@@ -62,9 +62,18 @@ class CustomerOrderPaymentService {
         );
       }
       if (error.message == 'CUSTOMER_WALLET_INSUFFICIENT_BALANCE') {
-        throw const CustomerWalletOrderPaymentException(
-          'Ví không đủ tiền trả phí giao. Bạn có thể chọn VNPAY.',
+        throw CustomerWalletOrderPaymentException(
+          order.businessOwnerId != null
+              ? 'Ví doanh nghiệp không đủ tiền. Liên hệ chủ doanh nghiệp hoặc chọn VNPAY.'
+              : 'Ví không đủ tiền trả phí giao. Bạn có thể chọn VNPAY.',
           insufficientBalance: true,
+        );
+      }
+      if (error.message == 'BUSINESS_MEMBERSHIP_CHANGED' ||
+          error.message == 'BUSINESS_OWNER_UNAVAILABLE') {
+        throw const CustomerWalletOrderPaymentException(
+          'Quyền doanh nghiệp đã thay đổi. Vui lòng quay lại và kiểm tra đơn.',
+          needsSettingsReview: true,
         );
       }
       rethrow;

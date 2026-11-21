@@ -97,35 +97,30 @@ class OrderLocationControlSheet extends StatelessWidget {
           const SizedBox(height: AppSpacing.sm),
           SizedBox(
             width: double.infinity,
-            height: 50,
-            child: Material(
-              color: canContinue ? AppColors.accent : AppColors.border,
-              borderRadius: AppRadius.full,
-              clipBehavior: Clip.antiAlias,
-              child: InkWell(
-                onTap: canContinue ? onContinue : null,
-                borderRadius: AppRadius.full,
-                child: Center(
-                  child: isLoadingRoute
-                      ? const SizedBox.square(
-                          dimension: 20,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            color: AppColors.textMuted,
-                            semanticsLabel: 'Đang tìm đường',
-                          ),
-                        )
-                      : Text(
-                          'Tiếp tục',
-                          style: AppTextStyles.labelLarge.copyWith(
-                            color: canContinue
-                                ? AppColors.textOnAccent
-                                : AppColors.textMuted,
-                            fontWeight: FontWeight.w800,
-                          ),
-                        ),
+            child: FilledButton(
+              onPressed: canContinue ? onContinue : null,
+              style: FilledButton.styleFrom(
+                backgroundColor: AppColors.accent,
+                foregroundColor: AppColors.primary,
+                disabledBackgroundColor: AppColors.border,
+                disabledForegroundColor: AppColors.textSecondary,
+                minimumSize: const Size(48, 52),
+                padding: const EdgeInsets.all(AppSpacing.md),
+                shape: const RoundedRectangleBorder(borderRadius: AppRadius.md),
+                textStyle: AppTextStyles.labelLarge.copyWith(
+                  fontWeight: FontWeight.w800,
                 ),
               ),
+              child: isLoadingRoute
+                  ? const SizedBox.square(
+                      dimension: 20,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: AppColors.textMuted,
+                        semanticsLabel: 'Đang tìm đường',
+                      ),
+                    )
+                  : const Text('Tiếp tục'),
             ),
           ),
         ],

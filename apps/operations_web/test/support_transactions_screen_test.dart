@@ -86,7 +86,7 @@ void main() {
       expect(repo.created.single.requesterId, 'user-1');
       expect(repo.created.single.orderId, isNull);
       expect(repo.created.single.message, contains('[GD:driver:topups]'));
-      expect(find.text('Đã ghi nhận yêu cầu hỗ trợ'), findsOneWidget);
+      expect(find.byType(SnackBar), findsNothing);
       expect(tester.takeException(), isNull);
     },
   );

@@ -8,6 +8,7 @@ import '../utils/order_payment_strings.dart';
 import 'order_payment_choices.dart';
 import 'order_field_label.dart';
 import 'customer_order_wallet_panel.dart';
+import '../../../business/business_strings.dart';
 import 'package:giaohang_domain/giaohang_domain.dart' show BusinessSettings;
 
 class CreateOrderPaymentBody extends StatelessWidget {
@@ -17,12 +18,14 @@ class CreateOrderPaymentBody extends StatelessWidget {
     required this.controller,
     required this.deliveryFee,
     this.settings,
+    this.businessWallet = false,
     this.customerPlatformFeeAmount = 0,
   });
   final GlobalKey<FormState> formKey;
   final OrderFinanceFormController controller;
   final double deliveryFee;
   final BusinessSettings? settings;
+  final bool businessWallet;
   final int customerPlatformFeeAmount;
 
   @override
@@ -125,6 +128,8 @@ class CreateOrderPaymentBody extends StatelessWidget {
                     Text(
                       controller.collectCod
                           ? OrderPaymentText.payer
+                          : businessWallet
+                          ? BusinessText.mainWallet
                           : OrderPaymentText.prepaidPayer,
                       style: AppTextStyles.bodySmall.copyWith(
                         color: AppColors.textSecondary,
@@ -133,6 +138,7 @@ class CreateOrderPaymentBody extends StatelessWidget {
                     if (!controller.collectCod) ...[
                       const SizedBox(height: AppSpacing.md),
                       CustomerOrderWalletPanel(
+                        businessWallet: businessWallet,
                         deliveryFee:
                             deliveryFee.round() + customerPlatformFeeAmount,
                       ),

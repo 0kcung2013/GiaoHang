@@ -1,6 +1,5 @@
 import 'package:giaohang_mobile/core/models/order_model.dart';
 import 'package:giaohang_mobile/core/providers/customer_providers.dart';
-import 'package:giaohang_mobile/core/providers/location_providers.dart';
 import 'package:giaohang_mobile/features/driver/cancellation/driver_cancellation_providers.dart';
 import 'package:giaohang_mobile/features/driver/cancellation/driver_cancellation_strings.dart';
 import 'package:giaohang_mobile/features/driver/cancellation/models/driver_acceptance_state.dart';
@@ -130,14 +129,12 @@ void main() {
           driverAcceptanceStateProvider.overrideWith(
             (ref, id) => Stream.value(DriverAcceptanceState(serverNow: now)),
           ),
-          currentPositionProvider.overrideWith((ref) async => null),
         ],
         child: MaterialApp(
           home: Scaffold(
             body: SingleChildScrollView(
               child: DriverDashboardBody(
                 userId: 'driver-1',
-                email: null,
                 layout: DriverHomeLayout.fromWidth(375),
               ),
             ),
@@ -183,14 +180,12 @@ void main() {
             driverAcceptanceStateProvider.overrideWith(
               (ref, id) => Stream.value(locked),
             ),
-            currentPositionProvider.overrideWith((ref) async => null),
           ],
           child: MaterialApp(
             home: Scaffold(
               body: SingleChildScrollView(
                 child: DriverDashboardBody(
                   userId: 'driver-1',
-                  email: null,
                   layout: DriverHomeLayout.fromWidth(375),
                 ),
               ),

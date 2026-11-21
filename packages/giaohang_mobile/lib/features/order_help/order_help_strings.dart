@@ -4,6 +4,8 @@ abstract final class OrderHelpStrings {
       'Bạn cần hỗ trợ điều gì? Hãy gửi tin nhắn cho CSKH.';
   static const entryLabel = 'Trợ giúp về đơn hàng';
   static const entryHint = 'Theo dõi yêu cầu hoặc báo vấn đề mới.';
+  static const recordsTitle = 'Yêu cầu đã gửi';
+  static String feedbackDeadline(String date) => 'Có thể phản hồi đến $date';
   static const chooseTitle = 'Bạn cần hỗ trợ gì?';
   static const chooseSubtitle = 'Chọn nội dung gần nhất với vấn đề.';
   static const supportChannel = 'Chat với CSKH';

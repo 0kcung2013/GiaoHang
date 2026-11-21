@@ -2,23 +2,27 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:geolocator/geolocator.dart';
-import '../location/physical_gps_policy.dart';
 import '../location/driver_presence_strings.dart';
 import '../location/location_failure.dart';
 import '../location/online_location_request.dart';
+import '../location/online_position_quality.dart';
 
 class LocationService {
-  LocationService({bool? isWeb}) : _isWeb = isWeb ?? kIsWeb;
+  LocationService({bool? isWeb, DateTime Function()? now})
+    : _isWeb = isWeb ?? kIsWeb,
+      _now = now ?? DateTime.now;
 
   static const acquisitionTimeout = Duration(seconds: 8);
   static const cacheLifetime = Duration(seconds: 5);
   final bool _isWeb;
+  final DateTime Function() _now;
   final _updates = StreamController<Position>.broadcast();
   StreamSubscription<Position>? _acquisitionSubscription;
   Future<Position?>? _acquisition;
   Future<Position>? _onlineAcquisition;
   OnlineLocationRequest? _onlineRequest;
   Position? _latest;
+  Position? _lastValidOnlinePosition;
   bool _disposed = false;
   int _acquisitionGeneration = 0;
   LocationFailure? lastFailure;
@@ -62,7 +66,7 @@ class LocationService {
   Position? get _recentPosition {
     final latest = _latest;
     if (lastFailure != null || latest == null) return null;
-    final age = DateTime.now().difference(latest.timestamp);
+    final age = _now().difference(latest.timestamp);
     return !age.isNegative && age <= cacheLifetime ? latest : null;
   }
 
@@ -74,6 +78,7 @@ class LocationService {
       ).timeout(acquisitionTimeout);
       if (_disposed) return null;
       _latest = position;
+      rememberOnlinePosition(position);
       lastFailure = null;
       return position;
     } catch (e) {
@@ -163,6 +168,39 @@ class LocationService {
         DriverPresenceStrings.positionUnavailable,
       );
     }
+    final retained = _lastValidOnlinePosition;
+    if (retained != null && _acceptsOnlinePosition(retained)) {
+      if (!await requestPermission().timeout(
+        acquisitionTimeout,
+        onTimeout: () => throw const OnlineLocationException(
+          DriverPresenceStrings.onlineTimedOut,
+        ),
+      )) {
+        _lastValidOnlinePosition = null;
+        throw const OnlineLocationException(
+          DriverPresenceStrings.permissionDenied,
+        );
+      }
+      if (!_isWeb &&
+          !await isLocationServiceEnabled().timeout(
+            acquisitionTimeout,
+            onTimeout: () => throw const OnlineLocationException(
+              DriverPresenceStrings.onlineTimedOut,
+            ),
+          )) {
+        _lastValidOnlinePosition = null;
+        throw const OnlineLocationException(
+          DriverPresenceStrings.serviceDisabled,
+        );
+      }
+      if (_disposed) {
+        throw const OnlineLocationException(
+          DriverPresenceStrings.positionUnavailable,
+        );
+      }
+      // Preserve the measured capture time and accuracy when re-entering Online.
+      if (_acceptsOnlinePosition(retained)) return retained;
+    }
     if (_isWeb) {
       final recent = _recentPosition;
       if (recent != null && _acceptsOnlinePosition(recent)) return recent;
@@ -175,12 +213,13 @@ class LocationService {
                   maximumAge: cacheLifetime,
                 ),
               ),
-        accepts: _acceptsOnlinePosition,
+        validate: _onlinePositionRejection,
       );
       _onlineRequest = request;
       try {
         final position = await request.start();
         _latest = position;
+        rememberOnlinePosition(position);
         lastFailure = null;
         return position;
       } finally {
@@ -198,23 +237,27 @@ class LocationService {
         lastFailure?.message ?? DriverPresenceStrings.gpsUnavailable,
       );
     }
-    if (!_acceptsOnlinePosition(position)) {
-      throw const OnlineLocationException(DriverPresenceStrings.inaccurate);
-    }
+    final rejection = _onlinePositionRejection(position);
+    if (rejection != null) throw OnlineLocationException(rejection);
+    rememberOnlinePosition(position);
     return position;
   }
 
+  /// Share a qualified raw capture across independent GPS subscription owners.
+  /// Coarse or older browser samples cannot replace the last qualified capture.
+  void rememberOnlinePosition(Position position) {
+    if (_disposed || !_acceptsOnlinePosition(position)) return;
+    final previous = _lastValidOnlinePosition;
+    if (previous == null || !position.timestamp.isBefore(previous.timestamp)) {
+      _lastValidOnlinePosition = position;
+    }
+  }
+
   bool _acceptsOnlinePosition(Position position) =>
-      PhysicalGpsPolicy.accepts(
-        now: DateTime.now(),
-        capturedAt: position.timestamp,
-        accuracy: position.accuracy,
-        onlinePresence: true,
-      ) &&
-      position.latitude.isFinite &&
-      position.longitude.isFinite &&
-      position.latitude.abs() <= 90 &&
-      position.longitude.abs() <= 180;
+      _onlinePositionRejection(position) == null;
+
+  String? _onlinePositionRejection(Position position) =>
+      onlinePositionRejection(position, now: _now(), isWeb: _isWeb);
 
   void startTracking({
     required void Function(Position position) onPosition,
@@ -237,6 +280,7 @@ class LocationService {
             (position) {
               if (!_isTracking || generation != _trackingGeneration) return;
               _latest = position;
+              rememberOnlinePosition(position);
               lastFailure = null;
               _updates.add(position);
               onPosition(position);
@@ -278,6 +322,7 @@ class LocationService {
     _acquisitionGeneration++;
     unawaited(_acquisitionSubscription?.cancel());
     _latest = null;
+    _lastValidOnlinePosition = null;
     stopTracking();
     unawaited(_updates.close());
   }

@@ -9,16 +9,24 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:latlong2/latlong.dart';
+import 'package:giaohang_domain/giaohang_domain.dart' show DriverModel;
 import 'package:giaohang_mobile/core/models/order_model.dart';
 import 'package:giaohang_mobile/core/providers/location_providers.dart';
 import 'package:giaohang_mobile/core/providers/customer_providers.dart';
 import 'package:giaohang_mobile/core/providers/driver_nav_session_provider.dart';
+import 'package:giaohang_mobile/core/providers/driver_position_publisher_provider.dart';
 import 'package:giaohang_mobile/core/location/driver_location_producer_policy.dart';
 import 'package:giaohang_mobile/core/location/driver_arrival_fix.dart';
+import 'package:giaohang_mobile/core/location/location_ingest_service.dart';
 import 'package:giaohang_mobile/core/services/osrm_service.dart';
+import 'package:giaohang_mobile/core/services/realtime_service.dart';
 import 'package:giaohang_mobile/features/driver/screens/navigation/driver_navigation_screen.dart';
 import 'package:giaohang_mobile/features/driver/screens/navigation/data/driver_navigation_routing_provider.dart';
 import 'package:giaohang_mobile/features/driver/screens/navigation/widgets/driver_navigation_map.dart';
+import 'package:giaohang_mobile/features/driver/screens/navigation/widgets/driver_navigation_view.dart';
+import 'package:giaohang_mobile/features/driver/screens/navigation/widgets/driver_navigation_arrival_bar.dart';
+import 'package:giaohang_mobile/features/driver/screens/navigation/models/driver_delivery_arrival.dart';
+import 'package:giaohang_mobile/features/driver/widgets/driver_swipe_action.dart';
 import 'package:giaohang_mobile/features/driver/screens/navigation/utils/driver_navigation_route_logic.dart';
 import 'support/return_map_test_tiles.dart';
 import 'helpers/utraffic_capture_fonts.dart';
@@ -328,6 +336,264 @@ void main() {
       await tester.pump(const Duration(milliseconds: 1));
     },
   );
+  testWidgets(
+    'restart after arrival restores the driver fix ahead of profile GPS',
+    (tester) async {
+      const mode = DriverLocationMode.demoCurrentPosition;
+      final order = task('B', destinationB);
+      final captured = DateTime.now();
+      final initially = ProviderContainer(
+        overrides: [
+          driverLocationModeProvider.overrideWith((ref) => mode),
+          driverOrdersProvider(
+            'driver',
+          ).overrideWith((ref) => const Stream.empty()),
+        ],
+      );
+      await initially.read(driverNavSessionsProvider.notifier).ready;
+      await initially
+          .read(driverNavSessionsProvider.notifier)
+          .upsert(
+            DriverNavSession(
+              orderId: order.id,
+              status: order.status,
+              lat: destinationB.latitude,
+              lng: destinationB.longitude,
+              arrivedAtTarget: true,
+              routeCompleted: true,
+              locationMode: mode,
+              updatedAt: captured,
+            ),
+          );
+      final saved = await initially
+          .read(driverPositionPublisherProvider)
+          .publish(
+            driverUserId: 'driver',
+            fix: DriverArrivalFix(
+              position: destinationB,
+              capturedAt: captured,
+              accuracy: 0,
+              mode: mode,
+              simulated: true,
+            ),
+            force: true,
+          );
+      expect(saved, isTrue);
+      initially.dispose();
+
+      final routing = _PendingRouting();
+      final restarted = ProviderContainer(
+        overrides: [
+          driverNavigationTilesProvider.overrideWith(
+            (ref) => ReturnMapTestTiles(),
+          ),
+          driverNavigationRoutingProvider.overrideWithValue(routing),
+          driverLocationModeProvider.overrideWith((ref) => mode),
+          driverOrdersProvider(
+            'driver',
+          ).overrideWith((ref) => Stream.value([order])),
+          driverByUserIdProvider('driver').overrideWith(
+            (ref) async => DriverModel(
+              id: 'profile',
+              userId: 'driver',
+              isAvailable: true,
+              currentLat: x.latitude,
+              currentLng: x.longitude,
+              updatedAt: captured,
+              totalDeliveries: 0,
+            ),
+          ),
+        ],
+      );
+      try {
+        await tester.pumpWidget(
+          UncontrolledProviderScope(
+            container: restarted,
+            child: MaterialApp(home: DriverNavigationScreen(order: order)),
+          ),
+        );
+        await tester.pump(const Duration(milliseconds: 10));
+        final view = tester.widget<DriverNavigationView>(
+          find.byType(DriverNavigationView),
+        );
+        expect((view.map as DriverNavigationMap).driverPosition, destinationB);
+        expect(routing.requests, isEmpty);
+        expect(view.arrivedAtTarget, isTrue);
+
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: DriverNavigationArrivalBar(
+                order: order,
+                arrivedAtTarget: view.arrivedAtTarget,
+                pickupConfirmed: false,
+                isLoading: false,
+                onPrimaryAction: () {},
+                onConfirmDeliveryArrival: () {},
+                deliveryArrival: DriverDeliveryArrival(
+                  arrivedAt: captured,
+                  serverNow: captured,
+                  canReport: false,
+                ),
+              ),
+            ),
+          ),
+        );
+        expect(
+          tester
+              .widget<DriverSwipeAction>(find.byType(DriverSwipeAction))
+              .onCompleted,
+          isNotNull,
+        );
+        expect(tester.takeException(), isNull);
+      } finally {
+        await tester.pumpWidget(const SizedBox());
+        await tester.pump(const Duration(milliseconds: 1));
+        for (final request in routing.requests) {
+          if (!request.result.isCompleted) request.result.complete(null);
+        }
+        restarted.dispose();
+      }
+    },
+  );
+  for (final reroute in [true, false]) {
+    testWidgets(
+      reroute
+          ? 'Start moves the marker on a reroute past the forecast endpoint'
+          : 'Start resumes on the last segment without skipping its endpoint',
+      (tester) async {
+        tester.view.devicePixelRatio = 1;
+        tester.view.physicalSize = reroute
+            ? const Size(320, 600)
+            : const Size(390, 844);
+        addTearDown(tester.view.resetDevicePixelRatio);
+        addTearDown(tester.view.resetPhysicalSize);
+        const start = x;
+        const forecastStart = LatLng(10.797, 106.72);
+        const corner = LatLng(10.803, 106.72);
+        final target = reroute
+            ? const LatLng(10.803, 106.724)
+            : const LatLng(10.8022, 106.72);
+        final forecastMeters = const Distance()(forecastStart, start);
+        final order = reroute
+            ? task('B', target).copyWith(
+                trafficDemoKey: 'off_peak',
+                deliveryEtaData: {
+                  'driver_id': 'driver',
+                  'calculation_mode': 'assignment_once_v1',
+                  'delivery': {
+                    'forecast_at': DateTime.now().toIso8601String(),
+                    'distance_meters': forecastMeters,
+                    'route_points': [
+                      [forecastStart.longitude, forecastStart.latitude],
+                      [start.longitude, start.latitude],
+                    ],
+                    'speed_profile': [
+                      {
+                        'start_meters': 0,
+                        'end_meters': forecastMeters,
+                        'speed_kmh': 25,
+                      },
+                    ],
+                  },
+                },
+              )
+            : task('B', target);
+        final routing = _PendingRouting();
+        final transport = _SimulationTransport();
+        final container = ProviderContainer(
+          overrides: [
+            driverNavigationTilesProvider.overrideWith(
+              (ref) => ReturnMapTestTiles(),
+            ),
+            driverNavigationRoutingProvider.overrideWithValue(routing),
+            driverPhysicalPositionProvider.overrideWith((ref) => start),
+            driverLocationModeProvider.overrideWith(
+              (ref) => DriverLocationMode.demoCurrentPosition,
+            ),
+            driverOrdersProvider(
+              'driver',
+            ).overrideWith((ref) => Stream.value([order])),
+            locationIngestServiceProvider.overrideWithValue(transport),
+            realtimeServiceProvider.overrideWithValue(transport),
+          ],
+        );
+        try {
+          await tester.pumpWidget(
+            UncontrolledProviderScope(
+              container: container,
+              child: MaterialApp(
+                builder: (context, child) => MediaQuery(
+                  data: MediaQuery.of(
+                    context,
+                  ).copyWith(textScaler: TextScaler.linear(reroute ? 1.6 : 1)),
+                  child: child!,
+                ),
+                home: DriverNavigationScreen(order: order),
+              ),
+            ),
+          );
+          await tester.pump(const Duration(milliseconds: 20));
+          expect(routing.requests.last.points, [start, target]);
+          routing.requests.last.result.complete(
+            OsrmRouteResult(
+              points: [start, if (reroute) corner, target],
+              distanceMeters: 770,
+              durationSeconds: 120,
+            ),
+          );
+          await tester.pump();
+          await tester.tap(find.byKey(const ValueKey('driver-open-map')));
+          await tester.pumpAndSettle();
+          await tester.tap(find.text('Start'));
+          await tester.pump(Duration(seconds: reroute ? 2 : 18));
+          expect(find.text('Stop'), findsOneWidget);
+          LatLng position() => tester
+              .widget<DriverNavigationMap>(find.byType(DriverNavigationMap))
+              .driverPosition!;
+          if (reroute) {
+            expect(position().latitude, greaterThan(start.latitude));
+            expect(position().longitude, closeTo(start.longitude, 1e-8));
+          } else {
+            await tester.tap(find.text('Stop'));
+            await tester.pump();
+            final paused = position();
+            expect(
+              paused.latitude,
+              greaterThan((start.latitude + target.latitude) / 2),
+            );
+            expect(const Distance()(paused, target), greaterThan(100));
+            await tester.tap(find.text('Start'));
+            await tester.pump(const Duration(seconds: 1));
+            expect(position().latitude, greaterThan(paused.latitude));
+            expect(find.text('Stop'), findsOneWidget);
+            await tester.pump(const Duration(seconds: 18));
+            expect(position(), target);
+            expect(find.text('Stop'), findsNothing);
+            DriverNavigationView view() => tester.widget<DriverNavigationView>(
+              find.byType(DriverNavigationView),
+            );
+            expect(view().routeCompleted, isTrue);
+            final lateRoute = routing.requests.last;
+            lateRoute.result.complete(
+              OsrmRouteResult(
+                points: lateRoute.points,
+                distanceMeters: 120,
+                durationSeconds: 20,
+              ),
+            );
+            await tester.pump();
+            expect(view().routeCompleted, isTrue);
+          }
+          expect(tester.takeException(), isNull);
+        } finally {
+          await tester.pumpWidget(const SizedBox());
+          await tester.pump(const Duration(milliseconds: 1));
+          container.dispose();
+        }
+      },
+    );
+  }
   testWidgets('B to A keeps marker at X even when old A polyline is elsewhere', (
     tester,
   ) async {
@@ -393,4 +659,36 @@ class _PendingRouting extends OsrmService {
     requests.add((points: waypoints.toList(), result: result));
     return result.future;
   }
+}
+
+class _SimulationTransport implements LocationIngestService, RealtimeService {
+  @override
+  Future<void> ingest({
+    String? driverProfileId,
+    String? driverUserId,
+    String? orderId,
+    required double lat,
+    required double lng,
+    double? heading,
+    double? speed,
+    double? accuracy,
+    DateTime? capturedAt,
+    LatLng? monitoringPosition,
+    bool force = false,
+    bool prioritySync = false,
+    LocationIngestCoordinateSpace coordinateSpace =
+        LocationIngestCoordinateSpace.rawGps,
+  }) async {}
+
+  @override
+  Future<void> broadcastDriverLocation({
+    required String orderId,
+    required double lat,
+    required double lng,
+    double? speedKmh,
+    DateTime? sampledAt,
+  }) async {}
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }

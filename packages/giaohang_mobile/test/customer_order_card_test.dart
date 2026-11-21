@@ -5,11 +5,10 @@ import 'package:giaohang_design/giaohang_design.dart';
 import 'package:giaohang_mobile/core/models/order_model.dart';
 import 'package:giaohang_mobile/features/customer/screens/order/widgets/order_card.dart';
 import 'package:giaohang_mobile/features/customer/screens/order/widgets/order_card_content.dart';
-import 'package:giaohang_mobile/features/customer/screens/order/widgets/order_card_image.dart';
 import 'package:giaohang_mobile/features/customer/screens/order/widgets/order_card_route_panel.dart';
 
 void main() {
-  testWidgets('customer order card uses a white orange cargo-first layout', (
+  testWidgets('customer order card is compact and opens full details', (
     tester,
   ) async {
     var tapped = false;
@@ -38,12 +37,15 @@ void main() {
     expect(decoration.color, AppColors.bgCard);
     expect(decoration.color, isNot(AppColors.primary));
     expect(decoration.border, isNotNull);
-    expect(decoration.boxShadow, isNotEmpty);
+    expect(decoration.boxShadow, isNull);
     expect(find.byKey(orderCardStatusRailKey), findsOneWidget);
-    expect(find.byKey(orderCardImagePlaceholderKey), findsOneWidget);
     expect(find.byKey(orderCardRoutePanelKey), findsOneWidget);
     expect(find.text('Bánh kem sinh nhật'), findsOneWidget);
-    expect(find.text('ĐỒ ĂN'), findsOneWidget);
+    expect(find.text('ĐỒ ĂN'), findsNothing);
+    expect(
+      tester.getSize(find.byKey(orderCardSurfaceKey)).height,
+      lessThan(240),
+    );
     expect(find.text('85.000đ'), findsOneWidget);
     expect(find.text('Nguyễn Minh Anh'), findsOneWidget);
     expect(
@@ -60,7 +62,7 @@ void main() {
     expect(tapped, isTrue);
   });
 
-  testWidgets('customer order card renders the uploaded cargo image', (
+  testWidgets('list keeps photos in details so long lists stay compact', (
     tester,
   ) async {
     await tester.pumpWidget(
@@ -79,7 +81,7 @@ void main() {
       ),
     );
 
-    expect(find.byKey(orderCardImageKey), findsOneWidget);
+    expect(find.byType(Image), findsNothing);
   });
 
   testWidgets('customer order card fits a small phone with large text', (

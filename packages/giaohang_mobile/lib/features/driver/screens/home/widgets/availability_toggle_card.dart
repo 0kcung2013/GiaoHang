@@ -161,7 +161,7 @@ class _AvailabilityToggleCardState
         (isOnline
             ? DriverHomeStrings.activityOnline
             : DriverHomeStrings.activityOffline);
-    final statusColor = isOnline ? AppColors.accent : AppColors.textSecondary;
+    final statusColor = isOnline ? AppColors.primary : AppColors.textSecondary;
 
     return Container(
       padding: const EdgeInsets.symmetric(
@@ -201,7 +201,7 @@ class _AvailabilityToggleCardState
                       width: 7,
                       height: 7,
                       decoration: BoxDecoration(
-                        color: statusColor,
+                        color: isOnline ? AppColors.success : statusColor,
                         shape: BoxShape.circle,
                       ),
                     ),
@@ -209,8 +209,6 @@ class _AvailabilityToggleCardState
                     Flexible(
                       child: Text(
                         statusLabel,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
                         style: AppTextStyles.bodySmall.copyWith(
                           color: statusColor,
                           fontWeight: FontWeight.w700,

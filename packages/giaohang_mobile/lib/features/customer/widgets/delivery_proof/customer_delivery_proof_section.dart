@@ -58,16 +58,14 @@ class _CustomerDeliveryProofSectionState
 
     final asyncProofs = ref.watch(orderDeliveryProofsProvider(widget.orderId));
     final proofs = asyncProofs.valueOrNull ?? const <DeliveryProofImageModel>[];
-    final expectedCount = switch (widget.orderStatus) {
-      'picking_up' || 'delivering' => 1,
-      'delivered' => 2,
-      _ => 0,
-    };
+    final stages = proofs.map((image) => image.proof.stage).toSet();
+    final missingProof =
+        !stages.contains(DeliveryProofStage.pickup) ||
+        (widget.orderStatus == 'delivered' &&
+            !stages.contains(DeliveryProofStage.delivery));
     _queuePollingSync(
       shouldPoll:
-          !asyncProofs.isLoading &&
-          !asyncProofs.hasError &&
-          proofs.length < expectedCount,
+          !asyncProofs.isLoading && !asyncProofs.hasError && missingProof,
     );
 
     if (asyncProofs.hasError && proofs.isEmpty) {
@@ -119,8 +117,25 @@ class _ProofGalleryCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final pickup = _proofFor(DeliveryProofStage.pickup);
-    final delivery = _proofFor(DeliveryProofStage.delivery);
+    final pickupPhotos =
+        proofs
+            .where((image) => image.proof.stage == DeliveryProofStage.pickup)
+            .toList()
+          ..sort(
+            (a, b) => (a.proof.pickupPhotoNumber ?? 1).compareTo(
+              b.proof.pickupPhotoNumber ?? 1,
+            ),
+          );
+    final deliveryPhotos =
+        proofs
+            .where((image) => image.proof.stage == DeliveryProofStage.delivery)
+            .toList()
+          ..sort(
+            (a, b) => (a.proof.deliveryPhotoNumber ?? 1).compareTo(
+              b.proof.deliveryPhotoNumber ?? 1,
+            ),
+          );
+    final extraPhotos = [...pickupPhotos.skip(1), ...deliveryPhotos.skip(1)];
 
     return Container(
       padding: const EdgeInsets.all(AppSpacing.lg),
@@ -180,7 +195,7 @@ class _ProofGalleryCard extends StatelessWidget {
                 child: _ProofTile(
                   title: 'Ảnh nhận hàng',
                   emptyLabel: isLoading ? 'Đang tải...' : 'Đang chờ ảnh',
-                  proof: pickup,
+                  proof: pickupPhotos.firstOrNull,
                   accent: AppColors.markerPickup,
                   imageBuilder: imageBuilder,
                 ),
@@ -194,23 +209,44 @@ class _ProofGalleryCard extends StatelessWidget {
                       : orderStatus == 'delivered'
                       ? 'Chưa có ảnh'
                       : 'Sau khi giao',
-                  proof: delivery,
+                  proof: deliveryPhotos.firstOrNull,
                   accent: AppColors.markerDrop,
                   imageBuilder: imageBuilder,
                 ),
               ),
             ],
           ),
+          for (var index = 0; index < extraPhotos.length; index += 2) ...[
+            const SizedBox(height: AppSpacing.md),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(child: _extraPhotoTile(extraPhotos[index])),
+                const SizedBox(width: AppSpacing.md),
+                Expanded(
+                  child: index + 1 < extraPhotos.length
+                      ? _extraPhotoTile(extraPhotos[index + 1])
+                      : const SizedBox.shrink(),
+                ),
+              ],
+            ),
+          ],
         ],
       ),
     );
   }
 
-  DeliveryProofImageModel? _proofFor(DeliveryProofStage stage) {
-    for (final image in proofs) {
-      if (image.proof.stage == stage) return image;
-    }
-    return null;
+  Widget _extraPhotoTile(DeliveryProofImageModel image) {
+    final pickup = image.proof.stage == DeliveryProofStage.pickup;
+    return _ProofTile(
+      title: pickup
+          ? 'Ảnh nhận hàng ${image.proof.pickupPhotoNumber}'
+          : 'Ảnh giao hàng ${image.proof.deliveryPhotoNumber}',
+      emptyLabel: '',
+      proof: image,
+      accent: pickup ? AppColors.markerPickup : AppColors.markerDrop,
+      imageBuilder: imageBuilder,
+    );
   }
 }
 

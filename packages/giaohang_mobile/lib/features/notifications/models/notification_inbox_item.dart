@@ -54,7 +54,9 @@ List<NotificationInboxItem> buildNotificationInbox(
 
   for (final notification in notifications) {
     final orderId = notification.orderId?.trim();
-    final key = NotificationTypes.isCaseManagement(notification.type)
+    final key =
+        notification.reviewCaseId != null ||
+            NotificationTypes.isCaseManagement(notification.type)
         ? 'case:${notification.id}'
         : orderId == null || orderId.isEmpty
         ? 'notification:${notification.id}'
@@ -102,6 +104,9 @@ bool _isActionRequired(
 }
 
 NotificationVisualKind _visualKindFor(NotificationModel notification) {
+  if (notification.reviewCaseId != null) {
+    return NotificationVisualKind.caseManagement;
+  }
   final title = notification.title.toLowerCase();
 
   if (title.contains('huỷ') || title.contains('hủy')) {

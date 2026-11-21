@@ -9,6 +9,7 @@ class OrderModel {
   const OrderModel({
     required this.id,
     required this.customerId,
+    this.businessOwnerId,
     this.driverId,
     required this.status,
     required this.pickupAddress,
@@ -79,6 +80,7 @@ class OrderModel {
   final int? settingsRevision;
   final BusinessSettings? businessPolicy;
   final String customerId;
+  final String? businessOwnerId;
   final String? driverId;
   final String status;
   final String pickupAddress;
@@ -164,6 +166,17 @@ class OrderModel {
       driverAdvanceAmount == goodsValue;
 
   factory OrderModel.fromJson(Map<String, dynamic> json) {
+    final offer = json['offered_pickup_route'];
+    final offerMeters =
+        offer is Map &&
+            json['driver_id'] == null &&
+            (json['status'] == 'pending' || json['status'] == 'confirmed') &&
+            json['offered_driver_id'] != null &&
+            offer['driver_id'] == json['offered_driver_id']
+        ? _parseDouble(offer['distance_meters'])
+        : null;
+    final validOffer =
+        offerMeters != null && offerMeters.isFinite && offerMeters >= 0;
     return OrderModel(
       businessPolicy: json['business_policy'] is Map
           ? BusinessSettings.fromJson(
@@ -172,6 +185,7 @@ class OrderModel {
           : null,
       id: json['id']?.toString() ?? '',
       customerId: json['customer_id']?.toString() ?? '',
+      businessOwnerId: json['business_owner_id'] as String?,
       driverId: json['driver_id']?.toString(),
       status: json['status']?.toString() ?? 'pending',
       pickupAddress: json['pickup_address']?.toString() ?? '',
@@ -229,11 +243,17 @@ class OrderModel {
           DateTime.fromMillisecondsSinceEpoch(0),
       rejectedBy: _parseStringList(json['rejected_by']),
       pickupRoadDistanceMeters: _parseDouble(
-        json['pickup_road_distance_meters'],
+        validOffer ? offerMeters : json['pickup_road_distance_meters'],
       ),
-      pickupRoadQuotedAt: _parseDateTime(json['pickup_road_quoted_at']),
-      pickupRoadOriginLat: _parseDouble(json['pickup_road_origin_lat']),
-      pickupRoadOriginLng: _parseDouble(json['pickup_road_origin_lng']),
+      pickupRoadQuotedAt: _parseDateTime(
+        validOffer ? offer['quoted_at'] : json['pickup_road_quoted_at'],
+      ),
+      pickupRoadOriginLat: _parseDouble(
+        validOffer ? offer['origin_lat'] : json['pickup_road_origin_lat'],
+      ),
+      pickupRoadOriginLng: _parseDouble(
+        validOffer ? offer['origin_lng'] : json['pickup_road_origin_lng'],
+      ),
       routeDistance: OrderRouteDistance.fromFixedEta(
         json['delivery_eta'],
         json['driver_id']?.toString(),
@@ -275,6 +295,7 @@ class OrderModel {
     return {
       'id': id,
       'customer_id': customerId,
+      'business_owner_id': businessOwnerId,
       'driver_id': driverId,
       'status': status,
       'pickup_address': pickupAddress,
@@ -350,6 +371,7 @@ class OrderModel {
     int? settingsRevision,
     String? id,
     String? customerId,
+    String? businessOwnerId,
     String? driverId,
     String? status,
     String? pickupAddress,
@@ -413,6 +435,7 @@ class OrderModel {
       settingsRevision: settingsRevision ?? this.settingsRevision,
       id: id ?? this.id,
       customerId: customerId ?? this.customerId,
+      businessOwnerId: businessOwnerId ?? this.businessOwnerId,
       driverId: driverId ?? this.driverId,
       trafficDemoKey: trafficDemoKey ?? this.trafficDemoKey,
       deliveryEtaData: driverId == null || driverId == this.driverId

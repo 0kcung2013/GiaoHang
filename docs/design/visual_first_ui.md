@@ -50,26 +50,85 @@ trang marketing có nhiều đoạn mô tả.
 - Không dùng màu làm tín hiệu duy nhất; kết hợp icon, hình dạng hoặc text ngắn.
 - Hỗ trợ `SafeArea`, Dynamic Type, reduced motion và thứ tự focus hợp lý.
 
+## Phản hồi thao tác
+
+- Thao tác thông thường dùng ripple, loading, trạng thái chọn, dữ liệu cập nhật
+  hoặc điều hướng để phản hồi. Không bật snackbar/toast chỉ để kể lại thao tác.
+- Không hiện thông báo thành công ở đáy màn hình sau khi chọn/lưu địa chỉ, lưu
+  tài khoản/PIN/tùy chọn, sao chép, nhận/chuyển đơn, gửi đánh giá hoặc cập nhật
+  hồ sơ khi kết quả đã thể hiện trên giao diện.
+- Giữ lỗi, validation, cảnh báo hạn mức/khóa nhận đơn và thông báo tin nhắn mới
+  có hành động. Không tắt `ScaffoldMessenger` toàn cục hoặc nuốt lỗi.
+- Luồng mô phỏng vẫn phải ghi rõ giới hạn ngay trong màn hình/sheet; không cần
+  thêm snackbar sau khi đóng. Log kỹ thuật chỉ thuộc console, không đưa lên UI.
+- Tính năng chưa triển khai như rút tiền của tài xế dùng nút disabled, không cho
+  bấm chỉ để hiện thông báo “đang hoàn thiện”.
+- Quy tắc này áp dụng cho Customer, Driver và Operations Web. Không cần biến
+  môi trường, dependency hoặc bước triển khai riêng. Khi kiểm tra, xác nhận thao
+  tác vẫn cập nhật dữ liệu, lỗi vẫn đọc được và không còn snackbar thành công dư.
+
 ## Quy tắc theo màn hình
 
 ### Customer Home
 
-- Header không có lời chào: giữ Hỗ trợ, thông báo và avatar/tài khoản.
-- Hero gồm hình giao hàng, một tiêu đề ngắn và một điểm vào luồng tạo đơn.
-- Ưu tiên thẻ “điểm lấy → điểm giao” hơn đoạn mô tả dịch vụ.
+- Header dùng tên GiaoHang, giữ Hỗ trợ, thông báo và avatar.
+- Hero nền ấm, đặt tiêu đề **Gửi hàng** và hai điểm trên cùng một cột. Hình
+  tài xế nằm bên phải. **Tạo đơn** chiếm cả hàng dưới, chữ navy trên nền cam.
+  Toàn khối dùng chung một vùng chạm để mở luồng tạo đơn.
+- Khi không còn đủ chiều ngang cho cả chữ và hình, ưu tiên toàn chiều ngang
+  cho nội dung và nút tạo đơn.
 - Không hiển thị cụm nút Tạo đơn / Theo dõi / Đơn hàng trên Trang chủ;
   tạo đơn từ hero, xem đơn và theo dõi bằng các tab tương ứng.
 - Không hiển thị khối marketing/cam kết dịch vụ khi không hỗ trợ quyết định tức thời.
-- Hero chibi luôn ở trên; nếu có đơn hoạt động, thẻ trạng thái đặt ngay sau hero
-  và thay hoàn toàn danh sách “Giao gần đây”.
+- Hero chibi luôn ở trên, kể cả khi danh sách đơn đang tải hoặc cần thử lại.
+  Ngay bên dưới là số đơn đang hoạt động và thẻ đơn ưu tiên gồm trạng thái,
+  địa chỉ, ETA và lối tắt theo dõi. Khi chưa có đơn, hiển thị một dòng trạng thái.
 - Lịch sử giao hàng chỉ hiển thị ở tab Đơn hàng, không lặp lại trên Trang chủ.
+- Trang chủ chủ doanh nghiệp dùng tên doanh nghiệp trên nền navy. Từng nhân
+  viên nằm trong cùng một danh sách có đường phân cách, trước các đơn hôm nay.
+- Thanh điều hướng đánh dấu tab hiện tại bằng biểu tượng sáng trên nền navy.
+  Nhãn được phép xuống dòng khi người dùng phóng chữ.
+- Kiểm tra ở 320dp và 390dp, với cỡ chữ đến 160%. Chạy
+  `test/customer_dashboard_ui_test.dart` và `test/customer_home_navigation_test.dart`
+  từ `packages/giaohang_mobile` để xác nhận bố cục và các lối điều hướng.
+
+### Customer Create Order
+
+- Màn chọn lộ trình giữ bản đồ và hai điểm lấy/giao. Nút tiếp tục phân biệt
+  rõ trạng thái thiếu điểm, đang tìm đường và có thể tiếp tục.
+- Customer tải ảnh nền từ `https://tile.openstreetmap.org/{z}/{x}/{y}.png`.
+  Khi lớp nền chưa hiển thị do tải lỗi, hiện **Chưa tải được bản đồ** và
+  nút **Tải lại**. Tải lại chỉ dựng lại lớp ảnh, giữ camera và điểm đã chọn.
+- Bản Customer native dùng DNS của hệ điều hành trước. Khi kết nối trực
+  tiếp và tên miền tile không phân giải được, app hỏi Google Public DNS
+  qua HTTPS bằng tên miền `tile.openstreetmap.org`. Cache địa chỉ theo TTL
+  tối đa 5 phút. Ảnh vẫn được tải qua HTTPS và xác thực chứng chỉ của
+  OpenStreetMap. Trường hợp chạy bằng trình duyệt dùng DNS của trình duyệt.
+  Trên Windows, chạy `powershell -ExecutionPolicy Bypass -File tool/run_customer_web.ps1`
+  từ thư mục gốc để mở phiên Customer Chrome phát triển. Thêm `-Browser edge`
+  để dùng Edge. Khi DNS hệ thống không phân giải được tên miền tile, lệnh
+  hỏi Google Public DNS lúc khởi chạy và gán IP chỉ cho tên miền đó trong
+  phiên trình duyệt mới. HTTPS vẫn dùng tên miền OpenStreetMap.
+- Nếu Customer Web đang chạy trong profile Chrome tạm của Flutter và DevTools
+  báo `ERR_NAME_NOT_RESOLVED`, mở `chrome://settings/security` trong cùng
+  cửa sổ, chọn Google Public DNS cho **Use secure DNS**, rồi bấm **Tải lại**
+  trong app. Flutter có thể dùng profile tạm mới ở lần chạy tiếp theo.
+- Tính năng dùng cấu hình app hiện có. Khi lỗi tiếp diễn trên native, kiểm
+  tra thiết bị có truy cập HTTPS tới `dns.google` và
+  `tile.openstreetmap.org` qua mạng hiện tại hay không. Chạy
+  `flutter test test/traffic_demo_selection_test.dart --plain-name "tile failure"`
+  để kiểm tra giao diện khi lớp ảnh lỗi rồi phục hồi.
+- Các bước sau hiển thị tên bước và tiến độ ở thanh trên. Nút dưới dùng
+  câu hành động cụ thể, chữ navy trên nền cam, cho phép xuống dòng theo
+  cỡ chữ hệ thống. Chạy `test/create_order_form_ui_test.dart` và
+  `test/traffic_demo_selection_test.dart` từ `packages/giaohang_mobile`.
 
 ### Customer Orders — Đang xử lý và Lịch sử
 
 - Header gọn gồm tìm kiếm, nút tạo đơn 48×48dp và hai tab có chữ: **Đang xử lý / Lịch sử**.
   Không lặp tiêu đề hoặc dùng hình trang trí chiếm chiều cao. Bố cục tự tăng chiều cao khi phóng chữ.
-- Search và tab nằm trong `bgCard`, `AppRadius.xl`, viền `border`, shadow `subtle`;
-  input dùng `bgLight`. Trạng thái chọn dùng `accentLight` và viền `accent`.
+- Ô tìm kiếm và nút tạo đơn ở hàng trên. Hai tab ở hàng dưới, chung viền
+  `border`, tab đang chọn dùng nền navy và chữ sáng.
 - Tab Đang xử lý là mặc định; giữ đơn hết thời gian tìm tài xế, đang hoàn hoặc đang xử lý sự cố
   để khách vẫn truy cập được hành động hiện có. Đơn đã giao, đã hủy, đã hoàn hàng nằm trong Lịch sử.
 - Lịch sử mặc định tất cả thời gian, mới nhất trước. Lọc theo **ngày tạo đơn**:
@@ -82,7 +141,15 @@ trang marketing có nhiều đoạn mô tả.
 - Thẻ lịch sử giữ mã đơn, icon + nhãn trạng thái, địa chỉ lấy/giao tối đa hai dòng,
   người nhận, ngày tạo, giá bằng chữ đậm. Ảnh và mô tả hàng xem trong chi tiết.
 - Dùng `markerPickup`/`markerDrop` cho địa chỉ; không chỉ dùng màu để phân biệt trạng thái.
+- Ghim lấy/giao trên bản đồ dùng chung `DeliveryStopMarker`: L xanh, G cam, viền trắng và nhãn tương phản. Mũi ghim neo đúng tọa độ (widget dịch lên nửa chiều cao so với marker/camera center); không đổi tọa độ để bù phần hình. Kích thước 40×50dp, không kéo giãn chữ bên trong ghim theo text scale; nhãn ngữ nghĩa đọc đầy đủ điểm lấy/giao. Kiểm tra bằng `delivery_picker_pickup_context_test.dart` và `delivery_map_markers_test.dart` khi chỉnh mẫu ghim.
   Toàn card có phản hồi nhấn, semantics và mở luồng chi tiết hiện có.
+- Chi tiết đơn đưa trạng thái lên trước mã đơn và thời gian. Điểm giao và
+  tổng tiền nằm trong khối tóm tắt. Các mục ảnh, thông tin và lịch sử mở riêng
+  khi cần. Nút theo dõi dùng chữ navy trên nền cam, tăng chiều cao theo cỡ chữ.
+- Danh sách đơn dùng thẻ gọn: mã/trạng thái, tên hàng, hai dòng địa chỉ và người nhận/tổng tiền.
+  Ảnh và mô tả dài nằm trong chi tiết. Tải 5 đơn/trang từ backend, giữ thanh chuyển trang dưới danh sách.
+  Nút **Chỉnh sửa** trong chi tiết chỉ mở trước khi tài xế nhận; đổi vị trí cần tính lại phí.
+  Quyền sửa, thanh toán, migration và kiểm tra xem `docs/handoff/customer_order_hub.md`.
 - Dùng token chung; kiểm tra mobile 320/390dp, chữ 160%, trạng thái rỗng, lịch ngày và khoảng ngày.
 
 ### Onboarding
@@ -109,13 +176,28 @@ trang marketing có nhiều đoạn mô tả.
   Giữ quy tắc prefill và validation; thanh tiến độ mảnh, lỗi cạnh mục cần sửa,
   ảnh giấy tờ dùng hàng gọn có thumbnail và đổi ảnh. Nút tiếp tục nằm dưới vùng nội dung cuộn.
 
-### Driver Home
+### Driver — Không gian làm việc
 
-- Background `bgDark`; trạng thái online là control nổi bật nhất.
-- Không dùng khối chào tên hoặc đoạn mô tả trạng thái; control nhận đơn phải tự
-  giải thích bằng icon, màu và nhãn ngắn.
-- Đơn chờ nhận dùng `bgDarkCard` và dấu nhấn `accent`.
-- Bản đồ chiếm ưu tiên khi đang giao; controls đặt overlay và không che route.
+- Thanh dưới mở trực tiếp **Tổng quan / Đơn hàng / Tìm đơn / Ví / Tài khoản**.
+  Tìm đơn mở bản đồ FreePick. Menu giữ tùy chọn điều phối và công tắc nhận đơn.
+- Tổng quan ưu tiên việc đang giao và cảnh báo khóa. Mỗi thẻ đơn hiển thị mã,
+  trạng thái, điểm đến của chặng hiện tại, khoản thu hoặc ứng, thực nhận và nút
+  tiếp tục. Xem cả hành trình, thông tin hàng và chi tiết thanh toán trong luồng
+  mở đơn hiện có. Điểm hoàn xem trong nhiệm vụ hoàn hàng.
+  Khi không gian theo chiều dọc hạn chế, đặt nút tiếp tục ngay sau địa chỉ.
+- Giám sát GPS bình thường hiển thị một dòng. Cảnh báo, lỗi và nút khôi phục
+  hiển thị đầy đủ khi có vấn đề. Hàng trạng thái nhận đơn mở menu để đổi trạng thái.
+- Đơn hàng đặt bộ lọc và số lượng trên một hàng cố định. Danh sách bên dưới
+  giữ thông tin trạng thái, chế độ cuộn, giới hạn lịch sử và các hành động hiện có.
+- Ví và Thu nhập dùng cùng kiểu nút lọc với Đơn hàng. Thẻ ví đặt số dư khả dụng
+  trước khoản giữ và nút nạp tiền. Rút tiền hiển thị theo khả năng của luồng hiện có.
+- Bản đồ chiếm ưu tiên khi đang giao. Các control overlay chừa không gian cho route.
+- Dùng cấu hình Driver hiện có và chạy từ `apps/driver_app`. Bố cục này dùng các
+  token Flutter hiện có, không phát sinh dependency, biến môi trường hay migration.
+- Từ `packages/giaohang_mobile`, kiểm tra `test/driver_shell_screen_test.dart`,
+  `test/driver_dashboard_offer_visibility_test.dart`,
+  `test/driver_orders_ui_test.dart` và `test/driver_earnings_screen_test.dart`.
+  Dùng 320dp ở 160%, 390dp ở cỡ chữ mặc định và kiểm tra landscape.
 
 ### Driver Incoming Offer
 
@@ -141,6 +223,13 @@ trang marketing có nhiều đoạn mô tả.
 - Route `routeLine`, pickup `markerPickup`, drop `markerDrop`.
 - Driver marker có icon hoặc pulse; không chỉ phân biệt bằng màu.
 - Bottom sheet ưu tiên ETA, tài xế và trạng thái; chi tiết khác mở theo nhu cầu.
+
+### CSKH — Công việc
+
+- Mở hàng đợi công việc khi đăng nhập. Giữ bốn nhóm xử lý và tìm kiếm cùng một khu vực.
+- Desktop giữ danh sách ở bên trái. Hồ sơ bên phải dùng hai vùng hội thoại và ngữ cảnh nếu đủ chỗ. Ở khung hẹp, mở từng vùng và giữ bản nháp khi đổi bố cục.
+- Mỗi dòng thể hiện vấn đề, người gửi, mã đơn nếu có, việc tiếp theo và hạn phản hồi nếu đã được cấp. Điều kiện chặn kết thúc có đường dẫn đến nghiệp vụ cần xử lý.
+- Trạng thái đồng bộ hiển thị giờ đọc dữ liệu gần nhất và cách thử lại, bên cạnh trạng thái hồ sơ.
 
 ### Admin Dashboard
 

@@ -87,9 +87,6 @@ class _TransactionDetailDialogState extends State<TransactionDetailDialog> {
       setState(() {
         _requests = _loadRequests();
       });
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text(TransactionStrings.createdRequest)),
-      );
     } catch (_) {
       if (mounted) setState(() => _error = TransactionStrings.createError);
     } finally {

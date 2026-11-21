@@ -1,4 +1,7 @@
 abstract final class OrderHubStrings {
+  static const ordersUnit = 'đơn';
+  static const previousPage = 'Trang trước';
+  static const nextPage = 'Trang sau';
   static const active = 'Đang xử lý';
   static const history = 'Lịch sử';
   static const create = 'Tạo đơn mới';

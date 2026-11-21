@@ -10,10 +10,12 @@ class DriverContinueDeliveryButton extends StatelessWidget {
     super.key,
     required this.status,
     required this.onTap,
+    this.prominent = false,
   });
 
   final String status;
   final VoidCallback onTap;
+  final bool prominent;
 
   @override
   Widget build(BuildContext context) {
@@ -28,44 +30,23 @@ class DriverContinueDeliveryButton extends StatelessWidget {
       'returning' => ('Tiếp tục hoàn hàng', Icons.navigation_rounded),
       _ => ('Xem hành trình', Icons.route_rounded),
     };
-    return Material(
-      color: AppColors.accentLight,
-      borderRadius: AppRadius.full,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: AppRadius.full,
-        child: Container(
-          height: 48,
-          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
-          decoration: BoxDecoration(
-            borderRadius: AppRadius.full,
-            border: Border.all(color: AppColors.accent.withValues(alpha: 0.24)),
+    return SizedBox(
+      width: double.infinity,
+      child: FilledButton.icon(
+        onPressed: onTap,
+        style: FilledButton.styleFrom(
+          backgroundColor: prominent ? AppColors.accent : AppColors.accentLight,
+          foregroundColor: AppColors.primary,
+          minimumSize: Size(48, prominent ? 52 : 48),
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.md,
+            vertical: AppSpacing.md,
           ),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(icon, size: 19, color: AppColors.accent),
-              const SizedBox(width: AppSpacing.sm),
-              Flexible(
-                child: Text(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppTextStyles.labelMedium.copyWith(
-                    color: AppColors.accent,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-              ),
-              const SizedBox(width: AppSpacing.sm),
-              const Icon(
-                Icons.arrow_forward_rounded,
-                size: 18,
-                color: AppColors.accent,
-              ),
-            ],
-          ),
+          shape: const RoundedRectangleBorder(borderRadius: AppRadius.md),
+          textStyle: AppTextStyles.labelLarge,
         ),
+        icon: Icon(icon, size: 20),
+        label: Text(label, textAlign: TextAlign.center),
       ),
     );
   }

@@ -34,7 +34,7 @@ void main() {
     await tester.tap(find.text('Xác nhận rút tiền'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Đã mô phỏng yêu cầu rút 500.000đ.'), findsOneWidget);
+    expect(find.byType(SnackBar), findsNothing);
     expect(tester.takeException(), isNull);
   });
 

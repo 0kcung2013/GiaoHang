@@ -7,6 +7,7 @@ import '../../address_picker_strings.dart';
 import '../../controllers/address_picker_controller.dart';
 import '../../models/address_picker_result.dart';
 import '../../utils/pickup_context_camera_fit.dart';
+import '../../../../widgets/customer_map_tiles.dart';
 import 'address_detail_form.dart';
 import 'address_map_dot.dart';
 
@@ -58,12 +59,9 @@ class MapAddressTab extends StatelessWidget {
                   onMapEvent: controller.onMapMoved,
                 ),
                 children: [
-                  TileLayer(
+                  CustomerMapTiles(
                     tileProvider: tileProvider,
-                    urlTemplate:
-                        'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-                    userAgentPackageName: 'com.datn.giaohang',
-                    maxNativeZoom: 19,
+                    noticeAlignment: const Alignment(0, -0.42),
                   ),
                   if (pickupSelection != null)
                     MarkerLayer(
@@ -72,9 +70,10 @@ class MapAddressTab extends StatelessWidget {
                           key: const ValueKey('address-picker-pickup-marker'),
                           point: pickupSelection!.position,
                           width: AddressMapDot.diameter,
-                          height: AddressMapDot.diameter,
+                          height: AddressMapDot.height,
                           alignment: Alignment.center,
                           child: AddressMapDot(
+                            badge: 'L',
                             color: AppColors.markerPickup,
                             label:
                                 '${AddressPickerStrings.pickupSelected}: ${pickupSelection!.address}',
@@ -103,6 +102,7 @@ class MapAddressTab extends StatelessWidget {
               IgnorePointer(
                 child: Center(
                   child: AddressMapDot(
+                    badge: isPickup ? 'L' : 'G',
                     key: const ValueKey('address-picker-selection-marker'),
                     label: isPickup
                         ? AddressPickerStrings.pickupShort

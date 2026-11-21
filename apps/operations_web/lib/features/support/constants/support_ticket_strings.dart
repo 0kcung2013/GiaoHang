@@ -1,4 +1,18 @@
 abstract final class SupportTicketStrings {
+  static const workTitle = 'Công việc';
+  static const lookupGroup = 'Tra cứu';
+  static const workFinished = 'Đã kết thúc';
+  static const selectWork = 'Chọn một hồ sơ để xem nội dung';
+  static const backToWork = 'Về danh sách công việc';
+  static const waitForRequester = 'Chờ người gửi phản hồi';
+  static const waitingForRequester = 'Chờ người gửi';
+  static const waitingForAdmin = 'Chờ Admin';
+  static const resumeWork = 'Tiếp tục xử lý';
+  static const workOverdue = 'Quá hạn phản hồi';
+  static const workReply = 'Cần phản hồi';
+  static const workVerify = 'Cần xử lý';
+  static const cannotSyncWork = 'Gián đoạn đồng bộ';
+  static String workSyncedAt(String value) => 'Cập nhật lúc $value';
   static const workspace = 'Trung tâm CSKH';
   static const accounts = 'Người dùng';
   static const riskQueue = 'Sự cố';

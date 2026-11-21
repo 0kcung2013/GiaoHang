@@ -7,6 +7,7 @@ import 'package:giaohang_mobile/features/order_help/order_help_strings.dart';
 import 'package:giaohang_mobile/features/risk_reports/data/participant_risk_report_query_repository.dart';
 import 'package:giaohang_mobile/features/risk_reports/models/participant_risk_report_summary.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:giaohang_domain/giaohang_domain.dart';
 
@@ -42,12 +43,14 @@ void main() {
     expect(tracking, contains('CustomerTrackingRiskAction(order: order)'));
 
     await tester.pumpWidget(
-      MaterialApp(
-        home: Scaffold(
-          body: OrderRiskReportSection(
-            order: _customerOrder,
-            supportRepository: _EmptySupportRepository(),
-            riskRepository: _EmptyRiskRepository(),
+      ProviderScope(
+        child: MaterialApp(
+          home: Scaffold(
+            body: OrderRiskReportSection(
+              order: _customerOrder,
+              supportRepository: _EmptySupportRepository(),
+              riskRepository: _EmptyRiskRepository(),
+            ),
           ),
         ),
       ),

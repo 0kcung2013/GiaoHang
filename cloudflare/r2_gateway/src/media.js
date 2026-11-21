@@ -13,6 +13,10 @@ import { signTicket, ticketUrl, unixSeconds, verifyTicket } from "./tickets.js";
 
 const mediaBucketAlias = "media";
 const maximumTicketSeconds = 3600;
+const photoSetOptions = [
+  { flag: "separatePickupPhoto", stage: "pickup", status: "picking_up" },
+  { flag: "separateDeliveryPhoto", stage: "delivery", status: "delivering" },
+];
 const purposePolicy = {
   order_cargo: { maxBytes: 8 * 1024 * 1024, prefix: "order-cargo" },
   delivery_proof: { maxBytes: 5 * 1024 * 1024, prefix: "delivery-proofs" },
@@ -38,9 +42,10 @@ export async function createUploadTicket(request, env) {
     throw httpError(413, "File is empty or exceeds the permitted size");
   }
   const extension = validatedExtension(body.extension, body.contentType);
-  await authorizeUpload(user.id, body, request, env);
+  const photoSet = photoSetFor(body);
+  await authorizeUpload(user.id, body, photoSet, request, env);
 
-  const key = objectKeyFor(user.id, body, policy.prefix, extension);
+  const key = objectKeyFor(user.id, body, policy.prefix, extension, photoSet);
   const ticket = await signTicket(
     {
       action: "upload",
@@ -49,6 +54,7 @@ export async function createUploadTicket(request, env) {
       contentType: body.contentType,
       maxBytes: policy.maxBytes,
       subject: user.id,
+      ...(photoSet ? { createOnly: true } : {}),
       exp: unixSeconds() + 10 * 60,
     },
     env.SIGNING_SECRET,
@@ -73,10 +79,12 @@ export async function uploadWithTicket(request, env, url) {
   if (bytes.byteLength === 0 || bytes.byteLength > ticket.maxBytes) {
     throw httpError(413, "File is empty or too large");
   }
-  await env.MEDIA_BUCKET.put(ticket.key, bytes, {
+  const object = await env.MEDIA_BUCKET.put(ticket.key, bytes, {
     httpMetadata: { contentType },
     customMetadata: { owner: ticket.subject },
+    ...(ticket.createOnly ? { onlyIf: new Headers({ "If-None-Match": "*" }) } : {}),
   });
+  if (ticket.createOnly && !object) throw httpError(409, "Proof photo already uploaded");
   return json({ objectUri: objectUri(mediaBucketAlias, ticket.key) }, 201);
 }
 
@@ -187,7 +195,20 @@ export async function deleteInternalObject(request, env) {
   return json({ deleted: true });
 }
 
-async function authorizeUpload(userId, body, request, env) {
+function photoSetFor(body) {
+  let photoSet;
+  for (const option of photoSetOptions) {
+    if (body[option.flag] === undefined) continue;
+    if (body[option.flag] !== true ||
+        body.purpose !== "delivery_proof" || body.stage !== option.stage) {
+      throw httpError(400, "Separate photo requires matching proof stage");
+    }
+    photoSet = option;
+  }
+  return photoSet;
+}
+
+async function authorizeUpload(userId, body, photoSet, request, env) {
   if (body.purpose === "delivery_proof") {
     if (
       !body.contextId ||
@@ -197,7 +218,8 @@ async function authorizeUpload(userId, body, request, env) {
     }
     await requireRestRow(
       `orders?id=eq.${encodeURIComponent(body.contextId)}` +
-        `&driver_id=eq.${encodeURIComponent(userId)}&select=id`,
+        `&driver_id=eq.${encodeURIComponent(userId)}&select=id` +
+        (photoSet ? `&status=eq.${photoSet.status}` : ""),
       request,
       env,
     );
@@ -247,12 +269,13 @@ async function authorizeRead(userId, key, objectReference, request, env) {
   throw httpError(403, "Object is not available to this user");
 }
 
-function objectKeyFor(userId, body, prefix, extension) {
+function objectKeyFor(userId, body, prefix, extension, photoSet) {
   const randomName = `${Date.now()}_${crypto.randomUUID()}.${extension}`;
   if (body.purpose === "delivery_proof") {
+    const proofName = photoSet ? `photos/${randomName}` : "proof";
     return (
       `orders/${safeSegment(body.contextId)}/${prefix}/` +
-      `${safeSegment(body.stage)}/proof`
+      `${safeSegment(body.stage)}/${proofName}`
     );
   }
   if (body.purpose === "risk_evidence") {

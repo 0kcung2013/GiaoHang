@@ -72,8 +72,11 @@ void main() {
         final input = find.byKey(const ValueKey('driver-online-pin'));
         await tester.enterText(input, '123456');
         await tester.pump();
+        platform.controllers.first.add(fix(DateTime.now(), accuracy: 5000));
+        await tester.pump();
         await tester.pump(const Duration(seconds: 30));
         await tester.pumpAndSettle();
+        expect(find.textContaining('Sai số 5000 m'), findsOneWidget);
         expect(
           tester
               .widget<EditableText>(

@@ -36,22 +36,14 @@ void main() {
   ) async {
     await tester.pumpWidget(
       _testApp(
-        const DriverOrdersOverview(
-          isAvailable: true,
-          hasActiveOrder: true,
-          availableCount: 0,
-          activeCount: 1,
-          completedCount: 12,
-        ),
+        const DriverOrdersOverview(isAvailable: true, hasActiveOrder: true),
         textScale: 1.6,
       ),
     );
 
-    expect(find.text('Ưu tiên chuyến đang chạy'), findsOneWidget);
-    expect(find.text('ĐANG GIAO'), findsOneWidget);
-    expect(find.text('Đơn mới'), findsOneWidget);
-    expect(find.text('Đang chạy'), findsOneWidget);
-    expect(find.text('Hoàn tất'), findsOneWidget);
+    expect(find.text('Đang xử lý đơn'), findsOneWidget);
+    expect(find.text('Đang nhận đơn mới'), findsNothing);
+    expect(find.text('Đang tạm dừng nhận đơn'), findsNothing);
     expect(tester.takeException(), isNull);
   });
 

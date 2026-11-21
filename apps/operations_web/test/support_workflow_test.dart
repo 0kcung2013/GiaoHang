@@ -5,8 +5,106 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:operations_web/features/support/data/support_ticket_repository.dart';
 import 'package:operations_web/features/support/dialogs/support_ticket_detail_dialog.dart';
 import 'package:operations_web/features/support/models/support_ticket.dart';
+import 'package:operations_web/features/support/screens/support_home_screen.dart';
 
 void main() {
+  testWidgets('work queue coalesces updates and recovers from a stream error', (
+    tester,
+  ) async {
+    final repository = _Repository();
+    addTearDown(repository.changes.close);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: SupportHomeScreen(
+          workQueue: true,
+          repository: repository,
+          currentUserId: 'staff',
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final initialReads = repository.queueReads;
+    repository.changes
+      ..add(null)
+      ..add(null)
+      ..add(null);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 250));
+    await tester.pumpAndSettle();
+    expect(repository.queueReads, initialReads + 1);
+
+    repository.changes.addError(StateError('offline'));
+    await tester.pumpAndSettle();
+    expect(find.text('Gián đoạn đồng bộ'), findsOneWidget);
+    expect(find.text(repository.ticket.subject), findsOneWidget);
+    await tester.tap(find.text('Thử lại'));
+    await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+    await tester.pumpAndSettle();
+    expect(find.text('Gián đoạn đồng bộ'), findsNothing);
+    expect(find.text(repository.ticket.subject), findsOneWidget);
+  });
+
+  testWidgets(
+    'work queue keeps chat open through acceptance, waiting and reply',
+    (tester) async {
+      tester.view.physicalSize = const Size(1440, 900);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final repository = _Repository();
+      addTearDown(repository.changes.close);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: SupportHomeScreen(
+            workQueue: true,
+            repository: repository,
+            currentUserId: 'staff',
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(repository.ticket.subject));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('accept-support-ticket')));
+      await tester.pumpAndSettle();
+      final mine = find.byKey(const Key('support-queue-assignedWork'));
+      await tester.tap(mine);
+      await tester.pumpAndSettle();
+
+      final field = find.byKey(const Key('support-case-message-field'));
+      final wait = find.byKey(const Key('support-ticket-wait-action'));
+      expect(wait, findsNothing);
+      await tester.enterText(field, 'Bạn gửi giúp mình mã vận đơn.');
+      await tester.tap(find.byKey(const Key('send-support-case-message')));
+      await tester.pumpAndSettle();
+      await tester.tap(wait);
+      await tester.pumpAndSettle();
+      expect(repository.ticket.status, SupportTicketStatus.waitingCustomer);
+      await tester.tap(find.byKey(const Key('support-queue-waiting')));
+      await tester.pumpAndSettle();
+      expect(find.text('Chờ người gửi'), findsWidgets);
+
+      await tester.enterText(field, 'Bản nháp đang soạn');
+      repository.replyAsRequester();
+      await tester.pumpAndSettle();
+      expect(find.text('Bản nháp đang soạn'), findsOneWidget);
+      expect(find.text('Tiếp tục xử lý'), findsNothing);
+      await tester.tap(mine);
+      await tester.pumpAndSettle();
+      expect(find.text(repository.ticket.subject), findsNWidgets(2));
+      expect(tester.takeException(), isNull);
+
+      tester.view.physicalSize = const Size(540, 640);
+      await tester.pumpAndSettle();
+      expect(find.text('Bản nháp đang soạn'), findsOneWidget);
+      await tester.tap(find.text('Về danh sách công việc'));
+      await tester.pumpAndSettle();
+      expect(find.text(repository.ticket.subject), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
   testWidgets('short viewport keeps chat usable at enlarged text scale', (
     tester,
   ) async {
@@ -114,8 +212,10 @@ class _Repository
         SupportTicketRepository,
         SupportTicketCommandRepository,
         SupportTicketConversationRepository,
-        SupportTicketDetailRepository {
+        SupportTicketDetailRepository,
+        SupportTicketChangesRepository {
   final changes = StreamController<void>.broadcast();
+  int queueReads = 0;
   SupportTicket ticket = SupportTicket(
     id: 'ticket',
     requesterId: 'customer',
@@ -135,12 +235,27 @@ class _Repository
     });
   }
 
+  void replyAsRequester() {
+    ticket = SupportTicket.fromJson({
+      ...ticket.toJson(),
+      'status': SupportTicketStatus.inProgress.databaseValue,
+      'last_message_role': 'customer',
+    });
+    changes.add(null);
+  }
+
   @override
   Future<SupportTicket> fetchTicket(String id) async => ticket;
   @override
   Stream<void> watchTicket(String id) => changes.stream;
   @override
-  Future<List<SupportTicket>> fetchTickets() async => [ticket];
+  Stream<void> watchTicketChanges() => changes.stream;
+  @override
+  Future<List<SupportTicket>> fetchTickets() async {
+    queueReads++;
+    return [ticket];
+  }
+
   @override
   Future<void> acceptTicket(String id) async =>
       update(SupportTicketStatus.inProgress, owner: 'staff');
@@ -166,5 +281,12 @@ class _Repository
     String id,
     String body, {
     required CaseMessageVisibility visibility,
-  }) async {}
+  }) async {
+    if (visibility != CaseMessageVisibility.public) return;
+    ticket = SupportTicket.fromJson({
+      ...ticket.toJson(),
+      'first_response_at': DateTime(2026).toIso8601String(),
+      'last_message_role': 'support',
+    });
+  }
 }

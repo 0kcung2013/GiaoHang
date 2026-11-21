@@ -11,6 +11,7 @@ import '../../../order_contact/models/order_contact_message.dart';
 import '../../../order_contact/order_contact_strings.dart';
 import '../../../order_contact/widgets/order_contact_chat_sheet.dart';
 import '../../../order_contact/widgets/order_message_alert_listener.dart';
+import '../../business/widgets/business_owner_dashboard.dart';
 import 'widgets/dashboard_create_delivery_hero.dart';
 import 'widgets/dashboard_header.dart';
 import 'widgets/dashboard_hero.dart';
@@ -57,9 +58,13 @@ class _DashboardBody extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final profile = ref.watch(customerProfileProvider(user.id));
     ref.watch(ordersRealtimeProvider(user.id));
     final ordersAsync = ref.watch(customerOrdersProvider(user.id));
     final orders = ordersAsync.valueOrNull ?? const <OrderModel>[];
+    final activeOrders = orders
+        .where((order) => _activeStatuses.contains(order.status))
+        .toList(growable: false);
     final messageOrders = orders
         .where((order) => _messageStatuses.contains(order.status))
         .map(
@@ -91,45 +96,31 @@ class _DashboardBody extends ConsumerWidget {
         children: [
           DashboardHeader(user: user),
           SizedBox(height: layout.sectionGap),
-          if (ordersAsync.isLoading && !ordersAsync.hasValue)
-            const DashboardShimmer()
-          else if (ordersAsync.hasError && !ordersAsync.hasValue)
-            DashboardError(
-              onRetry: () => ref.invalidate(customerOrdersProvider(user.id)),
-            )
-          else
-            _DashboardContent(allOrders: orders, sectionGap: layout.sectionGap),
-        ],
-      ),
-    );
-  }
-}
-
-class _DashboardContent extends StatelessWidget {
-  const _DashboardContent({required this.allOrders, required this.sectionGap});
-
-  final List<OrderModel> allOrders;
-  final double sectionGap;
-
-  @override
-  Widget build(BuildContext context) {
-    final activeOrders = allOrders
-        .where((order) => _activeStatuses.contains(order.status))
-        .toList();
-    final reduceMotion = MediaQuery.disableAnimationsOf(context);
-
-    return AnimatedSwitcher(
-      duration: reduceMotion ? Duration.zero : AppDuration.page,
-      switchInCurve: AppCurve.decelerate,
-      switchOutCurve: AppCurve.accelerate,
-      child: Column(
-        key: ValueKey('dashboard_${activeOrders.length}_${allOrders.length}'),
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          DashboardCreateDeliveryHero(isFirstDelivery: allOrders.isEmpty),
-          if (activeOrders.isNotEmpty) ...[
-            SizedBox(height: sectionGap),
-            DashboardActiveDeliveryCard(activeOrders: activeOrders),
+          if (profile.valueOrNull?.customerType == 'business')
+            BusinessOwnerDashboard(ownerId: user.id)
+          else if (profile.isLoading && !profile.hasValue)
+            const DashboardLoading()
+          else ...[
+            DashboardCreateDeliveryHero(
+              isFirstDelivery: ordersAsync.hasValue && orders.isEmpty,
+            ),
+            SizedBox(height: layout.sectionGap),
+            AnimatedSwitcher(
+              duration: MediaQuery.disableAnimationsOf(context)
+                  ? Duration.zero
+                  : AppDuration.fast,
+              child: switch (ordersAsync) {
+                _ when ordersAsync.isLoading && !ordersAsync.hasValue =>
+                  const DashboardLoading(),
+                _ when ordersAsync.hasError && !ordersAsync.hasValue =>
+                  DashboardError(
+                    onRetry: () =>
+                        ref.invalidate(customerOrdersProvider(user.id)),
+                  ),
+                _ when activeOrders.isEmpty => const DashboardEmpty(),
+                _ => DashboardActiveDeliveryCard(activeOrders: activeOrders),
+              },
+            ),
           ],
         ],
       ),
@@ -167,10 +158,10 @@ class _Layout {
         maxWidth: 600,
       );
     }
-    return const _Layout(
-      padding: AppSpacing.screenH,
-      topPadding: AppSpacing.md,
-      sectionGap: AppSpacing.xl2,
+    return _Layout(
+      padding: width < 360 ? AppSpacing.lg : AppSpacing.screenH,
+      topPadding: AppSpacing.sm,
+      sectionGap: AppSpacing.lg,
       maxWidth: double.infinity,
     );
   }

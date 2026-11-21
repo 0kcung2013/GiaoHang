@@ -1,5 +1,6 @@
 class ReviewStrings {
   static const driverTitle = 'Đánh giá tài xế';
+  static const reviewNow = 'Đánh giá ngay';
   static const customerTitle = 'Đánh giá khách hàng';
   static const driver = 'Tài xế giao hàng';
   static const customer = 'Khách hàng';

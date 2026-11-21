@@ -52,6 +52,15 @@ class DeliveryMapUtils {
     return [snapped, ...fullRoute.sublist(projection.edgeIndex + 1)];
   }
 
+  /// Index of the forward vertex of the segment under the current position.
+  static int nextRouteVertexIndex({
+    required List<LatLng> route,
+    required LatLng current,
+  }) {
+    final projection = _projectOntoRoute(current, route);
+    return projection == null ? route.length : projection.edgeIndex + 1;
+  }
+
   /// Snap marker TX lên polyline để không “lơ lửng” so với vạch xanh.
   static LatLng snapToRoute({
     required List<LatLng> fullRoute,

@@ -127,6 +127,7 @@ void main() {
                 state: monitor(last: accepted),
                 serverNow: now,
                 holdingGoods: false,
+                compact: true,
                 onRecover: () async {
                   recoveries++;
                 },

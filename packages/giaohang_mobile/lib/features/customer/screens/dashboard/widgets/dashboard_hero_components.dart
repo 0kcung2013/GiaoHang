@@ -1,48 +1,59 @@
 part of 'dashboard_hero.dart';
 
-class _HeroSurface extends StatelessWidget {
-  final Widget child;
+class _DeliveryStatus extends StatelessWidget {
+  const _DeliveryStatus({required this.order});
 
-  const _HeroSurface({required this.child});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(AppSpacing.xl2),
-      decoration: BoxDecoration(
-        color: AppColors.bgCard,
-        borderRadius: AppRadius.xl2,
-        border: Border.all(color: AppColors.accent.withValues(alpha: 0.14)),
-        boxShadow: AppShadow.card,
-      ),
-      child: child,
-    );
-  }
-}
-
-class _Eyebrow extends StatelessWidget {
-  final IconData icon;
-  final String label;
-
-  const _Eyebrow({required this.icon, required this.label});
+  final OrderModel order;
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
+    final (icon, color) = switch (order.status) {
+      'pending' || 'confirmed' => (Icons.schedule_rounded, AppColors.warning),
+      'assigned' ||
+      'picking_up' => (Icons.inventory_2_outlined, AppColors.info),
+      'delivering' => (Icons.local_shipping_outlined, AppColors.markerDriver),
+      _ => (Icons.info_outline_rounded, AppColors.textSecondary),
+    };
+
+    return Wrap(
+      alignment: WrapAlignment.spaceBetween,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      spacing: AppSpacing.sm,
+      runSpacing: AppSpacing.xs,
       children: [
-        Icon(icon, color: AppColors.accent, size: 18),
-        const SizedBox(width: AppSpacing.sm),
-        Flexible(
-          child: Text(
-            label,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: AppTextStyles.labelMedium.copyWith(
-              color: AppColors.textPrimary,
-              fontWeight: FontWeight.w700,
+        DecoratedBox(
+          decoration: BoxDecoration(
+            color: color.withValues(alpha: 0.12),
+            borderRadius: AppRadius.md,
+          ),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.sm,
+              vertical: AppSpacing.xs,
             ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(icon, color: AppColors.primary, size: 16),
+                const SizedBox(width: AppSpacing.xs),
+                Flexible(
+                  child: Text(
+                    _statusTitle(order.status),
+                    style: AppTextStyles.labelMedium.copyWith(
+                      color: AppColors.primary,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+        Text(
+          _orderCode(order),
+          style: AppTextStyles.mono.copyWith(
+            color: AppColors.textSecondary,
+            fontSize: 12,
           ),
         ),
       ],
@@ -50,133 +61,62 @@ class _Eyebrow extends StatelessWidget {
   }
 }
 
-class _PrimaryHeroButton extends StatelessWidget {
-  final IconData icon;
-  final String label;
-  final VoidCallback onTap;
-
-  const _PrimaryHeroButton({
-    required this.icon,
-    required this.label,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Semantics(
-      button: true,
-      label: label,
-      child: Material(
-        color: AppColors.accent,
-        borderRadius: AppRadius.full,
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: onTap,
-          splashColor: AppColors.textPrimary.withValues(alpha: 0.1),
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 56),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: AppSpacing.lg,
-                vertical: AppSpacing.md,
-              ),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(icon, color: AppColors.textOnAccent, size: 22),
-                  const SizedBox(width: AppSpacing.sm),
-                  Flexible(
-                    child: Text(
-                      label,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      textAlign: TextAlign.center,
-                      style: AppTextStyles.labelLarge.copyWith(
-                        color: AppColors.textOnAccent,
-                        fontWeight: FontWeight.w800,
-                        fontSize: 16,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 class _RouteSummary extends StatelessWidget {
-  final OrderModel order;
-
   const _RouteSummary({required this.order});
 
+  final OrderModel order;
+
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(AppSpacing.lg),
-      decoration: BoxDecoration(
-        color: AppColors.bgLight,
-        borderRadius: AppRadius.lg,
-      ),
-      child: Column(
-        children: [
-          _RouteCueRow(
-            icon: Icons.radio_button_checked_rounded,
-            label: order.pickupAddress,
-            color: AppColors.textPrimary,
-          ),
-          const Padding(
-            padding: EdgeInsets.only(left: 9),
-            child: Align(
-              alignment: Alignment.centerLeft,
-              child: SizedBox(
-                height: 16,
-                child: VerticalDivider(
-                  width: 1,
-                  thickness: 1,
-                  color: AppColors.border,
-                ),
-              ),
-            ),
-          ),
-          _RouteCueRow(
-            icon: Icons.location_on_rounded,
-            label: order.deliveryAddress,
-            color: AppColors.accent,
-          ),
-        ],
-      ),
+    return Column(
+      children: [
+        _RouteStop(
+          icon: Icons.radio_button_checked_rounded,
+          color: AppColors.markerPickup,
+          label: DashboardStrings.pickupPrompt,
+          address: order.pickupAddress,
+        ),
+        const SizedBox(height: AppSpacing.xs),
+        _RouteStop(
+          icon: Icons.location_on_rounded,
+          color: AppColors.markerDrop,
+          label: DashboardStrings.deliveryPrompt,
+          address: order.deliveryAddress,
+        ),
+      ],
     );
   }
 }
 
-class _RouteCueRow extends StatelessWidget {
-  final IconData icon;
-  final String label;
-  final Color color;
-
-  const _RouteCueRow({
+class _RouteStop extends StatelessWidget {
+  const _RouteStop({
     required this.icon,
-    required this.label,
     required this.color,
+    required this.label,
+    required this.address,
   });
+
+  final IconData icon;
+  final Color color;
+  final String label;
+  final String address;
 
   @override
   Widget build(BuildContext context) {
     return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Icon(icon, color: color, size: 19),
-        const SizedBox(width: AppSpacing.md),
+        Icon(icon, color: color, size: 18),
+        const SizedBox(width: AppSpacing.sm),
         Expanded(
           child: Text(
-            label,
-            maxLines: 1,
+            address,
+            semanticsLabel: '$label. $address',
+            maxLines: 2,
             overflow: TextOverflow.ellipsis,
-            style: AppTextStyles.bodyMedium.copyWith(
+            style: AppTextStyles.bodySmall.copyWith(
               color: AppColors.textPrimary,
+              height: 1.4,
               fontWeight: FontWeight.w600,
             ),
           ),
@@ -186,140 +126,55 @@ class _RouteCueRow extends StatelessWidget {
   }
 }
 
-class _DeliveryProgress extends StatelessWidget {
-  final String status;
-
-  const _DeliveryProgress({required this.status});
-
-  @override
-  Widget build(BuildContext context) {
-    final activeIndex = _progressIndex(status);
-    const labels = ['Xác nhận', 'Lấy hàng', 'Đang giao', 'Hoàn thành'];
-
-    return Column(
-      children: [
-        Row(
-          children: List.generate(labels.length, (index) {
-            return Expanded(
-              child: Container(
-                height: 4,
-                margin: EdgeInsets.only(
-                  right: index == labels.length - 1 ? 0 : AppSpacing.xs,
-                ),
-                decoration: BoxDecoration(
-                  color: index <= activeIndex
-                      ? AppColors.accent
-                      : AppColors.border,
-                  borderRadius: AppRadius.full,
-                ),
-              ),
-            );
-          }),
-        ),
-        const SizedBox(height: AppSpacing.sm),
-        Row(
-          children: List.generate(labels.length, (index) {
-            return Expanded(
-              child: Text(
-                labels[index],
-                textAlign: index == 0
-                    ? TextAlign.left
-                    : index == labels.length - 1
-                    ? TextAlign.right
-                    : TextAlign.center,
-                style: AppTextStyles.labelSmall.copyWith(
-                  color: index == activeIndex
-                      ? AppColors.textPrimary
-                      : AppColors.textSecondary,
-                  fontWeight: index == activeIndex
-                      ? FontWeight.w700
-                      : FontWeight.w500,
-                  fontSize: 10,
-                ),
-              ),
-            );
-          }),
-        ),
-      ],
-    );
-  }
-}
-
 class _DriverSummary extends StatelessWidget {
-  final DriverModel? driver;
-  final bool hasDriver;
-  final bool compact;
+  const _DriverSummary({required this.driver, required this.loading});
 
-  const _DriverSummary({
-    required this.driver,
-    required this.hasDriver,
-    this.compact = false,
-  });
+  final DriverModel? driver;
+  final bool loading;
 
   @override
   Widget build(BuildContext context) {
     final name = driver?.fullName?.trim();
     final vehicle = driver?.vehicleSummary.trim();
+    final plate = driver?.licensePlate?.trim();
 
     return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Container(
-          width: compact ? 40 : 44,
-          height: compact ? 40 : 44,
-          decoration: BoxDecoration(
-            color: AppColors.accentLight,
-            borderRadius: AppRadius.md,
-          ),
-          child: Icon(
-            hasDriver ? Icons.person_rounded : Icons.person_search_rounded,
-            color: AppColors.accent,
-            size: 22,
-          ),
+        const Icon(
+          Icons.person_outline_rounded,
+          color: AppColors.textSecondary,
+          size: 18,
         ),
-        const SizedBox(width: AppSpacing.md),
+        const SizedBox(width: AppSpacing.sm),
         Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                name?.isNotEmpty == true
-                    ? name!
-                    : hasDriver
-                    ? 'Đang tải thông tin tài xế'
-                    : 'Đang tìm tài xế phù hợp',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: AppTextStyles.labelMedium.copyWith(
-                  color: AppColors.textPrimary,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-              if (vehicle?.isNotEmpty == true) ...[
-                const SizedBox(height: 2),
-                Text(
-                  [
-                    vehicle!,
-                    if (driver?.licensePlate?.trim().isNotEmpty == true)
-                      driver!.licensePlate!.trim(),
-                  ].join(' · '),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppTextStyles.bodySmall.copyWith(
-                    color: AppColors.textSecondary,
-                  ),
-                ),
-              ],
-            ],
+          child: Text(
+            [
+              if (name?.isNotEmpty == true)
+                name!
+              else if (loading)
+                DashboardStrings.loadingDriver
+              else
+                DashboardStrings.driverDetailsUnavailable,
+              if (vehicle?.isNotEmpty == true) vehicle!,
+              if (plate?.isNotEmpty == true) plate!,
+            ].join(' · '),
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: AppTextStyles.bodySmall.copyWith(
+              color: AppColors.textSecondary,
+              height: 1.4,
+            ),
           ),
         ),
-        if (driver?.rating != null) ...[
+        if (driver?.rating case final double rating) ...[
           const SizedBox(width: AppSpacing.sm),
           const Icon(Icons.star_rounded, color: AppColors.warning, size: 16),
-          const SizedBox(width: 2),
+          const SizedBox(width: AppSpacing.xs),
           Text(
-            driver!.rating!.toStringAsFixed(1),
+            rating.toStringAsFixed(1),
             style: AppTextStyles.labelSmall.copyWith(
-              color: AppColors.textPrimary,
+              color: AppColors.primary,
               fontWeight: FontWeight.w700,
             ),
           ),

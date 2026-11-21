@@ -1,6 +1,7 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../models/review_model.dart';
+import '../utils/customer_order_feedback_window.dart';
 
 /// Thông báo có thể hiển thị trực tiếp, không chứa chi tiết lỗi database.
 class ReviewException implements Exception {
@@ -85,7 +86,11 @@ class ReviewService {
         throw const ReviewException(submitError);
       }
       return Map<String, dynamic>.from(result);
-    } on Exception {
+    } on Exception catch (error) {
+      if (error is PostgrestException &&
+          error.message == CustomerOrderFeedbackWindow.expiredCode) {
+        throw const ReviewException(CustomerOrderFeedbackWindow.expiredMessage);
+      }
       // RPC có thể đã commit trước khi phản hồi bị mất. Chỉ xác nhận lại đúng
       // người gửi và chiều đánh giá, không ghi đè điểm đã lưu khi gửi lại.
       if (_supabase.auth.currentUser?.id == actor) {

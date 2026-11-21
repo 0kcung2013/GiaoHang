@@ -22,6 +22,8 @@ import 'customer_settings_screen.dart';
 import 'providers/customer_account_providers.dart';
 import 'widgets/account_components.dart';
 import 'widgets/customer_wallet_card.dart';
+import '../../business/business_workspace_screen.dart';
+import '../../business/business_strings.dart';
 
 class AccountScreen extends ConsumerStatefulWidget {
   const AccountScreen({super.key});
@@ -33,14 +35,9 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
   bool _signingOut = false;
 
   Future<void> _open(Widget page) async {
-    final saved = await Navigator.of(
+    await Navigator.of(
       context,
     ).push<bool>(MaterialPageRoute(builder: (_) => page));
-    if (saved == true && mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text(CustomerAccountStrings.saved)),
-      );
-    }
   }
 
   Future<void> _signOut() async {
@@ -142,6 +139,11 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
                   ),
                 ]),
                 _group(CustomerAccountStrings.activity, [
+                  CustomerAccountAction(
+                    icon: Icons.business_rounded,
+                    label: BusinessText.title,
+                    onTap: () => _open(const BusinessWorkspaceScreen()),
+                  ),
                   if (profile.valueOrNull?.customerType == 'business')
                     CustomerAccountAction(
                       icon: Icons.summarize_rounded,

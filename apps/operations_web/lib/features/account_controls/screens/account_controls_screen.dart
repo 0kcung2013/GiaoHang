@@ -66,7 +66,7 @@ class _AccountControlsScreenState extends State<AccountControlsScreen> {
   }
 
   Future<void> _open(StaffAccount account) async {
-    final applied = await showDialog<bool>(
+    await showDialog<bool>(
       context: context,
       builder: (_) => account.role == 'customer'
           ? CustomerDossierDialog(
@@ -85,11 +85,6 @@ class _AccountControlsScreenState extends State<AccountControlsScreen> {
             ),
     );
     if (!mounted) return;
-    if (applied == true) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text(AccountStrings.completed)));
-    }
     await _controller.load();
   }
 

@@ -158,13 +158,6 @@ class _Contact extends StatelessWidget {
               constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
               onPressed: () async {
                 await Clipboard.setData(ClipboardData(text: contact!.phone!));
-                if (context.mounted) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text(SupportOrderInformationStrings.copiedPhone),
-                    ),
-                  );
-                }
               },
               icon: const Icon(Icons.copy_rounded, size: 18),
             ),

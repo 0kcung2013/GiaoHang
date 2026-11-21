@@ -41,10 +41,12 @@ class _DriverReturnConfirmationSheet extends StatefulWidget {
 
 class _DriverReturnConfirmationSheetState
     extends State<_DriverReturnConfirmationSheet> {
+  static const _requiredDetails =
+      'Nhập tên người tiếp nhận và chụp ảnh kiện hàng.';
+
   final _receiverController = TextEditingController();
   final _noteController = TextEditingController();
   DeliveryProofCapture? _proof;
-  bool _checked = false;
   String? _error;
 
   @override
@@ -112,15 +114,6 @@ class _DriverReturnConfirmationSheetState
                 onChanged: (proof) => setState(() => _proof = proof),
               ),
               const SizedBox(height: AppSpacing.md),
-              CheckboxListTile(
-                value: _checked,
-                onChanged: (value) => setState(() => _checked = value ?? false),
-                contentPadding: EdgeInsets.zero,
-                controlAffinity: ListTileControlAffinity.leading,
-                title: const Text(
-                  'Kiện hàng đã được bên nhận kiểm tra và tiếp nhận',
-                ),
-              ),
               TextField(
                 controller: _noteController,
                 maxLines: 2,
@@ -164,17 +157,16 @@ class _DriverReturnConfirmationSheetState
 
   void _submit() {
     final receiver = _receiverController.text.trim();
-    if (receiver.length < 2 || _proof == null || !_checked) {
-      setState(
-        () => _error = 'Nhập người nhận, chụp ảnh và xác nhận bàn giao.',
-      );
+    final proof = _proof;
+    if (receiver.length < 2 || proof == null) {
+      setState(() => _error = _requiredDetails);
       return;
     }
     Navigator.pop(
       context,
       DriverReturnConfirmationResult(
         receiverName: receiver,
-        proof: _proof!,
+        proof: proof,
         note: _noteController.text.trim().isEmpty
             ? null
             : _noteController.text.trim(),

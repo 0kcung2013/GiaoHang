@@ -45,6 +45,7 @@ class SupportQueueControls<T> extends StatelessWidget {
     required this.value,
     required this.onChanged,
     this.framed = false,
+    this.wrapChoices = false,
     super.key,
   });
 
@@ -56,6 +57,7 @@ class SupportQueueControls<T> extends StatelessWidget {
   final T value;
   final ValueChanged<T> onChanged;
   final bool framed;
+  final bool wrapChoices;
 
   @override
   Widget build(BuildContext context) => Container(
@@ -118,15 +120,17 @@ class SupportQueueControls<T> extends StatelessWidget {
                     onPressed: () => onChanged(choice.value),
                     style: TextButton.styleFrom(
                       minimumSize: const Size(48, 48),
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: AppSpacing.lg,
+                      padding: EdgeInsets.symmetric(
+                        horizontal: wrapChoices ? AppSpacing.sm : AppSpacing.lg,
                         vertical: AppSpacing.md,
                       ),
                       foregroundColor: choice.value == value
                           ? AppColors.primary
                           : AppColors.textSecondary,
                       backgroundColor: choice.value == value
-                          ? AppColors.bgLight
+                          ? (wrapChoices
+                                ? AppColors.accentLight
+                                : AppColors.bgLight)
                           : AppColors.bgCard,
                       shape: const RoundedRectangleBorder(
                         borderRadius: AppRadius.sm,
@@ -145,17 +149,27 @@ class SupportQueueControls<T> extends StatelessWidget {
                           ),
                         ],
                       ),
+                      textAlign: TextAlign.center,
                     ),
                   ),
                 ),
             ];
-            if (constraints.maxWidth < 600) {
+            if (!wrapChoices && constraints.maxWidth < 600) {
               return _QueueChoiceStrip(children: children);
             }
+            final columns = constraints.maxWidth >= 640 ? 4 : 2;
+            final choiceWidth =
+                (constraints.maxWidth - AppSpacing.sm * (columns - 1)) /
+                columns;
             return Wrap(
               spacing: AppSpacing.sm,
               runSpacing: AppSpacing.sm,
-              children: children,
+              children: wrapChoices
+                  ? [
+                      for (final child in children)
+                        SizedBox(width: choiceWidth, child: child),
+                    ]
+                  : children,
             );
           },
         ),

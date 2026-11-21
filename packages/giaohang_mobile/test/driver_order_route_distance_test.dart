@@ -10,6 +10,67 @@ import 'package:latlong2/latlong.dart';
 
 void main() {
   test(
+    'GH-10539 offer uses the 183m dispatch quote despite a different local GPS',
+    () async {
+      final order = OrderModel.fromJson({
+        'id': 'GH-10539',
+        'status': 'pending',
+        'offered_driver_id': 'driver-1',
+        'pickup_lat': _key.pickupLat,
+        'pickup_lng': _key.pickupLng,
+        'delivery_lat': _key.deliveryLat,
+        'delivery_lng': _key.deliveryLng,
+        'offered_pickup_route': {
+          'driver_id': 'driver-1',
+          'distance_meters': 183,
+          'origin_lat': _origin.latitude,
+          'origin_lng': _origin.longitude,
+          'pickup_lat': _key.pickupLat,
+          'pickup_lng': _key.pickupLng,
+          'quoted_at': '2026-11-20T11:37:25Z',
+        },
+      });
+      final osrm = _OsrmFixture(pickupMeters: 9200, deliveryMeters: 8200);
+      final request = driverOrderRouteRequest(
+        order,
+        driverId: 'driver-1',
+        driverPosition: _origin,
+      );
+      expect(request.driverPosition, isNull);
+      final container = ProviderContainer(
+        overrides: [
+          driverOrderRouteDistanceServiceProvider.overrideWithValue(
+            DriverOrderRouteDistanceService(osrm: osrm),
+          ),
+          driverByUserIdProvider.overrideWith(
+            (ref, id) => throw StateError('Dispatch quote must bypass GPS'),
+          ),
+        ],
+      );
+      addTearDown(container.dispose);
+      final result = await container.read(
+        driverOrderRouteDistanceProvider(request).future,
+      );
+      expect(result.pickupMeters, 183);
+      expect(result.totalMeters, 8383);
+      expect(osrm.requests, hasLength(1));
+      expect(order.toJson(), isNot(contains('offered_pickup_route')));
+    },
+  );
+  test('a dispatch quote replaces a cached local approach estimate', () async {
+    final service = DriverOrderRouteDistanceService(
+      osrm: _OsrmFixture(pickupMeters: 9200),
+    );
+    expect(
+      (await service.estimate(key: _key, driverPosition: _origin)).pickupMeters,
+      9200,
+    );
+    expect(
+      (await service.estimate(key: _key, pickupRoadMeters: 183)).pickupMeters,
+      183,
+    );
+  });
+  test(
     'GH-10205 shows the sum of both OSRM legs, never straight distance',
     () async {
       final osrm = _OsrmFixture();

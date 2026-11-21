@@ -6,6 +6,7 @@ import 'package:giaohang_design/giaohang_design.dart';
 
 import '../../../../../core/services/osrm_service.dart';
 import '../../../../../core/widgets/delivery_map_markers.dart';
+import '../../../widgets/customer_map_tiles.dart';
 
 /// Bản xem trước tuyến đường sau khi khách đã chọn đủ hai điểm.
 ///
@@ -119,13 +120,7 @@ class _SelectedRouteMapState extends State<SelectedRouteMap> {
                       initialZoom: 14,
                     ),
                     children: [
-                      TileLayer(
-                        urlTemplate:
-                            'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
-                        userAgentPackageName: 'com.datn.giaohang',
-                        subdomains: const ['a', 'b', 'c'],
-                        maxNativeZoom: 19,
-                      ),
+                      const CustomerMapTiles(),
                       PolylineLayer(
                         polylines: [
                           Polyline(

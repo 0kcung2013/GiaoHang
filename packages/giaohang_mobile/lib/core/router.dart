@@ -1,4 +1,5 @@
 import 'dart:async';
+import '../features/customer/business/employee_invitation_screen.dart';
 import 'mobile_app_role.dart';
 import 'models/user_model.dart';
 import '../features/customer/screens/account/customer_classification_screen.dart';
@@ -17,6 +18,8 @@ import '../features/customer/screens/create_order/order_confirmation_screen.dart
 import '../features/customer/screens/create_order/order_success_screen.dart';
 import '../features/customer/screens/home/home_screen.dart';
 import '../features/driver/screens/driver_shell_screen.dart';
+import '../features/driver/violations/driver_violation_repository.dart';
+import '../features/driver/violations/driver_violations_screen.dart';
 import '../features/auth/screens/operations_required_screen.dart';
 import '../features/auth/screens/unsupported_role_screen.dart';
 import '../features/help_center/screens/help_center_screen.dart';
@@ -88,10 +91,13 @@ GoRouter createRouter({
       String? accountRole;
       String? approval;
       var customerClassified = true;
+      var employeeWaiting = false;
       if (user != null) {
         final result = await supabase
             .from('users')
-            .select('role,customer_type,business_name,business_address')
+            .select(
+              'role,customer_type,business_name,business_address,business_employee_mode',
+            )
             .eq('id', user.id)
             .maybeSingle();
         accountRole = result?['role'] as String?;
@@ -99,6 +105,11 @@ GoRouter createRouter({
           customerClassified =
               result != null &&
               UserModel.fromJson(result).hasCustomerClassification;
+          if (result?['business_employee_mode'] == true) {
+            final workspace = await supabase.rpc('get_business_workspace');
+            employeeWaiting =
+                workspace is! Map || workspace['owner_id'] == null;
+          }
           // Existing customers can still access active orders and support.
           if (location == '/customer-home' &&
               const [
@@ -122,9 +133,15 @@ GoRouter createRouter({
         accountRole: accountRole,
         driverApproval: approval,
         customerClassified: customerClassified,
+        employeeWaiting: employeeWaiting,
       );
     },
     routes: [
+      if (role == MobileAppRole.customer)
+        GoRoute(
+          path: '/employee-invitations',
+          builder: (_, _) => const EmployeeInvitationScreen(),
+        ),
       if (role == MobileAppRole.customer)
         GoRoute(
           path: '/customer-classification',
@@ -178,6 +195,11 @@ GoRouter createRouter({
           path: '/customer/create-order',
           builder: (_, _) => const CreateOrderScreen(),
           routes: [
+            if (role == MobileAppRole.customer)
+              GoRoute(
+                path: '/employee-invitations',
+                builder: (_, _) => const EmployeeInvitationScreen(),
+              ),
             GoRoute(
               path: 'confirm',
               builder: (_, state) {
@@ -216,6 +238,19 @@ GoRouter createRouter({
             return DriverShellScreen(initialTab: initialTab);
           },
         ),
+      if (role == MobileAppRole.driver) ...[
+        GoRoute(
+          path: driverViolationsPath,
+          builder: (_, _) => const DriverViolationsScreen(),
+        ),
+        GoRoute(
+          path: '$driverViolationsPath/:id',
+          builder: (_, state) => DriverViolationsScreen(
+            key: ValueKey(state.pathParameters['id']),
+            id: state.pathParameters['id'],
+          ),
+        ),
+      ],
       GoRoute(
         path: '/operations-required',
         builder: (_, _) => const OperationsRequiredScreen(),

@@ -1,3 +1,4 @@
+import 'helpers/customer_order_page_fixtures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -141,6 +142,7 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
+          orderPageFixtureOverride,
           customerOrdersProvider('customer').overrideWith((ref) async => []),
           ordersRealtimeProvider('customer').overrideWith((ref) async {}),
         ],
@@ -168,6 +170,7 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
+          orderPageFixtureOverride,
           customerOrdersProvider('customer').overrideWith(
             (ref) async => [
               order(DateTime(2026, 8, 31), code: 'OLD'),

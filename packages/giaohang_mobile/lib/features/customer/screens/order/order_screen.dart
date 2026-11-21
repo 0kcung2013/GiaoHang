@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -32,6 +33,14 @@ class _OrderScreenState extends ConsumerState<OrderScreen> {
   late bool _history = widget.initialHistory;
   String _query = '';
   OrderHistoryFilter _filter = const OrderHistoryFilter();
+  Timer? _searchDebounce;
+
+  void _search(String value) {
+    _searchDebounce?.cancel();
+    _searchDebounce = Timer(const Duration(milliseconds: 300), () {
+      if (mounted) setState(() => _query = value.trim());
+    });
+  }
 
   @override
   void didUpdateWidget(covariant OrderScreen oldWidget) {
@@ -41,6 +50,7 @@ class _OrderScreenState extends ConsumerState<OrderScreen> {
 
   @override
   void dispose() {
+    _searchDebounce?.cancel();
     _searchController.dispose();
     super.dispose();
   }
@@ -63,7 +73,7 @@ class _OrderScreenState extends ConsumerState<OrderScreen> {
               child: OrderHubControls(
                 controller: _searchController,
                 history: _history,
-                onSearch: (value) => setState(() => _query = value.trim()),
+                onSearch: _search,
                 onTab: (value) => setState(() => _history = value),
                 onCreate: () => context.push('/customer/create-order'),
               ),

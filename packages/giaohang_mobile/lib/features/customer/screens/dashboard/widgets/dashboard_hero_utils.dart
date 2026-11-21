@@ -30,15 +30,6 @@ int _progressIndex(String status) => switch (status) {
   _ => 0,
 };
 
-String _statusLabel(String status) => switch (status) {
-  'pending' => 'Chờ xác nhận',
-  'confirmed' => 'Đã xác nhận',
-  'assigned' => 'Đã có tài xế',
-  'picking_up' => 'Đang lấy hàng',
-  'delivering' => 'Đang giao',
-  _ => 'Đang xử lý',
-};
-
 String _statusTitle(String status) => switch (status) {
   'pending' => 'Đang chờ xác nhận',
   'confirmed' => 'Đang tìm tài xế',

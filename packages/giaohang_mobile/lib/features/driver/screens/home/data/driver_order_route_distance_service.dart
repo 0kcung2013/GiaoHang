@@ -43,6 +43,7 @@ class DriverOrderRouteDistanceService {
     final previous = _quotes[key];
     if (previous != null &&
         _now().difference(previous.createdAt) < _quoteLifetime &&
+        (!hasPickupQuote || previous.pickupRoadMeters == pickupRoadMeters) &&
         (previous.hasPickupOrigin || (!hasOrigin && !hasPickupQuote))) {
       return previous.result;
     }
@@ -52,6 +53,7 @@ class DriverOrderRouteDistanceService {
       result: result,
       createdAt: _now(),
       hasPickupOrigin: hasOrigin || hasPickupQuote,
+      pickupRoadMeters: hasPickupQuote ? pickupRoadMeters : null,
     );
     // Không giữ kết quả thiếu tuyến: lần mở lại/nhấn thử lại được phép lấy mới.
     result.then((distance) {
@@ -145,9 +147,11 @@ class _RouteQuote {
     required this.result,
     required this.createdAt,
     required this.hasPickupOrigin,
+    required this.pickupRoadMeters,
   });
 
   final Future<OrderRouteDistance> result;
   final DateTime createdAt;
   final bool hasPickupOrigin;
+  final double? pickupRoadMeters;
 }

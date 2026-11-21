@@ -13,24 +13,19 @@ extension _DriverNavigationMonitoringActions on _DriverNavigationScreenState {
     if (!_usesRouteSimulation) return;
     _monitoringHeartbeatPending = true;
     try {
-      final position = ref.read(driverPhysicalPositionProvider);
       final order = _currentOrder;
-      if (position == null || order.driverId == null) return;
-      await ref
-          .read(driverPositionPublisherProvider)
-          .publish(
-            driverUserId: order.driverId!,
-            orderId: order.id,
-            speedKmh: _movementSpeedKmh,
-            fix: DriverArrivalFix(
-              position: position,
-              capturedAt: DateTime.now(),
-              accuracy: 0,
-              mode: ref.read(driverLocationModeProvider),
-              simulated: true,
-              trafficDemoKey: order.trafficDemoKey,
-            ),
-          );
+      final driverId = order.driverId;
+      final publisher = ref.read(driverPositionPublisherProvider);
+      final fix = publisher.stationarySimulationFix(
+        trafficDemoKey: order.trafficDemoKey,
+      );
+      if (fix == null || driverId == null) return;
+      await publisher.publish(
+        driverUserId: driverId,
+        orderId: order.id,
+        speedKmh: _movementSpeedKmh,
+        fix: fix,
+      );
     } finally {
       _monitoringHeartbeatPending = false;
     }

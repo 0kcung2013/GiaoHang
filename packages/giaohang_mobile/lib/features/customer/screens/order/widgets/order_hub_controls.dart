@@ -21,61 +21,62 @@ class OrderHubControls extends StatelessWidget {
   final VoidCallback onCreate;
 
   @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.all(AppSpacing.sm),
-    decoration: BoxDecoration(
-      color: AppColors.bgCard,
-      borderRadius: AppRadius.xl,
-      border: Border.all(color: AppColors.border),
-      boxShadow: AppShadow.subtle,
-    ),
-    child: Column(
-      children: [
-        Row(
-          children: [
-            Expanded(
-              child: OrderSearchBar(
-                controller: controller,
-                onChanged: onSearch,
-                compact: true,
-              ),
+  Widget build(BuildContext context) => Column(
+    children: [
+      Row(
+        children: [
+          Expanded(
+            child: OrderSearchBar(
+              controller: controller,
+              onChanged: onSearch,
+              compact: true,
             ),
-            const SizedBox(width: AppSpacing.sm),
-            IconButton.filled(
-              key: orderCreateActionKey,
-              tooltip: OrderHubStrings.create,
-              onPressed: onCreate,
-              style: IconButton.styleFrom(
-                backgroundColor: AppColors.accent,
-                foregroundColor: AppColors.textOnAccent,
-                minimumSize: const Size(48, 48),
-              ),
-              icon: const Icon(Icons.add_rounded),
+          ),
+          const SizedBox(width: AppSpacing.sm),
+          IconButton.filled(
+            key: orderCreateActionKey,
+            tooltip: OrderHubStrings.create,
+            onPressed: onCreate,
+            style: IconButton.styleFrom(
+              backgroundColor: AppColors.accent,
+              foregroundColor: AppColors.primary,
+              minimumSize: const Size(48, 48),
             ),
-          ],
+            icon: const Icon(Icons.add_rounded),
+          ),
+        ],
+      ),
+      const SizedBox(height: AppSpacing.sm),
+      DecoratedBox(
+        decoration: const BoxDecoration(
+          color: AppColors.bgCard,
+          borderRadius: AppRadius.md,
+          border: Border.fromBorderSide(BorderSide(color: AppColors.border)),
         ),
-        const SizedBox(height: AppSpacing.sm),
-        Row(
-          children: [
-            Expanded(
-              child: _Tab(
-                label: OrderHubStrings.active,
-                selected: !history,
-                onTap: () => onTab(false),
+        child: Padding(
+          padding: const EdgeInsets.all(AppSpacing.xs),
+          child: Row(
+            children: [
+              Expanded(
+                child: _Tab(
+                  label: OrderHubStrings.active,
+                  selected: !history,
+                  onTap: () => onTab(false),
+                ),
               ),
-            ),
-            const SizedBox(width: AppSpacing.sm),
-            Expanded(
-              child: _Tab(
-                label: OrderHubStrings.history,
-                selected: history,
-                onTap: () => onTab(true),
+              const SizedBox(width: AppSpacing.xs),
+              Expanded(
+                child: _Tab(
+                  label: OrderHubStrings.history,
+                  selected: history,
+                  onTap: () => onTab(true),
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
-      ],
-    ),
+      ),
+    ],
   );
 }
 
@@ -95,14 +96,11 @@ class _Tab extends StatelessWidget {
       onPressed: onTap,
       style: TextButton.styleFrom(
         minimumSize: const Size(48, 48),
-        foregroundColor: AppColors.textPrimary,
-        backgroundColor: selected ? AppColors.accentLight : AppColors.bgLight,
-        shape: RoundedRectangleBorder(
-          borderRadius: AppRadius.md,
-          side: BorderSide(
-            color: selected ? AppColors.accent : AppColors.border,
-          ),
-        ),
+        foregroundColor: selected
+            ? AppColors.textOnDark
+            : AppColors.textPrimary,
+        backgroundColor: selected ? AppColors.primary : AppColors.bgCard,
+        shape: const RoundedRectangleBorder(borderRadius: AppRadius.sm),
         textStyle: AppTextStyles.labelMedium,
       ),
       child: Text(label, textAlign: TextAlign.center),

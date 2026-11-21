@@ -1,3 +1,5 @@
+import 'package:giaohang_domain/giaohang_domain.dart';
+
 abstract final class SupportOrderProofStrings {
   static const title = 'Ảnh lấy / giao hàng';
   static const pickup = 'Ảnh lấy hàng';
@@ -17,6 +19,13 @@ abstract final class SupportOrderProofStrings {
     'pickup' => pickup,
     'delivery' => delivery,
     'return' => returned,
-    _ => title,
+    _ => switch ((
+      pickupProofPhotoNumber(stage),
+      deliveryProofPhotoNumber(stage),
+    )) {
+      (final int number, _) => '$pickup $number',
+      (_, final int number) => '$delivery $number',
+      _ => title,
+    },
   };
 }

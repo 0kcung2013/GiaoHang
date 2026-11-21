@@ -6,6 +6,7 @@ import '../../../../help_center/screens/general_support_chat_screen.dart';
 import '../../../../../core/mobile_app_role.dart';
 import '../constants/customer_classification_strings.dart';
 import 'account_components.dart';
+import '../../../business/business_workspace_screen.dart';
 
 class CustomerClassificationSummary extends StatelessWidget {
   const CustomerClassificationSummary({super.key, required this.profile});
@@ -75,6 +76,23 @@ class CustomerClassificationSummary extends StatelessWidget {
           ),
         ),
         const SizedBox(height: AppSpacing.xl),
+        FilledButton.icon(
+          style: FilledButton.styleFrom(
+            backgroundColor: AppColors.accent,
+            foregroundColor: AppColors.textOnAccent,
+            minimumSize: const Size.fromHeight(52),
+            shape: const RoundedRectangleBorder(borderRadius: AppRadius.md),
+          ),
+          onPressed: () => Navigator.push(
+            context,
+            MaterialPageRoute<void>(
+              builder: (_) => const BusinessWorkspaceScreen(),
+            ),
+          ),
+          icon: const Icon(Icons.business_rounded),
+          label: const Text(CustomerClassificationStrings.manageBusiness),
+        ),
+        const SizedBox(height: AppSpacing.md),
         FilledButton.icon(
           style: FilledButton.styleFrom(
             backgroundColor: AppColors.accent,

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:giaohang_design/giaohang_design.dart';
+import '../constants/support_ticket_strings.dart';
 import '../models/support_ticket.dart';
 import '../models/support_ticket_policy.dart';
 
@@ -15,6 +16,7 @@ class SupportTicketActions extends StatelessWidget {
     required this.onTakeOver,
     required this.onTransition,
     required this.onConvert,
+    this.workQueue = false,
     super.key,
   });
 
@@ -28,10 +30,21 @@ class SupportTicketActions extends StatelessWidget {
   final VoidCallback onTakeOver;
   final ValueChanged<SupportTicketStatus> onTransition;
   final VoidCallback onConvert;
+  final bool workQueue;
 
   @override
   Widget build(BuildContext context) {
     final transitions = SupportTicketPolicy.allowedTransitions(ticket.status);
+    final canWait =
+        workQueue &&
+        assignedToMe &&
+        ticket.status == SupportTicketStatus.inProgress &&
+        ticket.firstResponseAt != null &&
+        const {'support', 'admin'}.contains(ticket.lastMessageRole);
+    final canResume =
+        workQueue &&
+        assignedToMe &&
+        ticket.status == SupportTicketStatus.waitingCustomer;
     return Container(
       padding: const EdgeInsets.symmetric(
         horizontal: AppSpacing.xl,
@@ -60,7 +73,26 @@ class SupportTicketActions extends StatelessWidget {
               icon: const Icon(Icons.shield_outlined, size: 18),
               label: const Text('Chuyển báo cáo sự cố'),
             ),
-          if (ticket.assignedTo == null)
+          if (canWait || canResume)
+            OutlinedButton.icon(
+              key: const Key('support-ticket-wait-action'),
+              onPressed: busy
+                  ? null
+                  : () => onTransition(
+                      canWait
+                          ? SupportTicketStatus.waitingCustomer
+                          : SupportTicketStatus.inProgress,
+                    ),
+              icon: Icon(
+                canWait ? Icons.schedule_rounded : Icons.play_arrow_rounded,
+              ),
+              label: Text(
+                canWait
+                    ? SupportTicketStrings.waitForRequester
+                    : SupportTicketStrings.resumeWork,
+              ),
+            ),
+          if (ticket.assignedTo == null && !ticket.status.isClosed)
             FilledButton.icon(
               key: const Key('accept-support-ticket'),
               onPressed: busy ? null : onAccept,
@@ -74,16 +106,23 @@ class SupportTicketActions extends StatelessWidget {
               icon: const Icon(Icons.admin_panel_settings_outlined, size: 18),
               label: const Text('Tiếp quản'),
             )
-          else if (!assignedToMe)
+          else if (!assignedToMe && ticket.assignedTo != null)
             Text(
               'Đã có người phụ trách',
               style: AppTextStyles.labelMedium.copyWith(
                 color: AppColors.textMuted,
               ),
             )
-          else if (transitions.isNotEmpty)
+          else if (assignedToMe && transitions.isNotEmpty)
             FilledButton.icon(
               key: const Key('finish-support-ticket'),
+              style: workQueue && ticket.needsReply
+                  ? FilledButton.styleFrom(
+                      backgroundColor: AppColors.bgLight,
+                      foregroundColor: AppColors.primary,
+                      side: const BorderSide(color: AppColors.border),
+                    )
+                  : null,
               onPressed: busy || (!ticket.status.isClosed && completionBlocked)
                   ? null
                   : () => onTransition(

@@ -10,6 +10,7 @@ OrderModel buildOrderFromForm({
 }) => OrderModel(
   id: '',
   customerId: customerId,
+  businessOwnerId: data.businessOwnerId,
   status: 'pending',
   pickupAddress: data.pickupAddress.trim(),
   pickupLat: data.pickupLat,

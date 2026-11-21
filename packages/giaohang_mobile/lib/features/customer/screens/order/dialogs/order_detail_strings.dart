@@ -1,4 +1,8 @@
 abstract final class OrderDetailStrings {
+  static const detailsGroup = 'Hàng hóa, địa chỉ và thanh toán';
+  static const proofGroup = 'Xem ảnh bàn giao';
+  static const historyGroup = 'Lịch sử đơn hàng';
+  static String deliveredOn(String date) => 'Giao lúc $date';
   static const screenTitle = 'Chi tiết đơn hàng';
   static const cargoTitle = 'Kiện hàng';
   static const routeTitle = 'Lộ trình giao hàng';

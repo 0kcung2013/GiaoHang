@@ -10,6 +10,14 @@ import 'location_acquisition_timeout_test.dart' show WebGpsPlatform;
 
 class _OnlinePlatform extends WebGpsPlatform {
   final accuracies = <LocationAccuracy>[];
+  LocationPermission permission = LocationPermission.whileInUse;
+  bool enabled = true;
+
+  @override
+  Future<LocationPermission> checkPermission() async => permission;
+
+  @override
+  Future<bool> isLocationServiceEnabled() async => enabled;
 
   @override
   Stream<Position> getPositionStream({LocationSettings? locationSettings}) {
@@ -19,6 +27,157 @@ class _OnlinePlatform extends WebGpsPlatform {
 }
 
 void main() {
+  for (final stale in [false, true]) {
+    test(
+      'cold browser reports measured rejection after restart: stale=$stale',
+      () {
+        fakeAsync((time) {
+          final previous = GeolocatorPlatform.instance;
+          final platform = _OnlinePlatform();
+          GeolocatorPlatform.instance = platform;
+          final start = DateTime.now();
+          DateTime now() => start.add(time.elapsed);
+          // A restart discards the previous in-memory qualified fix.
+          final oldService = LocationService(isWeb: true, now: now);
+          oldService.rememberOnlinePosition(fix(start));
+          oldService.dispose();
+          final service = LocationService(isWeb: true, now: now);
+          Object? failure;
+          unawaited(
+            service.getOnlinePosition().then(
+              (_) => fail('Rejected browser fix must not enable Online'),
+              onError: (Object error) => failure = error,
+            ),
+          );
+          time.flushMicrotasks();
+          platform.controllers.last.add(
+            fix(
+              stale ? start.subtract(const Duration(minutes: 5)) : start,
+              accuracy: stale ? 10 : 5000,
+            ),
+          );
+          time.flushMicrotasks();
+          time.elapse(const Duration(seconds: 30));
+          time.flushMicrotasks();
+          expect(failure, isNotNull);
+          if (stale) {
+            expect(failure.toString(), contains('cũ'));
+            expect(failure.toString(), isNot(contains('chính xác')));
+          } else {
+            expect(failure.toString(), contains('5000 m'));
+            expect(failure.toString(), contains('200 m'));
+            expect(failure.toString(), contains('máy tính'));
+          }
+          expect(platform.cancellations, platform.watches);
+          service.dispose();
+          GeolocatorPlatform.instance = previous;
+          time.flushMicrotasks();
+        });
+      },
+    );
+  }
+
+  test('Online reuses a measured fix at 30s but asks again after 90s', () {
+    fakeAsync((time) {
+      final previous = GeolocatorPlatform.instance;
+      final platform = _OnlinePlatform();
+      GeolocatorPlatform.instance = platform;
+      final start = DateTime.now();
+      final service = LocationService(
+        isWeb: true,
+        now: () => start.add(time.elapsed),
+      );
+      final captured = fix(start);
+      service.rememberOnlinePosition(captured);
+      time.elapse(const Duration(seconds: 30));
+      Position? received;
+      unawaited(service.getOnlinePosition().then((p) => received = p));
+      time.flushMicrotasks();
+      expect(received, same(captured));
+      expect(received!.timestamp, start);
+      expect(platform.watches, 0);
+      time.elapse(const Duration(seconds: 61));
+      received = null;
+      Object? failure;
+      unawaited(
+        service.getOnlinePosition().then(
+          (p) => received = p,
+          onError: (Object error) => failure = error,
+        ),
+      );
+      time.flushMicrotasks();
+      expect(platform.watches, 1);
+      expect(received, isNull);
+      service.dispose();
+      time.flushMicrotasks();
+      expect(failure, isNotNull);
+      GeolocatorPlatform.instance = previous;
+    });
+  });
+
+  for (final permissionDenied in [true, false]) {
+    test(
+      'cached Online fix still checks permission/GPS enabled: denied=$permissionDenied',
+      () async {
+        final previous = GeolocatorPlatform.instance;
+        final platform = _OnlinePlatform()
+          ..permission = permissionDenied
+              ? LocationPermission.deniedForever
+              : LocationPermission.whileInUse
+          ..enabled = permissionDenied;
+        GeolocatorPlatform.instance = platform;
+        final service = LocationService(isWeb: false);
+        service.rememberOnlinePosition(fix(DateTime.now()));
+        try {
+          await expectLater(
+            service.getOnlinePosition(),
+            throwsA(isA<Exception>()),
+          );
+          expect(platform.watches, 0);
+        } finally {
+          service.dispose();
+          GeolocatorPlatform.instance = previous;
+        }
+      },
+    );
+  }
+  test(
+    'OFF then ON retains a qualified fix when the next browser fix is coarse',
+    () {
+      fakeAsync((time) {
+        final previous = GeolocatorPlatform.instance;
+        final platform = _OnlinePlatform();
+        GeolocatorPlatform.instance = platform;
+        final service = LocationService(isWeb: true);
+        final captured = fix(DateTime.now());
+        Position? first, second;
+        Object? failure;
+        unawaited(service.getOnlinePosition().then((p) => first = p));
+        time.flushMicrotasks();
+        platform.controllers.first.add(captured);
+        time.flushMicrotasks();
+        expect(first, same(captured));
+        service.stopTracking();
+        // The PIN may take longer than the generic five-second display cache.
+        service.startTracking(onPosition: (_) {});
+        platform.controllers.last.add(fix(DateTime.now(), accuracy: 5000));
+        time.flushMicrotasks();
+        service.stopTracking();
+        unawaited(
+          service.getOnlinePosition().then(
+            (p) => second = p,
+            onError: (Object error) => failure = error,
+          ),
+        );
+        time.flushMicrotasks();
+        expect(failure, isNull);
+        expect(second, same(captured));
+        service.dispose();
+        GeolocatorPlatform.instance = previous;
+        time.flushMicrotasks();
+      });
+    },
+  );
   test('concurrent Online callers share a watch and disposal cancels it', () {
     fakeAsync((time) {
       final previous = GeolocatorPlatform.instance;

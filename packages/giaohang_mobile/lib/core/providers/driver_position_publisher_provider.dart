@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:latlong2/latlong.dart';
 
 import '../location/driver_arrival_fix.dart';
+import '../location/driver_latest_fix_store.dart';
 import '../location/driver_location_producer_policy.dart';
 import '../location/driver_workload_policy.dart';
 import 'customer_providers.dart';
@@ -12,9 +13,83 @@ final driverPositionPublisherProvider = Provider(DriverPositionPublisher.new);
 
 /// Một vị trí vật lý cho tài xế; tuyến đường không được sửa mẫu này.
 class DriverPositionPublisher {
-  DriverPositionPublisher(this.ref);
+  DriverPositionPublisher(this.ref) {
+    ref.onDispose(() => _disposed = true);
+  }
+
   final Ref ref;
+  final _store = DriverLatestFixStore();
   Future<void> _pending = Future<void>.value();
+  Future<void> _pendingSave = Future<void>.value();
+  ({String userId, DriverArrivalFix fix})? _lastSaved;
+  bool _disposed = false;
+
+  Future<void> restoreLatest({
+    required String driverUserId,
+    required String orderId,
+    String? trafficDemoKey,
+  }) async {
+    if (ref.read(driverArrivalFixProvider) != null) return;
+    final fix = await _store.load(driverUserId);
+    if (_disposed ||
+        fix == null ||
+        ref.read(driverArrivalFixProvider) != null) {
+      return;
+    }
+
+    final ownerId =
+        ref.read(activeDriverNavigationOrderProvider) ??
+        ref.read(driverLocationOwnerProvider(driverUserId))?.id;
+    if (ownerId != orderId ||
+        !fix.canRestore(
+          now: DateTime.now(),
+          currentMode: ref.read(driverLocationModeProvider),
+          currentTrafficDemoKey: trafficDemoKey,
+        )) {
+      return;
+    }
+    _remember(fix);
+  }
+
+  DriverArrivalFix? stationarySimulationFix({String? trafficDemoKey}) {
+    final current = ref.read(driverPhysicalPositionProvider);
+    final fix = ref.read(driverArrivalFixProvider);
+    if (current == null ||
+        fix == null ||
+        fix.trafficDemoKey != trafficDemoKey) {
+      return null;
+    }
+    return fix.sampleStationarySimulation(
+      current: current,
+      currentMode: ref.read(driverLocationModeProvider),
+      now: DateTime.now(),
+    );
+  }
+
+  void _remember(DriverArrivalFix fix) {
+    ref.read(driverArrivalFixProvider.notifier).state = fix;
+    ref.read(driverPhysicalPositionProvider.notifier).state = fix.position;
+  }
+
+  Future<void> _saveLatest(
+    String userId,
+    DriverArrivalFix fix, {
+    required bool force,
+  }) {
+    final last = _lastSaved;
+    if (!force &&
+        last != null &&
+        last.userId == userId &&
+        last.fix.mode == fix.mode &&
+        last.fix.trafficDemoKey == fix.trafficDemoKey &&
+        last.fix.simulated == fix.simulated &&
+        fix.capturedAt.difference(last.fix.capturedAt) <
+            const Duration(seconds: 5)) {
+      return _pendingSave;
+    }
+    _lastSaved = (userId: userId, fix: fix);
+    return _pendingSave = _pendingSave.then((_) => _store.save(userId, fix));
+  }
 
   void seedLastKnown(LatLng position) {
     if (ref.read(driverPhysicalPositionProvider) == null &&
@@ -51,10 +126,13 @@ class DriverPositionPublisher {
     final owner = ref.read(driverLocationOwnerProvider(driverUserId));
     if (fix.simulated && owner != null && orderId != owner.id) return false;
 
-    ref.read(driverArrivalFixProvider.notifier).state = fix;
-    ref.read(driverPhysicalPositionProvider.notifier).state = fix.position;
+    _remember(fix);
+    final saved = _saveLatest(driverUserId, fix, force: force);
     final primaryId = orderId ?? owner?.id;
-    if (primaryId == null) return true;
+    if (primaryId == null) {
+      await saved;
+      return true;
+    }
     final orders =
         ref.read(driverOrdersProvider(driverUserId)).valueOrNull ?? [];
     final recipients = <String>{
@@ -107,7 +185,7 @@ class DriverPositionPublisher {
       ]);
     });
     _pending = send.catchError((Object _) {});
-    await send;
+    await Future.wait([send, saved]);
     return true;
   }
 }

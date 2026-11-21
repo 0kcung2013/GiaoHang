@@ -19,6 +19,7 @@ class BusinessSettings {
     'topup_max': 10000000,
     'offer_seconds': 45,
     'assignment_minutes': 15,
+    'dispatch_candidate_limit': 20,
     'auto_radius_m': 2000,
     'free_pick_radius_m': 3000,
     'company_name': 'GiaoHang',

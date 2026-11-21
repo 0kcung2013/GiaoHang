@@ -8,11 +8,20 @@ String? mobileRouteRedirect({
   String? accountRole,
   String? driverApproval,
   bool customerClassified = true,
+  bool employeeWaiting = false,
 }) {
   final public = location == '/login' || location == '/register';
   if (!signedIn) return public ? null : '/login';
   if (!app.accepts(accountRole)) {
     return location == '/unsupported-role' ? null : '/unsupported-role';
+  }
+  if (app == MobileAppRole.customer && employeeWaiting) {
+    return location == '/employee-invitations' || location == '/help'
+        ? null
+        : '/employee-invitations';
+  }
+  if (app == MobileAppRole.customer && location == '/employee-invitations') {
+    return customerClassified ? app.homeRoute : '/customer-classification';
   }
   // Signing up creates the session before the KYC upload completes.
   if (location == '/register') return null;

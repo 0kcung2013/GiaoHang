@@ -14,6 +14,7 @@ import 'package:giaohang_mobile/core/providers/driver_nav_session_provider.dart'
 import 'package:giaohang_mobile/core/providers/location_providers.dart';
 import 'package:giaohang_mobile/core/services/realtime_service.dart';
 import 'package:giaohang_mobile/features/driver/screens/navigation/driver_navigation_screen.dart';
+import 'package:giaohang_mobile/features/driver/screens/navigation/widgets/driver_proof_photo_field.dart';
 import 'package:giaohang_mobile/features/returns/data/order_return_repository.dart';
 import 'package:giaohang_mobile/features/returns/driver_return_navigation_screen.dart';
 import 'package:giaohang_mobile/features/returns/widgets/return_navigation_map.dart';
@@ -21,7 +22,6 @@ import 'package:giaohang_mobile/features/returns/widgets/return_bottom_panel.dar
 import 'package:giaohang_mobile/features/driver/widgets/driver_swipe_action.dart';
 import 'package:giaohang_mobile/features/returns/return_map_screen.dart';
 import 'package:giaohang_mobile/features/returns/models/return_redelivery_result.dart';
-import 'package:giaohang_mobile/features/returns/sheets/driver_return_confirmation_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -441,24 +441,40 @@ void main() {
                 .widget<ReturnBottomPanel>(find.byType(ReturnBottomPanel))
                 .onAction();
             await tester.pumpAndSettle();
-            Navigator.of(tester.element(find.byType(BottomSheet))).pop(
-              DriverReturnConfirmationResult(
-                receiverName: 'Người gửi',
-                proof: DeliveryProofCapture(
-                  image: XFile.fromData(
-                    Uint8List.fromList([1]),
-                    name: 'return.png',
-                    mimeType: 'image/png',
-                  ),
-                  capturedAt: _created,
-                  location: const DeliveryProofLocation(
-                    latitude: 10.785,
-                    longitude: 106.690,
-                  ),
-                  address: 'Điểm trả hàng',
+            expect(find.byType(CheckboxListTile), findsNothing);
+            final confirm = find.byKey(const Key('confirm-order-return'));
+            final receiver = find.byKey(const Key('return-receiver-name'));
+            await tester.ensureVisible(receiver);
+            await tester.enterText(receiver, 'Người gửi');
+            await tester.ensureVisible(confirm);
+            await tester.tap(confirm);
+            await tester.pumpAndSettle();
+            expect(
+              find.text('Nhập tên người tiếp nhận và chụp ảnh kiện hàng.'),
+              findsOneWidget,
+            );
+            tester
+                .widget<DriverProofPhotoField>(
+                  find.byType(DriverProofPhotoField),
+                )
+                .onChanged!(
+              DeliveryProofCapture(
+                image: XFile.fromData(
+                  Uint8List.fromList([1]),
+                  name: 'return.png',
+                  mimeType: 'image/png',
                 ),
+                capturedAt: _created,
+                location: const DeliveryProofLocation(
+                  latitude: 10.785,
+                  longitude: 106.690,
+                ),
+                address: 'Điểm trả hàng',
               ),
             );
+            await tester.pump();
+            await tester.ensureVisible(confirm);
+            await tester.tap(confirm);
             await tester.pumpAndSettle();
             expect(
               find.text('Hoàn đơn thành công'),

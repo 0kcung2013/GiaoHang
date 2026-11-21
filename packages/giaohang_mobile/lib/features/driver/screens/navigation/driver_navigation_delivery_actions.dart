@@ -23,30 +23,44 @@ extension _DriverNavigationDeliveryActions on _DriverNavigationScreenState {
       return;
     }
 
-    DeliveryProofCapture? uploadedProof;
-    var handoffCommitted = false;
+    final proofUploads = <DeliveryProofCapture, String>{};
+    List<DeliveryProofCapture> savedPickupProofs = const [];
     final confirmation = await showDriverDeliveryConfirmationSheet(
       context: context,
       action: workflow.action,
       order: _currentOrder,
-      onConfirm: workflow.action == DriverDeliveryAction.confirmPickup
-          ? (confirmation) async {
-              if (!identical(uploadedProof, confirmation.proof)) {
-                await _submitHandoffProof(
-                  action: workflow.action,
-                  confirmation: confirmation,
+      onConfirm: switch (workflow.action) {
+        DriverDeliveryAction.confirmPickup => (confirmation) async {
+          if (!listEquals(savedPickupProofs, confirmation.pickupProofs)) {
+            await ref
+                .read(deliveryProofServiceProvider)
+                .submitPickupProofs(
+                  orderId: _currentOrder.id,
+                  driverId: _currentOrder.driverId ?? '',
+                  photos: confirmation.pickupProofs,
+                  uploadedPaths: proofUploads,
                 );
-                uploadedProof = confirmation.proof;
-              }
-              await ref
-                  .read(pickupHandoffServiceProvider)
-                  .confirmPickup(
-                    orderId: widget.order.id,
-                    code: confirmation.pickupCode ?? '',
-                  );
-              handoffCommitted = true;
-            }
-          : null,
+            savedPickupProofs = confirmation.pickupProofs;
+          }
+          await ref
+              .read(pickupHandoffServiceProvider)
+              .confirmPickup(
+                orderId: widget.order.id,
+                code: confirmation.pickupCode ?? '',
+              );
+        },
+        DriverDeliveryAction.confirmDelivery => (confirmation) async {
+          await ref
+              .read(deliveryProofServiceProvider)
+              .completeDelivery(
+                orderId: _currentOrder.id,
+                driverId: _currentOrder.driverId ?? '',
+                photos: confirmation.deliveryProofs,
+                uploadedPaths: proofUploads,
+              );
+        },
+        _ => null,
+      },
       locationProvider: () {
         final position = _driverPos;
         if (position == null) return null;
@@ -57,11 +71,7 @@ extension _DriverNavigationDeliveryActions on _DriverNavigationScreenState {
       },
     );
     if (confirmation != null && mounted) {
-      await _applyConfirmedAction(
-        action: workflow.action,
-        confirmation: confirmation,
-        proofAlreadySubmitted: handoffCommitted,
-      );
+      await _applyConfirmedAction(action: workflow.action);
     }
   }
 
@@ -78,23 +88,9 @@ extension _DriverNavigationDeliveryActions on _DriverNavigationScreenState {
 
   Future<void> _applyConfirmedAction({
     required DriverDeliveryAction action,
-    required DriverDeliveryConfirmationResult confirmation,
-    bool proofAlreadySubmitted = false,
   }) async {
     _updateUi(() => _isUpdatingStatus = true);
     try {
-      if (!proofAlreadySubmitted) {
-        await _submitHandoffProof(action: action, confirmation: confirmation);
-        if (action == DriverDeliveryAction.confirmPickup) {
-          await ref
-              .read(pickupHandoffServiceProvider)
-              .confirmPickup(
-                orderId: widget.order.id,
-                code: confirmation.pickupCode ?? '',
-              );
-        }
-      }
-
       if (action == DriverDeliveryAction.confirmPickup) {
         if (!mounted) return;
         _refreshOrderWallet();
@@ -114,9 +110,11 @@ extension _DriverNavigationDeliveryActions on _DriverNavigationScreenState {
       }
 
       await _advanceOrderStatus(
-        committedStatus: action == DriverDeliveryAction.confirmPickup
-            ? 'delivering'
-            : null,
+        committedStatus: switch (action) {
+          DriverDeliveryAction.confirmPickup => 'delivering',
+          DriverDeliveryAction.confirmDelivery => 'delivered',
+          _ => null,
+        },
       );
     } catch (error) {
       _showStatusError(error);
@@ -143,34 +141,6 @@ extension _DriverNavigationDeliveryActions on _DriverNavigationScreenState {
     } finally {
       if (mounted) _updateUi(() => _isUpdatingStatus = false);
     }
-  }
-
-  Future<void> _submitHandoffProof({
-    required DriverDeliveryAction action,
-    required DriverDeliveryConfirmationResult confirmation,
-  }) async {
-    final proofStage = switch (action) {
-      DriverDeliveryAction.confirmPickup => DeliveryProofStage.pickup,
-      DriverDeliveryAction.confirmDelivery => DeliveryProofStage.delivery,
-      _ => null,
-    };
-    if (proofStage == null) return;
-
-    final proof = confirmation.proof;
-    if (proof == null) {
-      throw Exception('Bạn cần chụp ảnh xác nhận trước khi tiếp tục.');
-    }
-    await ref
-        .read(deliveryProofServiceProvider)
-        .submitProof(
-          orderId: _currentOrder.id,
-          driverId: _currentOrder.driverId ?? '',
-          stage: proofStage,
-          image: proof.image,
-          capturedAt: proof.capturedAt,
-          capturedLat: proof.location.latitude,
-          capturedLng: proof.location.longitude,
-        );
   }
 
   Future<void> _advanceOrderStatus({String? committedStatus}) async {

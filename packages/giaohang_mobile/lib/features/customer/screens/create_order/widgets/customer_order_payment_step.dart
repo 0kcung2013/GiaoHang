@@ -6,6 +6,8 @@ import '../../../../../core/utils/platform_fee_strings.dart';
 import '../../account/providers/customer_account_providers.dart';
 import '../controllers/order_finance_form_controller.dart';
 import 'create_order_payment_body.dart';
+import '../../../business/business_repository.dart';
+import '../../../business/business_strings.dart';
 
 /// Chốt cùng cấu hình đã dùng để báo cước; không đoán phí khi hồ sơ chưa tải.
 class CustomerOrderPaymentStep extends ConsumerWidget {
@@ -23,38 +25,55 @@ class CustomerOrderPaymentStep extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) => ref
-      .watch(customerAccountProfileProvider)
+      .watch(businessWorkspaceProvider)
       .when(
         loading: () => const Center(
           child: CircularProgressIndicator(color: AppColors.accent),
         ),
         error: (_, _) => Center(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Text(PlatformFeeText.profileError),
-              TextButton(
-                onPressed: () => ref.invalidate(customerAccountProfileProvider),
-                child: const Text(PlatformFeeText.retry),
-              ),
-            ],
+          child: TextButton(
+            onPressed: () => ref.invalidate(businessWorkspaceProvider),
+            child: const Text(BusinessText.loadError),
           ),
         ),
-        data: (profile) => profile == null
-            ? const Center(child: Text(PlatformFeeText.profileError))
-            : CreateOrderPaymentBody(
-                formKey: formKey,
-                controller: controller,
-                deliveryFee: deliveryFee,
-                settings: settings,
-                customerPlatformFeeAmount:
-                    BusinessSettings.calculatePlatformFee(
-                      deliveryFee.round(),
-                      settings?.customerPlatformFeeBps(
-                            profile.customerType ?? 'individual',
-                          ) ??
-                          0,
-                    ),
+        data: (workspace) => ref
+            .watch(customerAccountProfileProvider)
+            .when(
+              loading: () => const Center(
+                child: CircularProgressIndicator(color: AppColors.accent),
               ),
+              error: (_, _) => Center(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Text(PlatformFeeText.profileError),
+                    TextButton(
+                      onPressed: () =>
+                          ref.invalidate(customerAccountProfileProvider),
+                      child: const Text(PlatformFeeText.retry),
+                    ),
+                  ],
+                ),
+              ),
+              data: (profile) => profile == null
+                  ? const Center(child: Text(PlatformFeeText.profileError))
+                  : CreateOrderPaymentBody(
+                      businessWallet: workspace.isBusiness,
+                      formKey: formKey,
+                      controller: controller,
+                      deliveryFee: deliveryFee,
+                      settings: settings,
+                      customerPlatformFeeAmount:
+                          BusinessSettings.calculatePlatformFee(
+                            deliveryFee.round(),
+                            settings?.customerPlatformFeeBps(
+                                  workspace.isBusiness
+                                      ? 'business'
+                                      : (profile.customerType ?? 'individual'),
+                                ) ??
+                                0,
+                          ),
+                    ),
+            ),
       );
 }

@@ -20,7 +20,6 @@ import '../../../../core/providers/driver_wallet_providers.dart';
 import '../../../../core/providers/location_providers.dart';
 import '../../../../core/services/free_pick_service.dart';
 import '../home/utils/driver_dashboard_location.dart';
-import '../home/utils/driver_home_formatters.dart';
 import '../home/widgets/driver_state_widgets.dart';
 import 'free_pick_providers.dart';
 import 'utils/free_pick_radius.dart';
@@ -469,7 +468,6 @@ class _DriverFreePickScreenState extends ConsumerState<DriverFreePickScreen> {
             ? null
             : remaining[selectedIndex.clamp(0, remaining.length - 1)];
       });
-      _showMessage('Đã nhận ${displayOrderCode(order)}.');
       final viewport = _lastViewport;
       if (viewport != null) unawaited(_loadViewport(viewport));
     } catch (error) {

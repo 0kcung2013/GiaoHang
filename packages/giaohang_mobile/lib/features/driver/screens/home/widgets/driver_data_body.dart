@@ -1,18 +1,12 @@
 import 'package:flutter/material.dart';
-import '../../../../../core/location/driver_workload_policy.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:latlong2/latlong.dart';
 
 import '../../../../../core/models/order_model.dart';
 import '../../../../../core/providers/customer_providers.dart';
-import '../../../../../core/providers/location_providers.dart';
-import '../providers/driver_order_route_distance_provider.dart';
-import '../utils/driver_dashboard_location.dart';
 import '../utils/driver_home_formatters.dart';
 import 'driver_home_banner.dart';
 import 'driver_home_layout.dart';
 import 'driver_priority_orders.dart';
-import 'driver_quick_stats.dart';
 import 'driver_state_widgets.dart';
 import '../../../cancellation/driver_cancellation_providers.dart';
 import '../../../cancellation/driver_cancellation_strings.dart';
@@ -20,30 +14,26 @@ import '../../../cancellation/widgets/driver_acceptance_lock_card.dart';
 import '../../../offer_transfer/models/driver_offer_transfer_state.dart';
 import '../../../offer_transfer/driver_offer_transfer_strings.dart';
 
-/// Dashboard: thời gian khóa, thống kê và các đơn ưu tiên.
+/// Dashboard: thời gian khóa, trạng thái nhận đơn và công việc đã nhận.
 class DriverDashboardBody extends ConsumerWidget {
   final String userId;
-  final String? email;
   final DriverHomeLayout layout;
 
   const DriverDashboardBody({
     super.key,
     required this.userId,
-    required this.email,
     required this.layout,
   });
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final driverAsync = ref.watch(driverByUserIdProvider(userId));
-    final availableOrdersAsync = ref.watch(availableOrdersProvider(userId));
 
     return driverAsync.when(
       loading: () => const DriverLoadingState(),
       error: (_, _) => DriverErrorState(
         onRetry: () {
           ref.invalidate(driverByUserIdProvider(userId));
-          ref.invalidate(availableOrdersProvider(userId));
         },
       ),
       data: (driver) {
@@ -63,74 +53,29 @@ class DriverDashboardBody extends ConsumerWidget {
         }
         final acceptanceLocked = acceptance.isLocked;
 
-        final currentPositionAsync = ref.watch(currentPositionProvider);
         final driverOrdersAsync = ref.watch(
           driverOrdersProvider(driver.userId),
         );
-        final availableOrdersValue = availableOrdersAsync.valueOrNull;
         final driverOrdersValue = driverOrdersAsync.valueOrNull;
-        final isInitialLoading =
-            (availableOrdersAsync.isLoading && availableOrdersValue == null) ||
-            (driverOrdersAsync.isLoading && driverOrdersValue == null);
-        final hasBlockingError =
-            (availableOrdersAsync.hasError && availableOrdersValue == null) ||
-            (driverOrdersAsync.hasError && driverOrdersValue == null);
-
-        if (isInitialLoading) return const DriverLoadingState();
-
-        if (hasBlockingError) {
+        if (driverOrdersAsync.isLoading && driverOrdersValue == null) {
+          return const DriverLoadingState();
+        }
+        if (driverOrdersAsync.hasError && driverOrdersValue == null) {
           return DriverErrorState(
-            onRetry: () {
-              ref.invalidate(availableOrdersProvider(userId));
-              ref.invalidate(driverOrdersProvider(driver.userId));
-            },
+            onRetry: () => ref.invalidate(driverOrdersProvider(driver.userId)),
           );
         }
 
-        final rawAvailableOrders = availableOrdersValue ?? const <OrderModel>[];
         final driverOrders = driverOrdersValue ?? const <OrderModel>[];
-        final activeCount = driverOrders.where(isActiveDriverOrder).length;
-        final hasActiveOrder = activeCount > 0;
-
-        final visibleAvailable =
-            driver.isAvailable &&
-                DriverWorkloadPolicy.canReceive(
-                  driverOrders,
-                  acceptance.now(),
-                ) &&
-                !acceptanceLocked
-            ? rawAvailableOrders
-            : const <OrderModel>[];
         final activeOrders = driverOrders.where(isActiveDriverOrder).toList();
-        final showIdleBanner = !hasActiveOrder;
-        final currentPosition = currentPositionAsync.valueOrNull;
-        final locationMode = ref.watch(driverLocationModeProvider);
-        final dashboardPosition =
-            ref.watch(driverPhysicalPositionProvider) ??
-            resolveDriverDashboardPosition(
-              locationMode: locationMode,
-              email: email,
-              rawLat: currentPosition?.latitude,
-              rawLng: currentPosition?.longitude,
-              storedLat: driver.currentLat,
-              storedLng: driver.currentLng,
-            );
-        final offerPosition = resolveDriverOfferPosition(
-          dashboardPosition: dashboardPosition,
-          storedLat: driver.currentLat,
-          storedLng: driver.currentLng,
-        );
-        final pickupDistancesMeters = _pickupDistances(
-          ref: ref,
-          orders: activeOrders,
-          driverId: driver.userId,
-          driverPosition: dashboardPosition,
-        );
+        final hasActiveOrder = activeOrders.isNotEmpty;
+        final tasks = DriverPriorityOrders(activeOrders: activeOrders);
 
         return Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: layout.sectionGap,
           children: [
-            if (acceptanceLocked) ...[
+            if (acceptanceLocked)
               DriverAcceptanceLockCard(
                 lockedUntil: acceptance.lockedUntil!,
                 now: acceptance.now,
@@ -143,52 +88,13 @@ class DriverDashboardBody extends ConsumerWidget {
                   ref.invalidate(availableOrdersProvider(userId));
                 },
               ),
-              SizedBox(height: layout.sectionGap),
-            ],
-            if (showIdleBanner && !acceptanceLocked) ...[
+            if (hasActiveOrder) tasks,
+            if (!acceptanceLocked)
               DriverHomeBanner(isOnline: driver.isAvailable),
-              SizedBox(height: layout.sectionGap),
-            ],
-            DriverQuickStats(
-              activeCount: activeCount,
-              availableCount: visibleAvailable.length,
-            ),
-            if (hasActiveOrder) ...[
-              SizedBox(height: layout.sectionGap),
-              DriverPriorityOrders(
-                // Lời mời chỉ do DriverIncomingOfferHost hiển thị toàn màn hình.
-                availableOrders: const [],
-                driverOrders: driverOrders,
-                driverUserId: driver.userId,
-                pickupDistancesMeters: pickupDistancesMeters,
-                driverPosition: offerPosition,
-              ),
-            ],
+            if (!hasActiveOrder && !acceptanceLocked) tasks,
           ],
         );
       },
     );
   }
-}
-
-Map<String, double> _pickupDistances({
-  required WidgetRef ref,
-  required List<OrderModel> orders,
-  required String driverId,
-  required LatLng? driverPosition,
-}) {
-  final distances = <String, double>{};
-  for (final order in orders) {
-    final request = driverOrderRouteRequest(
-      order,
-      driverId: driverId,
-      driverPosition: driverPosition,
-    );
-    final meters = ref
-        .watch(driverOrderRouteDistanceProvider(request))
-        .valueOrNull
-        ?.pickupMeters;
-    if (meters != null) distances[order.id] = meters;
-  }
-  return distances;
 }

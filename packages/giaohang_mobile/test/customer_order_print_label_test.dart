@@ -61,7 +61,7 @@ void main() {
     await tester.pump();
 
     expect(find.text(OrderPrintLabelStrings.printedAction), findsOneWidget);
-    expect(find.text(OrderPrintLabelStrings.printSuccess), findsOneWidget);
+    expect(find.byType(SnackBar), findsNothing);
     expect(tester.takeException(), isNull);
   });
 

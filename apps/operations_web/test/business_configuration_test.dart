@@ -65,6 +65,81 @@ class _DelayedRepository extends _Repository {
 }
 
 void main() {
+  test('admin validates and persists the dispatch candidate limit', () async {
+    final repo = _Repository();
+    final controller = BusinessSettingsController(repo);
+    await controller.load();
+    expect(controller.texts['dispatch_candidate_limit'], '20');
+    for (final invalid in ['0', '101', '1.5']) {
+      controller.edit('dispatch_candidate_limit', invalid);
+      expect(controller.validValues, isNull);
+    }
+    controller.edit('dispatch_candidate_limit', '30');
+    controller.reason = 'Điều chỉnh số tài xế trong lượt tìm';
+    expect(await controller.save(), isTrue);
+    expect(repo.settings.number('dispatch_candidate_limit'), 30);
+    expect(repo.reason, 'Điều chỉnh số tài xế trong lượt tìm');
+    controller.dispose();
+  });
+
+  for (final size in [const Size(390, 640), const Size(1440, 900)]) {
+    testWidgets('dispatch limit field renders and edits at ${size.width}', (
+      tester,
+    ) async {
+      tester.view.physicalSize = size;
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final boundaryKey = GlobalKey();
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: RepaintBoundary(
+              key: boundaryKey,
+              child: ColoredBox(
+                color: AppColors.bgLight,
+                child: BusinessConfigurationScreen(repository: _Repository()),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await _selectSection(tester, SettingsSection.dispatch);
+      final input = find.byKey(const ValueKey('1-dispatch_candidate_limit'));
+      await _revealIn(tester, _contentScrollable(), input);
+      expect(tester.widget<TextFormField>(input).initialValue, '20');
+      await tester.enterText(input, '30');
+      await tester.pumpAndSettle();
+      FocusManager.instance.primaryFocus?.unfocus();
+      final position = tester
+          .state<ScrollableState>(_contentScrollable())
+          .position;
+      position.jumpTo(
+        (position.pixels - 80).clamp(0.0, position.maxScrollExtent),
+      );
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      if (Platform.environment['DISPATCH_LIMIT_CAPTURE'] == '1') {
+        await tester.runAsync(() async {
+          final boundary =
+              boundaryKey.currentContext!.findRenderObject()!
+                  as RenderRepaintBoundary;
+          final rendered = await boundary.toImage();
+          final bytes = await rendered.toByteData(
+            format: ui.ImageByteFormat.png,
+          );
+          final file = File(
+            '../../artifacts/dispatch_limit_${size.width.toInt()}.png',
+          );
+          await file.parent.create(recursive: true);
+          await file.writeAsBytes(bytes!.buffer.asUint8List());
+          rendered.dispose();
+        });
+      }
+    });
+  }
+
   test(
     'cargo settings preserve old servers and validate ordered limits',
     () async {
@@ -353,7 +428,7 @@ void main() {
           'updated_at': '2026-10-25T00:00:00Z',
         }),
       );
-      expect(controller.validValues!.length, 20);
+      expect(controller.validValues!.length, BusinessSettings.defaults.length);
       expect(
         controller.validValues!.containsKey('long_distance_per_km'),
         isFalse,
@@ -566,7 +641,7 @@ void main() {
       expect(repo.settings.topupMin, 30000);
       expect(repo.settings.companyName, 'Đơn vị thử nghiệm');
       expect(repo.settings.number('standard_per_km'), 5000);
-      expect(repo.settings.values.length, 20);
+      expect(repo.settings.values.length, BusinessSettings.defaults.length);
       expect(tester.takeException(), isNull);
     });
   }

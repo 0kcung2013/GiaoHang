@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-
 import 'package:giaohang_design/giaohang_design.dart';
 
 class CreateOrderAppBar extends StatelessWidget implements PreferredSizeWidget {
@@ -15,86 +14,54 @@ class CreateOrderAppBar extends StatelessWidget implements PreferredSizeWidget {
   final String sectionLabel;
 
   @override
-  Size get preferredSize => const Size.fromHeight(kToolbarHeight);
+  Size get preferredSize =>
+      const Size.fromHeight(kToolbarHeight + AppSpacing.sm);
 
   @override
   Widget build(BuildContext context) {
     return AppBar(
+      toolbarHeight: preferredSize.height,
       centerTitle: false,
       titleSpacing: AppSpacing.sm,
       leadingWidth: 60,
       leading: Padding(
-        padding: const EdgeInsets.only(left: AppSpacing.md),
-        child: Material(
-          color: AppColors.bgCard,
-          shape: const CircleBorder(),
-          child: InkWell(
-            onTap: onBack ?? () => Navigator.of(context).maybePop(),
-            customBorder: const CircleBorder(),
-            child: const Icon(
-              Icons.arrow_back_rounded,
-              color: AppColors.textPrimary,
-              size: 21,
-            ),
+        padding: const EdgeInsetsDirectional.only(start: AppSpacing.md),
+        child: IconButton(
+          onPressed: onBack ?? () => Navigator.of(context).maybePop(),
+          tooltip: MaterialLocalizations.of(context).backButtonTooltip,
+          icon: const Icon(Icons.arrow_back_rounded, size: 21),
+          style: IconButton.styleFrom(
+            foregroundColor: AppColors.primary,
+            minimumSize: const Size(48, 48),
           ),
         ),
       ),
       title: Text(
-        'Tạo đơn mới',
+        sectionLabel,
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
         style: AppTextStyles.headingMedium.copyWith(
-          color: AppColors.textPrimary,
+          color: AppColors.primary,
           fontWeight: FontWeight.w800,
         ),
       ),
       actions: [
         Container(
+          margin: const EdgeInsetsDirectional.only(end: AppSpacing.screenH),
           padding: const EdgeInsets.symmetric(
             horizontal: AppSpacing.md,
             vertical: AppSpacing.sm,
           ),
           decoration: const BoxDecoration(
-            color: AppColors.accentLight,
+            color: AppColors.primary,
             borderRadius: AppRadius.full,
           ),
           child: Text(
             stepLabel,
-            style: AppTextStyles.labelSmall.copyWith(
-              color: AppColors.accent,
-              fontWeight: FontWeight.w800,
+            semanticsLabel: 'Bước $stepLabel',
+            style: AppTextStyles.labelMedium.copyWith(
+              color: AppColors.textOnDark,
             ),
-          ),
-        ),
-        const SizedBox(width: AppSpacing.sm),
-        Container(
-          margin: const EdgeInsets.only(right: AppSpacing.lg),
-          padding: const EdgeInsets.symmetric(
-            horizontal: AppSpacing.md,
-            vertical: AppSpacing.sm,
-          ),
-          decoration: const BoxDecoration(
-            color: AppColors.accentLight,
-            borderRadius: AppRadius.full,
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Icon(
-                Icons.edit_note_rounded,
-                color: AppColors.accent,
-                size: 17,
-              ),
-              const SizedBox(width: AppSpacing.xs),
-              Text(
-                sectionLabel,
-                style: AppTextStyles.labelSmall.copyWith(
-                  color: AppColors.accent,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: 0,
-                ),
-              ),
-            ],
           ),
         ),
       ],

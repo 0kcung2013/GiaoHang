@@ -75,17 +75,23 @@ class _DispatchPreferencesScreenState
       if (!mounted) return;
       ref.invalidate(dispatchPreferencesProvider(widget.userId));
       ref.invalidate(driverByUserIdProvider(widget.userId));
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text(DispatchPreferencesStrings.saved)),
-      );
+      ref.invalidate(destinationUsageProvider(widget.userId));
       if (!widget.embedded) Navigator.pop(context);
     } catch (error) {
       if (mounted) {
+        final quotaReached =
+            error is PostgrestException &&
+            error.message.contains('DESTINATION_DAILY_LIMIT_REACHED');
+        if (quotaReached) {
+          ref.invalidate(destinationUsageProvider(widget.userId));
+        }
         setState(
           () => _error =
               error is PostgrestException &&
                   error.message.contains('DISPATCH_OFFER_PENDING')
               ? DispatchPreferencesStrings.pendingOffer
+              : quotaReached
+              ? DispatchPreferencesStrings.dailyLimitReached
               : DispatchPreferencesStrings.saveError,
         );
       }
@@ -130,6 +136,7 @@ class _DispatchPreferencesScreenState
                     ),
                     const SizedBox(height: AppSpacing.xl),
                     DispatchModeForm(
+                      userId: widget.userId,
                       mode: _mode,
                       enabled: !_saving,
                       areaId: _areaId,

@@ -39,8 +39,8 @@ class DriverHomeLayout {
 
     return const DriverHomeLayout(
       horizontalPadding: AppSpacing.screenH,
-      topPadding: AppSpacing.xl2,
-      sectionGap: AppSpacing.xl2,
+      topPadding: AppSpacing.lg,
+      sectionGap: AppSpacing.lg,
       maxContentWidth: double.infinity,
     );
   }

@@ -2,11 +2,8 @@ import 'dart:async';
 import 'package:flutter/widgets.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:latlong2/latlong.dart';
-import '../../../../core/providers/customer_providers.dart';
 import '../../../../core/providers/location_providers.dart';
 import '../../../../core/providers/driver_position_publisher_provider.dart';
-import '../../../../core/location/driver_arrival_fix.dart';
 import '../../../../core/location/driver_foreground_location_service.dart';
 import '../../../../core/location/driver_active_delivery_tracking_policy.dart';
 
@@ -16,13 +13,13 @@ class DriverOrderLocationHeartbeat extends ConsumerStatefulWidget {
     required this.orderId,
     required this.driverProfileId,
     required this.driverUserId,
-    this.isTrafficDemo = false,
+    this.trafficDemoKey,
     super.key,
   });
   final String orderId;
   final String driverProfileId;
   final String driverUserId;
-  final bool isTrafficDemo;
+  final String? trafficDemoKey;
   @override
   ConsumerState<DriverOrderLocationHeartbeat> createState() =>
       _DriverOrderLocationHeartbeatState();
@@ -46,7 +43,8 @@ class _DriverOrderLocationHeartbeatState
   @override
   void didUpdateWidget(covariant DriverOrderLocationHeartbeat oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.orderId != widget.orderId) {
+    if (oldWidget.orderId != widget.orderId ||
+        oldWidget.trafficDemoKey != widget.trafficDemoKey) {
       WidgetsBinding.instance.addPostFrameCallback((_) => unawaited(_sample()));
     }
   }
@@ -64,51 +62,49 @@ class _DriverOrderLocationHeartbeatState
       return;
     }
     final orderId = widget.orderId;
+    final trafficDemoKey = widget.trafficDemoKey;
     final mode = ref.read(driverLocationModeProvider);
     _pending = true;
     try {
       if (DriverActiveDeliveryTrackingPolicy.usesRouteSimulation(
         isWeb: kIsWeb,
         locationMode: mode,
-        isTrafficDemo: widget.isTrafficDemo,
+        isTrafficDemo: trafficDemoKey != null,
       )) {
         if (!_usingRouteSimulation) {
           await DriverForegroundLocationService.stop();
           _usingRouteSimulation = true;
         }
-        final driver = ref
-            .read(driverByUserIdProvider(widget.driverUserId))
-            .valueOrNull;
-        final shared = ref.read(driverPhysicalPositionProvider);
-        final lat = shared?.latitude ?? driver?.currentLat;
-        final lng = shared?.longitude ?? driver?.currentLng;
-        if (lat == null || lng == null) return;
-        final fix = ref
-            .read(driverArrivalFixProvider)
-            ?.sampleStationarySimulation(
-              current: LatLng(lat, lng),
-              currentMode: mode,
-              now: DateTime.now(),
-            );
-        if (fix != null) {
-          ref.read(driverArrivalFixProvider.notifier).state = fix;
+        if (!mounted ||
+            widget.orderId != orderId ||
+            widget.trafficDemoKey != trafficDemoKey ||
+            ref.read(activeDriverNavigationOrderProvider) != null) {
+          return;
         }
-        await ref
-            .read(driverPositionPublisherProvider)
-            .publish(
-              driverProfileId: widget.driverProfileId,
-              driverUserId: widget.driverUserId,
-              orderId: orderId,
-              fix:
-                  fix ??
-                  DriverArrivalFix(
-                    position: LatLng(lat, lng),
-                    capturedAt: DateTime.now(),
-                    accuracy: 0,
-                    mode: mode,
-                    simulated: true,
-                  ),
-            );
+        final userId = widget.driverUserId;
+        final publisher = ref.read(driverPositionPublisherProvider);
+        await publisher.restoreLatest(
+          driverUserId: userId,
+          orderId: orderId,
+          trafficDemoKey: trafficDemoKey,
+        );
+        if (!mounted ||
+            widget.orderId != orderId ||
+            widget.driverUserId != userId ||
+            widget.trafficDemoKey != trafficDemoKey ||
+            ref.read(activeDriverNavigationOrderProvider) != null) {
+          return;
+        }
+        final fix = publisher.stationarySimulationFix(
+          trafficDemoKey: trafficDemoKey,
+        );
+        if (fix == null) return;
+        await publisher.publish(
+          driverProfileId: widget.driverProfileId,
+          driverUserId: userId,
+          orderId: orderId,
+          fix: fix,
+        );
       }
     } catch (error) {
       debugPrint('[DriverMonitoring] heartbeat pending: $error');

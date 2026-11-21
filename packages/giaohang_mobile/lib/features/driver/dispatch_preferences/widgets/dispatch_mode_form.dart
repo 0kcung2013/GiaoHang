@@ -6,6 +6,7 @@ import '../destination_picker_screen.dart';
 import '../dispatch_preferences.dart';
 import '../dispatch_preferences_strings.dart';
 import 'destination_route_map.dart';
+import 'destination_usage_notice.dart';
 import 'dispatch_mode_selector.dart';
 import 'dispatch_selection_field.dart';
 import 'operating_area_fields.dart';
@@ -13,6 +14,7 @@ import 'operating_area_fields.dart';
 class DispatchModeForm extends StatelessWidget {
   const DispatchModeForm({
     super.key,
+    required this.userId,
     required this.mode,
     required this.enabled,
     required this.areaId,
@@ -24,6 +26,7 @@ class DispatchModeForm extends StatelessWidget {
     required this.onPickDestination,
     required this.expired,
   });
+  final String userId;
   final DispatchMode mode;
   final bool enabled;
   final String? areaId;
@@ -136,6 +139,8 @@ class DispatchModeForm extends StatelessWidget {
                 enabled: enabled,
               ),
             if (mode == DispatchMode.destination) ...[
+              DestinationUsageNotice(userId: userId),
+              const SizedBox(height: AppSpacing.lg),
               DispatchSelectionField(
                 label: DispatchPreferencesStrings.destinationField,
                 icon: Icons.location_on_rounded,

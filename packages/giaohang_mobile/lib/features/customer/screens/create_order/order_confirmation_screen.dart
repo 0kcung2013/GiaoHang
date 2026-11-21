@@ -116,6 +116,7 @@ class _OrderConfirmationScreenState
         ? ref.watch(customerWalletSummaryProvider)
         : null;
     final canPayWallet =
+        widget.formData.businessOwnerId != null ||
         _wallet.hasAttempt ||
         (walletSummary?.asData?.value.availableBalance ?? -1) >=
             widget.formData.finance.customerServiceCharge;
@@ -167,6 +168,8 @@ class _OrderConfirmationScreenState
                   data: widget.formData,
                   paymentDetails: prepaid
                       ? OrderConfirmationWalletCard(
+                          businessWallet:
+                              widget.formData.businessOwnerId != null,
                           deliveryFee:
                               widget.formData.finance.customerServiceCharge,
                           useVnpay: _useVnpay,
@@ -308,10 +311,12 @@ class _OrderConfirmationScreenState
             context,
             service: CustomerWalletPinService(),
             amount: walletOrder.customerServiceCharge,
-            balance: ref
-                .read(customerWalletSummaryProvider)
-                .valueOrNull
-                ?.availableBalance,
+            balance: walletOrder.businessOwnerId != null
+                ? null
+                : ref
+                      .read(customerWalletSummaryProvider)
+                      .valueOrNull
+                      ?.availableBalance,
             onConfirm: (pin) async {
               await _wallet.submit(
                 walletOrder,

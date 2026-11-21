@@ -12,10 +12,14 @@ class SupportTicketDetailHeader extends StatelessWidget {
   const SupportTicketDetailHeader({
     required this.ticket,
     this.onRefresh,
+    this.onClose,
+    this.statusLabel,
     super.key,
   });
   final SupportTicket ticket;
   final VoidCallback? onRefresh;
+  final VoidCallback? onClose;
+  final String? statusLabel;
 
   @override
   Widget build(BuildContext context) => Container(
@@ -76,7 +80,8 @@ class SupportTicketDetailHeader extends StatelessWidget {
                   Text(
                     ticket.isAutomaticMonitoringNotice
                         ? SupportMonitoringStrings.automaticStatus
-                        : SupportTicketUi.statusLabel(ticket.status),
+                        : statusLabel ??
+                              SupportTicketUi.statusLabel(ticket.status),
                     style: AppTextStyles.labelSmall.copyWith(
                       color: AppColors.textPrimary,
                       backgroundColor: SupportTicketUi.statusColor(
@@ -97,15 +102,19 @@ class SupportTicketDetailHeader extends StatelessWidget {
           ),
         IconButton(
           tooltip: SupportTicketStrings.closeCase,
-          onPressed: () {
-            if (Navigator.of(context).canPop()) {
-              Navigator.pop(context);
-            } else {
-              context.go(
-                ticket.isMonitoring ? '/support-monitoring' : '/support-home',
-              );
-            }
-          },
+          onPressed:
+              onClose ??
+              () {
+                if (Navigator.of(context).canPop()) {
+                  Navigator.pop(context);
+                } else {
+                  context.go(
+                    ticket.isMonitoring
+                        ? '/support-monitoring'
+                        : '/support-home',
+                  );
+                }
+              },
           color: AppColors.textSecondary,
           icon: const Icon(Icons.close_rounded),
         ),

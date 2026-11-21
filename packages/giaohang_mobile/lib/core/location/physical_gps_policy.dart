@@ -3,6 +3,8 @@ abstract final class PhysicalGpsPolicy {
   // Discovery may use browser/network positioning. Arrival and monitoring may not.
   static const onlineAccuracyMeters = 200.0;
   static const deliveryAccuracyMeters = 50.0;
+  static const maxCaptureAge = Duration(seconds: 90);
+  static const maxFutureCapture = Duration(seconds: 15);
   static bool accepts({
     required DateTime now,
     DateTime? capturedAt,
@@ -17,6 +19,6 @@ abstract final class PhysicalGpsPolicy {
                       ? onlineAccuracyMeters
                       : deliveryAccuracyMeters))) &&
       (capturedAt == null ||
-          (!capturedAt.isBefore(now.subtract(const Duration(seconds: 90))) &&
-              !capturedAt.isAfter(now.add(const Duration(seconds: 15)))));
+          (!capturedAt.isBefore(now.subtract(maxCaptureAge)) &&
+              !capturedAt.isAfter(now.add(maxFutureCapture))));
 }

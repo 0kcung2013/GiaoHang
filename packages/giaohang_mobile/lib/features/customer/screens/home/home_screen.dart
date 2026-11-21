@@ -91,19 +91,12 @@ class _BottomNav extends StatelessWidget {
       decoration: const BoxDecoration(
         color: AppColors.bgCard,
         border: Border(top: BorderSide(color: AppColors.border, width: 1)),
-        boxShadow: [
-          BoxShadow(
-            color: Color(0x0F0F172A),
-            blurRadius: 18,
-            offset: Offset(0, -4),
-          ),
-        ],
       ),
-      child: SizedBox(
-        height: 72 + bottomPadding,
-        child: Padding(
-          padding: EdgeInsets.only(bottom: bottomPadding),
+      child: Padding(
+        padding: EdgeInsets.only(bottom: bottomPadding),
+        child: IntrinsicHeight(
           child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               _NavItem(
                 icon: Icons.home_outlined,
@@ -141,7 +134,7 @@ class _BottomNav extends StatelessWidget {
   }
 }
 
-class _NavItem extends StatefulWidget {
+class _NavItem extends StatelessWidget {
   final IconData icon;
   final IconData activeIcon;
   final String label;
@@ -157,60 +150,61 @@ class _NavItem extends StatefulWidget {
   });
 
   @override
-  State<_NavItem> createState() => _NavItemState();
-}
-
-class _NavItemState extends State<_NavItem> {
-  @override
   Widget build(BuildContext context) {
-    final color = widget.active ? AppColors.accent : AppColors.textSecondary;
+    final color = active ? AppColors.primary : AppColors.textSecondary;
 
     return Expanded(
       child: Semantics(
-        selected: widget.active,
+        selected: active,
         button: true,
-        label: widget.label,
+        label: label,
         child: InkWell(
-          onTap: widget.onTap,
+          onTap: onTap,
           splashColor: AppColors.accent.withValues(alpha: 0.08),
           highlightColor: Colors.transparent,
-          child: SizedBox(
-            height: 72,
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                AnimatedContainer(
-                  duration: AppDuration.fast,
-                  curve: AppCurve.decelerate,
-                  width: 48,
-                  height: 32,
-                  decoration: BoxDecoration(
-                    color: widget.active
-                        ? AppColors.accentLight
-                        : Colors.transparent,
-                    borderRadius: AppRadius.full,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(
+              minHeight: AppSpacing.bottomNavHeight,
+            ),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  AnimatedContainer(
+                    duration: MediaQuery.disableAnimationsOf(context)
+                        ? Duration.zero
+                        : AppDuration.fast,
+                    curve: AppCurve.decelerate,
+                    width: 48,
+                    height: 32,
+                    decoration: BoxDecoration(
+                      color: active ? AppColors.primary : Colors.transparent,
+                      borderRadius: AppRadius.full,
+                    ),
+                    child: Icon(
+                      active ? activeIcon : icon,
+                      color: active ? AppColors.textOnDark : color,
+                      size: 23,
+                    ),
                   ),
-                  child: Icon(
-                    widget.active ? widget.activeIcon : widget.icon,
-                    color: widget.active ? AppColors.accent : color,
-                    size: 23,
+                  const SizedBox(height: AppSpacing.xs),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.xs,
+                    ),
+                    child: Text(
+                      label,
+                      textAlign: TextAlign.center,
+                      style: AppTextStyles.labelSmall.copyWith(
+                        color: color,
+                        fontWeight: active ? FontWeight.w700 : FontWeight.w500,
+                        letterSpacing: 0,
+                      ),
+                    ),
                   ),
-                ),
-                const SizedBox(height: AppSpacing.xs),
-                Text(
-                  widget.label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppTextStyles.labelSmall.copyWith(
-                    color: color,
-                    fontWeight: widget.active
-                        ? FontWeight.w700
-                        : FontWeight.w500,
-                    fontSize: 11,
-                    letterSpacing: 0,
-                  ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),

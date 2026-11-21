@@ -46,39 +46,46 @@ class _DriverWalletContentState extends State<DriverWalletContent> {
             .toList()
           ..sort((left, right) => right.createdAt.compareTo(left.createdAt));
 
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(
-        AppSpacing.screenH,
-        AppSpacing.lg,
-        AppSpacing.screenH,
-        AppSpacing.xl4,
+    return Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 720),
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.screenH,
+            AppSpacing.lg,
+            AppSpacing.screenH,
+            AppSpacing.xl2,
+          ),
+          children: [
+            DriverFinanceTabs(
+              selected: _selectedTab,
+              onChanged: (tab) => setState(() => _selectedTab = tab),
+            ),
+            const SizedBox(height: AppSpacing.lg),
+            AnimatedSwitcher(
+              duration: MediaQuery.disableAnimationsOf(context)
+                  ? Duration.zero
+                  : AppDuration.fast,
+              switchInCurve: AppCurve.decelerate,
+              switchOutCurve: AppCurve.accelerate,
+              child: _selectedTab == DriverFinanceTab.wallet
+                  ? _WalletTabContent(
+                      key: const ValueKey('driver-wallet-tab'),
+                      summary: widget.summary,
+                      transactions: visibleTransactions,
+                      today: _today,
+                      onTopUp: widget.onTopUp,
+                      onWithdraw: widget.onWithdraw,
+                    )
+                  : DriverIncomeContent(
+                      key: const ValueKey('driver-income-tab'),
+                      transactions: visibleTransactions,
+                      today: _today,
+                    ),
+            ),
+          ],
+        ),
       ),
-      children: [
-        DriverFinanceTabs(
-          selected: _selectedTab,
-          onChanged: (tab) => setState(() => _selectedTab = tab),
-        ),
-        const SizedBox(height: AppSpacing.xl2),
-        AnimatedSwitcher(
-          duration: AppDuration.normal,
-          switchInCurve: AppCurve.decelerate,
-          switchOutCurve: AppCurve.accelerate,
-          child: _selectedTab == DriverFinanceTab.wallet
-              ? _WalletTabContent(
-                  key: const ValueKey('driver-wallet-tab'),
-                  summary: widget.summary,
-                  transactions: visibleTransactions,
-                  today: _today,
-                  onTopUp: widget.onTopUp,
-                  onWithdraw: widget.onWithdraw,
-                )
-              : DriverIncomeContent(
-                  key: const ValueKey('driver-income-tab'),
-                  transactions: visibleTransactions,
-                  today: _today,
-                ),
-        ),
-      ],
     );
   }
 }

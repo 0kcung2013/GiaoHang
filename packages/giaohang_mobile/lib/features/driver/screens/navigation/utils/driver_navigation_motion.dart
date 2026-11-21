@@ -7,6 +7,8 @@ import 'package:latlong2/latlong.dart';
 class DriverNavigationMotion {
   const DriverNavigationMotion._();
 
+  static const defaultSimulationSpeedKmh = 25.0;
+
   static ({LatLng position, int nextRouteIndex, bool reachedEnd})
   advanceAlongRoute({
     required List<LatLng> route,

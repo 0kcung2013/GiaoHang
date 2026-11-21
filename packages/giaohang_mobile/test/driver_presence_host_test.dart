@@ -89,6 +89,9 @@ void main() {
           ),
         ),
       );
+      await tester.pump();
+      expect(gps.tracking, isFalse);
+      expect(transport.calls, 0);
       orders.addError(StateError('orders temporarily unavailable'));
       await tester.pump();
       await tester.pump();

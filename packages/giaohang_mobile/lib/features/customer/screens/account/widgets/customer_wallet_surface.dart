@@ -77,28 +77,10 @@ class CustomerWalletSurface extends StatelessWidget {
   }
 
   Future<void> _openWithdrawSheet(BuildContext context) async {
-    final amount = await showCustomerWalletWithdrawSheet(
+    await showCustomerWalletWithdrawSheet(
       context,
       availableBalance: summary.availableBalance,
     );
-    if (amount == null || !context.mounted) return;
-
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text(
-            'Đã mô phỏng yêu cầu rút ${formatVnd(amount)}.',
-            style: AppTextStyles.bodyMedium.copyWith(
-              color: AppColors.textOnDark,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-          backgroundColor: AppColors.accent,
-          behavior: SnackBarBehavior.floating,
-          shape: const RoundedRectangleBorder(borderRadius: AppRadius.md),
-        ),
-      );
   }
 }
 

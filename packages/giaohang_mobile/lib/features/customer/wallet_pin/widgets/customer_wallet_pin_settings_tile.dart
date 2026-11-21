@@ -50,7 +50,7 @@ class _CustomerWalletPinSettingsTileState
             : status == null
             ? null
             : () async {
-                final saved = await Navigator.push<bool>(
+                await Navigator.push<bool>(
                   context,
                   MaterialPageRoute(
                     builder: (_) => CustomerWalletPinSetupScreen(
@@ -61,13 +61,6 @@ class _CustomerWalletPinSettingsTileState
                 );
                 if (!context.mounted) return;
                 setState(() => _status = _service.getStatus());
-                if (saved == true) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text(CustomerWalletPinStrings.saved),
-                    ),
-                  );
-                }
               },
       );
     },

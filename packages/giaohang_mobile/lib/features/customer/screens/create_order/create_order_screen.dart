@@ -367,7 +367,6 @@ class _CreateOrderScreenState extends ConsumerState<CreateOrderScreen> {
       _financeController.setGoodsValue(50000);
       _itemCategory = cargoCategories.first;
     });
-    _showSnackBar('Đã điền dữ liệu demo.');
   }
 
   @override

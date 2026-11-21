@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/providers/customer_providers.dart';
 import '../../../../core/providers/driver_online_presence_provider.dart';
 import '../../../../core/providers/driver_task_priority_provider.dart';
+import '../../../../core/providers/location_providers.dart';
 
 /// Keeps idle GPS alive across tabs without adding dashboard UI.
 class DriverOnlinePresenceHost extends ConsumerStatefulWidget {
@@ -54,8 +55,15 @@ class _DriverOnlinePresenceHostState
   @override
   Widget build(BuildContext context) {
     final driver = ref.watch(driverByUserIdProvider(widget.userId)).valueOrNull;
+    final orders = ref.watch(driverOrdersProvider(widget.userId));
     final owner = ref.watch(driverLocationOwnerProvider(widget.userId));
-    final idle = driver?.isAvailable == true && owner == null;
+    final navigation = ref.watch(activeDriverNavigationOrderProvider);
+    // An empty owner while the first snapshot is loading does not mean idle.
+    final idle =
+        driver?.isAvailable == true &&
+        (orders.hasValue || !orders.isLoading) &&
+        owner == null &&
+        navigation == null;
     _profileId = idle ? driver!.id : null;
     if (idle) {
       // Keep GPS acquisition/recovery alive without inserting status UI.

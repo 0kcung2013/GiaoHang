@@ -14,7 +14,6 @@ class OrderTrackingAction extends StatelessWidget {
   Widget build(BuildContext context) {
     return SizedBox(
       width: double.infinity,
-      height: 52,
       child: FilledButton.icon(
         key: orderTrackingActionKey,
         onPressed: onPressed,
@@ -22,9 +21,11 @@ class OrderTrackingAction extends StatelessWidget {
         label: const Text(OrderDetailStrings.trackAction),
         style: FilledButton.styleFrom(
           backgroundColor: AppColors.accent,
-          foregroundColor: AppColors.textOnAccent,
+          foregroundColor: AppColors.primary,
+          minimumSize: const Size(48, 52),
+          padding: const EdgeInsets.all(AppSpacing.md),
           textStyle: AppTextStyles.labelLarge,
-          shape: RoundedRectangleBorder(borderRadius: AppRadius.full),
+          shape: const RoundedRectangleBorder(borderRadius: AppRadius.md),
         ),
       ),
     );

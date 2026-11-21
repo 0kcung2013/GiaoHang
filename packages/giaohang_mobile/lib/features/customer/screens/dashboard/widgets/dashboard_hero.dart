@@ -1,12 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
-
 import 'package:giaohang_design/giaohang_design.dart';
 import 'package:giaohang_domain/giaohang_domain.dart';
+import 'package:go_router/go_router.dart';
+
 import '../../../../../core/models/order_model.dart';
 import '../../../../../core/providers/customer_providers.dart';
 import '../../../../delivery_eta/widgets/order_eta_panel.dart';
+import '../dashboard_strings.dart';
 
 part 'dashboard_hero_components.dart';
 part 'dashboard_hero_utils.dart';
@@ -18,179 +19,137 @@ class DashboardActiveDeliveryCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    if (activeOrders.isEmpty) {
-      return const SizedBox.shrink();
-    }
+    if (activeOrders.isEmpty) return const SizedBox.shrink();
 
-    final ordered = [...activeOrders]..sort(_compareActiveOrders);
-    final priorityOrder = ordered.first;
-    final driverAsync = ref.watch(assignedDriverProvider(priorityOrder.id));
-    final driver = driverAsync.valueOrNull;
+    final order = ([...activeOrders]..sort(_compareActiveOrders)).first;
+    final driverAsync = order.driverId == null
+        ? null
+        : ref.watch(assignedDriverProvider(order.id));
 
-    if (ordered.length == 1) {
-      return _ActiveDeliveryHero(order: priorityOrder, driver: driver);
-    }
-
-    return _MultipleDeliveryHero(
-      orders: ordered,
-      priorityOrder: priorityOrder,
-      driver: driver,
-    );
-  }
-}
-
-class _ActiveDeliveryHero extends StatelessWidget {
-  const _ActiveDeliveryHero({required this.order, required this.driver});
-
-  final OrderModel order;
-  final DriverModel? driver;
-
-  @override
-  Widget build(BuildContext context) {
-    return _HeroSurface(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: _Eyebrow(
-                  icon: Icons.radio_button_checked_rounded,
-                  label: _statusLabel(order.status),
-                ),
-              ),
-              Text(
-                _orderCode(order),
-                style: AppTextStyles.mono.copyWith(
-                  color: AppColors.textSecondary,
-                  fontSize: 12,
-                ),
-              ),
-            ],
+    return Column(
+      children: [
+        _ActiveDeliveriesHeader(count: activeOrders.length),
+        const SizedBox(height: AppSpacing.sm),
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(AppSpacing.lg),
+          decoration: BoxDecoration(
+            color: AppColors.bgCard,
+            borderRadius: AppRadius.xl,
+            border: Border.all(color: AppColors.border),
           ),
-          const SizedBox(height: AppSpacing.lg),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.end,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Expanded(
-                child: Text(
-                  _statusTitle(order.status),
-                  style: AppTextStyles.displayLarge.copyWith(
-                    color: AppColors.textPrimary,
-                    fontSize: 25,
-                    height: 1.08,
-                    letterSpacing: -0.7,
-                  ),
+              _DeliveryStatus(order: order),
+              const SizedBox(height: AppSpacing.lg),
+              _RouteSummary(order: order),
+              if (driverAsync != null) ...[
+                const SizedBox(height: AppSpacing.sm),
+                _DriverSummary(
+                  driver: driverAsync.valueOrNull,
+                  loading: driverAsync.isLoading,
                 ),
+              ],
+              const SizedBox(height: AppSpacing.md),
+              OrderEtaPanel(
+                key: ValueKey(order.id),
+                order: order,
+                showDetails: false,
               ),
-            ],
-          ),
-          const SizedBox(height: AppSpacing.xl),
-          OrderEtaPanel(order: order, showDetails: false),
-          const SizedBox(height: AppSpacing.lg),
-          _RouteSummary(order: order),
-          const SizedBox(height: AppSpacing.xl),
-          _DeliveryProgress(status: order.status),
-          const SizedBox(height: AppSpacing.xl),
-          _DriverSummary(driver: driver, hasDriver: order.driverId != null),
-          const SizedBox(height: AppSpacing.xl2),
-          _PrimaryHeroButton(
-            icon: Icons.near_me_rounded,
-            label: 'Theo dõi trực tiếp',
-            onTap: () => _openTracking(context, order),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _MultipleDeliveryHero extends StatelessWidget {
-  const _MultipleDeliveryHero({
-    required this.orders,
-    required this.priorityOrder,
-    required this.driver,
-  });
-
-  final List<OrderModel> orders;
-  final OrderModel priorityOrder;
-  final DriverModel? driver;
-
-  @override
-  Widget build(BuildContext context) {
-    return _HeroSurface(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  '${orders.length} chuyến đang hoạt động',
-                  style: AppTextStyles.headingMedium.copyWith(
-                    color: AppColors.textPrimary,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ),
+              const SizedBox(height: AppSpacing.sm),
               TextButton(
-                onPressed: () => context.go('/customer-home?tab=orders'),
+                onPressed: () => _openTracking(context, order),
                 style: TextButton.styleFrom(
-                  foregroundColor: AppColors.accent,
                   minimumSize: const Size(48, 48),
+                  foregroundColor: AppColors.primary,
+                  backgroundColor: AppColors.accentLight,
+                  shape: const RoundedRectangleBorder(
+                    borderRadius: AppRadius.md,
+                  ),
                 ),
-                child: const Text('Xem tất cả'),
+                child: Row(
+                  children: [
+                    const Icon(Icons.near_me_outlined, size: 18),
+                    const SizedBox(width: AppSpacing.sm),
+                    Expanded(
+                      child: Text(
+                        DashboardStrings.trackDelivery,
+                        style: AppTextStyles.labelMedium,
+                      ),
+                    ),
+                    const Icon(Icons.chevron_right_rounded, size: 20),
+                  ],
+                ),
               ),
             ],
           ),
-          const SizedBox(height: AppSpacing.lg),
-          const _Eyebrow(
-            icon: Icons.bolt_rounded,
-            label: 'Cần chú ý tiếp theo',
+        ),
+      ],
+    );
+  }
+}
+
+class _ActiveDeliveriesHeader extends StatelessWidget {
+  const _ActiveDeliveriesHeader({required this.count});
+
+  final int count;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Expanded(
+          child: Wrap(
+            spacing: AppSpacing.sm,
+            runSpacing: AppSpacing.xs,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              Text(
+                DashboardStrings.activeDeliveries,
+                style: AppTextStyles.headingSmall.copyWith(
+                  color: AppColors.primary,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              if (count > 1)
+                DecoratedBox(
+                  decoration: const BoxDecoration(
+                    color: AppColors.accentLight,
+                    borderRadius: AppRadius.full,
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.sm,
+                      vertical: AppSpacing.xs,
+                    ),
+                    child: Text(
+                      '$count',
+                      style: AppTextStyles.labelSmall.copyWith(
+                        color: AppColors.primary,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 0,
+                      ),
+                    ),
+                  ),
+                ),
+            ],
           ),
-          const SizedBox(height: AppSpacing.md),
-          Text(
-            priorityOrder.deliveryAddress,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            style: AppTextStyles.headingLarge.copyWith(
-              color: AppColors.textPrimary,
-              height: 1.3,
+        ),
+        if (count > 1) ...[
+          const SizedBox(width: AppSpacing.sm),
+          TextButton(
+            onPressed: () => context.go('/customer-home?tab=orders'),
+            style: TextButton.styleFrom(
+              foregroundColor: AppColors.primary,
+              minimumSize: const Size(48, 48),
+              textStyle: AppTextStyles.labelMedium,
+              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
             ),
-          ),
-          const SizedBox(height: AppSpacing.sm),
-          Text(
-            _statusTitle(priorityOrder.status),
-            style: AppTextStyles.bodyMedium.copyWith(
-              color: AppColors.textSecondary,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-          const SizedBox(height: AppSpacing.xl),
-          OrderEtaPanel(order: priorityOrder, showDetails: false),
-          const SizedBox(height: AppSpacing.lg),
-          _DeliveryProgress(status: priorityOrder.status),
-          const SizedBox(height: AppSpacing.lg),
-          _DriverSummary(
-            driver: driver,
-            hasDriver: priorityOrder.driverId != null,
-            compact: true,
-          ),
-          const SizedBox(height: AppSpacing.lg),
-          Text(
-            '${orders.length - 1} chuyến khác đang được xử lý',
-            style: AppTextStyles.bodySmall.copyWith(
-              color: AppColors.textSecondary,
-            ),
-          ),
-          const SizedBox(height: AppSpacing.xl2),
-          _PrimaryHeroButton(
-            icon: Icons.near_me_rounded,
-            label: 'Theo dõi đơn này',
-            onTap: () => _openTracking(context, priorityOrder),
+            child: const Text(DashboardStrings.seeAllDeliveries),
           ),
         ],
-      ),
+      ],
     );
   }
 }

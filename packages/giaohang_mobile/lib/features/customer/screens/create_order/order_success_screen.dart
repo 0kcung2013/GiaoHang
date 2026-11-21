@@ -125,14 +125,6 @@ class OrderSuccessScreen extends ConsumerWidget {
                           tooltip: 'Sao chép',
                           onPressed: () async {
                             await Clipboard.setData(ClipboardData(text: code));
-                            if (context.mounted) {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(
-                                  content: Text('Đã sao chép mã đơn'),
-                                  behavior: SnackBarBehavior.floating,
-                                ),
-                              );
-                            }
                           },
                           icon: const Icon(
                             Icons.copy_rounded,

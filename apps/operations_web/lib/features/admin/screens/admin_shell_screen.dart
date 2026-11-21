@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import '../../support/screens/support_home_screen.dart';
 import '../../support_monitoring/screens/support_monitoring_screen.dart';
+import '../../support_reviews/support_reviews_screen.dart';
 import '../../support_transactions/screens/support_transactions_screen.dart';
 import '../data/admin_repository.dart';
 import '../data/admin_order_repository.dart';
@@ -103,11 +104,13 @@ class _AdminShellScreenState extends State<AdminShellScreen> {
         AdminSection.drivers => AdminDriversScreen(
           initialTab: widget.view == 'changes' ? 3 : 0,
         ),
+        AdminSection.reviews => const SupportReviewsScreen(admin: true),
         AdminSection.monitoring => const SupportHomeScreen(
           isAdmin: true,
           monitoring: true,
         ),
         AdminSection.journeys => SupportMonitoringScreen(
+          initialOrderId: widget.query,
           onCases: () => _navigate(AdminSection.monitoring),
         ),
         AdminSection.transactions => const SupportTransactionsScreen(),

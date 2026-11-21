@@ -1,7 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'dispatch_preferences.dart';
+import 'destination_usage.dart';
 
 class DispatchPreferencesRepository {
   DispatchPreferencesRepository(this.client);
@@ -40,6 +43,13 @@ class DispatchPreferencesRepository {
       },
     );
   }
+
+  Future<DestinationUsage> loadDestinationUsage() async =>
+      DestinationUsage.fromJson(
+        Map<String, dynamic>.from(
+          await client.rpc('get_driver_destination_usage') as Map,
+        ),
+      );
 }
 
 final dispatchPreferencesRepositoryProvider = Provider(
@@ -52,3 +62,26 @@ final dispatchPreferencesProvider = FutureProvider.autoDispose
 final operatingAreasProvider = FutureProvider<List<OperatingArea>>(
   (ref) => ref.watch(dispatchPreferencesRepositoryProvider).areas(),
 );
+
+final destinationUsageProvider = FutureProvider.autoDispose
+    .family<DestinationUsage, String>((ref, userId) async {
+      Timer? timer;
+      var disposed = false;
+      ref.onDispose(() {
+        disposed = true;
+        timer?.cancel();
+      });
+      final usage = await ref
+          .watch(dispatchPreferencesRepositoryProvider)
+          .loadDestinationUsage();
+      // Use the server's interval; changing the device clock cannot reset quota.
+      final untilMidnight = usage.resetsAt.difference(usage.serverNow);
+      if (disposed) return usage;
+      timer = Timer(
+        untilMidnight.isNegative
+            ? const Duration(seconds: 1)
+            : untilMidnight + const Duration(milliseconds: 500),
+        ref.invalidateSelf,
+      );
+      return usage;
+    });

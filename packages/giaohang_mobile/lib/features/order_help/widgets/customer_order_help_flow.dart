@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:giaohang_domain/giaohang_domain.dart';
 
 import '../../../core/models/order_model.dart';
+import '../../../core/utils/customer_order_feedback_window.dart';
 import '../../risk_reports/data/participant_risk_report_query_repository.dart';
 import '../../risk_reports/data/risk_report_repository.dart';
 import '../../risk_reports/widgets/risk_report_sheet.dart';
@@ -21,6 +22,13 @@ Future<bool> showCustomerOrderHelpFlow(
 }) async {
   final option = await showOrderHelpCategorySheet(context);
   if (option == null || !context.mounted) return false;
+  if (order.status == 'delivered' &&
+      !CustomerOrderFeedbackWindow.isOpen(order.actualDeliveredAt)) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text(CustomerOrderFeedbackWindow.expiredMessage)),
+    );
+    return false;
+  }
 
   final support =
       supportRepository ?? SupabaseParticipantSupportTicketRepository();

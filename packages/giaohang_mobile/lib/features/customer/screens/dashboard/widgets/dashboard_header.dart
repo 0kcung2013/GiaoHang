@@ -24,8 +24,22 @@ class DashboardHeader extends ConsumerWidget {
     );
 
     return Row(
-      mainAxisAlignment: MainAxisAlignment.end,
       children: [
+        Expanded(
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: AlignmentDirectional.centerStart,
+            child: Text(
+              DashboardStrings.brand,
+              style: AppTextStyles.headingLarge.copyWith(
+                color: AppColors.primary,
+                fontWeight: FontWeight.w800,
+                letterSpacing: -0.8,
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(width: AppSpacing.sm),
         const HelpCenterButton(),
         const SizedBox(width: AppSpacing.sm),
         Container(
@@ -59,20 +73,27 @@ class _CustomerAvatar extends StatelessWidget {
     return Semantics(
       image: true,
       label: DashboardStrings.avatarSemantics(name),
-      child: Container(
-        width: 48,
-        height: 48,
-        decoration: BoxDecoration(
-          color: AppColors.accentLight,
-          shape: BoxShape.circle,
-          border: Border.all(color: AppColors.accent.withValues(alpha: 0.18)),
-        ),
-        alignment: Alignment.center,
-        child: Text(
-          initials,
-          style: AppTextStyles.labelMedium.copyWith(
-            color: AppColors.accent,
-            fontWeight: FontWeight.w800,
+      child: ExcludeSemantics(
+        child: Container(
+          width: 48,
+          height: 48,
+          decoration: const BoxDecoration(
+            color: AppColors.primary,
+            shape: BoxShape.circle,
+          ),
+          alignment: Alignment.center,
+          child: Padding(
+            padding: const EdgeInsets.all(AppSpacing.sm),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                initials,
+                style: AppTextStyles.labelMedium.copyWith(
+                  color: AppColors.textOnDark,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            ),
           ),
         ),
       ),

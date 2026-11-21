@@ -127,7 +127,6 @@ class _OrderAssignmentStatusCardState
       });
       _startTicker();
       _invalidateOrderData();
-      _showMessage('Đã bắt đầu lượt tìm tài xế mới. Theo dõi thời gian còn lại trên đơn.');
     } catch (error) {
       if (mounted) {
         _showMessage(

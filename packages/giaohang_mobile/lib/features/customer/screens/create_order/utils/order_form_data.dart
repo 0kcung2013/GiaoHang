@@ -7,6 +7,7 @@ import '../../../../../core/utils/delivery_pricing_policy.dart';
 import '../../../../../core/models/order_finance.dart';
 
 class OrderFormData {
+  final String? businessOwnerId;
   final String pickupAddress;
   final String pickupFormattedAddress;
   final String pickupAddressDetail;
@@ -56,6 +57,7 @@ class OrderFormData {
 
   const OrderFormData({
     required this.pickupAddress,
+    this.businessOwnerId,
     this.pickupFormattedAddress = '',
     this.pickupAddressDetail = '',
     this.pickupDeliveryNote = '',

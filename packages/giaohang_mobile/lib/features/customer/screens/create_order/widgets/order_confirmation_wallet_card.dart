@@ -3,6 +3,7 @@ import 'package:giaohang_design/giaohang_design.dart';
 
 import '../utils/order_payment_strings.dart';
 import 'confirmation_components.dart';
+import '../../../business/business_strings.dart';
 import 'customer_order_wallet_panel.dart';
 
 class OrderConfirmationWalletCard extends StatelessWidget {
@@ -13,8 +14,10 @@ class OrderConfirmationWalletCard extends StatelessWidget {
     required this.canSwitch,
     required this.onVnpaySelected,
     this.error,
+    this.businessWallet = false,
   });
 
+  final bool businessWallet;
   final int deliveryFee;
   final bool useVnpay;
   final bool canSwitch;
@@ -30,12 +33,17 @@ class OrderConfirmationWalletCard extends StatelessWidget {
             : Icons.account_balance_wallet_rounded,
         title: useVnpay
             ? OrderPaymentText.vnpaySelected
+            : businessWallet
+            ? BusinessText.mainWallet
             : OrderPaymentText.prepaidPayer,
         accentColor: AppColors.accent,
       ),
       if (!useVnpay) ...[
         const SizedBox(height: AppSpacing.md),
-        CustomerOrderWalletPanel(deliveryFee: deliveryFee),
+        CustomerOrderWalletPanel(
+          deliveryFee: deliveryFee,
+          businessWallet: businessWallet,
+        ),
         if (error != null) ...[
           const SizedBox(height: AppSpacing.sm),
           Semantics(

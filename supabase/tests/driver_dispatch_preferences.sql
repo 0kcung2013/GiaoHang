@@ -27,7 +27,8 @@ BEGIN
   SELECT id INTO v_customer FROM public.users WHERE role='customer' LIMIT 1;
   UPDATE public.drivers SET is_available=true, approval_status='approved', acceptance_locked_until=NULL,
     current_lat=10.781,current_lng=106.7,location_updated_at=clock_timestamp(),
-    dispatch_mode='nearby',operating_area_id=NULL,destination_lat=NULL,destination_lng=NULL,destination_label=NULL,destination_expires_at=NULL,nearby_delivery_limit_m=NULL
+    dispatch_mode='nearby',operating_area_id=NULL,destination_lat=NULL,destination_lng=NULL,destination_label=NULL,destination_expires_at=NULL,nearby_delivery_limit_m=NULL,
+    destination_usage_date=NULL,destination_usage_count=0
     WHERE user_id=ANY(v_users);
   INSERT INTO public.driver_operating_areas(id,province_code,province_name,name,boundary)
     VALUES('dispatch-test','test','Test','Test',public.ST_Multi(public.ST_GeomFromText('POLYGON((106.6 10.7,106.8 10.7,106.8 10.9,106.6 10.9,106.6 10.7))',4326)));

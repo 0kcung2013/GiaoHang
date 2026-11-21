@@ -95,11 +95,6 @@ class _DriverHeldOrderCardState extends ConsumerState<DriverHeldOrderCard> {
       }
       ref.invalidate(driverOrdersProvider(order.driverId!));
       ref.invalidate(availableOrdersProvider(order.driverId!));
-      if (requestReturn && mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text(RecipientHoldStrings.returnSent)),
-        );
-      }
     } catch (error) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(

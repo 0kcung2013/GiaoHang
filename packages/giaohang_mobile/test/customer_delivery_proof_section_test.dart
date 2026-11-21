@@ -17,6 +17,8 @@ void main() {
     final images = [
       _image(DeliveryProofStage.pickup),
       _image(DeliveryProofStage.delivery),
+      _image(DeliveryProofStage.pickup, number: 2),
+      _image(DeliveryProofStage.delivery, number: 2),
     ];
 
     await tester.pumpWidget(
@@ -56,6 +58,8 @@ void main() {
     expect(find.text('Ảnh bàn giao'), findsOneWidget);
     expect(find.text('Ảnh nhận hàng'), findsOneWidget);
     expect(find.text('Ảnh giao hàng'), findsOneWidget);
+    expect(find.text('Ảnh nhận hàng 2'), findsOneWidget);
+    expect(find.text('Ảnh giao hàng 2'), findsOneWidget);
     expect(find.byKey(const Key('https://proof/pickup-cover')), findsOneWidget);
     expect(
       find.byKey(const Key('https://proof/delivery-cover')),
@@ -72,19 +76,41 @@ void main() {
       findsOneWidget,
     );
     expect(tester.takeException(), isNull);
+
+    await tester.tap(find.byTooltip('Đóng'));
+    await tester.pumpAndSettle();
+    final extra = find.text('Ảnh nhận hàng 2');
+    await tester.ensureVisible(extra);
+    await tester.tap(extra);
+    await tester.pumpAndSettle();
+    expect(
+      find.byKey(const Key('https://proof/pickup_2-contain')),
+      findsOneWidget,
+    );
+    await tester.tap(find.byTooltip('Đóng'));
+    await tester.pumpAndSettle();
+    final extraDelivery = find.text('Ảnh giao hàng 2');
+    await tester.ensureVisible(extraDelivery);
+    await tester.tap(extraDelivery);
+    await tester.pumpAndSettle();
+    expect(
+      find.byKey(const Key('https://proof/delivery_2-contain')),
+      findsOneWidget,
+    );
   });
 }
 
-DeliveryProofImageModel _image(DeliveryProofStage stage) {
+DeliveryProofImageModel _image(DeliveryProofStage stage, {int? number}) {
+  final stageValue = number == null ? stage.value : '${stage.value}_$number';
   return DeliveryProofImageModel(
-    proof: DeliveryProofModel(
-      id: '${stage.value}-proof',
-      orderId: 'order-1',
-      driverId: 'driver-1',
-      stage: stage,
-      storagePath: 'driver-1/order-1/${stage.value}',
-      capturedAt: DateTime.utc(2026, 7, 30, 12),
-    ),
-    imageUrl: 'https://proof/${stage.value}',
+    proof: DeliveryProofModel.fromJson({
+      'id': '$stageValue-proof',
+      'order_id': 'order-1',
+      'driver_id': 'driver-1',
+      'stage': stageValue,
+      'storage_path': 'driver-1/order-1/$stageValue',
+      'captured_at': '2026-07-30T12:00:00Z',
+    }),
+    imageUrl: 'https://proof/$stageValue',
   );
 }

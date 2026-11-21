@@ -12,22 +12,40 @@ extension _DriverNavigationLocationActions on _DriverNavigationScreenState {
       false;
 
   Future<void> _seedDriverPosition() async {
-    if (ref.read(driverPhysicalPositionProvider) != null) return;
-    final id = _currentOrder.driverId;
+    final order = _currentOrder;
+    final id = order.driverId;
+    final publisher = ref.read(driverPositionPublisherProvider);
+    final user = _authenticatedUser;
+    if (id != null && id.isNotEmpty && (user == null || user.id == id)) {
+      await publisher.restoreLatest(
+        driverUserId: id,
+        orderId: order.id,
+        trafficDemoKey: order.trafficDemoKey,
+      );
+    }
+    if (!mounted ||
+        _currentOrder.id != order.id ||
+        ref.read(driverPhysicalPositionProvider) != null) {
+      return;
+    }
     if (id != null && id.isNotEmpty) {
       try {
         final driver = await ref.read(driverByUserIdProvider(id).future);
-        if (!mounted) return;
+        if (!mounted || _currentOrder.id != order.id) return;
         if (driver?.currentLat != null && driver?.currentLng != null) {
-          ref
-              .read(driverPositionPublisherProvider)
-              .seedLastKnown(LatLng(driver!.currentLat!, driver.currentLng!));
+          publisher.seedLastKnown(
+            LatLng(driver!.currentLat!, driver.currentLng!),
+          );
         }
       } catch (_) {
         /* GPS stream may still supply the first capture. */
       }
     }
-    if (!mounted || ref.read(driverPhysicalPositionProvider) != null) return;
+    if (!mounted ||
+        _currentOrder.id != order.id ||
+        ref.read(driverPhysicalPositionProvider) != null) {
+      return;
+    }
     final mode = ref.read(driverLocationModeProvider);
     if (mode == DriverLocationMode.demoHcm) {
       final point = mode.resolveRawGps(
@@ -36,7 +54,7 @@ extension _DriverNavigationLocationActions on _DriverNavigationScreenState {
         lng: 0,
       );
       if (point.latitude != 0 || point.longitude != 0) {
-        ref.read(driverPositionPublisherProvider).seedLastKnown(point);
+        publisher.seedLastKnown(point);
       }
     }
   }
@@ -55,7 +73,8 @@ extension _DriverNavigationLocationActions on _DriverNavigationScreenState {
     _pickupConfirmed =
         _currentOrder.status == 'picking_up' &&
         (saved.pickupConfirmed || _currentOrder.actualPickedUpAt != null);
-    _simulationRequested = _usesRouteSimulation && saved.movementRunning;
+    _simulationRequested =
+        _usesRouteSimulation && saved.movementRunning && _hasFreshDriverFix;
     // Coordinates, arrival and route index belong to a past route, not this driver fix.
     _simRouteIndex = 0;
     _restoreArrivalFromDriverFix();
@@ -168,7 +187,6 @@ extension _DriverNavigationLocationActions on _DriverNavigationScreenState {
     LatLng newPos, {
     required DriverPositionSource source,
     bool forceSync = false,
-    bool reachedRouteEnd = false,
     DateTime? gpsTimestamp,
     double? gpsAccuracy,
   }) async {
@@ -200,16 +218,11 @@ extension _DriverNavigationLocationActions on _DriverNavigationScreenState {
         mode: ref.read(driverLocationModeProvider),
       );
     } else if (forceSync && _usesRouteSimulation) {
-      final current = ref.read(driverPhysicalPositionProvider);
-      if (current != null) {
-        fix = ref
-            .read(driverArrivalFixProvider)
-            ?.sampleStationarySimulation(
-              current: current,
-              currentMode: ref.read(driverLocationModeProvider),
-              now: DateTime.now(),
-            );
-      }
+      fix = ref
+          .read(driverPositionPublisherProvider)
+          .stationarySimulationFix(
+            trafficDemoKey: _currentOrder.trafficDemoKey,
+          );
     }
     if (fix != null && _currentOrder.driverId != null) {
       final accepted = await ref
@@ -225,46 +238,28 @@ extension _DriverNavigationLocationActions on _DriverNavigationScreenState {
     }
     if (!mounted) return;
     _applySharedPosition(ref.read(driverPhysicalPositionProvider));
-    if (reachedRouteEnd && _arrivedAtTarget) {
-      _updateUi(() => _routeCompleted = true);
-      _persistNavSession();
-    }
   }
 
-  void _startSimulation({bool resume = true}) {
+  void _startSimulation() {
     _simTimer?.cancel();
     if (!_canSimulateMovement) return;
     final points = _routePoints;
-    if (points == null || points.length < 2) {
+    final position = _driverPos;
+    if (points == null || points.length < 2 || position == null) {
       debugPrint(
         '[SIM] Cannot start simulation: _routePoints is null or too short',
       );
       return;
     }
 
-    // Tiếp tục từ điểm gần vị trí hiện tại / session — không reset index = 0.
-    if (resume && _driverPos != null) {
-      final nearest = DriverNavigationRouteLogic.nearestRouteIndex(
-        points,
-        _driverPos!,
-      );
-      // Giữ index session nếu vẫn hợp lệ và không lùi quá xa so với nearest.
-      if (_simRouteIndex > nearest &&
-          _simRouteIndex < points.length &&
-          (_simRouteIndex - nearest).abs() <= 8) {
-        // giữ _simRouteIndex
-      } else {
-        _simRouteIndex = (nearest + 1).clamp(1, points.length);
-      }
-    } else if (!resume) {
-      _simRouteIndex = 1;
-    } else {
-      _simRouteIndex = _simRouteIndex.clamp(1, points.length);
-    }
+    _simRouteIndex = DeliveryMapUtils.nextRouteVertexIndex(
+      route: points,
+      current: position,
+    );
 
     debugPrint(
       '[SIM] Starting simulation points=${points.length} '
-      'fromIndex=$_simRouteIndex resume=$resume',
+      'fromIndex=$_simRouteIndex',
     );
 
     _simTimer = Timer.periodic(_DriverNavigationScreenState._simulationTick, (
@@ -287,35 +282,44 @@ extension _DriverNavigationLocationActions on _DriverNavigationScreenState {
       if (current == null) {
         return;
       }
+      final profile = _routeSpeedProfile;
       final step = DriverNavigationMotion.advanceAlongRoute(
         route: pts,
         current: current,
         nextRouteIndex: _simRouteIndex,
         maxDistanceMeters:
-            (_speedProfile?.metersForDuration(
+            (profile?.metersForDuration(
                   current,
                   _DriverNavigationScreenState._simulationTick,
                 ) ??
-                25 /
+                DriverNavigationMotion.defaultSimulationSpeedKmh /
                     3.6 *
                     _DriverNavigationScreenState
                         ._simulationTick
                         .inMilliseconds /
                     1000) *
-            (_speedProfile?.geometryScale ?? 1),
+            (profile?.geometryScale ?? 1),
       );
       _simRouteIndex = step.nextRouteIndex;
-      if (step.reachedEnd) {
-        debugPrint('[SIM] Reached end of simulation route');
-        timer.cancel();
-      }
       unawaited(
         _onDriverMoved(
           step.position,
           source: DriverPositionSource.simulation,
-          reachedRouteEnd: step.reachedEnd,
-        ),
+        ).catchError((Object error) {
+          debugPrint('[SIM] Location sync pending: $error');
+        }),
       );
+      if (step.reachedEnd) {
+        timer.cancel();
+        _updateUi(() {
+          _simulationRequested = false;
+          _routeCompleted =
+              _arrivedAtTarget &&
+              ref.read(driverPhysicalPositionProvider) == step.position;
+        });
+        _persistNavSession();
+        debugPrint('[SIM] Reached end of simulation route');
+      }
     });
   }
 
@@ -334,7 +338,7 @@ extension _DriverNavigationLocationActions on _DriverNavigationScreenState {
     }
     _updateUi(() => _simulationRequested = true);
     _persistNavSession();
-    _startSimulation(resume: true);
+    _startSimulation();
   }
 
   void _stopSimulationFromMap() {

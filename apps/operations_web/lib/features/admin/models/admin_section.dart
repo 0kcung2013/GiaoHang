@@ -11,6 +11,12 @@ enum AdminSection {
     'Quản trị',
   ),
   orders('orders', 'Đơn hàng', Icons.inventory_2_rounded, 'Tra cứu vận hành'),
+  reviews(
+    'reviews',
+    'Đánh giá xấu',
+    Icons.star_outline_rounded,
+    'Tra cứu vận hành',
+  ),
   monitoring(
     'monitoring',
     'Sự cố giao hàng',
@@ -33,7 +39,7 @@ enum AdminSection {
   final String group;
 
   static const primary = [overview, drivers, accounts, configuration];
-  static const lookups = [orders, monitoring, journeys, transactions];
+  static const lookups = [orders, reviews, monitoring, journeys, transactions];
   bool get isLookup => lookups.contains(this);
 
   String get route => '/admin-home?section=$slug';

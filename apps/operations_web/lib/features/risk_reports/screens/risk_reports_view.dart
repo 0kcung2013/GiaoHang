@@ -149,7 +149,6 @@ class _RiskReportsViewState extends State<RiskReportsView> {
     try {
       await _repository.createReport(draft);
       await _loadReports();
-      if (mounted) _showMessage('Đã ghi nhận sự cố.');
     } on RiskReportRepositoryException catch (error) {
       if (mounted) _showMessage(error.message, error: true);
     } catch (_) {

@@ -2,6 +2,7 @@ import 'order_model.dart';
 
 Map<String, dynamic> buildOrderSubmissionPayload(OrderModel order) {
   return {
+    'business_owner_id': order.businessOwnerId,
     if (order.quotedDistanceMeters != null)
       'quoted_distance_m': order.quotedDistanceMeters,
     if (order.settingsRevision != null)

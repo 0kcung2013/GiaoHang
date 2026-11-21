@@ -15,8 +15,10 @@ import '../../../../core/providers/location_providers.dart';
 import '../../../../core/providers/driver_active_gps_provider.dart';
 import '../../../../core/providers/driver_position_publisher_provider.dart';
 import '../../../../core/providers/driver_task_priority_provider.dart';
+import '../../../../core/utils/delivery_map_utils.dart';
 import '../navigation/models/driver_delivery_workflow.dart';
 import '../navigation/utils/driver_demo_movement_tracker.dart';
+import '../navigation/utils/driver_navigation_motion.dart';
 import '../navigation/utils/driver_navigation_route_logic.dart';
 import '../../../../core/services/osrm_service.dart';
 import '../../monitoring/widgets/driver_monitoring_guard.dart';
@@ -69,7 +71,7 @@ class _DriverActiveDeliveryLocationTrackerState
             orderId: active.id,
             driverProfileId: driver.id,
             driverUserId: widget.userId,
-            isTrafficDemo: active.trafficDemoKey != null,
+            trafficDemoKey: active.trafficDemoKey,
           ),
         _buildMovement(context),
       ],
@@ -185,12 +187,16 @@ class _DriverActiveDeliveryLocationTrackerState
 
   Future<void> _startDemoPublisher(_DemoPublisherRequest request) async {
     // Another task may have moved since this task's session was saved.
-    final driver = ref.read(driverByUserIdProvider(widget.userId)).valueOrNull;
-    final shared = ref.read(driverPhysicalPositionProvider);
-    final latest = driver?.currentLat != null && driver?.currentLng != null
-        ? LatLng(driver!.currentLat!, driver.currentLng!)
-        : null;
-    final initialPosition = shared ?? latest;
+    final publisher = ref.read(driverPositionPublisherProvider);
+    await publisher.restoreLatest(
+      driverUserId: request.driverUserId,
+      orderId: request.order.id,
+      trafficDemoKey: request.order.trafficDemoKey,
+    );
+    if (!_ownsDemoPublisher(request)) return;
+    final initialPosition = publisher
+        .stationarySimulationFix(trafficDemoKey: request.order.trafficDemoKey)
+        ?.position;
     if (initialPosition == null) return;
     final waypoints = DriverNavigationRouteLogic.buildWaypoints(
       order: request.order,
@@ -219,22 +225,18 @@ class _DriverActiveDeliveryLocationTrackerState
     if (points == null) return;
     if (points.length < 2) return;
 
-    final nearest = DriverNavigationRouteLogic.nearestRouteIndex(
-      points,
-      initialPosition,
+    final nextRouteIndex = DeliveryMapUtils.nextRouteVertexIndex(
+      route: points,
+      current: initialPosition,
     );
-    var nextRouteIndex = request.session.simRouteIndex;
-    if (nextRouteIndex <= nearest ||
-        nextRouteIndex >= points.length ||
-        (nextRouteIndex - nearest).abs() > 8) {
-      nextRouteIndex = (nearest + 1).clamp(1, points.length);
-    }
 
     _demoMovementTracker.start(
       route: points,
       currentPosition: initialPosition,
       nextRouteIndex: nextRouteIndex,
-      speedKmhAt: (point) => profile?.speedAt(point) ?? 25,
+      speedKmhAt: (point) =>
+          profile?.speedAt(point) ??
+          DriverNavigationMotion.defaultSimulationSpeedKmh,
       metersForDuration: profile?.metersForDuration,
       geometryScale: profile?.geometryScale ?? 1,
       canMove: () =>
@@ -257,7 +259,10 @@ class _DriverActiveDeliveryLocationTrackerState
             position: position,
             nextRouteIndex: nextIndex,
             reachedEnd: reachedEnd,
-            speedKmh: reachedEnd ? 0 : profile?.speedAt(position) ?? 25,
+            speedKmh: reachedEnd
+                ? 0
+                : profile?.speedAt(position) ??
+                      DriverNavigationMotion.defaultSimulationSpeedKmh,
           ),
         );
       },

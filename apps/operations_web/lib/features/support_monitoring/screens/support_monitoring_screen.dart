@@ -20,11 +20,13 @@ class SupportMonitoringScreen extends StatefulWidget {
     this.repository,
     this.tileProvider,
     this.onCases,
+    this.initialOrderId,
     super.key,
   });
   final JourneyArchiveRepository? repository;
   final TileProvider? tileProvider;
   final VoidCallback? onCases;
+  final String? initialOrderId;
   @override
   State<SupportMonitoringScreen> createState() =>
       _SupportMonitoringScreenState();
@@ -51,7 +53,23 @@ class _SupportMonitoringScreenState extends State<SupportMonitoringScreen> {
   @override
   void initState() {
     super.initState();
+    _openInitialOrder();
     _load();
+  }
+
+  @override
+  void didUpdateWidget(covariant SupportMonitoringScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.initialOrderId != widget.initialOrderId) _openInitialOrder();
+  }
+
+  void _openInitialOrder() {
+    final id = widget.initialOrderId;
+    if (id == null || id.isEmpty) return;
+    _search.text = id;
+    _selectedId = id;
+    _days = 14;
+    _range = null;
   }
 
   @override

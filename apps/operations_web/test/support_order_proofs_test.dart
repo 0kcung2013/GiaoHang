@@ -50,8 +50,10 @@ void main() {
       expect(find.text('Ảnh lấy hàng'), findsOneWidget);
       expect(find.text('Ảnh giao hàng'), findsOneWidget);
       expect(find.text('Ảnh hoàn hàng'), findsOneWidget);
+      expect(find.text('Ảnh lấy hàng 2'), findsOneWidget);
+      expect(find.text('Ảnh giao hàng 2'), findsOneWidget);
       expect(repository.fetchCount, 1);
-      expect(repository.signCount, 3);
+      expect(repository.signCount, 5);
 
       await tester.pumpWidget(_app(repository));
       await tester.pumpAndSettle();
@@ -60,7 +62,7 @@ void main() {
       await tester.tap(find.text('Tải lại ảnh'));
       await tester.pumpAndSettle();
       expect(repository.fetchCount, 2);
-      expect(repository.signCount, 6);
+      expect(repository.signCount, 10);
       expect(tester.takeException(), isNull);
     },
   );
@@ -160,7 +162,13 @@ Widget _app(ProofTestRepository repository, {double textScale = 1}) =>
 
 class ProofTestRepository implements SupportOrderRepository {
   List<SupportOrderProof> proofs = [
-    for (final stage in ['pickup', 'delivery', 'return'])
+    for (final stage in [
+      'pickup',
+      'delivery',
+      'return',
+      'pickup_2',
+      'delivery_2',
+    ])
       SupportOrderProof(
         stage: stage,
         storagePath: 'private/$stage',

@@ -27,7 +27,14 @@ class DispatchPreferencesStrings {
   static const legacyLabel = 'Địa giới trước 07/2025';
   static const destinationField = 'Nơi muốn về';
   static const destinationPlaceholder = 'Tìm địa chỉ hoặc chọn trên bản đồ';
-  static const destinationSession = 'Hiệu lực 8 giờ sau khi lưu';
+  static const destinationSession = 'Mỗi lượt có hiệu lực tối đa 8 giờ';
+  static const usageLoading = 'Đang kiểm tra lượt hôm nay…';
+  static const usageError = 'Chưa tải được lượt sử dụng hôm nay.';
+  static const usageReset = 'Có lượt mới lúc 00:00 · Giờ Việt Nam';
+  static const dailyLimitReached =
+      'Bạn đã dùng hết 2 lượt hôm nay. Có lượt mới lúc 00:00, giờ Việt Nam.';
+  static String usageRemaining(int remaining, int limit) =>
+      'Còn $remaining/$limit lượt hôm nay';
   static const legacyHint = 'Vùng hoạt động theo địa giới cũ trước 07/2025.';
   static const coverageHint = 'Chỉ hiển thị khu vực đã có dữ liệu ranh giới.';
   static const province = 'Tỉnh / thành phố';

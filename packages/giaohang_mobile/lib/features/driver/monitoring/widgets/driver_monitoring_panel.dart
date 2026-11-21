@@ -10,12 +10,14 @@ class DriverMonitoringPanel extends ConsumerWidget {
     required this.holdingGoods,
     required this.onRecover,
     this.pickupArrivedAt,
+    this.compact = false,
     super.key,
   });
   final String orderId;
   final bool holdingGoods;
   final Future<void> Function() onRecover;
   final DateTime? pickupArrivedAt;
+  final bool compact;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -28,6 +30,7 @@ class DriverMonitoringPanel extends ConsumerWidget {
       pickupArrivedAt: pickupArrivedAt,
       error: value.hasError,
       onRecover: onRecover,
+      compact: compact,
     );
   }
 }
@@ -41,6 +44,7 @@ class DriverMonitoringStatusCard extends StatefulWidget {
     required this.onRecover,
     this.pickupArrivedAt,
     this.error = false,
+    this.compact = false,
     super.key,
   });
   final DriverMonitoring? state;
@@ -49,6 +53,7 @@ class DriverMonitoringStatusCard extends StatefulWidget {
   final bool error;
   final Future<void> Function() onRecover;
   final DateTime? pickupArrivedAt;
+  final bool compact;
   @override
   State<DriverMonitoringStatusCard> createState() =>
       _DriverMonitoringStatusCardState();
@@ -111,14 +116,17 @@ class _DriverMonitoringStatusCardState
         ? DriverMonitoringStrings.reminder
         : DriverMonitoringStrings.preparing;
     final color = missing || warning ? AppColors.warning : AppColors.success;
+    final inline = widget.compact && message == null && !_recoveryFailed;
     return Container(
       key: const Key('driver-monitoring-status'),
-      padding: const EdgeInsets.all(AppSpacing.md),
-      decoration: BoxDecoration(
-        color: AppColors.bgCard,
-        borderRadius: AppRadius.lg,
-        border: Border.all(color: color.withValues(alpha: 0.3)),
-      ),
+      padding: inline ? EdgeInsets.zero : const EdgeInsets.all(AppSpacing.md),
+      decoration: inline
+          ? null
+          : BoxDecoration(
+              color: AppColors.bgCard,
+              borderRadius: AppRadius.lg,
+              border: Border.all(color: color.withValues(alpha: 0.3)),
+            ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -138,7 +146,11 @@ class _DriverMonitoringStatusCardState
                   missing
                       ? DriverMonitoringStrings.missing
                       : DriverMonitoringStrings.active,
-                  style: AppTextStyles.labelMedium,
+                  style: inline
+                      ? AppTextStyles.bodySmall.copyWith(
+                          color: AppColors.textSecondary,
+                        )
+                      : AppTextStyles.labelMedium,
                 ),
               ),
             ],

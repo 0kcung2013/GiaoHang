@@ -3,17 +3,20 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../../../core/providers/customer_providers.dart';
 import 'vietnam_phone_input.dart';
+import '../../../business/business_repository.dart';
 
 class SenderContactData {
   const SenderContactData({
     required this.name,
     required this.phone,
     this.customerType = 'individual',
+    this.businessOwnerId,
   });
 
   final String name;
   final String phone;
   final String customerType;
+  final String? businessOwnerId;
 }
 
 class SenderContactException implements Exception {
@@ -41,14 +44,18 @@ Future<SenderContactData> loadSenderContact(WidgetRef ref) async {
 
     if (name.isEmpty || !isValidVietnamPhone(phone)) {
       throw const SenderContactException(
-        'Thông tin người gửi chưa đầy đủ. Vui lòng bổ sung họ tên và số điện thoại trong Tài khoản.',
+        'Thông tin người gửi chưa đầy đủ. Vui lòng cập nhật họ tên và số điện thoại tại mục Người gửi.',
       );
     }
 
+    final workspace = await ref.refresh(businessWorkspaceProvider.future);
     return SenderContactData(
       name: name,
       phone: phone,
-      customerType: profile?.customerType ?? 'individual',
+      customerType: workspace.isBusiness
+          ? 'business'
+          : (profile?.customerType ?? 'individual'),
+      businessOwnerId: workspace.ownerId,
     );
   } on SenderContactException {
     rethrow;

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:giaohang_design/giaohang_design.dart';
+import 'package:giaohang_domain/giaohang_domain.dart';
 
 import '../data/support_order_repository.dart';
 import '../dialogs/support_order_proof_dialog.dart';
@@ -115,6 +116,10 @@ class _SupportOrderProofsState extends State<SupportOrderProofs> {
                       'pickup',
                       'delivery',
                       if (proofs.containsKey('return')) 'return',
+                      for (final stage in proofs.keys)
+                        if ((pickupProofPhotoNumber(stage) ?? 0) > 1 ||
+                            (deliveryProofPhotoNumber(stage) ?? 0) > 1)
+                          stage,
                     ])
                       SizedBox(
                         width: width,
@@ -165,9 +170,9 @@ class _ProofCard extends StatelessWidget {
           Row(
             children: [
               Icon(
-                stage == 'pickup'
+                pickupProofPhotoNumber(stage) != null
                     ? Icons.inventory_2_outlined
-                    : stage == 'delivery'
+                    : deliveryProofPhotoNumber(stage) != null
                     ? Icons.local_shipping_outlined
                     : Icons.assignment_return_outlined,
                 size: 20,

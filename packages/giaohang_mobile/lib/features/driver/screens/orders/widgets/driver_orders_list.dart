@@ -45,20 +45,11 @@ class DriverOrdersList extends StatelessWidget {
               child: _constrain(RepaintBoundary(child: header!)),
             ),
           ),
-        SliverPadding(
-          padding: EdgeInsets.fromLTRB(
-            contentPadding.left,
-            header == null ? contentPadding.top : AppSpacing.xl,
-            contentPadding.right,
-            0,
-          ),
-          sliver: SliverToBoxAdapter(child: _constrain(_sectionHeader())),
-        ),
         if (filter == DriverOrderFilter.completed)
           SliverPadding(
             padding: EdgeInsets.fromLTRB(
               contentPadding.left,
-              AppSpacing.md,
+              header == null ? contentPadding.top : AppSpacing.md,
               contentPadding.right,
               0,
             ),
@@ -70,7 +61,9 @@ class DriverOrdersList extends StatelessWidget {
           SliverPadding(
             padding: EdgeInsets.fromLTRB(
               contentPadding.left,
-              AppSpacing.md,
+              header == null && filter != DriverOrderFilter.completed
+                  ? contentPadding.top
+                  : AppSpacing.md,
               contentPadding.right,
               contentPadding.bottom,
             ),
@@ -82,7 +75,9 @@ class DriverOrdersList extends StatelessWidget {
           SliverPadding(
             padding: EdgeInsets.fromLTRB(
               contentPadding.left,
-              AppSpacing.md,
+              header == null && filter != DriverOrderFilter.completed
+                  ? contentPadding.top
+                  : AppSpacing.md,
               contentPadding.right,
               contentPadding.bottom,
             ),
@@ -104,33 +99,6 @@ class DriverOrdersList extends StatelessWidget {
               ),
             ),
           ),
-      ],
-    );
-  }
-
-  Widget _sectionHeader() {
-    return Row(
-      children: [
-        Container(
-          width: 36,
-          height: 36,
-          decoration: BoxDecoration(
-            color: AppColors.info.withValues(alpha: 0.1),
-            borderRadius: AppRadius.md,
-          ),
-          child: Icon(filter.icon, color: AppColors.info, size: 19),
-        ),
-        const SizedBox(width: AppSpacing.md),
-        Expanded(
-          child: Text(
-            filter.title,
-            style: AppTextStyles.headingSmall.copyWith(
-              color: AppColors.textPrimary,
-              fontWeight: FontWeight.w800,
-            ),
-          ),
-        ),
-        _CountPill(count: orders.length),
       ],
     );
   }
@@ -172,34 +140,6 @@ class _CompletedRetentionNotice extends StatelessWidget {
             ),
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _CountPill extends StatelessWidget {
-  final int count;
-
-  const _CountPill({required this.count});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.sm,
-        vertical: AppSpacing.xs,
-      ),
-      decoration: BoxDecoration(
-        color: AppColors.info.withValues(alpha: 0.1),
-        borderRadius: AppRadius.full,
-      ),
-      child: Text(
-        count.toString(),
-        style: AppTextStyles.labelSmall.copyWith(
-          color: AppColors.info,
-          fontWeight: FontWeight.w800,
-          letterSpacing: 0,
-        ),
       ),
     );
   }

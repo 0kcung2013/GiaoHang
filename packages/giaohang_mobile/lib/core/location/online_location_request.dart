@@ -15,26 +15,22 @@ class OnlineLocationException implements Exception {
 
 /// A cold browser fix needs a continuous watch, independent of 8s UI reads.
 class OnlineLocationRequest {
-  OnlineLocationRequest({required this.watch, required this.accepts});
+  OnlineLocationRequest({required this.watch, required this.validate});
 
   static const timeout = Duration(seconds: 30);
   static const networkDelay = Duration(seconds: 8);
   final Stream<Position> Function(LocationAccuracy) watch;
-  final bool Function(Position) accepts;
+  final String? Function(Position) validate;
   final _result = Completer<Position>();
   final _subscriptions = <StreamSubscription<Position>>[];
   Timer? _deadline;
   Timer? _networkTimer;
   bool _networkStarted = false;
-  bool _invalidSample = false;
+  String? _lastRejection;
 
   Future<Position> start() {
     _deadline = Timer(timeout, () {
-      _fail(
-        _invalidSample
-            ? DriverPresenceStrings.inaccurate
-            : DriverPresenceStrings.onlineTimedOut,
-      );
+      _fail(_lastRejection ?? DriverPresenceStrings.onlineTimedOut);
     });
     _networkTimer = Timer(networkDelay, _startNetwork);
     _listen(LocationAccuracy.high);
@@ -45,7 +41,7 @@ class OnlineLocationRequest {
     if (_result.isCompleted || _networkStarted) return;
     _networkStarted = true;
     _networkTimer?.cancel();
-    // Keep the high-accuracy watch alive; either source must satisfy accepts.
+    // Keep the high-accuracy watch alive; both sources use the same validation.
     _listen(LocationAccuracy.medium);
   }
 
@@ -56,10 +52,11 @@ class OnlineLocationRequest {
         watch(accuracy).listen(
           (position) {
             if (_result.isCompleted) return;
-            if (accepts(position)) {
+            final rejection = validate(position);
+            if (rejection == null) {
               _result.complete(position);
             } else {
-              _invalidSample = true;
+              _lastRejection = rejection;
             }
           },
           onError: (Object error) {

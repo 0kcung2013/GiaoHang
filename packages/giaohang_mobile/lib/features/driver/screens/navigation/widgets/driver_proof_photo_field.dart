@@ -7,6 +7,8 @@ import 'package:latlong2/latlong.dart';
 import 'package:giaohang_design/giaohang_design.dart';
 import '../../../../../core/services/reverse_geocoding_service.dart';
 import '../../../../../core/services/delivery_proof_watermark_service.dart';
+import '../../../../../core/services/delivery_proof_service.dart';
+import 'driver_proof_photo_gallery.dart';
 
 typedef CaptureProofPhoto = Future<XFile?> Function();
 
@@ -14,16 +16,39 @@ class DriverProofPhotoField extends StatefulWidget {
   const DriverProofPhotoField({
     super.key,
     required this.accent,
-    required this.onChanged,
+    required ValueChanged<DeliveryProofCapture?> this.onChanged,
     required this.locationProvider,
+    this.guidance = 'Chụp rõ kiện hàng và bối cảnh bàn giao',
     this.capturePhoto,
     this.resolveAddress,
     this.watermarkPhoto,
-  });
+  }) : onPhotosChanged = null,
+       galleryTitle = null,
+       onCaptureStateChanged = null,
+       enabled = true;
+
+  const DriverProofPhotoField.gallery({
+    super.key,
+    required String this.galleryTitle,
+    required this.guidance,
+    required this.accent,
+    required this.locationProvider,
+    required ValueChanged<List<DeliveryProofCapture>> this.onPhotosChanged,
+    required this.onCaptureStateChanged,
+    required this.enabled,
+    this.capturePhoto,
+    this.resolveAddress,
+    this.watermarkPhoto,
+  }) : onChanged = null;
 
   final Color accent;
-  final ValueChanged<DeliveryProofCapture?> onChanged;
+  final ValueChanged<DeliveryProofCapture?>? onChanged;
+  final ValueChanged<List<DeliveryProofCapture>>? onPhotosChanged;
+  final String? galleryTitle;
+  final ValueChanged<bool>? onCaptureStateChanged;
+  final bool enabled;
   final DeliveryProofLocationProvider locationProvider;
+  final String guidance;
   final CaptureProofPhoto? capturePhoto;
   final DeliveryProofAddressResolver? resolveAddress;
   final DeliveryProofWatermarker? watermarkPhoto;
@@ -33,21 +58,64 @@ class DriverProofPhotoField extends StatefulWidget {
 }
 
 class _DriverProofPhotoFieldState extends State<DriverProofPhotoField> {
-  Uint8List? _previewBytes;
+  final _photos = <({Uint8List bytes, DeliveryProofCapture proof})>[];
   bool _isCapturing = false;
+  String? _error;
+
+  bool get _usesGallery => widget.galleryTitle != null;
+
+  void _notifyChanged() {
+    widget.onPhotosChanged?.call(
+      List.unmodifiable(_photos.map((photo) => photo.proof)),
+    );
+    widget.onChanged?.call(_photos.firstOrNull?.proof);
+  }
+
+  void _remove(int index) {
+    setState(() {
+      _photos.removeAt(index);
+      _error = null;
+    });
+    _notifyChanged();
+  }
+
+  void _showError(String message, Color color) {
+    if (!mounted) return;
+    if (_usesGallery) {
+      setState(() => _error = message);
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(message),
+          backgroundColor: color,
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    }
+  }
 
   Future<void> _capture() async {
-    if (_isCapturing) return;
-    setState(() => _isCapturing = true);
+    if (!widget.enabled ||
+        _isCapturing ||
+        (_usesGallery &&
+            _photos.length >= DeliveryProofService.maxProofPhotos)) {
+      return;
+    }
+    setState(() {
+      _isCapturing = true;
+      _error = null;
+    });
+    widget.onCaptureStateChanged?.call(true);
     try {
-      final photo =
-          await widget.capturePhoto?.call() ??
-          await ImagePicker().pickImage(
-            source: ImageSource.camera,
-            imageQuality: 82,
-            maxWidth: 1600,
-            requestFullMetadata: false,
-          );
+      final capturePhoto = widget.capturePhoto;
+      final photo = capturePhoto != null
+          ? await capturePhoto()
+          : await ImagePicker().pickImage(
+              source: ImageSource.camera,
+              imageQuality: 82,
+              maxWidth: 1600,
+              requestFullMetadata: false,
+            );
       if (photo == null) return;
 
       final location = widget.locationProvider();
@@ -66,48 +134,34 @@ class _DriverProofPhotoFieldState extends State<DriverProofPhotoField> {
           );
       final bytes = await stampedPhoto.readAsBytes();
       if (!mounted) return;
-      setState(() => _previewBytes = bytes);
-      widget.onChanged(
-        DeliveryProofCapture(
-          image: stampedPhoto,
-          capturedAt: capturedAt,
-          location: location,
-          address: address,
-        ),
+      final proof = DeliveryProofCapture(
+        image: stampedPhoto,
+        capturedAt: capturedAt,
+        location: location,
+        address: address,
       );
+      setState(() {
+        if (!_usesGallery) _photos.clear();
+        _photos.add((bytes: bytes, proof: proof));
+      });
+      _notifyChanged();
     } on _ProofLocationUnavailable {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(
-            'Chưa xác định được GPS. Vui lòng bật vị trí rồi chụp lại.',
-          ),
-          backgroundColor: AppColors.warning,
-          behavior: SnackBarBehavior.floating,
-        ),
+      _showError(
+        'Chưa xác định được GPS. Vui lòng bật vị trí rồi chụp lại.',
+        AppColors.warning,
       );
     } on DeliveryProofWatermarkException catch (error) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(error.message),
-          backgroundColor: AppColors.error,
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
+      _showError(error.message, AppColors.error);
     } catch (_) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(
-            'Không thể mở máy ảnh. Vui lòng kiểm tra quyền camera.',
-          ),
-          backgroundColor: AppColors.error,
-          behavior: SnackBarBehavior.floating,
-        ),
+      _showError(
+        'Không thể mở máy ảnh. Vui lòng kiểm tra quyền camera.',
+        AppColors.error,
       );
     } finally {
-      if (mounted) setState(() => _isCapturing = false);
+      if (mounted) {
+        setState(() => _isCapturing = false);
+        widget.onCaptureStateChanged?.call(false);
+      }
     }
   }
 
@@ -138,7 +192,20 @@ class _DriverProofPhotoFieldState extends State<DriverProofPhotoField> {
 
   @override
   Widget build(BuildContext context) {
-    final hasPhoto = _previewBytes != null;
+    final galleryTitle = widget.galleryTitle;
+    if (galleryTitle != null) {
+      return DriverProofPhotoGallery(
+        title: galleryTitle,
+        guidance: widget.guidance,
+        accent: widget.accent,
+        photos: _photos.map((photo) => photo.bytes).toList(),
+        isCapturing: _isCapturing,
+        error: _error,
+        onAdd: widget.enabled && !_isCapturing ? _capture : null,
+        onRemove: widget.enabled && !_isCapturing ? _remove : null,
+      );
+    }
+    final hasPhoto = _photos.isNotEmpty;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -187,12 +254,16 @@ class _DriverProofPhotoFieldState extends State<DriverProofPhotoField> {
                     SizedBox(
                       width: double.infinity,
                       height: 168,
-                      child: Image.memory(_previewBytes!, fit: BoxFit.cover),
+                      child: Image.memory(
+                        _photos.first.bytes,
+                        fit: BoxFit.cover,
+                      ),
                     )
                   else
                     _EmptyPhotoState(
                       accent: widget.accent,
                       isCapturing: _isCapturing,
+                      guidance: widget.guidance,
                     ),
                   if (hasPhoto)
                     Positioned(
@@ -247,10 +318,15 @@ class _ProofLocationUnavailable implements Exception {
 }
 
 class _EmptyPhotoState extends StatelessWidget {
-  const _EmptyPhotoState({required this.accent, required this.isCapturing});
+  const _EmptyPhotoState({
+    required this.accent,
+    required this.isCapturing,
+    required this.guidance,
+  });
 
   final Color accent;
   final bool isCapturing;
+  final String guidance;
 
   @override
   Widget build(BuildContext context) {
@@ -286,7 +362,7 @@ class _EmptyPhotoState extends StatelessWidget {
             ),
             const SizedBox(height: 2),
             Text(
-              'Chụp rõ kiện hàng và bối cảnh bàn giao',
+              guidance,
               textAlign: TextAlign.center,
               style: AppTextStyles.bodySmall.copyWith(
                 color: AppColors.textSecondary,

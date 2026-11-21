@@ -5,14 +5,35 @@ import 'package:giaohang_design/giaohang_design.dart';
 import '../../../../../core/providers/customer_wallet_providers.dart';
 import '../../../../../core/utils/money_formatter.dart';
 import '../utils/order_payment_strings.dart';
+import '../../../business/business_strings.dart';
 
 class CustomerOrderWalletPanel extends ConsumerWidget {
-  const CustomerOrderWalletPanel({super.key, required this.deliveryFee});
+  const CustomerOrderWalletPanel({
+    super.key,
+    required this.deliveryFee,
+    this.businessWallet = false,
+  });
 
+  final bool businessWallet;
   final int deliveryFee;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    if (businessWallet) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(BusinessText.mainWallet, style: AppTextStyles.labelMedium),
+          const SizedBox(height: AppSpacing.sm),
+          _WalletLine(
+            label: OrderPaymentText.walletCharge,
+            amount: deliveryFee,
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          Text(BusinessText.walletHint, style: AppTextStyles.bodySmall),
+        ],
+      );
+    }
     ref.listen(customerWalletChangesProvider, (_, next) {
       if (next.hasValue) ref.invalidate(customerWalletSummaryProvider);
     });

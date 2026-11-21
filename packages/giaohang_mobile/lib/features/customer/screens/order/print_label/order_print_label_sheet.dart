@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import 'package:giaohang_design/giaohang_design.dart';
 import '../../../../../core/models/order_model.dart';
 import 'order_print_label_controls.dart';
-import 'order_print_label_strings.dart';
 import 'order_shipping_label.dart';
 
 export 'order_print_label_controls.dart'
@@ -129,11 +128,5 @@ class _OrderPrintLabelSheetState extends State<OrderPrintLabelSheet> {
       _isPrinting = false;
       _hasPrinted = true;
     });
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text(OrderPrintLabelStrings.printSuccess),
-        behavior: SnackBarBehavior.floating,
-      ),
-    );
   }
 }

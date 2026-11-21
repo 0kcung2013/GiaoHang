@@ -24,6 +24,7 @@ import 'home/widgets/driver_incoming_offer_overlay.dart';
 import 'home/widgets/driver_incoming_offer_host.dart';
 import 'orders/driver_orders_screen.dart';
 import 'widgets/driver_drawer.dart';
+import 'widgets/driver_tab_bar.dart';
 import 'widgets/driver_active_delivery_location_tracker.dart';
 import 'widgets/driver_cold_start_gate.dart';
 import 'widgets/driver_online_presence_host.dart';
@@ -46,37 +47,42 @@ class _DriverShellScreenState extends ConsumerState<DriverShellScreen> {
   static const _titles = [
     'Tổng quan',
     'Đơn hàng',
-    'Ví & Thu nhập',
+    'Tài chính',
     'Tài khoản',
     'FreePick',
     DispatchPreferencesStrings.title,
   ];
 
   late int _currentIndex;
-  late bool _hasOpenedEarnings;
-  late bool _hasOpenedFreePick;
-  late bool _hasOpenedDispatchPreferences;
+  bool _hasOpenedEarnings = false;
+  bool _hasOpenedFreePick = false;
+  bool _hasOpenedDispatchPreferences = false;
   String? _lastHandledCancellationEventId;
   final _scaffoldKey = GlobalKey<ScaffoldState>();
 
   @override
   void initState() {
     super.initState();
-    _currentIndex = widget.initialTab.clamp(0, _titles.length - 1);
-    _hasOpenedEarnings = _currentIndex == 2;
-    _hasOpenedFreePick = _currentIndex == 4;
-    _hasOpenedDispatchPreferences = _currentIndex == 5;
+    _openTab(widget.initialTab);
   }
 
   @override
   void didUpdateWidget(covariant DriverShellScreen oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.initialTab != widget.initialTab) {
-      _currentIndex = widget.initialTab.clamp(0, _titles.length - 1);
-      if (_currentIndex == 2) _hasOpenedEarnings = true;
-      if (_currentIndex == 4) _hasOpenedFreePick = true;
-      if (_currentIndex == 5) _hasOpenedDispatchPreferences = true;
+      _openTab(widget.initialTab);
     }
+  }
+
+  void _openTab(int index) {
+    _currentIndex = index.clamp(0, _titles.length - 1);
+    if (_currentIndex == 2) _hasOpenedEarnings = true;
+    if (_currentIndex == 4) _hasOpenedFreePick = true;
+    if (_currentIndex == 5) _hasOpenedDispatchPreferences = true;
+  }
+
+  void _selectTab(int index) {
+    if (index != _currentIndex) setState(() => _openTab(index));
   }
 
   @override
@@ -132,46 +138,32 @@ class _DriverShellScreenState extends ConsumerState<DriverShellScreen> {
       children: [
         Scaffold(
           key: _scaffoldKey,
-          backgroundColor: const Color(0xFFFFFAF6),
+          backgroundColor: AppColors.bgLight,
           appBar: AppBar(
-            leading: Padding(
-              padding: const EdgeInsets.only(left: AppSpacing.sm),
-              child: IconButton(
-                icon: const Icon(Icons.menu_rounded),
-                onPressed: () => _scaffoldKey.currentState?.openDrawer(),
-              ),
+            toolbarHeight: MediaQuery.textScalerOf(context).scale(18) > 23
+                ? AppSpacing.bottomNavHeight
+                : kToolbarHeight,
+            leading: IconButton(
+              tooltip: MaterialLocalizations.of(context).openAppDrawerTooltip,
+              icon: const Icon(Icons.menu_rounded),
+              onPressed: () => _scaffoldKey.currentState?.openDrawer(),
             ),
-            titleSpacing: AppSpacing.sm,
-            title: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Container(
-                  width: 8,
-                  height: 8,
-                  decoration: const BoxDecoration(
-                    color: AppColors.accent,
-                    shape: BoxShape.circle,
-                  ),
-                ),
-                const SizedBox(width: AppSpacing.sm),
-                Flexible(
-                  child: Text(
-                    _titles[_currentIndex],
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppTextStyles.headingMedium.copyWith(
-                      color: AppColors.textPrimary,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                ),
-              ],
+            titleSpacing: AppSpacing.xs,
+            title: Text(
+              _titles[_currentIndex],
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: AppTextStyles.headingMedium.copyWith(
+                color: AppColors.textPrimary,
+                height: 1.15,
+                fontWeight: FontWeight.w800,
+              ),
             ),
             backgroundColor: AppColors.bgCard,
             surfaceTintColor: AppColors.bgCard,
             elevation: 0,
             scrolledUnderElevation: 0,
-            iconTheme: const IconThemeData(color: AppColors.accent),
+            iconTheme: const IconThemeData(color: AppColors.primary),
             actions: [
               const HelpCenterButton(),
               if (kDebugMode)
@@ -188,7 +180,7 @@ class _DriverShellScreenState extends ConsumerState<DriverShellScreen> {
             bottom: PreferredSize(
               preferredSize: const Size.fromHeight(1),
               child: ColoredBox(
-                color: AppColors.accentLight,
+                color: AppColors.border,
                 child: const SizedBox(height: 1),
               ),
             ),
@@ -196,12 +188,11 @@ class _DriverShellScreenState extends ConsumerState<DriverShellScreen> {
           drawer: DriverDrawer(
             userId: currentUser?.id,
             currentIndex: _currentIndex,
-            onNavigate: (index) => setState(() {
-              _currentIndex = index;
-              if (index == 2) _hasOpenedEarnings = true;
-              if (index == 4) _hasOpenedFreePick = true;
-              if (index == 5) _hasOpenedDispatchPreferences = true;
-            }),
+            onNavigate: _selectTab,
+          ),
+          bottomNavigationBar: DriverTabBar(
+            currentIndex: _currentIndex,
+            onSelected: _selectTab,
           ),
           body: SafeArea(
             bottom: false,

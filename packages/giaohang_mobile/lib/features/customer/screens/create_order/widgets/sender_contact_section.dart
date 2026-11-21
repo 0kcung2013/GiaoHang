@@ -6,6 +6,7 @@ import 'package:giaohang_design/giaohang_design.dart';
 import '../../../../../core/models/user_model.dart';
 import '../../../../../core/providers/customer_providers.dart';
 import '../utils/vietnam_phone_input.dart';
+import '../dialogs/sender_contact_editor.dart';
 
 class SenderContactSection extends ConsumerStatefulWidget {
   const SenderContactSection({super.key});
@@ -16,7 +17,7 @@ class SenderContactSection extends ConsumerStatefulWidget {
 }
 
 class _SenderContactSectionState extends ConsumerState<SenderContactSection> {
-  bool _expanded = false;
+  bool? _expanded;
 
   @override
   Widget build(BuildContext context) {
@@ -38,6 +39,7 @@ class _SenderContactSectionState extends ConsumerState<SenderContactSection> {
       ),
       data: (profile) {
         final details = _SenderData.from(profile, authUser);
+        final showDetails = _expanded ?? !details.isComplete;
         return Semantics(
           container: true,
           child: Container(
@@ -51,7 +53,7 @@ class _SenderContactSectionState extends ConsumerState<SenderContactSection> {
             child: Column(
               children: [
                 InkWell(
-                  onTap: () => setState(() => _expanded = !_expanded),
+                  onTap: () => setState(() => _expanded = !showDetails),
                   borderRadius: AppRadius.lg,
                   child: Padding(
                     padding: EdgeInsets.zero,
@@ -118,7 +120,7 @@ class _SenderContactSectionState extends ConsumerState<SenderContactSection> {
                         ),
                         const SizedBox(width: AppSpacing.xs),
                         Icon(
-                          _expanded
+                          showDetails
                               ? Icons.expand_less_rounded
                               : Icons.expand_more_rounded,
                           color: AppColors.textMuted,
@@ -131,13 +133,21 @@ class _SenderContactSectionState extends ConsumerState<SenderContactSection> {
                   duration: MediaQuery.disableAnimationsOf(context)
                       ? Duration.zero
                       : AppDuration.normal,
-                  crossFadeState: _expanded
+                  crossFadeState: showDetails
                       ? CrossFadeState.showSecond
                       : CrossFadeState.showFirst,
                   firstChild: const SizedBox.shrink(),
                   secondChild: Padding(
                     padding: const EdgeInsets.only(top: AppSpacing.lg),
-                    child: _SenderDetails(details: details),
+                    child: _SenderDetails(
+                      details: details,
+                      onEdit: () => showSenderContactEditor(
+                        context,
+                        userId: authUser.id,
+                        name: details.name,
+                        phone: details.phone,
+                      ),
+                    ),
                   ),
                 ),
               ],
@@ -184,9 +194,10 @@ class _SenderData {
 }
 
 class _SenderDetails extends StatelessWidget {
-  const _SenderDetails({required this.details});
+  const _SenderDetails({required this.details, required this.onEdit});
 
   final _SenderData details;
+  final VoidCallback onEdit;
 
   @override
   Widget build(BuildContext context) {
@@ -216,12 +227,22 @@ class _SenderDetails extends StatelessWidget {
           Text(
             details.isComplete
                 ? 'Thông tin này được lấy từ tài khoản của bạn.'
-                : 'Cập nhật họ tên và số điện thoại trong Tài khoản trước khi đặt đơn.',
+                : SenderContactEditorText.incomplete,
             style: AppTextStyles.bodySmall.copyWith(
               color: details.isComplete
                   ? AppColors.textSecondary
                   : AppColors.warning,
             ),
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          TextButton.icon(
+            onPressed: onEdit,
+            style: TextButton.styleFrom(
+              foregroundColor: AppColors.accent,
+              minimumSize: const Size(48, 48),
+            ),
+            icon: const Icon(Icons.edit_outlined, size: 18),
+            label: const Text(SenderContactEditorText.edit),
           ),
         ],
       ),

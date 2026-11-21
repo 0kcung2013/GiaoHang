@@ -3,19 +3,25 @@ import 'dart:convert';
 import 'package:giaohang_mobile/core/providers/driver_nav_session_provider.dart';
 import 'package:giaohang_mobile/core/providers/location_providers.dart';
 import 'package:giaohang_mobile/core/location/driver_location_producer_policy.dart';
+import 'package:giaohang_mobile/core/location/driver_arrival_fix.dart';
 import 'package:giaohang_mobile/core/models/order_model.dart';
 import 'package:giaohang_mobile/features/driver/screens/navigation/driver_navigation_screen.dart';
 import 'package:giaohang_mobile/features/driver/screens/navigation/widgets/driver_navigation_view.dart';
+import 'package:giaohang_mobile/features/driver/screens/navigation/data/driver_navigation_routing_provider.dart';
 import 'package:giaohang_mobile/features/driver/screens/navigation/models/driver_delivery_workflow.dart';
 import 'package:giaohang_mobile/features/driver/screens/navigation/utils/driver_demo_movement_tracker.dart';
+import 'package:giaohang_mobile/features/driver/screens/navigation/utils/driver_delivery_arrival_strings.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'support/return_map_test_tiles.dart';
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+  setUpAll(ReturnMapTestTiles.prepare);
 
   for (final scenario in [
     (
@@ -51,10 +57,27 @@ void main() {
             locationMode: scenario.mode,
           ),
         );
+        final matchesCurrentLeg = scenario.savedStatus == 'delivering';
+        final position = matchesCurrentLeg
+            ? const LatLng(10.776, 106.701)
+            : const LatLng(10.773, 106.703);
         final container = ProviderContainer(
           overrides: [
+            driverNavigationTilesProvider.overrideWith(
+              (ref) => ReturnMapTestTiles(),
+            ),
             driverNavSessionsProvider.overrideWith((ref) => sessions),
             driverLocationModeProvider.overrideWith((ref) => scenario.mode),
+            driverPhysicalPositionProvider.overrideWith((ref) => position),
+            driverArrivalFixProvider.overrideWith(
+              (ref) => DriverArrivalFix(
+                position: position,
+                capturedAt: DateTime.now(),
+                accuracy: 0,
+                mode: scenario.mode,
+                simulated: scenario.mode != DriverLocationMode.deviceGps,
+              ),
+            ),
           ],
         );
         addTearDown(container.dispose);
@@ -68,9 +91,9 @@ void main() {
           find.byType(DriverNavigationView),
         );
         expect(view.routeCompleted, scenario.stopped);
-        expect(view.arrivedAtTarget, scenario.savedStatus == 'delivering');
+        expect(view.arrivedAtTarget, matchesCurrentLeg);
         expect(
-          find.text('GPS mô phỏng đã dừng'),
+          find.text(DriverDeliveryArrivalStrings.simulationStopped),
           scenario.stopped ? findsOneWidget : findsNothing,
         );
         await tester.pumpWidget(const SizedBox.shrink());
@@ -115,7 +138,10 @@ void main() {
           ),
         );
         expect(find.text('Đã đến điểm giao'), findsOneWidget);
-        expect(find.text('GPS mô phỏng đã dừng'), findsOneWidget);
+        expect(
+          find.text(DriverDeliveryArrivalStrings.simulationStopped),
+          findsOneWidget,
+        );
         expect(find.textContaining('652'), findsNothing);
         expect(find.text('3 phút'), findsNothing);
         expect(tester.takeException(), isNull);

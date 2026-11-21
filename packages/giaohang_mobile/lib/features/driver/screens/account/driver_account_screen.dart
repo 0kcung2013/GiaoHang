@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'package:giaohang_design/giaohang_design.dart';
@@ -8,12 +9,14 @@ import 'package:giaohang_domain/giaohang_domain.dart';
 import '../../../../core/services/auth_service.dart';
 import '../../../../core/widgets/platform_fee_card.dart';
 import '../home/widgets/driver_home_layout.dart';
+import '../../violations/driver_violation_repository.dart';
 import 'dialogs/driver_profile_change_request_sheet.dart';
 import 'models/driver_account_view_data.dart';
 import 'providers/driver_profile_change_providers.dart';
 import 'utils/driver_account_strings.dart';
 import 'widgets/driver_account_logout_sheet.dart';
 import 'widgets/driver_account_profile_hero.dart';
+import 'widgets/driver_account_section_primitives.dart';
 import 'widgets/driver_account_sections.dart';
 import 'widgets/driver_profile_change_action.dart';
 import 'widgets/driver_profile_change_status_card.dart';
@@ -144,7 +147,37 @@ class _DriverAccountScreenState extends ConsumerState<DriverAccountScreen> {
                         const SizedBox(height: AppSpacing.lg),
                         DriverVerificationCard(data: data),
                       ],
-                      const SizedBox(height: AppSpacing.xl2),
+                      const SizedBox(height: AppSpacing.lg),
+                      DriverAccountSectionCard(
+                        child: Material(
+                          color: Colors.transparent,
+                          borderRadius: AppRadius.xl,
+                          child: InkWell(
+                            onTap: () => context.push(driverViolationsPath),
+                            borderRadius: AppRadius.xl,
+                            child: Padding(
+                              padding: const EdgeInsets.all(AppSpacing.md),
+                              child: Row(
+                                children: [
+                                  const Expanded(
+                                    child: DriverAccountSectionHeading(
+                                      icon: Icons.fact_check_outlined,
+                                      title: driverViolationsTitle,
+                                      color: AppColors.primary,
+                                    ),
+                                  ),
+                                  const SizedBox(width: AppSpacing.sm),
+                                  const Icon(
+                                    Icons.chevron_right_rounded,
+                                    color: AppColors.textSecondary,
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: AppSpacing.md),
                       const PlatformFeeCard(driver: true),
                       const SizedBox(height: AppSpacing.lg),
                       DriverAccountLogoutButton(

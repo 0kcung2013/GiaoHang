@@ -36,26 +36,12 @@ class OrderCard extends StatelessWidget {
         key: orderCardSurfaceKey,
         decoration: BoxDecoration(
           color: AppColors.bgCard,
-          borderRadius: AppRadius.xl,
-          border: Border.all(
-            color: isFeatured
-                ? AppColors.accent.withValues(alpha: 0.58)
-                : AppColors.primary.withValues(alpha: 0.14),
-            width: isFeatured ? 1.4 : 1,
-          ),
-          boxShadow: isFeatured
-              ? [
-                  BoxShadow(
-                    color: AppColors.accent.withValues(alpha: 0.15),
-                    blurRadius: 24,
-                    offset: const Offset(0, 8),
-                  ),
-                ]
-              : AppShadow.card,
+          borderRadius: AppRadius.lg,
+          border: Border.all(color: AppColors.border),
         ),
         child: Material(
           color: Colors.transparent,
-          borderRadius: AppRadius.xl,
+          borderRadius: AppRadius.lg,
           clipBehavior: Clip.antiAlias,
           child: InkWell(
             onTap: onTap,
@@ -77,7 +63,7 @@ class OrderCard extends StatelessWidget {
                         bottomRight: Radius.circular(4),
                       ),
                     ),
-                    child: const SizedBox(width: 4),
+                    child: const SizedBox(width: 3),
                   ),
                 ),
               ],

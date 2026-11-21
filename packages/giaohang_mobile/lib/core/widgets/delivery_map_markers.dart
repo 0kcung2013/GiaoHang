@@ -8,6 +8,7 @@ import 'package:latlong2/latlong.dart';
 import 'package:giaohang_design/giaohang_design.dart';
 import '../utils/delivery_traffic_route_analyzer.dart';
 import 'delivery_traffic_map_layer.dart';
+import 'delivery_stop_marker.dart';
 
 /// Marker thống nhất L / G / T cho map khách & tài xế.
 class DeliveryMapMarkers {
@@ -37,25 +38,25 @@ class DeliveryMapMarkers {
 
   static Marker pickup(LatLng point) => Marker(
     point: point,
-    width: 40,
-    height: 40,
+    width: DeliveryStopMarker.width,
+    height: DeliveryStopMarker.height,
     alignment: Alignment.center,
-    child: const _BubbleMarker(
+    child: const DeliveryStopMarker(
       color: AppColors.markerPickup,
-      label: 'L',
-      tooltip: 'Lấy hàng',
+      badge: 'L',
+      label: 'Lấy hàng',
     ),
   );
 
   static Marker dropoff(LatLng point) => Marker(
     point: point,
-    width: 40,
-    height: 40,
+    width: DeliveryStopMarker.width,
+    height: DeliveryStopMarker.height,
     alignment: Alignment.center,
-    child: const _BubbleMarker(
+    child: const DeliveryStopMarker(
       color: AppColors.markerDrop,
-      label: 'G',
-      tooltip: 'Giao hàng',
+      badge: 'G',
+      label: 'Giao hàng',
     ),
   );
 
@@ -118,47 +119,12 @@ class _RotatedDriverMarker extends StatelessWidget {
   }
 }
 
-class _BubbleMarker extends StatelessWidget {
-  const _BubbleMarker({
-    required this.color,
-    required this.label,
-    required this.tooltip,
-  });
-
-  final Color color;
-  final String label;
-  final String tooltip;
-
-  @override
-  Widget build(BuildContext context) {
-    return Tooltip(
-      message: tooltip,
-      child: Container(
-        decoration: BoxDecoration(
-          color: color,
-          shape: BoxShape.circle,
-          border: Border.all(color: Colors.white, width: 3),
-          boxShadow: AppShadow.card,
-        ),
-        child: Center(
-          child: Text(
-            label,
-            style: AppTextStyles.labelMedium.copyWith(
-              color: Colors.white,
-              fontWeight: FontWeight.w800,
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 class DriverVehicleMarker extends StatelessWidget {
   const DriverVehicleMarker({required this.isActive, super.key});
 
   static const double size = 44;
-  static const String assetPath = 'packages/giaohang_mobile/assets/images/delivery_scooter_marker.svg';
+  static const String assetPath =
+      'packages/giaohang_mobile/assets/images/delivery_scooter_marker.svg';
 
   final bool isActive;
 

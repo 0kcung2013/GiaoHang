@@ -16,7 +16,6 @@ import 'package:giaohang_design/giaohang_design.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../core/location/driver_active_delivery_tracking_policy.dart';
 import '../../../../core/location/driver_location_producer_policy.dart';
-import '../../../../core/models/delivery_proof_model.dart';
 import '../../../../core/models/order_model.dart';
 import '../../../../core/models/delivery_eta_route_profile.dart';
 import '../../../../core/providers/customer_providers.dart';
@@ -102,6 +101,7 @@ class _DriverNavigationScreenState
   late OrderModel _currentOrder;
   final MapController _mapController = MapController();
   List<LatLng>? _routePoints;
+  DeliveryEtaRouteProfile? _routeSpeedProfile;
   List<OsrmNavigationStep> _navigationSteps = const [];
   int _activeNavigationStepIndex = 0;
   double? _totalDistance;
@@ -138,7 +138,8 @@ class _DriverNavigationScreenState
   DeliveryEtaRouteProfile? get _speedProfile =>
       _speedProfileCache.resolve(_currentOrder);
   double get _movementSpeedKmh => _canSimulateMovement && _driverPos != null
-      ? _speedProfile?.speedAt(_driverPos!) ?? 25
+      ? _routeSpeedProfile?.speedAt(_driverPos!) ??
+            DriverNavigationMotion.defaultSimulationSpeedKmh
       : 0;
 
   late final StateController<String?> _navigationOwner;
@@ -161,7 +162,7 @@ class _DriverNavigationScreenState
   bool get _usesRouteSimulation =>
       DriverActiveDeliveryTrackingPolicy.usesRouteSimulation(
         isWeb: kIsWeb,
-        locationMode: ref.read(driverLocationModeProvider),
+        locationMode: _navigationLocationMode.state,
         isTrafficDemo: _currentOrder.trafficDemoKey != null,
       );
 
@@ -176,6 +177,7 @@ class _DriverNavigationScreenState
 
   bool get _canSimulateMovement =>
       _simulationRequested &&
+      _usesRouteSimulation &&
       _navigationOwner.state == _currentOrder.id &&
       (_currentOrder.trafficDemoKey == null || _speedProfile != null) &&
       _ownsDeliveryNavigation &&
@@ -245,9 +247,9 @@ class _DriverNavigationScreenState
     final id = _currentOrder.id;
     await _navSessionsNotifier.ready;
     if (!mounted || _currentOrder.id != id) return;
-    _restoreNavSession();
     await _seedDriverPosition();
     if (!mounted || _currentOrder.id != id) return;
+    _restoreNavSession();
     _applySharedPosition(ref.read(driverPhysicalPositionProvider));
     if (!_isRouting) {
       _lastRouteStatus = null;
@@ -430,7 +432,7 @@ class _DriverNavigationScreenState
             ),
       onReturnCancelled: _resumeAfterReturnCancelled,
       showMapStart: _usesRouteSimulation,
-      simulationRunning: _canSimulateMovement,
+      simulationRunning: _canSimulateMovement && (_simTimer?.isActive ?? false),
       onStopSimulation: _stopSimulationFromMap,
       onStartSimulation:
           _routePoints != null &&

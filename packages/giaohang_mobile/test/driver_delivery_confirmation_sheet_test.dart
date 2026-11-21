@@ -13,7 +13,7 @@ import 'package:image_picker/image_picker.dart';
 void main() {
   for (final amount in [0, 150000]) {
     testWidgets(
-      'delivery requires cash confirmation only when collection=$amount',
+      'delivery displays the amount due without a checklist, collection=$amount',
       (tester) async {
         await tester.pumpWidget(
           MaterialApp(
@@ -42,12 +42,12 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(
-          find.textContaining('Đã thu'),
+          find.textContaining('Cần thu từ người nhận'),
           amount == 0 ? findsNothing : findsOneWidget,
         );
         expect(
           find.text('Đã giao đúng người nhận hoặc người được ủy quyền'),
-          findsOneWidget,
+          findsNothing,
         );
         expect(_confirmButton(tester).onPressed, isNull);
         expect(tester.takeException(), isNull);
@@ -55,123 +55,264 @@ void main() {
     );
   }
 
-  testWidgets('pickup requires photo, checklist and a four digit customer code', (
-    tester,
-  ) async {
-    DriverDeliveryConfirmationResult? result;
-    var attempts = 0;
-    tester.view.devicePixelRatio = 1;
-    tester.view.physicalSize = const Size(320, 568);
-    addTearDown(tester.view.reset);
-    final pngBytes = base64Decode(
-      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=',
-    );
+  for (final size in [
+    const Size(320, 568),
+    const Size(390, 844),
+    const Size(640, 360),
+  ]) {
+    testWidgets(
+      'delivery can confirm as soon as it has a photo and keeps photos for retry at $size',
+      (tester) async {
+        tester.view.devicePixelRatio = 1;
+        tester.view.physicalSize = size;
+        addTearDown(tester.view.reset);
+        final captures = <XFile>[];
+        final attempts = <List<DeliveryProofCapture>>[];
+        final png = base64Decode(
+          'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=',
+        );
 
-    await tester.pumpWidget(
-      MaterialApp(
-        home: Builder(
-          builder: (context) {
-            return Scaffold(
-              body: Center(
-                child: FilledButton(
-                  onPressed: () async {
-                    result = await showDriverDeliveryConfirmationSheet(
-                      context: context,
-                      action: DriverDeliveryAction.confirmPickup,
-                      order: _pickupOrder(),
-                      onConfirm: (_) async {
-                        attempts++;
-                        if (attempts == 1) {
-                          throw const PickupHandoffException(
-                            PickupHandoffStrings.codeInvalid,
-                          );
-                        }
-                      },
-                      locationProvider: () => const DeliveryProofLocation(
-                        latitude: 10.773,
-                        longitude: 106.703,
-                      ),
-                      capturePhoto: () async => XFile.fromData(
-                        pngBytes,
-                        name: 'proof.png',
-                        mimeType: 'image/png',
-                      ),
-                      resolveAddress: (_) async =>
-                          '12 Nguyễn Huệ, Quận 1, Hồ Chí Minh',
-                      watermarkPhoto:
-                          ({
-                            required source,
-                            required capturedAt,
-                            required location,
-                            required address,
-                          }) async => source,
-                    );
-                  },
+        await tester.pumpWidget(
+          MaterialApp(
+            builder: (context, child) => MediaQuery(
+              data: MediaQuery.of(context).copyWith(
+                textScaler: TextScaler.linear(size.width == 320 ? 1.6 : 1),
+              ),
+              child: child!,
+            ),
+            home: Builder(
+              builder: (context) => Scaffold(
+                body: TextButton(
+                  onPressed: () => showDriverDeliveryConfirmationSheet(
+                    context: context,
+                    action: DriverDeliveryAction.confirmDelivery,
+                    order: _pickupOrder().copyWith(status: 'delivering'),
+                    locationProvider: () => const DeliveryProofLocation(
+                      latitude: 10.776,
+                      longitude: 106.701,
+                    ),
+                    resolveAddress: (_) async => '25 Lê Lợi',
+                    capturePhoto: () async {
+                      final photo = XFile.fromData(png, mimeType: 'image/png');
+                      captures.add(photo);
+                      return photo;
+                    },
+                    watermarkPhoto:
+                        ({
+                          required source,
+                          required capturedAt,
+                          required location,
+                          required address,
+                        }) async => source,
+                    onConfirm: (result) async {
+                      attempts.add(result.deliveryProofs);
+                      if (attempts.length == 1) {
+                        throw StateError('Lỗi tải ảnh kiểm thử');
+                      }
+                    },
+                  ),
                   child: const Text('Mở xác nhận'),
                 ),
               ),
-            );
-          },
+            ),
+          ),
+        );
+        await tester.tap(find.text('Mở xác nhận'));
+        await tester.pumpAndSettle();
+
+        final confirm = find.text('Hoàn tất giao hàng');
+        expect(confirm.hitTestable(), findsOneWidget);
+        expect(
+          find.textContaining('Cần thu từ người nhận').hitTestable(),
+          findsOneWidget,
+        );
+        expect(find.text('Ảnh giao hàng'), findsOneWidget);
+        expect(find.text('0/5'), findsOneWidget);
+        expect(_confirmButton(tester).onPressed, isNull);
+        for (var count = 1; count <= 5; count++) {
+          final add = find.text(count == 1 ? 'Chụp ảnh' : 'Thêm ảnh');
+          await tester.ensureVisible(add);
+          await tester.tap(add);
+          await tester.pumpAndSettle();
+          expect(find.text('$count/5'), findsOneWidget);
+          expect(_confirmButton(tester).onPressed, isNotNull);
+        }
+        expect(find.text('Thêm ảnh'), findsNothing);
+        await tester.tap(confirm);
+        await tester.pumpAndSettle();
+        expect(
+          find.textContaining('Lỗi tải ảnh kiểm thử').hitTestable(),
+          findsOneWidget,
+        );
+        expect(find.text('5/5'), findsOneWidget);
+
+        final remove = find.byTooltip('Xóa ảnh 1');
+        await tester.ensureVisible(remove);
+        await tester.tap(remove);
+        await tester.pumpAndSettle();
+        expect(find.text('4/5'), findsOneWidget);
+        expect(find.text('Thêm ảnh'), findsOneWidget);
+        await tester.tap(confirm);
+        await tester.pumpAndSettle();
+        expect(find.text('Hoàn tất đơn hàng?'), findsNothing);
+        expect(attempts.first.map((photo) => photo.image), captures);
+        expect(attempts.last.map((photo) => photo.image), captures.skip(1));
+        expect(attempts.last.first.location.latitude, 10.776);
+        expect(tester.takeException(), isNull);
+      },
+    );
+  }
+
+  for (final size in [
+    const Size(320, 568),
+    const Size(390, 844),
+    const Size(1024, 768),
+  ]) {
+    testWidgets('pickup photo limit, review and code retry at $size', (
+      tester,
+    ) async {
+      DriverDeliveryConfirmationResult? result;
+      var attempts = 0;
+      final captures = <XFile>[];
+      final photoCounts = <int>[];
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = size;
+      addTearDown(tester.view.reset);
+      final pngBytes = base64Decode(
+        'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=',
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(context).copyWith(
+              textScaler: TextScaler.linear(size.width == 320 ? 1.6 : 1),
+            ),
+            child: child!,
+          ),
+          home: Builder(
+            builder: (context) {
+              return Scaffold(
+                body: Center(
+                  child: FilledButton(
+                    onPressed: () async {
+                      result = await showDriverDeliveryConfirmationSheet(
+                        context: context,
+                        action: DriverDeliveryAction.confirmPickup,
+                        order: _pickupOrder(),
+                        onConfirm: (confirmation) async {
+                          attempts++;
+                          photoCounts.add(confirmation.pickupProofs.length);
+                          if (attempts == 1) {
+                            throw const PickupHandoffException(
+                              PickupHandoffStrings.codeInvalid,
+                            );
+                          }
+                        },
+                        locationProvider: () => const DeliveryProofLocation(
+                          latitude: 10.773,
+                          longitude: 106.703,
+                        ),
+                        capturePhoto: () async {
+                          final image = XFile.fromData(
+                            pngBytes,
+                            mimeType: 'image/png',
+                          );
+                          captures.add(image);
+                          return image;
+                        },
+                        resolveAddress: (_) async =>
+                            '12 Nguyễn Huệ, Quận 1, Hồ Chí Minh',
+                        watermarkPhoto:
+                            ({
+                              required source,
+                              required capturedAt,
+                              required location,
+                              required address,
+                            }) async => source,
+                      );
+                    },
+                    child: const Text('Mở xác nhận'),
+                  ),
+                ),
+              );
+            },
+          ),
         ),
-      ),
-    );
+      );
 
-    await tester.tap(find.text('Mở xác nhận'));
-    await tester.pumpAndSettle();
+      await tester.tap(find.text('Mở xác nhận'));
+      await tester.pumpAndSettle();
 
-    expect(find.text('ẢNH XÁC NHẬN BẮT BUỘC'), findsOneWidget);
-    expect(_confirmButton(tester).onPressed, isNull);
+      expect(find.text('Ảnh kiện hàng'), findsOneWidget);
+      expect(find.byType(CheckboxListTile), findsNothing);
+      expect(find.text('0/5'), findsOneWidget);
+      expect(_confirmButton(tester).onPressed, isNull);
 
-    await tester.ensureVisible(find.text('Chạm để chụp ảnh'));
-    await tester.tap(find.text('Chạm để chụp ảnh'));
-    await tester.pumpAndSettle();
-    expect(find.text('Chụp lại'), findsOneWidget);
-    expect(_confirmButton(tester).onPressed, isNull);
+      for (var count = 1; count <= 5; count++) {
+        final add = find.text(count == 1 ? 'Chụp ảnh' : 'Thêm ảnh');
+        await tester.ensureVisible(add);
+        await tester.tap(add);
+        await tester.pumpAndSettle();
+        expect(find.text('$count/5'), findsOneWidget);
+      }
+      expect(find.text('Thêm ảnh'), findsNothing);
+      expect(_confirmButton(tester).onPressed, isNull);
 
-    await tester.ensureVisible(find.text('Đã nhận đúng kiện hàng của đơn này'));
-    await tester.tap(find.text('Đã nhận đúng kiện hàng của đơn này'));
-    await tester.ensureVisible(
-      find.text('Đã kiểm tra loại hàng, kích thước và trọng lượng'),
-    );
-    await tester.tap(
-      find.text('Đã kiểm tra loại hàng, kích thước và trọng lượng'),
-    );
-    await tester.pump();
+      expect(find.textContaining('Đã ứng'), findsNothing);
+      expect(_confirmButton(tester).onPressed, isNull);
+      await tester.ensureVisible(find.byKey(const Key('pickup-code-input')));
+      await tester.enterText(
+        find.byKey(const Key('pickup-code-input')),
+        '0012',
+      );
+      await tester.pump();
+      expect(_confirmButton(tester).onPressed, isNotNull);
+      tester.view.viewInsets = const FakeViewPadding(bottom: 235);
+      await tester.pump();
+      final confirm = find.text('Xác nhận nhận hàng');
+      expect(confirm.hitTestable(), findsOneWidget);
+      await tester.tap(confirm);
+      tester.view.resetViewInsets();
+      await tester.pumpAndSettle();
 
-    expect(find.textContaining('Đã ứng'), findsNothing);
-    expect(_confirmButton(tester).onPressed, isNull);
-    await tester.ensureVisible(find.byKey(const Key('pickup-code-input')));
-    await tester.enterText(find.byKey(const Key('pickup-code-input')), '0012');
-    await tester.pump();
-    expect(_confirmButton(tester).onPressed, isNotNull);
-    tester.view.viewInsets = const FakeViewPadding(bottom: 240);
-    await tester.pump();
-    await tester.ensureVisible(find.text('Xác nhận nhận hàng'));
-    await tester.tap(find.text('Xác nhận nhận hàng'));
-    await tester.pumpAndSettle();
+      expect(result, isNull);
+      expect(
+        find.text(PickupHandoffStrings.codeInvalid).hitTestable(),
+        findsOneWidget,
+      );
+      expect(find.text('5/5'), findsOneWidget);
+      expect(
+        tester.widget<TextField>(find.byType(TextField)).controller?.text ??
+            tester
+                .widget<EditableText>(find.byType(EditableText))
+                .controller
+                .text,
+        '0012',
+      );
+      expect(tester.takeException(), isNull);
+      final removeFirst = find.byTooltip('Xóa ảnh 1');
+      await tester.ensureVisible(removeFirst);
+      await tester.tap(removeFirst);
+      await tester.pumpAndSettle();
+      expect(find.text('4/5'), findsOneWidget);
+      expect(find.text('Thêm ảnh'), findsOneWidget);
+      await tester.ensureVisible(find.text('Xác nhận nhận hàng'));
+      await tester.tap(find.text('Xác nhận nhận hàng'));
+      await tester.pumpAndSettle();
 
-    expect(result, isNull);
-    expect(find.text(PickupHandoffStrings.codeInvalid), findsOneWidget);
-    expect(find.text('Chụp lại'), findsOneWidget);
-    expect(
-      tester.widget<TextField>(find.byType(TextField)).controller?.text ??
-          tester
-              .widget<EditableText>(find.byType(EditableText))
-              .controller
-              .text,
-      '0012',
-    );
-    expect(tester.takeException(), isNull);
-    await tester.ensureVisible(find.text('Xác nhận nhận hàng'));
-    await tester.tap(find.text('Xác nhận nhận hàng'));
-    await tester.pumpAndSettle();
-
-    expect(result?.proof?.image, isNotNull);
-    expect(result?.pickupCode, '0012');
-    expect(attempts, 2);
-    expect(result?.proof?.location.latitude, 10.773);
-    expect(result?.proof?.address, '12 Nguyễn Huệ, Quận 1, Hồ Chí Minh');
-  });
+      expect(result?.proof?.image, isNotNull);
+      expect(result?.pickupCode, '0012');
+      expect(attempts, 2);
+      expect(photoCounts, [5, 4]);
+      expect(
+        result?.pickupProofs.map((photo) => photo.image),
+        captures.skip(1),
+      );
+      expect(result?.proof?.location.latitude, 10.773);
+      expect(result?.proof?.address, '12 Nguyễn Huệ, Quận 1, Hồ Chí Minh');
+    });
+  }
 }
 
 FilledButton _confirmButton(WidgetTester tester) {

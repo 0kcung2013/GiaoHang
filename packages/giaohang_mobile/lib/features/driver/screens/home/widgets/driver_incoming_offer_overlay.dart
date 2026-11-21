@@ -143,18 +143,13 @@ class _DriverIncomingOfferOverlayState
       container.invalidate(driverOrdersProvider(driverUserId));
       // Realtime có thể gỡ lời mời trước khi RPC trả về. Vẫn đồng bộ hạn mức.
       final state = await refreshTransferAcceptance(container, driverUserId);
-      if (messenger.mounted) {
+      if (messenger.mounted &&
+          state?.isLocked == true &&
+          state?.lockReason == DriverOfferTransferState.lockReason) {
         messenger.showSnackBar(
-          SnackBar(
-            content: Text(
-              state?.isLocked == true &&
-                      state?.lockReason == DriverOfferTransferState.lockReason
-                  ? DriverOfferTransferStrings.lockedMessage
-                  : DriverHomeStrings.incomingOfferTransferSuccess,
-            ),
-            backgroundColor: state?.isLocked == true
-                ? AppColors.warning
-                : AppColors.success,
+          const SnackBar(
+            content: Text(DriverOfferTransferStrings.lockedMessage),
+            backgroundColor: AppColors.warning,
             behavior: SnackBarBehavior.floating,
           ),
         );

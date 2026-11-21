@@ -17,6 +17,8 @@ import 'features/support/notifications/support_request_alerts_host.dart';
 import 'features/support_orders/screens/support_orders_screen.dart';
 import 'features/support_transactions/screens/support_transactions_screen.dart';
 import 'features/support_monitoring/screens/support_monitoring_screen.dart';
+import 'features/support_reviews/support_review_case_screen.dart';
+import 'features/support_reviews/support_reviews_screen.dart';
 
 class _OperationsAuthNotifier extends ChangeNotifier {
   _OperationsAuthNotifier() {
@@ -66,10 +68,10 @@ GoRouter createOperationsRouter() {
         return location == '/unauthorized' ? null : '/unauthorized';
       }
       if (location == '/' || location == '/login') {
-        return role == 'admin' ? '/admin-home' : '/support-risk';
+        return role == 'admin' ? '/admin-home' : '/support-home';
       }
       if (location.startsWith('/admin') && role != 'admin') {
-        return '/support-risk';
+        return '/support-home';
       }
       if (location.startsWith('/support') &&
           role != 'support' &&
@@ -83,9 +85,13 @@ GoRouter createOperationsRouter() {
         if (location.startsWith('/support-case/')) {
           return '/admin-case/${state.pathParameters['id'] ?? location.split('/').last}';
         }
+        if (location.startsWith('/support-review/')) {
+          return '/admin-review/${state.pathParameters['id']}';
+        }
         final section = switch (location) {
           '/support-accounts' => AdminSection.accounts,
           '/support-orders' => AdminSection.orders,
+          '/support-reviews' => AdminSection.reviews,
           '/support-transactions' => AdminSection.transactions,
           '/support-monitoring' => AdminSection.journeys,
           '/support-monitoring/cases' => AdminSection.monitoring,
@@ -111,6 +117,17 @@ GoRouter createOperationsRouter() {
       ShellRoute(
         builder: (_, _, child) => child,
         routes: [
+          GoRoute(
+            path: '/admin-review/:id',
+            builder: (_, state) => AdminShellScreen(
+              section: AdminSection.reviews,
+              detail: SupportReviewCaseScreen(
+                key: ValueKey(state.pathParameters['id']),
+                id: state.pathParameters['id']!,
+                admin: true,
+              ),
+            ),
+          ),
           GoRoute(
             path: '/admin-home',
             builder: (_, state) => AdminShellScreen(
@@ -163,12 +180,25 @@ GoRouter createOperationsRouter() {
             ),
           ),
           GoRoute(
+            path: '/support-reviews',
+            builder: (_, _) => const SupportReviewsScreen(),
+          ),
+          GoRoute(
+            path: '/support-review/:id',
+            builder: (_, state) => SupportReviewCaseScreen(
+              key: ValueKey(state.pathParameters['id']),
+              id: state.pathParameters['id']!,
+            ),
+          ),
+          GoRoute(
             path: '/support-home',
-            builder: (_, _) => const SupportHomeScreen(),
+            builder: (_, _) => const SupportHomeScreen(workQueue: true),
           ),
           GoRoute(
             path: '/support-monitoring',
-            builder: (_, _) => const SupportMonitoringScreen(),
+            builder: (_, state) => SupportMonitoringScreen(
+              initialOrderId: state.uri.queryParameters['order'],
+            ),
           ),
           GoRoute(
             path: '/support-monitoring/cases',

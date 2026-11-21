@@ -1,10 +1,13 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:giaohang_design/giaohang_design.dart';
 import 'package:giaohang_domain/giaohang_domain.dart';
 
 import '../../../core/models/order_model.dart';
+import '../../../core/utils/customer_order_feedback_window.dart';
+import '../../../core/utils/order_date_formatter.dart';
 import '../../risk_reports/data/participant_risk_report_query_repository.dart';
 import '../../risk_reports/models/participant_risk_report_summary.dart';
 import '../data/customer_support_ticket_repository.dart';
@@ -13,7 +16,7 @@ import '../utils/order_help_ui.dart';
 import 'customer_order_help_flow.dart';
 import 'order_help_progress_sheet.dart';
 
-class CustomerOrderHelpSection extends StatefulWidget {
+class CustomerOrderHelpSection extends ConsumerStatefulWidget {
   const CustomerOrderHelpSection({
     required this.order,
     this.compact = false,
@@ -28,11 +31,12 @@ class CustomerOrderHelpSection extends StatefulWidget {
   final ParticipantRiskReportQueryRepository? riskRepository;
 
   @override
-  State<CustomerOrderHelpSection> createState() =>
+  ConsumerState<CustomerOrderHelpSection> createState() =>
       _CustomerOrderHelpSectionState();
 }
 
-class _CustomerOrderHelpSectionState extends State<CustomerOrderHelpSection> {
+class _CustomerOrderHelpSectionState
+    extends ConsumerState<CustomerOrderHelpSection> {
   late final ParticipantSupportTicketRepository _supportRepository;
   late final ParticipantRiskReportQueryRepository _riskRepository;
   List<SupportTicket> _tickets = const [];
@@ -92,6 +96,10 @@ class _CustomerOrderHelpSectionState extends State<CustomerOrderHelpSection> {
   }
 
   Future<void> _openFlow() async {
+    if (widget.order.status == 'delivered' &&
+        !CustomerOrderFeedbackWindow.isOpen(widget.order.actualDeliveredAt)) {
+      return;
+    }
     final changed = await showCustomerOrderHelpFlow(
       context,
       order: widget.order,
@@ -112,6 +120,23 @@ class _CustomerOrderHelpSectionState extends State<CustomerOrderHelpSection> {
       ..._reports.map(_HelpRecord.report),
     ]..sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
     final visibleRecords = records.take(widget.compact ? 1 : 3).toList();
+    final delivered = widget.order.status == 'delivered';
+    final deliveredAt = widget.order.actualDeliveredAt;
+    final canReport =
+        !delivered || ref.watch(customerOrderFeedbackOpenProvider(deliveredAt));
+    final deadline = CustomerOrderFeedbackWindow.deadline(deliveredAt);
+    final feedbackStatus = !canReport
+        ? CustomerOrderFeedbackWindow.expiredMessage
+        : delivered && deadline != null
+        ? OrderHelpStrings.feedbackDeadline(formatOrderDateTime(deadline))
+        : OrderHelpStrings.entryHint;
+
+    if (!canReport && visibleRecords.isEmpty && !_loading) {
+      return Text(
+        feedbackStatus,
+        style: AppTextStyles.bodySmall.copyWith(color: AppColors.textSecondary),
+      );
+    }
 
     return Container(
       padding: EdgeInsets.all(widget.compact ? AppSpacing.md : AppSpacing.lg),
@@ -145,12 +170,14 @@ class _CustomerOrderHelpSectionState extends State<CustomerOrderHelpSection> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      OrderHelpStrings.entryLabel,
+                      canReport
+                          ? OrderHelpStrings.entryLabel
+                          : OrderHelpStrings.recordsTitle,
                       style: AppTextStyles.labelLarge,
                     ),
                     const SizedBox(height: AppSpacing.xs),
                     Text(
-                      OrderHelpStrings.entryHint,
+                      feedbackStatus,
                       style: AppTextStyles.bodySmall.copyWith(
                         color: AppColors.textSecondary,
                       ),
@@ -158,20 +185,33 @@ class _CustomerOrderHelpSectionState extends State<CustomerOrderHelpSection> {
                   ],
                 ),
               ),
-              const SizedBox(width: AppSpacing.sm),
-              IconButton.filled(
-                key: const Key('open-order-help'),
-                onPressed: _openFlow,
-                tooltip: OrderHelpStrings.entryLabel,
-                style: IconButton.styleFrom(
-                  minimumSize: const Size(48, 48),
-                  backgroundColor: AppColors.accent,
-                  foregroundColor: AppColors.textOnAccent,
+              if (canReport && !delivered) ...[
+                const SizedBox(width: AppSpacing.sm),
+                IconButton.filled(
+                  key: const Key('open-order-help'),
+                  onPressed: _openFlow,
+                  tooltip: OrderHelpStrings.entryLabel,
+                  style: IconButton.styleFrom(
+                    minimumSize: const Size(48, 48),
+                    backgroundColor: AppColors.accent,
+                    foregroundColor: AppColors.textOnAccent,
+                  ),
+                  icon: const Icon(Icons.add_rounded),
                 ),
-                icon: const Icon(Icons.add_rounded),
-              ),
+              ],
             ],
           ),
+          if (delivered && canReport)
+            TextButton.icon(
+              key: const Key('open-order-help'),
+              onPressed: _openFlow,
+              style: TextButton.styleFrom(
+                foregroundColor: AppColors.accent,
+                minimumSize: const Size(48, 48),
+              ),
+              icon: const Icon(Icons.flag_outlined),
+              label: const Text(OrderHelpStrings.reportChannel),
+            ),
           if (_loading) ...[
             const SizedBox(height: AppSpacing.md),
             const LinearProgressIndicator(

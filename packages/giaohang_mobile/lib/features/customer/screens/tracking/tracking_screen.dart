@@ -25,6 +25,7 @@ import '../../../../core/widgets/order_cargo_info_block.dart';
 import '../../../reviews/widgets/order_review_section.dart';
 import '../../../order_handoff/widgets/customer_pickup_code_card.dart';
 import '../../widgets/delivery_proof/customer_delivery_proof_section.dart';
+import '../../widgets/customer_map_tiles.dart';
 import '../../widgets/order_assignment_status_card.dart';
 import '../order/order_helpers.dart';
 import 'utils/tracking_driver_position.dart';

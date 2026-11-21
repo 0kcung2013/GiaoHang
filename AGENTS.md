@@ -111,15 +111,24 @@ Project đã kết nối Supabase MCP — có thể dùng AI để:
 - Query data kiểm tra
 - Tạo Edge Functions nếu cần
 
-Quan trọng: không thay đổi Supabase schema, RLS policies, migrations, Edge Functions, hoặc database fields nếu chưa được hỏi và chấp thuận riêng.
+Trong phạm vi tính năng người dùng đã chấp thuận, được tạo bảng Supabase mới để lưu dữ liệu nếu thật sự cần theo Database Change Rules bên dưới, cùng migration, indexes, constraints, RLS và RPC cần thiết để sử dụng an toàn; không phải xin lại quyền chỉ vì cần bảng mới. Các thay đổi ngoài phạm vi đã duyệt, thay đổi phá vỡ dữ liệu/hợp đồng hiện có hoặc Edge Functions vẫn cần được hỏi và chấp thuận riêng.
 
 ## Database Change Rules
 
 - Ưu tiên tái sử dụng bảng, cột, RPC, view và luồng dữ liệu hiện có trước khi đề xuất cấu trúc mới.
 - Không tạo bảng mới chỉ để phục vụ một màn hình, tab hoặc trạng thái UI.
-- Chỉ đề xuất bảng mới khi dữ liệu thực sự có vòng đời, quan hệ, quyền truy cập hoặc yêu cầu audit độc lập mà các bảng hiện có không đáp ứng hợp lý.
+- Được tạo bảng mới khi dữ liệu thực sự có vòng đời, quan hệ, quyền truy cập hoặc yêu cầu audit độc lập mà các bảng hiện có không đáp ứng hợp lý, trong phạm vi tính năng đã được người dùng duyệt.
 - Trước khi tạo bảng mới, phải nêu rõ vì sao không thể mở rộng hoặc tái sử dụng cấu trúc hiện tại.
+- Bảng mới phải có migration lưu trong repository, constraints/indexes phù hợp, RLS và quyền truy cập tối thiểu, kiểm tra tập trung và tài liệu setup/deploy. Không tạo bảng chỉ để né việc hiểu mô hình dữ liệu hiện tại.
 - Không bổ sung database hoặc dịch vụ lưu trữ thứ hai nếu chưa có số liệu dung lượng/hiệu năng chứng minh là cần thiết và chưa được chấp thuận riêng.
+
+### Phạm vi doanh nghiệp và ví chính đã duyệt
+
+- Người dùng đã chấp thuận backend theo `docs/proposals/business_owner_wallet.md`: quan hệ lời mời/thành viên, thông tin chủ doanh nghiệp và người tạo trên đơn, nhật ký đối chứng, RPC/RLS thanh toán và hoàn tiền dùng sổ ví hiện có.
+- Được tạo các bảng thật sự cần cho quan hệ thành viên và audit, bổ sung fields/migrations/RPC/RLS liên quan trong phạm vi này; không cần hỏi lại cùng nội dung đã duyệt.
+- Nhân viên chọn cách thanh toán và tạo đơn theo luồng hiện tại, không thêm bước chủ duyệt từng đơn. Khoản thanh toán bằng ví của đơn doanh nghiệp dùng ví doanh nghiệp; nhân viên không có quyền nạp/rút/chuyển/điều chỉnh ví chủ.
+- Onboarding nhân viên đã duyệt: ba lựa chọn Cá nhân / Chủ doanh nghiệp / Nhân viên doanh nghiệp. Nhân viên mới chỉ vào màn lời mời (kèm hỗ trợ/đăng xuất/chọn lại trước khi tham gia); chấp nhận membership thành công mới mở luồng sử dụng. Lưu lựa chọn trên users, không coi lựa chọn UI là quyền thành viên; backend chặn tạo đơn khi đang chờ. Không chuyển hàng loạt tài khoản cũ.
+- Không chuyển hàng loạt đơn cá nhân cũ thành đơn doanh nghiệp; không chia sẻ PIN chủ, không xóa lịch sử khi thu hồi thành viên. Giữ các giới hạn riêng của GPS/R2 và các phạm vi khác bên dưới.
 
 ## Delivery Monitoring / Violation Scope
 
@@ -247,3 +256,20 @@ Current runtime note: ba app đọc Supabase URL/anon key từ `packages/giaohan
 - Preferred design system: `AppColors`, `AppTextStyles`, `AppSpacing`, `AppRadius` trong `packages/giaohang_design/lib/src/app_theme.dart`.
 - `NavColors` và `OrderColors` đang tồn tại để hỗ trợ UI hiện có; không xóa hoặc migrate hàng loạt trong Phase 1.
 - Khi tạo UI mới, ưu tiên token trong `app_theme.dart`.
+
+## Bảo vệ chức năng tìm và phân công tài xế
+
+- Chỉ sửa hành vi tìm/phân công tài xế khi yêu cầu đang làm có liên quan trực tiếp.
+  Khi sửa chức năng khác, tránh sửa các hàm điều phối, cách xếp hạng, số ứng viên
+  hoặc nhịp gọi OSRM như một phần cleanup.
+- Mốc triển khai và các giới hạn đã duyệt nằm trong
+  `docs/handoff/fast_road_dispatch.md`. Mặc định xét 20 tài xế đủ điều kiện gần
+  điểm lấy nhất theo đường chim bay, rồi chọn theo đường bộ trong nhóm này.
+  Admin đổi `dispatch_candidate_limit` qua cấu hình có audit và snapshot đơn.
+- Sau thay đổi liên quan, chạy `node tool/check_fast_dispatch.mjs` để bảo vệ
+  kết quả chọn, chống lời mời trùng và số lần gọi mạng. Nếu sửa SQL ứng viên hoặc
+  cấu hình, chạy thêm `supabase/tests/dispatch_candidate_limit.sql` và các SQL
+  regression được liệt kê trong tài liệu bàn giao. Các script SQL rollback dữ liệu thử.
+- Kiểm thử tốc độ mô phỏng bảo vệ ngân sách gọi mạng. Chỉ công bố độ trễ trên
+  thiết bị sau khi có phép đo end-to-end. Khi thay đổi tiêu chí đã duyệt, cập nhật
+  cả kiểm thử và tài liệu kèm lý do thay đổi.

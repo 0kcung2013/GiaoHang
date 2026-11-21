@@ -59,6 +59,7 @@ class _SupportCaseScreenState extends State<SupportCaseScreen> {
       isAdmin: user['role'] == 'admin',
       repository: repository,
       embedded: true,
+      workQueue: user['role'] == 'support' && !ticket.isMonitoring,
     );
   }
 

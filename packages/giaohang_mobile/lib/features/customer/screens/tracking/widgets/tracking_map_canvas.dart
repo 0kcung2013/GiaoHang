@@ -68,12 +68,7 @@ class TrackingMapCanvas extends StatelessWidget {
           mapController: mapController,
           options: MapOptions(initialCenter: initialCenter, initialZoom: 15),
           children: [
-            TileLayer(
-              urlTemplate: 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
-              userAgentPackageName: 'com.datn.giaohang',
-              subdomains: const ['a', 'b', 'c'],
-              maxNativeZoom: 19,
-            ),
+            const CustomerMapTiles(),
             if (fullRoute != null && fullRoute!.length >= 2)
               PolylineLayer(
                 polylines: [

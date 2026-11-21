@@ -6,12 +6,14 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../constants/support_ticket_strings.dart';
 import 'support_workspace_theme.dart';
 import '../notifications/support_request_bell.dart';
+import '../../support_reviews/support_review_labels.dart';
 import '../../../core/widgets/admin_workspace_scope.dart';
 
 enum SupportWorkspaceSection {
   risks,
   orders,
   tickets,
+  reviews,
   monitoring,
   transactions,
   accounts,
@@ -81,10 +83,11 @@ class SupportWorkspaceScaffold extends StatelessWidget {
                         child: Row(
                           children: [
                             for (final section in const [
-                              SupportWorkspaceSection.risks,
                               SupportWorkspaceSection.tickets,
-                              SupportWorkspaceSection.monitoring,
                               SupportWorkspaceSection.orders,
+                              SupportWorkspaceSection.risks,
+                              SupportWorkspaceSection.reviews,
+                              SupportWorkspaceSection.monitoring,
                               SupportWorkspaceSection.transactions,
                               SupportWorkspaceSection.accounts,
                             ])
@@ -141,11 +144,35 @@ class _DesktopNavigation extends StatelessWidget {
             Expanded(
               child: SingleChildScrollView(
                 child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     for (final section in const [
-                      SupportWorkspaceSection.risks,
                       SupportWorkspaceSection.tickets,
+                      SupportWorkspaceSection.risks,
+                      SupportWorkspaceSection.reviews,
                       SupportWorkspaceSection.monitoring,
+                    ]) ...[
+                      _WorkspaceDestination(
+                        section: section,
+                        selected: activeSection == section,
+                      ),
+                      const SizedBox(height: AppSpacing.sm),
+                    ],
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(
+                        AppSpacing.md,
+                        AppSpacing.md,
+                        AppSpacing.md,
+                        AppSpacing.xs,
+                      ),
+                      child: Text(
+                        SupportTicketStrings.lookupGroup,
+                        style: AppTextStyles.labelSmall.copyWith(
+                          color: AppColors.textSecondary,
+                        ),
+                      ),
+                    ),
+                    for (final section in const [
                       SupportWorkspaceSection.orders,
                       SupportWorkspaceSection.transactions,
                       SupportWorkspaceSection.accounts,
@@ -212,7 +239,8 @@ class _WorkspaceDestination extends StatelessWidget {
   String get label => switch (section) {
     SupportWorkspaceSection.risks => SupportTicketStrings.riskQueue,
     SupportWorkspaceSection.orders => SupportTicketStrings.ordersQueue,
-    SupportWorkspaceSection.tickets => SupportTicketStrings.ticketQueue,
+    SupportWorkspaceSection.tickets => SupportTicketStrings.workTitle,
+    SupportWorkspaceSection.reviews => reviewTitle,
     SupportWorkspaceSection.monitoring => SupportTicketStrings.monitoring,
     SupportWorkspaceSection.accounts => SupportTicketStrings.accounts,
     SupportWorkspaceSection.transactions => SupportTicketStrings.transactions,
@@ -220,7 +248,8 @@ class _WorkspaceDestination extends StatelessWidget {
   IconData get icon => switch (section) {
     SupportWorkspaceSection.risks => Icons.shield_outlined,
     SupportWorkspaceSection.orders => Icons.inventory_2_outlined,
-    SupportWorkspaceSection.tickets => Icons.forum_outlined,
+    SupportWorkspaceSection.tickets => Icons.inbox_outlined,
+    SupportWorkspaceSection.reviews => Icons.star_outline_rounded,
     SupportWorkspaceSection.monitoring => Icons.radar_rounded,
     SupportWorkspaceSection.accounts => Icons.people_alt_outlined,
     SupportWorkspaceSection.transactions =>
@@ -230,6 +259,7 @@ class _WorkspaceDestination extends StatelessWidget {
     SupportWorkspaceSection.risks => '/support-risk',
     SupportWorkspaceSection.orders => '/support-orders',
     SupportWorkspaceSection.tickets => '/support-home',
+    SupportWorkspaceSection.reviews => '/support-reviews',
     SupportWorkspaceSection.monitoring => '/support-monitoring',
     SupportWorkspaceSection.accounts => '/support-accounts',
     SupportWorkspaceSection.transactions => '/support-transactions',

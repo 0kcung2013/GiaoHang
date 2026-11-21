@@ -325,7 +325,6 @@ class _MapPickerSheetState extends ConsumerState<MapPickerSheet> {
               createdAt: duplicate.createdAt,
             ),
           );
-          _showMessage(AddressPickerStrings.updatedSuccess);
         }
         ref.invalidate(savedAddressesProvider(userId));
         if (mounted) Navigator.pop(context, result);
@@ -334,10 +333,8 @@ class _MapPickerSheetState extends ConsumerState<MapPickerSheet> {
 
       if (_controller.editingAddress != null) {
         await service.updateSavedAddress(draft);
-        _showMessage(AddressPickerStrings.updatedSuccess);
       } else {
         await service.createSavedAddress(draft);
-        _showMessage(AddressPickerStrings.savedSuccess);
       }
       ref.invalidate(savedAddressesProvider(userId));
       if (mounted) Navigator.pop(context, result);
@@ -376,10 +373,8 @@ class _MapPickerSheetState extends ConsumerState<MapPickerSheet> {
       final service = ref.read(savedAddressServiceProvider);
       if (action == SavedAddressAction.setDefault) {
         await service.setDefault(address.id, userId);
-        _showMessage(AddressPickerStrings.defaultUpdatedSuccess);
       } else {
         await service.deleteSavedAddress(address.id, userId);
-        _showMessage(AddressPickerStrings.deletedSuccess);
       }
       ref.invalidate(savedAddressesProvider(userId));
     } on AddressBookException catch (error) {
@@ -398,7 +393,6 @@ class _MapPickerSheetState extends ConsumerState<MapPickerSheet> {
           .read(recentAddressServiceProvider)
           .deleteRecentAddress(address.id, userId);
       ref.invalidate(recentAddressesProvider(userId));
-      _showMessage(AddressPickerStrings.recentDeletedSuccess);
     } on AddressBookException catch (error) {
       _showMessage(error.message, isError: true);
     } finally {
@@ -423,7 +417,6 @@ class _MapPickerSheetState extends ConsumerState<MapPickerSheet> {
     try {
       await ref.read(recentAddressServiceProvider).clearHistory(userId);
       ref.invalidate(recentAddressesProvider(userId));
-      _showMessage(AddressPickerStrings.historyClearedSuccess);
     } on AddressBookException catch (error) {
       _showMessage(error.message, isError: true);
     } finally {

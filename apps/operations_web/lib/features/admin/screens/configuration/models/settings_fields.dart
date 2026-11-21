@@ -173,6 +173,14 @@ const settingsGroups = [
     'Chốt theo đơn mới. Đơn cũ giữ thời gian và phạm vi đã chốt.',
     [
       SettingsField(
+        'dispatch_candidate_limit',
+        'Số tài xế xét mỗi lượt',
+        unit: 'tài xế',
+        min: 1,
+        max: 100,
+        description: 'Xét những tài xế gần điểm lấy nhất theo đường chim bay.',
+      ),
+      SettingsField(
         'offer_seconds',
         'Thời gian phản hồi lời mời',
         unit: 'giây',

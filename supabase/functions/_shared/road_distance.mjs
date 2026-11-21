@@ -19,7 +19,45 @@ export async function rankDriversByRoadDistance(candidates, pickup, options = {}
       if (quote && quote.distance_meters <= (options.automaticRoadLimit ?? AUTOMATIC_ROAD_LIMIT)) ranked.push({ ...candidate, ...quote });
     });
   }
-  return ranked.sort((a, b) => a.distance_meters - b.distance_meters ||
+  return sortRoadQuotes(ranked);
+}
+
+// Every job keeps its own eligibility list even when coordinates are shared.
+// A failed origin chunk invalidates the whole group, so incomplete distances
+// can never select a farther driver while the nearest driver's route is unknown.
+export async function quoteDispatchPickupGroup(jobs, options = {}) {
+  const originsByKey = new Map();
+  const keyOf = c => JSON.stringify([c.user_id, c.current_lat, c.current_lng]);
+  for (const job of jobs) {
+    for (const candidate of job.candidates) originsByKey.set(keyOf(candidate), candidate);
+  }
+  const origins = [...originsByKey.values()];
+  const targets = jobs.map(job => point({lat: job.pickup_lat, lng: job.pickup_lng}));
+  const quotes = jobs.map(() => new Map());
+  const batchSize = 50 - targets.length;
+  if (batchSize < 1) throw new RoadRoutingUnavailable();
+  for (let offset = 0; offset < origins.length; offset += batchSize) {
+    if (options.deadline != null && (options.now ?? Date.now)() >= options.deadline) {
+      throw new RoadRoutingUnavailable();
+    }
+    const batch = origins.slice(offset, offset + batchSize);
+    const points = batch.map(point);
+    const table = await loadTable([...points, ...targets], points.map((_, i) => i),
+      targets.map((_, i) => i + points.length), options);
+    batch.forEach((candidate, row) => targets.forEach((target, column) => {
+      const quote = cell(table, row, column, points[row], target);
+      if (quote) quotes[column].set(keyOf(candidate), quote);
+    }));
+  }
+  return jobs.map((job, column) => sortRoadQuotes(job.candidates.flatMap(candidate => {
+    const quote = quotes[column].get(keyOf(candidate));
+    const limit = Math.max(3000, job.business_policy?.values?.auto_radius_m ?? AUTOMATIC_ROAD_LIMIT);
+    return quote && quote.distance_meters <= limit ? [{...candidate, ...quote}] : [];
+  })));
+}
+
+function sortRoadQuotes(quotes) {
+  return quotes.sort((a, b) => a.distance_meters - b.distance_meters ||
     (b.rating ?? 0) - (a.rating ?? 0) ||
     a.duration_seconds - b.duration_seconds || String(a.user_id).localeCompare(String(b.user_id)));
 }

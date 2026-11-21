@@ -19,6 +19,7 @@ import '../../navigation/widgets/driver_order_cancellation_guard.dart';
 import '../utils/driver_home_formatters.dart';
 import '../driver_home_strings.dart';
 import '../providers/driver_offer_acceptance_provider.dart';
+import 'driver_dashboard_order_card.dart';
 import 'driver_order_card_components.dart';
 import 'driver_order_distance_summary.dart';
 import 'driver_order_finance_panel.dart';
@@ -46,12 +47,14 @@ class DriverOrderCard extends ConsumerStatefulWidget {
     this.acceptDriverId,
     this.driverPosition,
     this.showCancelAction = false,
+    this.showDashboardSummary = false,
   });
 
   final OrderModel order;
   final String? acceptDriverId;
   final LatLng? driverPosition;
   final bool showCancelAction;
+  final bool showDashboardSummary;
 
   @override
   ConsumerState<DriverOrderCard> createState() => _DriverOrderCardState();
@@ -142,26 +145,19 @@ class _DriverOrderCardState extends ConsumerState<DriverOrderCard> {
         _isConfirmingTransfer = false;
         _isTransferring = true;
       });
-      final nextDriverId = await ref
+      await ref
           .read(customerOrderServiceProvider)
           .transferOrder(widget.order.id, driverId);
       container.invalidate(availableOrdersProvider(driverId));
       container.invalidate(driverOrdersProvider(driverId));
       final state = await refreshTransferAcceptance(container, driverId);
-      if (messenger.mounted) {
+      if (messenger.mounted &&
+          state?.isLocked == true &&
+          state?.lockReason == DriverOfferTransferState.lockReason) {
         messenger.showSnackBar(
-          SnackBar(
-            content: Text(
-              state?.isLocked == true &&
-                      state?.lockReason == DriverOfferTransferState.lockReason
-                  ? DriverOfferTransferStrings.lockedMessage
-                  : nextDriverId?.isNotEmpty == true
-                  ? 'Đã chuyển đơn cho tài xế gần hơn.'
-                  : 'Đã chuyển đơn. Hiện chưa có tài xế khác phù hợp.',
-            ),
-            backgroundColor: state?.isLocked == true
-                ? AppColors.warning
-                : AppColors.success,
+          const SnackBar(
+            content: Text(DriverOfferTransferStrings.lockedMessage),
+            backgroundColor: AppColors.warning,
             behavior: SnackBarBehavior.floating,
           ),
         );
@@ -225,12 +221,39 @@ class _DriverOrderCardState extends ConsumerState<DriverOrderCard> {
     }
   }
 
+  Widget? _monitoringPanel({bool compact = false}) {
+    final order = widget.order;
+    final driverId = order.driverId;
+    if (order.driverMonitoring == null || driverId == null) return null;
+
+    return DriverMonitoringPanel(
+      orderId: order.id,
+      pickupArrivedAt: order.pickupArrivedAt,
+      holdingGoods:
+          order.actualPickedUpAt != null || order.status == 'delivering',
+      onRecover: () =>
+          recoverDriverOrderGps(ref, orderId: order.id, userId: driverId),
+      compact: compact,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     if (widget.order.isRecipientHeld) {
       return DriverHeldOrderCard(order: widget.order);
     }
     final order = widget.order;
+    final isActive = isActiveDriverOrder(order);
+    if (widget.showDashboardSummary && isActive) {
+      return DriverDashboardOrderCard(
+        order: order,
+        onContinue: _openNavigation,
+        monitoring: _monitoringPanel(compact: true),
+        cancellationAction: widget.showCancelAction
+            ? DriverCancelOrderAction(order: order)
+            : null,
+      );
+    }
     final color = statusColor(order.status);
     final canAccept = widget.acceptDriverId != null && isAvailableOrder(order);
     final acceptance = canAccept
@@ -240,9 +263,9 @@ class _DriverOrderCardState extends ConsumerState<DriverOrderCard> {
         : null;
     final acceptanceBlocked =
         canAccept && (acceptance == null || acceptance.isLocked);
-    final canContinueDelivery = !canAccept && isActiveDriverOrder(order);
+    final canContinueDelivery = !canAccept && isActive;
     final isDelivered = order.status == 'delivered';
-    final canTap = isActiveDriverOrder(order) || isDelivered;
+    final canTap = isActive || isDelivered;
     final reviewAsync = isDelivered
         ? ref.watch(driverCustomerReviewProvider(order.id))
         : null;
@@ -303,6 +326,7 @@ class _DriverOrderCardState extends ConsumerState<DriverOrderCard> {
       );
     }
 
+    final monitoring = canContinueDelivery ? _monitoringPanel() : null;
     return Material(
       color: Colors.transparent,
       child: InkWell(
@@ -419,20 +443,8 @@ class _DriverOrderCardState extends ConsumerState<DriverOrderCard> {
                     ),
                     if (canContinueDelivery) ...[
                       const SizedBox(height: AppSpacing.lg),
-                      if (order.driverMonitoring != null &&
-                          order.driverId != null) ...[
-                        DriverMonitoringPanel(
-                          orderId: order.id,
-                          pickupArrivedAt: order.pickupArrivedAt,
-                          holdingGoods:
-                              order.actualPickedUpAt != null ||
-                              order.status == 'delivering',
-                          onRecover: () => recoverDriverOrderGps(
-                            ref,
-                            orderId: order.id,
-                            userId: order.driverId!,
-                          ),
-                        ),
+                      if (monitoring != null) ...[
+                        monitoring,
                         const SizedBox(height: AppSpacing.md),
                       ],
                       DriverContinueDeliveryButton(

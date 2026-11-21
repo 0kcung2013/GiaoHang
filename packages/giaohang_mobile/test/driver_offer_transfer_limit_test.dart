@@ -169,7 +169,7 @@ void main() {
       await _confirm(tester);
       expect(fixture.orders.calls, 1);
       expect(fixture.count, 1);
-      expect(find.textContaining('Đã chuyển đơn'), findsOneWidget);
+      expect(find.byType(SnackBar), findsNothing);
       expect(tester.takeException(), isNull);
     },
   );

@@ -13,49 +13,73 @@ class CustomerClassificationScreen extends ConsumerWidget {
   final bool onboarding;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) => Scaffold(
-    backgroundColor: AppColors.bgLight,
-    appBar: AppBar(
-      automaticallyImplyLeading: !onboarding,
-      backgroundColor: AppColors.bgCard,
-      title: Text(
-        CustomerClassificationStrings.accountTitle,
-        style: AppTextStyles.headingMedium,
+  Widget build(BuildContext context, WidgetRef ref) {
+    final profile = ref.watch(customerAccountProfileProvider);
+    if (onboarding && profile.valueOrNull?.businessEmployeeMode == true) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (context.mounted) context.go('/employee-invitations');
+      });
+      return const Scaffold(
+        body: Center(child: CircularProgressIndicator(color: AppColors.accent)),
+      );
+    }
+    if (onboarding && profile.valueOrNull?.hasCustomerClassification == true) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (context.mounted) {
+          context.go(
+            profile.valueOrNull?.customerType == 'business'
+                ? '/customer-home?tab=account'
+                : '/customer-home',
+          );
+        }
+      });
+      return const Scaffold(
+        backgroundColor: AppColors.bgLight,
+        body: Center(child: CircularProgressIndicator(color: AppColors.accent)),
+      );
+    }
+    return Scaffold(
+      backgroundColor: AppColors.bgLight,
+      appBar: AppBar(
+        automaticallyImplyLeading: !onboarding,
+        backgroundColor: AppColors.bgCard,
+        title: Text(
+          CustomerClassificationStrings.accountTitle,
+          style: AppTextStyles.headingMedium,
+        ),
+        actions: [
+          if (onboarding)
+            TextButton(
+              onPressed: () => context.push('/help'),
+              child: const Text(CustomerClassificationStrings.support),
+            ),
+        ],
       ),
-      actions: [
-        if (onboarding)
-          TextButton(
-            onPressed: () => context.push('/help'),
-            child: const Text(CustomerClassificationStrings.support),
-          ),
-      ],
-    ),
-    body: SafeArea(
-      child: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 640),
-          child: ref
-              .watch(customerAccountProfileProvider)
-              .when(
-                loading: () => const Center(
-                  child: CircularProgressIndicator(color: AppColors.accent),
-                ),
-                error: (_, _) => CustomerAccountState(
-                  message: CustomerAccountStrings.loadError,
-                  onRetry: () => ref.invalidate(customerAccountProfileProvider),
-                ),
-                data: (profile) => profile == null
-                    ? const CustomerAccountState(
-                        message: CustomerAccountStrings.signIn,
-                      )
-                    : CustomerClassificationForm(
-                        key: ValueKey(profile.id),
-                        profile: profile,
-                        onboarding: onboarding,
-                      ),
+      body: SafeArea(
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 640),
+            child: profile.when(
+              loading: () => const Center(
+                child: CircularProgressIndicator(color: AppColors.accent),
               ),
+              error: (_, _) => CustomerAccountState(
+                message: CustomerAccountStrings.loadError,
+                onRetry: () => ref.invalidate(customerAccountProfileProvider),
+              ),
+              data: (profile) => profile == null
+                  ? const CustomerAccountState(
+                      message: CustomerAccountStrings.signIn,
+                    )
+                  : CustomerClassificationForm(
+                      key: ValueKey(profile.id),
+                      profile: profile,
+                      onboarding: onboarding,
+                    ),
+            ),
+          ),
         ),
       ),
-    ),
-  );
+    );
+  }
 }

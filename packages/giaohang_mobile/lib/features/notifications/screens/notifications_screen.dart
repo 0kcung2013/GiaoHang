@@ -7,6 +7,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'package:giaohang_design/giaohang_design.dart';
 import '../../../core/providers/customer_providers.dart';
+import '../../driver/violations/driver_violation_repository.dart';
 import '../models/notification_inbox_item.dart';
 import '../notification_strings.dart';
 import '../widgets/notification_details_sheet.dart';
@@ -96,6 +97,13 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
             onRefresh: () => _refresh(user.id),
             onItemTap: (item) {
               unawaited(_markItemAsRead(item, user.id));
+              if (widget.audience == NotificationAudience.driver &&
+                  item.latest.reviewCaseId != null) {
+                context.push(
+                  '$driverViolationsPath/${item.latest.reviewCaseId}',
+                );
+                return;
+              }
               if (item.latest.supportTicketId != null ||
                   item.latest.riskReportId != null) {
                 unawaited(openNotificationCase(context, item.latest));

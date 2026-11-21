@@ -14,19 +14,16 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text(DriverHomeStrings.bannerTitle), findsOneWidget);
     expect(find.text(DriverHomeStrings.bannerOnlineSubtitle), findsOneWidget);
+    expect(find.byIcon(Icons.wifi_rounded), findsOneWidget);
     expect(
-      find.bySemanticsLabel(DriverHomeStrings.bannerSemanticLabel),
-      findsOneWidget,
+      tester.getSize(find.byType(DriverHomeBanner)).height,
+      inInclusiveRange(48.0, 56.0),
     );
-    expect(find.byType(Image), findsOneWidget);
-    final image = tester.widget<Image>(find.byType(Image));
-    final resizedImage = image.image as ResizeImage;
-    expect(
-      (resizedImage.imageProvider as AssetImage).assetName,
-      'packages/giaohang_mobile/assets/images/driver_home_courier_banner_v2.png',
-    );
+
+    await tester.tap(find.text(DriverHomeStrings.bannerOnlineSubtitle));
+    await tester.pumpAndSettle();
+    expect(find.byType(Drawer), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -52,7 +49,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.byType(Image), findsOneWidget);
+    expect(find.byIcon(Icons.wifi_rounded), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }
@@ -78,6 +75,7 @@ class _BannerPreview extends StatelessWidget {
           return MediaQuery(
             data: MediaQuery.of(context).copyWith(textScaler: textScaler),
             child: Scaffold(
+              drawer: const Drawer(),
               body: SafeArea(
                 child: SingleChildScrollView(
                   padding: const EdgeInsets.all(20),

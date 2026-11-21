@@ -29,8 +29,9 @@ DriverOrderRouteRequest driverOrderRouteRequest(
     deliveryLng: order.deliveryLng,
   ),
   driverPosition:
-      order.routeDistance != null &&
-          (driverId == null || driverId == order.driverId)
+      OrderRouteDistance.isValidMeters(order.pickupRoadDistanceMeters) ||
+          (order.routeDistance != null &&
+              (driverId == null || driverId == order.driverId))
       ? null
       : driverPosition,
   pickupRoadMeters: order.pickupRoadDistanceMeters,
@@ -60,7 +61,10 @@ final driverOrderRouteDistanceProvider = FutureProvider.autoDispose
       var origin = request.driverPosition;
       final service = ref.watch(driverOrderRouteDistanceServiceProvider);
       final driverId = request.key.driverId;
-      if (origin == null && driverId != null && driverId.isNotEmpty) {
+      if (origin == null &&
+          !OrderRouteDistance.isValidMeters(request.pickupRoadMeters) &&
+          driverId != null &&
+          driverId.isNotEmpty) {
         try {
           final driver = await ref.watch(
             driverByUserIdProvider(driverId).future,

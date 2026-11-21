@@ -5,18 +5,22 @@ import 'package:giaohang_design/giaohang_design.dart';
 import '../pickup_handoff_strings.dart';
 
 class PickupCodeField extends StatelessWidget {
-  const PickupCodeField({super.key, required this.onChanged});
+  const PickupCodeField({
+    super.key,
+    required this.onChanged,
+    this.enabled = true,
+  });
   final ValueChanged<String> onChanged;
+  final bool enabled;
 
   @override
   Widget build(BuildContext context) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(PickupHandoffStrings.driverNotice, style: AppTextStyles.bodySmall),
-        const SizedBox(height: AppSpacing.md),
         TextField(
           key: const Key('pickup-code-input'),
+          enabled: enabled,
           keyboardType: TextInputType.number,
           textInputAction: TextInputAction.done,
           autocorrect: false,
@@ -28,9 +32,18 @@ class PickupCodeField extends StatelessWidget {
           decoration: InputDecoration(
             labelText: PickupHandoffStrings.codeLabel,
             labelStyle: AppTextStyles.bodyMedium,
+            helperText: PickupHandoffStrings.driverCodeHint,
+            helperMaxLines: 2,
+            helperStyle: AppTextStyles.bodySmall.copyWith(
+              color: AppColors.textSecondary,
+            ),
             filled: true,
             fillColor: AppColors.bgLight,
             counterText: '',
+            enabledBorder: const OutlineInputBorder(
+              borderRadius: AppRadius.md,
+              borderSide: BorderSide(color: AppColors.border),
+            ),
             border: const OutlineInputBorder(
               borderRadius: AppRadius.md,
               borderSide: BorderSide(color: AppColors.border),

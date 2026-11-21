@@ -4,7 +4,10 @@
   đơn đang giao/hoàn, lời mời khác, rejected_by và số dư ví.
 - PostGIS lọc rộng 2,2 km; 200 m bổ sung phục vụ sai lệch snap của routing.
   Khoảng cách này chỉ giảm số tọa độ gửi OSRM.
-- OSRM Table tính hướng **tài xế → điểm lấy**, xử lý mọi ứng viên theo batch.
+- RPC lấy tối đa `dispatch_candidate_limit` tài xế đủ điều kiện gần điểm lấy nhất
+  theo đường chim bay, mặc định 20. Admin chỉnh từ 1 đến 100 ở Phân công đơn.
+  Giá trị được chốt theo snapshot đơn mới, snapshot cũ thiếu khóa dùng mặc định 20.
+- OSRM Table tính hướng **tài xế → điểm lấy**, xử lý nhóm ứng viên đã chọn theo batch.
   Xếp theo độ dài tuyến được OSRM đề xuất, thời gian rồi user ID khi bằng nhau.
   Profile driving của server công cộng tìm tuyến nhanh; không khẳng định tuyến
   có độ dài nhỏ nhất tuyệt đối hoặc ETA có dữ liệu giao thông thời gian thực.
@@ -14,7 +17,13 @@
 - Trigger đơn mới, reject, retry, online và cron timeout gọi cùng dispatcher.
   pg_net chỉ gửi request sau khi transaction commit. Cron hiện có chạy mỗi 5 giây.
   Vault giữ secret xác thực giữa PostgreSQL và Edge; không đưa xuống app.
-- Redis dùng lease 55 giây, cache theo tọa độ trong 20 giây và giới hạn gọi OSRM.
+- Dispatcher nhận `order_id` của đơn cần xử lý. RPC `road_dispatch_batch` lấy
+  tối đa 20 đơn và snapshot ứng viên trong cùng lượt DB; đơn được chỉ định có
+  chỗ trong lô. Cron bỏ qua đơn chưa có ứng viên để tránh chiếm hết lượt thử lại.
+- Các đơn liên tiếp dùng chung ứng viên chia sẻ OSRM Table, tối đa 10 điểm lấy
+  và 50 tọa độ mỗi request. Mỗi đơn chọn riêng người gần nhất còn khả dụng theo
+  thứ tự tạo trong lô. RPC commit tiếp tục kiểm tra điều kiện dưới khóa DB.
+- Redis dùng lease riêng từng đơn 55 giây, cache theo tọa độ trong 20 giây và giới hạn gọi OSRM.
   Dispatcher mất lease không được commit. OSRM lỗi thì đơn chờ cron thử lại;
   không fallback sang đường chim bay.
 - FreePick tìm đơn trong vòng trên 2 đến 3 km theo đường, cập nhật lại sau 25 giây.
@@ -34,8 +43,11 @@ gateway JWT vì tự xác thực bằng secret Vault; các endpoint app bật JW
 
 ## Kiểm tra tập trung
 
-node --test supabase/functions/_shared/road_distance_test.mjs supabase/functions/_shared/road_redis_test.mjs
+node tool/check_fast_dispatch.mjs
 
 SQL regression: supabase/tests/road_distance_dispatch_regression.sql.
 Transaction dùng các account tài xế/khách có sẵn và rollback toàn bộ dữ liệu thử.
 Kiểm tra HTTP transport qua net._http_response mà không xuất request headers.
+
+Thiết lập, kiểm chứng bản điều phối theo lô và khôi phục được ghi tại
+`docs/handoff/fast_road_dispatch.md`.

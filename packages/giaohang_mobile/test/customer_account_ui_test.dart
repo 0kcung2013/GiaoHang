@@ -218,6 +218,9 @@ void main() {
         find.text(CustomerAccountStrings.history),
         250,
       );
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text(CustomerAccountStrings.history));
+      await tester.pumpAndSettle();
       await tester.tap(find.text(CustomerAccountStrings.history));
       await tester.pumpAndSettle();
       expect(router.routeInformationProvider.value.uri.queryParameters, {

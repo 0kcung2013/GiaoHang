@@ -18,6 +18,7 @@ import '../widgets/support_ticket_detail_content.dart';
 import '../widgets/support_monitoring_overview.dart';
 import '../widgets/support_monitoring_journey_button.dart';
 import '../constants/support_monitoring_strings.dart';
+import '../constants/support_ticket_strings.dart';
 import 'support_ticket_operation_dialogs.dart';
 
 class SupportTicketDetailDialog extends StatefulWidget {
@@ -28,6 +29,9 @@ class SupportTicketDetailDialog extends StatefulWidget {
     required this.repository,
     this.completionRepository,
     this.embedded = false,
+    this.workQueue = false,
+    this.onChanged,
+    this.onClose,
     super.key,
   });
 
@@ -37,6 +41,9 @@ class SupportTicketDetailDialog extends StatefulWidget {
   final SupportTicketRepository repository;
   final SupportCompletionRepository? completionRepository;
   final bool embedded;
+  final bool workQueue;
+  final VoidCallback? onChanged;
+  final VoidCallback? onClose;
 
   @override
   State<SupportTicketDetailDialog> createState() =>
@@ -230,6 +237,7 @@ class _SupportTicketDetailDialogState extends State<SupportTicketDetailDialog> {
   }
 
   Future<void> _run(Future<void> Function() action) async {
+    if (_busy) return;
     setState(() {
       _busy = true;
       _error = null;
@@ -237,8 +245,23 @@ class _SupportTicketDetailDialogState extends State<SupportTicketDetailDialog> {
     try {
       await action();
       await _refreshTicket();
+      if (mounted) widget.onChanged?.call();
     } on PostgrestException catch (error) {
-      if (mounted) setState(() => _error = error.message);
+      if (widget.workQueue && mounted) {
+        await _refreshTicket();
+        if (mounted) widget.onChanged?.call();
+      }
+      if (mounted) {
+        setState(
+          () => _error = switch (error.message) {
+            'Support ticket is not open' =>
+              'Hồ sơ đã đổi trạng thái. Hãy kiểm tra lại thông tin.',
+            'Support ticket is assigned to another staff member' =>
+              'Hồ sơ đã được nhân viên khác tiếp nhận.',
+            _ => error.message,
+          },
+        );
+      }
     } catch (_) {
       if (mounted) setState(() => _error = 'Không thể cập nhật hồ sơ.');
     } finally {
@@ -300,6 +323,10 @@ class _SupportTicketDetailDialogState extends State<SupportTicketDetailDialog> {
       visibility: visibility,
     );
     await _loadMessages();
+    if (widget.workQueue && visibility == CaseMessageVisibility.public) {
+      await _refreshTicket();
+    }
+    if (mounted) widget.onChanged?.call();
   }
 
   Future<void> _convertToRisk() async {
@@ -345,6 +372,16 @@ class _SupportTicketDetailDialogState extends State<SupportTicketDetailDialog> {
           header: SupportTicketDetailHeader(
             ticket: ticket,
             onRefresh: _busy || _retrying ? null : _retry,
+            onClose: widget.onClose,
+            statusLabel: widget.workQueue
+                ? switch (ticket.status) {
+                    SupportTicketStatus.waitingCustomer =>
+                      SupportTicketStrings.waitingForRequester,
+                    SupportTicketStatus.waitingAdmin =>
+                      SupportTicketStrings.waitingForAdmin,
+                    _ => null,
+                  }
+                : null,
           ),
           alerts: [
             if (_retrying)
@@ -450,6 +487,7 @@ class _SupportTicketDetailDialogState extends State<SupportTicketDetailDialog> {
                 )
               : SupportTicketActions(
                   ticket: ticket,
+                  workQueue: widget.workQueue,
                   assignedToMe: _assignedToMe,
                   isAdmin: widget.isAdmin,
                   busy: _busy || _checkingCompletion,

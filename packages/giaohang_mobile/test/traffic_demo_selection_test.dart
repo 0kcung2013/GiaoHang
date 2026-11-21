@@ -10,7 +10,9 @@ import 'package:giaohang_mobile/features/customer/screens/create_order/widgets/m
 import 'package:giaohang_mobile/features/customer/screens/create_order/widgets/order_location_step.dart';
 import 'package:giaohang_mobile/features/customer/screens/create_order/widgets/traffic_demo_route_selector.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
+import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:geolocator/geolocator.dart';
@@ -22,6 +24,36 @@ const peak = TrafficDemoScenario.hcmHistoricCongestion;
 const offPeak = TrafficDemoScenario.hcmHistoricClearTraffic;
 const changedDelivery = LatLng(10.855, 106.743);
 const changedPickup = LatLng(10.841, 106.741);
+
+class _RecoverableTiles extends ReturnMapTestTiles {
+  bool available = false;
+  String? requestedTemplate;
+  int loadedRequests = 0;
+
+  @override
+  ImageProvider getImage(TileCoordinates coordinates, TileLayer options) {
+    requestedTemplate = options.urlTemplate;
+    if (!available) return const _UnavailableTile();
+    loadedRequests++;
+    return super.getImage(coordinates, options);
+  }
+}
+
+class _UnavailableTile extends ImageProvider<_UnavailableTile> {
+  const _UnavailableTile();
+
+  @override
+  Future<_UnavailableTile> obtainKey(ImageConfiguration configuration) =>
+      SynchronousFuture(this);
+
+  @override
+  ImageStreamCompleter loadImage(
+    _UnavailableTile key,
+    ImageDecoderCallback decode,
+  ) => OneFrameImageStreamCompleter(
+    Future<ImageInfo>.error(StateError('Temporary network failure')),
+  );
+}
 
 MapPickerResult selection(LatLng point, String address) => MapPickerResult(
   position: point,
@@ -53,6 +85,7 @@ Future<void> openScreen(
   OrderMapPickerController picker, {
   GlobalKey? capture,
   double textScale = 1,
+  TileProvider? tiles,
 }) async {
   await tester.pumpWidget(
     RepaintBoundary(
@@ -64,7 +97,7 @@ Future<void> openScreen(
             child: CreateOrderScreen(
               mapPicker: picker,
               osrm: _NoRoute(),
-              tileProvider: ReturnMapTestTiles(),
+              tileProvider: tiles ?? ReturnMapTestTiles(),
             ),
           ),
         ),
@@ -79,6 +112,39 @@ void main() {
     await ReturnMapTestTiles.prepare();
     await prepareUtrafficCaptureFonts();
   });
+
+  testWidgets(
+    'tile failure shows a retry and recovers without reopening the form',
+    (tester) async {
+      await tester.binding.setSurfaceSize(const Size(320, 568));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      final tiles = _RecoverableTiles();
+      await openScreen(tester, _Picker([]), tiles: tiles);
+      expect(find.text('Chưa tải được bản đồ'), findsOneWidget);
+      expect(
+        tiles.requestedTemplate,
+        'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+      );
+
+      final layer = find.byType(TileLayer);
+      final context = tester.element(layer);
+      final center = MapCamera.of(context).center;
+      final image = ReturnMapTestTiles().getImage(
+        const TileCoordinates(0, 0, 0),
+        tester.widget<TileLayer>(layer),
+      );
+      await tester.runAsync(() => precacheImage(image, context));
+      tiles.available = true;
+      await tester.tap(find.text('Tải lại'));
+      await tester.pumpAndSettle();
+      expect(find.text('Chưa tải được bản đồ'), findsNothing);
+      expect(find.text('Đang tải bản đồ'), findsNothing);
+      expect(find.byType(OrderLocationStep), findsOneWidget);
+      expect(tiles.loadedRequests, greaterThan(0));
+      expect(MapCamera.of(tester.element(layer)).center, center);
+      expect(tester.takeException(), isNull);
+    },
+  );
 
   testWidgets(
     'sample route and forecast time are independent after editing and cancelling pins',

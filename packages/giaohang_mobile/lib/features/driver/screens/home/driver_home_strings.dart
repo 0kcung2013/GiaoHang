@@ -35,11 +35,9 @@ class DriverHomeStrings {
   static const walletLaterAction = 'Để sau';
   static const walletCloseAction = 'Đóng thông báo số dư';
 
-  static const bannerTitle = 'Chủ động từng chuyến';
-  static const bannerOnlineSubtitle = 'Đơn phù hợp sẽ xuất hiện tại đây.';
-  static const bannerOfflineSubtitle = 'Mở menu để bật nhận đơn.';
-  static const bannerSemanticLabel =
-      'Minh họa tài xế kiểm tra lộ trình bên xe máy có thùng và kiện hàng.';
+  static const emptyActiveOrders = 'Chưa có đơn đang giao';
+  static const bannerOnlineSubtitle = 'Đang nhận đơn mới';
+  static const bannerOfflineSubtitle = 'Đã tạm dừng nhận đơn';
 
   static const offerCountdownLabel = 'Thời gian nhận đơn';
   static const offerAutoTransferHint =

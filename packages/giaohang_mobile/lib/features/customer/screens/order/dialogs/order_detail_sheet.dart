@@ -16,11 +16,15 @@ import '../order_helpers.dart';
 import 'order_detail_strings.dart';
 import 'widgets/order_cancel_section.dart';
 import 'widgets/order_detail_activity.dart';
+import 'widgets/order_detail_expandable.dart';
 import 'widgets/order_detail_header.dart';
 import 'widgets/order_detail_information.dart';
 import 'widgets/order_tracking_action.dart';
 import 'widgets/order_print_label_action.dart';
 import 'widgets/order_risk_report_section.dart';
+import '../edit/order_edit_draft.dart';
+import '../edit/order_edit_sheet.dart';
+import '../edit/order_edit_strings.dart';
 
 const orderDetailSheetKey = Key('order-detail-sheet');
 
@@ -77,6 +81,7 @@ class _OrderDetailSheetState extends ConsumerState<OrderDetailSheet> {
   bool _isCancelling = false;
   String? _cancellationError;
   ScrollController? _sheetScrollController;
+  OrderModel? _editedOrder;
 
   @override
   void dispose() {
@@ -86,11 +91,15 @@ class _OrderDetailSheetState extends ConsumerState<OrderDetailSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final initialOrder = widget.order;
+    final initialOrder = _editedOrder ?? widget.order;
     final liveOrder = ref
         .watch(orderByTrackingCodeProvider(initialOrder.trackingCode))
         .valueOrNull;
-    final order = liveOrder?.id == initialOrder.id ? liveOrder! : initialOrder;
+    final order =
+        liveOrder?.id == initialOrder.id &&
+            !liveOrder!.updatedAt.isBefore(initialOrder.updatedAt)
+        ? liveOrder
+        : initialOrder;
     ref.watch(
       trackedOrderRealtimeProvider((
         orderId: order.id,
@@ -108,6 +117,8 @@ class _OrderDetailSheetState extends ConsumerState<OrderDetailSheet> {
         ? OrderDetailStrings.cancelLockedDescription
         : null;
     final note = order.note?.trim();
+    final delivered = order.status == 'delivered';
+    final isClosed = delivered || order.status == 'cancelled';
 
     return DraggableScrollableSheet(
       initialChildSize: 0.92,
@@ -145,6 +156,23 @@ class _OrderDetailSheetState extends ConsumerState<OrderDetailSheet> {
                     order: order,
                     status: OrderStatusView.fromStatus(order.status),
                   ),
+                  if (canEditCustomerOrder(order)) ...[
+                    const SizedBox(height: AppSpacing.sm),
+                    OutlinedButton.icon(
+                      onPressed: _isCancelling ? null : () => _editOrder(order),
+                      icon: const Icon(Icons.edit_outlined),
+                      label: const Text(OrderEditStrings.action),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: AppColors.primary,
+                        minimumSize: const Size(48, 48),
+                        side: const BorderSide(color: AppColors.border),
+                        shape: const RoundedRectangleBorder(
+                          borderRadius: AppRadius.md,
+                        ),
+                        textStyle: AppTextStyles.labelMedium,
+                      ),
+                    ),
+                  ],
                   if (CustomerPickupCodeCard.isRelevant(order)) ...[
                     const SizedBox(height: AppSpacing.md),
                     CustomerPickupCodeCard(
@@ -152,42 +180,11 @@ class _OrderDetailSheetState extends ConsumerState<OrderDetailSheet> {
                       order: order,
                     ),
                   ],
-                  if (order.trackingCode.trim().isNotEmpty) ...[
+                  if (!isClosed && order.trackingCode.trim().isNotEmpty) ...[
                     const SizedBox(height: AppSpacing.md),
                     OrderTrackingAction(onPressed: _openTracking),
                   ],
-                  const SizedBox(height: AppSpacing.md),
-                  OrderPrintLabelAction(order: order),
-                  const SizedBox(height: AppSpacing.md),
-                  OrderDetailCargoCard(order: order),
-                  const SizedBox(height: AppSpacing.md),
-                  OrderDetailRouteCard(order: order),
-                  const SizedBox(height: AppSpacing.md),
-                  OrderDetailPaymentCard(order: order),
-                  if (note != null && note.isNotEmpty) ...[
-                    const SizedBox(height: AppSpacing.md),
-                    OrderDetailNoteCard(note: note),
-                  ],
-                  const SizedBox(height: AppSpacing.md),
-                  OrderDetailItemsSection(orderId: order.id),
-                  const SizedBox(height: AppSpacing.md),
-                  OrderDetailTimelineSection(order: order),
-                  if (const {
-                    'picking_up',
-                    'delivering',
-                    'delivered',
-                  }.contains(order.status)) ...[
-                    const SizedBox(height: AppSpacing.md),
-                    CustomerDeliveryProofSection(
-                      orderId: order.id,
-                      orderStatus: order.status,
-                    ),
-                  ],
-                  if (shouldShowAssignedDriverForOrder(order)) ...[
-                    const SizedBox(height: AppSpacing.md),
-                    AssignedDriverCard(orderId: order.id),
-                  ],
-                  if (order.status == 'delivered') ...[
+                  if (delivered) ...[
                     const SizedBox(height: AppSpacing.md),
                     OrderReviewSection(order: order),
                   ],
@@ -196,6 +193,60 @@ class _OrderDetailSheetState extends ConsumerState<OrderDetailSheet> {
                     order: order,
                     supportRepository: widget.supportRepository,
                     riskRepository: widget.riskRepository,
+                  ),
+                  if (const {
+                    'picking_up',
+                    'delivering',
+                    'delivered',
+                  }.contains(order.status)) ...[
+                    const SizedBox(height: AppSpacing.md),
+                    OrderDetailExpandable(
+                      key: const PageStorageKey('order-detail-proofs'),
+                      title: OrderDetailStrings.proofGroup,
+                      icon: Icons.photo_library_outlined,
+                      children: [
+                        CustomerDeliveryProofSection(
+                          orderId: order.id,
+                          orderStatus: order.status,
+                        ),
+                      ],
+                    ),
+                  ],
+                  const SizedBox(height: AppSpacing.md),
+                  OrderDetailExpandable(
+                    key: const PageStorageKey('order-detail-information'),
+                    title: OrderDetailStrings.detailsGroup,
+                    icon: Icons.inventory_2_outlined,
+                    children: [
+                      OrderDetailCargoCard(order: order),
+                      const SizedBox(height: AppSpacing.sm),
+                      OrderDetailRouteCard(order: order),
+                      const SizedBox(height: AppSpacing.sm),
+                      OrderDetailPaymentCard(order: order),
+                      if (note != null && note.isNotEmpty) ...[
+                        const SizedBox(height: AppSpacing.sm),
+                        OrderDetailNoteCard(note: note),
+                      ],
+                      const SizedBox(height: AppSpacing.sm),
+                      OrderDetailItemsSection(orderId: order.id),
+                      if (shouldShowAssignedDriverForOrder(order)) ...[
+                        const SizedBox(height: AppSpacing.sm),
+                        AssignedDriverCard(orderId: order.id),
+                      ],
+                      const SizedBox(height: AppSpacing.sm),
+                      OrderPrintLabelAction(order: order),
+                    ],
+                  ),
+                  const SizedBox(height: AppSpacing.md),
+                  OrderDetailExpandable(
+                    key: const PageStorageKey('order-detail-history'),
+                    title: OrderDetailStrings.historyGroup,
+                    icon: Icons.history_rounded,
+                    children: [
+                      if (isClosed && order.trackingCode.trim().isNotEmpty)
+                        OrderTrackingAction(onPressed: _openTracking),
+                      OrderDetailTimelineSection(order: order),
+                    ],
                   ),
                   if (canCancel || cancellationLockedReason != null) ...[
                     const SizedBox(height: AppSpacing.md),
@@ -227,6 +278,21 @@ class _OrderDetailSheetState extends ConsumerState<OrderDetailSheet> {
     final router = GoRouter.of(context);
     Navigator.of(context).pop();
     router.go('/customer-home?tab=tracking&code=${Uri.encodeComponent(code)}');
+  }
+
+  Future<void> _editOrder(OrderModel order) async {
+    final saved = await showOrderEditSheet(context, order);
+    if (!mounted || saved == null) return;
+    setState(() => _editedOrder = saved);
+    ref
+        .read(customerOrderListRevisionProvider(widget.customerId).notifier)
+        .state++;
+    ref.invalidate(customerOrdersProvider(widget.customerId));
+    ref.invalidate(recentOrdersProvider(widget.customerId));
+    ref.invalidate(activeOrderProvider(widget.customerId));
+    ref.invalidate(orderByIdProvider(saved.id));
+    ref.invalidate(orderByTrackingCodeProvider(saved.trackingCode));
+    ref.invalidate(orderStatusLogsProvider(saved.id));
   }
 
   void _showCancellationReasonInput() {
@@ -274,14 +340,7 @@ class _OrderDetailSheetState extends ConsumerState<OrderDetailSheet> {
       ref.invalidate(customerOrdersProvider(widget.customerId));
       ref.invalidate(orderByIdProvider(widget.order.id));
       if (!mounted) return;
-      final messenger = ScaffoldMessenger.of(context);
       Navigator.of(context).pop();
-      messenger.showSnackBar(
-        const SnackBar(
-          content: Text(OrderDetailStrings.cancelledSuccess),
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
     } catch (error) {
       if (!mounted) return;
       setState(() {

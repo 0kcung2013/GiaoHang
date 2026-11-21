@@ -127,33 +127,42 @@ class _DriverOrdersBodyState extends ConsumerState<DriverOrdersBody> {
               'driver=${driverOrders.length} visible=${visibleOrders.length}',
         );
 
-        return DriverOrdersList(
-          filter: _selectedFilter,
-          orders: visibleOrders,
-          acceptDriverId: _selectedFilter == DriverOrderFilter.available
-              ? driver.userId
-              : null,
-          contentPadding: widget.contentPadding,
-          maxContentWidth: widget.maxContentWidth,
-          header: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              DriverOrdersOverview(
-                isAvailable: driver.isAvailable,
-                hasActiveOrder: hasActiveOrder,
-                availableCount: allCounts[DriverOrderFilter.available] ?? 0,
-                activeCount: allCounts[DriverOrderFilter.active] ?? 0,
-                completedCount: allCounts[DriverOrderFilter.completed] ?? 0,
+        return Column(
+          children: [
+            Padding(
+              padding: widget.contentPadding.copyWith(bottom: 0),
+              child: Align(
+                alignment: Alignment.topCenter,
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(maxWidth: widget.maxContentWidth),
+                  child: DriverOrdersFilterBar(
+                    filters: visibleFilters,
+                    selectedFilter: _selectedFilter,
+                    counts: allCounts,
+                    onChanged: (filter) =>
+                        setState(() => _selectedFilter = filter),
+                  ),
+                ),
               ),
-              const SizedBox(height: AppSpacing.lg),
-              DriverOrdersFilterBar(
-                filters: visibleFilters,
-                selectedFilter: _selectedFilter,
-                counts: allCounts,
-                onChanged: (filter) => setState(() => _selectedFilter = filter),
+            ),
+            Expanded(
+              child: DriverOrdersList(
+                filter: _selectedFilter,
+                orders: visibleOrders,
+                acceptDriverId: _selectedFilter == DriverOrderFilter.available
+                    ? driver.userId
+                    : null,
+                contentPadding: widget.contentPadding.copyWith(
+                  top: AppSpacing.md,
+                ),
+                maxContentWidth: widget.maxContentWidth,
+                header: DriverOrdersOverview(
+                  isAvailable: driver.isAvailable,
+                  hasActiveOrder: hasActiveOrder,
+                ),
               ),
-            ],
-          ),
+            ),
+          ],
         );
       },
     );

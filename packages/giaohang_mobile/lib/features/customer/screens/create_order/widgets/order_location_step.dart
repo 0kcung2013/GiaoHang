@@ -9,6 +9,7 @@ import '../../../../../core/models/delivery_eta_route_profile.dart';
 import '../../../../../core/constants/eta_simulation_strings.dart';
 import '../../../../../core/ml/eta_simulation/coverage.dart';
 import '../../../../../core/widgets/delivery_map_markers.dart';
+import '../../../widgets/customer_map_tiles.dart';
 import 'order_location_controls.dart';
 import 'traffic_aware_order_route_layer.dart';
 
@@ -184,13 +185,7 @@ class _OrderLocationStepState extends State<OrderLocationStep> {
             initialZoom: 15,
           ),
           children: [
-            TileLayer(
-              tileProvider: widget.tileProvider,
-              urlTemplate: 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
-              userAgentPackageName: 'com.datn.giaohang',
-              subdomains: const ['a', 'b', 'c'],
-              maxNativeZoom: 19,
-            ),
+            CustomerMapTiles(tileProvider: widget.tileProvider),
             if (route.length >= 2 && _routeData != null)
               TrafficAwareOrderRouteLayer(
                 routePoints: route,

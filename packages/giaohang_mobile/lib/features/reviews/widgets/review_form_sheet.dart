@@ -6,6 +6,7 @@ import '../../../core/models/order_model.dart';
 import '../../../core/models/review_model.dart';
 import '../../../core/providers/customer_providers.dart';
 import '../../../core/services/review_service.dart';
+import '../../../core/utils/customer_order_feedback_window.dart';
 import '../review_strings.dart';
 import 'review_choices.dart';
 
@@ -40,6 +41,11 @@ class _ReviewFormSheetState extends ConsumerState<ReviewFormSheet> {
 
   Future<void> _submit() async {
     if (_submitting || _rating < 1) return;
+    if (_toDriver &&
+        !CustomerOrderFeedbackWindow.isOpen(widget.order.actualDeliveredAt)) {
+      setState(() => _error = CustomerOrderFeedbackWindow.expiredMessage);
+      return;
+    }
     FocusScope.of(context).unfocus();
     setState(() {
       _submitting = true;
@@ -69,16 +75,14 @@ class _ReviewFormSheetState extends ConsumerState<ReviewFormSheet> {
       }
       final messenger = ScaffoldMessenger.of(context);
       Navigator.of(context).pop(true);
-      messenger.showSnackBar(
-        SnackBar(
-          content: Text(
-            receipt['already_reviewed'] == true
-                ? ReviewStrings.alreadyRecorded
-                : ReviewStrings.success,
+      if (receipt['already_reviewed'] == true) {
+        messenger.showSnackBar(
+          const SnackBar(
+            content: Text(ReviewStrings.alreadyRecorded),
+            behavior: SnackBarBehavior.floating,
           ),
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
+        );
+      }
     } catch (error) {
       if (!mounted) return;
       setState(() {

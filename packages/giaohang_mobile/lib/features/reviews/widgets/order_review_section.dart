@@ -5,6 +5,7 @@ import 'package:giaohang_design/giaohang_design.dart';
 import '../../../core/models/order_model.dart';
 import '../../../core/models/review_model.dart';
 import '../../../core/providers/customer_providers.dart';
+import '../../../core/utils/customer_order_feedback_window.dart';
 import 'submit_review_sheet.dart';
 import '../review_strings.dart';
 
@@ -25,6 +26,9 @@ class OrderReviewSection extends ConsumerWidget {
     }
 
     final reviewAsync = ref.watch(orderReviewProvider(order.id));
+    final canReview = ref.watch(
+      customerOrderFeedbackOpenProvider(order.actualDeliveredAt),
+    );
 
     return reviewAsync.when(
       loading: () => const _ReviewCardShell(
@@ -55,7 +59,9 @@ class OrderReviewSection extends ConsumerWidget {
         if (review != null) {
           return _ReviewedCard(review: review);
         }
-        return _PendingReviewCard(order: order, driverName: driverName);
+        return canReview
+            ? _PendingReviewButton(order: order, driverName: driverName)
+            : const SizedBox.shrink();
       },
     );
   }
@@ -113,45 +119,30 @@ class _ReviewCardShell extends StatelessWidget {
   }
 }
 
-class _PendingReviewCard extends StatelessWidget {
-  const _PendingReviewCard({required this.order, this.driverName});
+class _PendingReviewButton extends StatelessWidget {
+  const _PendingReviewButton({required this.order, this.driverName});
 
   final OrderModel order;
   final String? driverName;
 
   @override
   Widget build(BuildContext context) {
-    return _ReviewCardShell(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(
-            'Đơn đã giao thành công. Hãy chấm điểm tài xế để cải thiện dịch vụ.',
-            style: AppTextStyles.bodySmall.copyWith(
-              color: AppColors.textSecondary,
-              height: 1.4,
-            ),
-          ),
-          const SizedBox(height: AppSpacing.md),
-          ElevatedButton.icon(
-            onPressed: () async {
-              await showSubmitReviewSheet(
-                context: context,
-                order: order,
-                driverName: driverName,
-              );
-            },
-            icon: const Icon(Icons.star_outline_rounded, size: 20),
-            label: const Text('Đánh giá ngay'),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.accent,
-              foregroundColor: AppColors.textOnAccent,
-              minimumSize: const Size.fromHeight(46),
-              elevation: 0,
-              shape: RoundedRectangleBorder(borderRadius: AppRadius.md),
-            ),
-          ),
-        ],
+    return ElevatedButton.icon(
+      onPressed: () async {
+        await showSubmitReviewSheet(
+          context: context,
+          order: order,
+          driverName: driverName,
+        );
+      },
+      icon: const Icon(Icons.star_outline_rounded, size: 20),
+      label: const Text(ReviewStrings.reviewNow),
+      style: ElevatedButton.styleFrom(
+        backgroundColor: AppColors.accent,
+        foregroundColor: AppColors.textOnAccent,
+        minimumSize: const Size.fromHeight(48),
+        elevation: 0,
+        shape: RoundedRectangleBorder(borderRadius: AppRadius.md),
       ),
     );
   }

@@ -4,6 +4,7 @@ import 'package:giaohang_storage/giaohang_storage.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:uuid/uuid.dart';
 
+import '../../../core/utils/customer_order_feedback_window.dart';
 import '../utils/risk_photo_processor.dart';
 import '../../driver/screens/navigation/utils/driver_delivery_arrival_strings.dart';
 import '../utils/risk_report_strings.dart';
@@ -326,6 +327,8 @@ class SupabaseParticipantRiskReportRepository
     if (error is RiskReportRepositoryException) return error;
     if (error is PostgrestException) {
       for (final entry in {
+        CustomerOrderFeedbackWindow.expiredCode:
+            CustomerOrderFeedbackWindow.expiredMessage,
         'CARGO_REPORT_AFTER_PICKUP': RiskReportStrings.cargoAfterPickup,
         'CARGO_PHOTO_REQUIRED': RiskReportStrings.cargoPhotoRequired,
         'DELIVERY_ARRIVAL_REQUIRED':

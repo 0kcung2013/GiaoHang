@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 
 import 'package:giaohang_design/giaohang_design.dart';
-import 'package:giaohang_domain/giaohang_domain.dart';
 import '../../../../core/models/order_model.dart';
+import '../../../../core/utils/order_date_formatter.dart';
 
+export '../../../../core/utils/order_date_formatter.dart'
+    show formatOrderDateTime;
 export '../../../risk_reports/widgets/customer_tracking_risk_action.dart'
     show CustomerTrackingRiskAction;
 
@@ -106,16 +108,6 @@ bool shouldShowAssignedDriverForOrder(OrderModel order) {
     'returned' => true,
     _ => false,
   };
-}
-
-String formatOrderDateTime(DateTime value) {
-  String twoDigits(int number) => number.toString().padLeft(2, '0');
-  final vietnam = VietnamTime.toWallClock(value);
-  final hour = twoDigits(vietnam.hour);
-  final minute = twoDigits(vietnam.minute);
-  final day = twoDigits(vietnam.day);
-  final month = twoDigits(vietnam.month);
-  return '$hour:$minute · $day/$month/${vietnam.year}';
 }
 
 class OrderStatusView {

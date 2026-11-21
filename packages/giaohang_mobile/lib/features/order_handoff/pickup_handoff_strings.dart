@@ -13,9 +13,9 @@ class PickupHandoffStrings {
       'Bạn đã hoàn tất bàn giao. Tài xế chịu trách nhiệm giữ và giao hàng.';
   static const expired = 'Mã đã hết hạn. Bấm hiện mã để lấy mã mới.';
   static const codeLabel = 'Mã bàn giao 4 số';
-  static const driverNotice =
-      'Nhập mã do người tạo đơn cung cấp sau khi kiểm tra và nhận hàng. '
-      'Xác nhận thành công, bạn chịu trách nhiệm giữ và giao hàng.';
+  static const driverCodeHint = 'Hỏi mã từ người tạo đơn sau khi nhận kiện.';
+  static const driverCustodyNotice =
+      'Sau xác nhận, bạn chịu trách nhiệm giữ và giao hàng.';
   static const confirm = 'Xác nhận nhận hàng';
   static const codeRequired =
       'Cần mã bàn giao 4 số từ người tạo đơn để nhận hàng.';

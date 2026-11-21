@@ -288,9 +288,7 @@ void main() {
                         child: SingleChildScrollView(
                           padding: const EdgeInsets.all(20),
                           child: DriverPriorityOrders(
-                            availableOrders: const [],
-                            driverOrders: [oldOrder, working],
-                            driverUserId: 'driver',
+                            activeOrders: [oldOrder, working],
                           ),
                         ),
                       ),

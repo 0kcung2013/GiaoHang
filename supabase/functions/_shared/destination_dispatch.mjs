@@ -10,11 +10,17 @@ export function isAlongDestinationRoute(pickup, direct, delivery, remaining) {
 
 export async function rankDispatchDrivers(candidates, order, options = {}) {
   const pickup = { lat: order.pickup_lat, lng: order.pickup_lng };
-  const delivery = { lat: order.delivery_lat, lng: order.delivery_lng };
   // Preserve every eligible candidate until AFTER routing and mode filtering.
   const ranked = await rankDriversByRoadDistance(candidates, pickup, {
     ...options, automaticRoadLimit: Math.max(DESTINATION_PICKUP_LIMIT, options.automaticRoadLimit ?? 2000),
   });
+  return rankDispatchRoadQuotes(ranked, order, options);
+}
+
+// Reuse the same mode rules after a shared driver-to-pickup matrix is loaded.
+export async function rankDispatchRoadQuotes(ranked, order, options = {}) {
+  const pickup = { lat: order.pickup_lat, lng: order.pickup_lng };
+  const delivery = { lat: order.delivery_lat, lng: order.delivery_lng };
   const ordinary = ranked.filter(c => c.dispatch_mode !== 'destination' && c.distance_meters <= (options.automaticRoadLimit ?? 2000));
   const limited = ordinary.filter(c => c.dispatch_mode === 'nearby' && c.nearby_delivery_limit_m != null);
   let deliveryQuote = null;

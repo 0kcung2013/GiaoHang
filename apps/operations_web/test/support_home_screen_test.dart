@@ -250,7 +250,8 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('CSKH'), findsOneWidget);
-    expect(find.text('Chat hỗ trợ'), findsNWidgets(2));
+    expect(find.text('Công việc'), findsOneWidget);
+    expect(find.text('Chat hỗ trợ'), findsOneWidget);
     expect(find.byKey(const Key('support-queue-active')), findsOneWidget);
     expect(find.byKey(const Key('support-queue-mine')), findsOneWidget);
     expect(find.byKey(const Key('support-queue-finished')), findsOneWidget);

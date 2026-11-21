@@ -33,6 +33,7 @@ final driverPresenceSessionProvider = Provider.autoDispose
           coordinateSpace: mode.rawGpsCoordinateSpace,
         ),
         onPosition: (p) {
+          ref.read(locationServiceProvider).rememberOnlinePosition(p);
           final point = ingest.resolveCoordinates(
             coordinateSpace: mode.rawGpsCoordinateSpace,
             lat: p.latitude,

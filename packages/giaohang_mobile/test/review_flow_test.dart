@@ -34,6 +34,7 @@ final reviewOrder = OrderModel(
   deliveryLng: 106.1,
   createdAt: DateTime.utc(2026),
   updatedAt: DateTime.utc(2026),
+  actualDeliveredAt: DateTime.now(),
   trackingCode: 'GH-10220',
   deliveryFee: 20000,
   serviceType: 'standard',
@@ -124,7 +125,7 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.byType(ReviewFormSheet), findsNothing);
-      expect(find.text(ReviewStrings.success), findsOneWidget);
+      expect(find.byType(SnackBar), findsNothing);
       expect(tester.takeException(), isNull);
     },
   );
@@ -165,7 +166,8 @@ void main() {
       await tester.tap(find.text(ReviewStrings.submit));
       await tester.pumpAndSettle();
       expect(writes, 2);
-      expect(find.text(ReviewStrings.success), findsOneWidget);
+      expect(find.byType(ReviewFormSheet), findsNothing);
+      expect(find.byType(SnackBar), findsNothing);
     },
   );
 

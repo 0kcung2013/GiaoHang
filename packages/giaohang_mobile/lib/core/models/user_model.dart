@@ -13,6 +13,7 @@ class UserModel {
     this.customerRating,
     this.customerRatingCount = 0,
     this.customerType,
+    this.businessEmployeeMode = false,
     this.businessName,
     this.businessTaxCode,
     this.businessAddress,
@@ -31,6 +32,7 @@ class UserModel {
   final double? customerRating;
   final int customerRatingCount;
   final String? customerType;
+  final bool businessEmployeeMode;
   final String? businessName;
   final String? businessTaxCode;
   final String? businessAddress;
@@ -59,6 +61,7 @@ class UserModel {
       customerRating: _parseDouble(json['customer_rating']),
       customerRatingCount: _parseInt(json['customer_rating_count']) ?? 0,
       customerType: json['customer_type'] as String?,
+      businessEmployeeMode: json['business_employee_mode'] == true,
       businessName: json['business_name'] as String?,
       businessTaxCode: json['business_tax_code'] as String?,
       businessAddress: json['business_address'] as String?,
@@ -80,6 +83,7 @@ class UserModel {
       'customer_rating': customerRating,
       'customer_rating_count': customerRatingCount,
       'customer_type': customerType,
+      'business_employee_mode': businessEmployeeMode,
       'business_name': businessName,
       'business_tax_code': businessTaxCode,
       'business_address': businessAddress,
