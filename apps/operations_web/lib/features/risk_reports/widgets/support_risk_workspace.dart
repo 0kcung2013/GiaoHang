@@ -157,7 +157,7 @@ class _SupportRiskWorkspaceState extends State<SupportRiskWorkspace> {
   );
 }
 
-class SupportRiskDetailsSection extends StatelessWidget {
+class SupportRiskDetailsSection extends StatefulWidget {
   const SupportRiskDetailsSection({
     required this.title,
     required this.icon,
@@ -172,6 +172,14 @@ class SupportRiskDetailsSection extends StatelessWidget {
   final bool initiallyExpanded;
 
   @override
+  State<SupportRiskDetailsSection> createState() =>
+      _SupportRiskDetailsSectionState();
+}
+
+class _SupportRiskDetailsSectionState extends State<SupportRiskDetailsSection> {
+  final _storage = PageStorageBucket();
+
+  @override
   Widget build(BuildContext context) => Container(
     decoration: BoxDecoration(
       color: AppColors.bgCard,
@@ -179,16 +187,21 @@ class SupportRiskDetailsSection extends StatelessWidget {
       border: Border.all(color: AppColors.border),
     ),
     clipBehavior: Clip.antiAlias,
-    child: ExpansionTile(
-      initiallyExpanded: initiallyExpanded,
-      shape: const Border(),
-      collapsedShape: const Border(),
-      iconColor: AppColors.accent,
-      collapsedIconColor: AppColors.textSecondary,
-      leading: Icon(icon, color: AppColors.textSecondary),
-      title: Text(title, style: AppTextStyles.labelMedium),
-      childrenPadding: const EdgeInsets.all(AppSpacing.lg),
-      children: [child],
+    // The expansion state and nested scrollables must not inherit the
+    // enclosing list's PageStorageKey.
+    child: PageStorage(
+      bucket: _storage,
+      child: ExpansionTile(
+        initiallyExpanded: widget.initiallyExpanded,
+        shape: const Border(),
+        collapsedShape: const Border(),
+        iconColor: AppColors.accent,
+        collapsedIconColor: AppColors.textSecondary,
+        leading: Icon(widget.icon, color: AppColors.textSecondary),
+        title: Text(widget.title, style: AppTextStyles.labelMedium),
+        childrenPadding: const EdgeInsets.all(AppSpacing.lg),
+        children: [widget.child],
+      ),
     ),
   );
 }

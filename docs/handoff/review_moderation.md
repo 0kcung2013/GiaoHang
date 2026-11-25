@@ -55,10 +55,14 @@ Operations Web có mục **Đánh giá xấu** cho CSKH và Admin. Đánh giá m
 |---|---|
 | Màn Đánh giá xấu báo “Không tải được” | Nếu `POST /rest/v1/rpc/list_support_review_cases` trả 404 `PGRST202`, kiểm tra migration `20261118155736` và RPC trên đúng project mà Operations Web đang dùng. Nếu RPC đã có, chạy `NOTIFY pgrst, 'reload schema';` rồi thử lại. |
 | Hồ sơ không xuất hiện | Kiểm tra đánh giá được gửi sau migration, số sao 1–3 và đúng bộ lọc. |
+| Nhật ký nội bộ hiện lỗi `bool` / `double?` khi mở bằng chứng | Cập nhật Operations Web lên bản tách vùng lưu trạng thái đóng/mở của mục chi tiết khỏi vị trí cuộn của khung hồ sơ. Mở hồ sơ đã kết luận, đóng rồi mở lại **Bằng chứng và lịch sử** và kiểm tra lý do, điểm cùng trạng thái chuyển đổi. |
 | Báo dữ liệu vừa thay đổi | Tải lại hồ sơ và số dư rồi xem lại trước khi ghi nợ. |
 | Báo đơn còn tiền giữ | Kiểm tra sự cố và bút toán giữ của chính đơn. Lưu kết luận sau khi đã đối soát. |
 | Tài xế không mở được ảnh | Kiểm tra ảnh gốc thuộc đúng đơn, quyền của tài xế và đường dẫn ảnh. Yêu cầu nêu lý do vẫn cho gửi kháng cáo khi không có ảnh bổ sung. |
 | Tranh chấp số dư | Đối chiếu mã đơn với giao dịch ghi nợ, hoàn trừ và nhật ký xử lý. |
+
+Chạy `flutter test --no-pub test/support_review_audit_storage_test.dart test/support_review_queue_test.dart`
+trong `apps/operations_web` để kiểm tra nhật ký và luồng lưu kết luận.
 
 Chạy `supabase/tests/review_moderation_regression.sql` trong môi trường thử.
 Kịch bản tạo dữ liệu giả, chạy quyền truy cập, ngưỡng 3 sao, số dư 50.000 ₫
