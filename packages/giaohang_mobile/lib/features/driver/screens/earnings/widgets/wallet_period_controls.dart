@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
-
+import '../../widgets/driver_ui_tokens.dart';
 import 'package:giaohang_design/giaohang_design.dart';
-
+import '../../widgets/driver_stitch_card.dart';
+import '../../widgets/driver_stitch_style.dart';
+import '../utils/driver_finance_strings.dart';
 import '../utils/driver_wallet_period.dart';
 
 class WalletPeriodControls extends StatelessWidget {
@@ -14,7 +16,6 @@ class WalletPeriodControls extends StatelessWidget {
     required this.onNext,
     required this.onPickDate,
   });
-
   final DriverWalletPeriodSelection selection;
   final DateTime today;
   final ValueChanged<DriverWalletPeriod> onPeriodChanged;
@@ -23,92 +24,90 @@ class WalletPeriodControls extends StatelessWidget {
   final VoidCallback onPickDate;
 
   @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(AppSpacing.xs),
-      decoration: BoxDecoration(
-        color: AppColors.bgCard,
-        borderRadius: AppRadius.xl,
-        border: Border.all(color: AppColors.border),
-        boxShadow: AppShadow.subtle,
-      ),
-      child: Column(
-        children: [
-          Row(
-            children: [
-              for (final period in DriverWalletPeriod.values)
-                Expanded(
-                  child: _PeriodOption(
-                    period: period,
-                    selected: selection.period == period,
-                    onTap: () => onPeriodChanged(period),
+  Widget build(BuildContext context) => DriverStitchCard(
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Wrap(
+          spacing: 8,
+          runSpacing: 4,
+          children: [
+            for (final period in DriverWalletPeriod.values)
+              ChoiceChip(
+                label: Text(switch (period) {
+                  DriverWalletPeriod.day => DriverFinanceStrings.day,
+                  DriverWalletPeriod.week => DriverFinanceStrings.week,
+                  DriverWalletPeriod.month => DriverFinanceStrings.month,
+                }),
+                selected: selection.period == period,
+                onSelected: (_) => onPeriodChanged(period),
+                backgroundColor: DriverStitchStyle.tintLow,
+                selectedColor: DriverStitchStyle.accent,
+                checkmarkColor: DriverStitchStyle.foreground,
+                labelStyle: DriverStitchStyle.value.copyWith(
+                  color: selection.period == period
+                      ? DriverStitchStyle.foreground
+                      : DriverStitchStyle.secondary,
+                ),
+                side: BorderSide.none,
+                shape: const RoundedRectangleBorder(
+                  borderRadius: DriverRadius.full,
+                ),
+                materialTapTargetSize: MaterialTapTargetSize.padded,
+              ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        Row(
+          children: [
+            IconButton.filledTonal(
+              tooltip: DriverFinanceStrings.previous,
+              onPressed: onPrevious,
+              style: IconButton.styleFrom(
+                backgroundColor: DriverStitchStyle.tint,
+                foregroundColor: DriverStitchStyle.foreground,
+                minimumSize: const Size(48, 48),
+              ),
+              icon: const Icon(Icons.chevron_left_rounded),
+            ),
+            Expanded(
+              child: TextButton.icon(
+                onPressed: onPickDate,
+                style: TextButton.styleFrom(
+                  foregroundColor: DriverStitchStyle.foreground,
+                  minimumSize: const Size(48, 48),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 8,
                   ),
                 ),
-            ],
-          ),
-          const SizedBox(height: AppSpacing.xs),
-          Container(
-            decoration: BoxDecoration(
-              color: AppColors.bgLight,
-              borderRadius: AppRadius.lg,
+                icon: const Icon(
+                  Icons.calendar_month_outlined,
+                  color: DriverStitchStyle.accentInk,
+                  size: 18,
+                ),
+                label: Text(
+                  walletPeriodLabel(selection, today),
+                  textAlign: TextAlign.center,
+                  style: DriverStitchStyle.value,
+                ),
+              ),
             ),
-            child: Row(
-              children: [
-                _NavigationButton(
-                  tooltip: 'Kỳ trước',
-                  icon: Icons.chevron_left_rounded,
-                  onTap: onPrevious,
-                ),
-                Expanded(
-                  child: Semantics(
-                    button: true,
-                    label: 'Chọn ngày, ${walletPeriodLabel(selection, today)}',
-                    child: Material(
-                      color: Colors.transparent,
-                      child: InkWell(
-                        onTap: onPickDate,
-                        borderRadius: AppRadius.md,
-                        child: SizedBox(
-                          height: 48,
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              const Icon(
-                                Icons.calendar_month_rounded,
-                                size: 19,
-                                color: AppColors.info,
-                              ),
-                              const SizedBox(width: AppSpacing.sm),
-                              Flexible(
-                                child: Text(
-                                  walletPeriodLabel(selection, today),
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: AppTextStyles.labelMedium.copyWith(
-                                    color: AppColors.textPrimary,
-                                    fontWeight: FontWeight.w800,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-                _NavigationButton(
-                  tooltip: 'Kỳ sau',
-                  icon: Icons.chevron_right_rounded,
-                  onTap: onNext,
-                ),
-              ],
+            IconButton.filledTonal(
+              tooltip: DriverFinanceStrings.next,
+              onPressed: onNext,
+              style: IconButton.styleFrom(
+                backgroundColor: DriverStitchStyle.tint,
+                foregroundColor: DriverStitchStyle.foreground,
+                minimumSize: const Size(48, 48),
+              ),
+              icon: const Icon(Icons.chevron_right_rounded),
             ),
-          ),
-        ],
-      ),
-    );
-  }
+          ],
+        ),
+      ],
+    ),
+  );
 }
 
 class WalletPeriodSummary extends StatelessWidget {
@@ -128,9 +127,11 @@ class WalletPeriodSummary extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.all(AppSpacing.lg),
         decoration: BoxDecoration(
-          color: AppColors.success.withValues(alpha: 0.08),
-          borderRadius: AppRadius.lg,
-          border: Border.all(color: AppColors.success.withValues(alpha: 0.24)),
+          color: DriverColors.success.withValues(alpha: 0.08),
+          borderRadius: DriverRadius.lg,
+          border: Border.all(
+            color: DriverColors.success.withValues(alpha: 0.24),
+          ),
         ),
         child: Row(
           children: [
@@ -138,12 +139,12 @@ class WalletPeriodSummary extends StatelessWidget {
               width: 48,
               height: 48,
               decoration: BoxDecoration(
-                color: AppColors.success.withValues(alpha: 0.14),
-                borderRadius: AppRadius.md,
+                color: DriverColors.success.withValues(alpha: 0.14),
+                borderRadius: DriverRadius.md,
               ),
               child: const Icon(
                 Icons.trending_up_rounded,
-                color: AppColors.success,
+                color: DriverColors.success,
               ),
             ),
             const SizedBox(width: AppSpacing.md),
@@ -154,7 +155,7 @@ class WalletPeriodSummary extends StatelessWidget {
                   Text(
                     'Thu nhập kỳ đã chọn',
                     style: AppTextStyles.bodySmall.copyWith(
-                      color: AppColors.textSecondary,
+                      color: DriverColors.textSecondary,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
@@ -162,7 +163,7 @@ class WalletPeriodSummary extends StatelessWidget {
                   Text(
                     incomeText,
                     style: AppTextStyles.headingLarge.copyWith(
-                      color: AppColors.success,
+                      color: DriverColors.success,
                       fontWeight: FontWeight.w900,
                     ),
                   ),
@@ -175,13 +176,13 @@ class WalletPeriodSummary extends StatelessWidget {
                 vertical: AppSpacing.xs,
               ),
               decoration: BoxDecoration(
-                color: AppColors.bgCard,
-                borderRadius: AppRadius.full,
+                color: DriverColors.bgCard,
+                borderRadius: DriverRadius.full,
               ),
               child: Text(
                 '$transactionCount giao dịch',
                 style: AppTextStyles.labelSmall.copyWith(
-                  color: AppColors.textSecondary,
+                  color: DriverColors.textSecondary,
                   fontWeight: FontWeight.w700,
                 ),
               ),
@@ -189,76 +190,6 @@ class WalletPeriodSummary extends StatelessWidget {
           ],
         ),
       ),
-    );
-  }
-}
-
-class _PeriodOption extends StatelessWidget {
-  const _PeriodOption({
-    required this.period,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final DriverWalletPeriod period;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final label = switch (period) {
-      DriverWalletPeriod.day => 'Ngày',
-      DriverWalletPeriod.week => 'Tuần',
-      DriverWalletPeriod.month => 'Tháng',
-    };
-    return Semantics(
-      button: true,
-      selected: selected,
-      label: 'Xem theo $label',
-      child: Material(
-        color: selected ? AppColors.accent : Colors.transparent,
-        borderRadius: AppRadius.lg,
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: AppRadius.lg,
-          child: SizedBox(
-            height: 48,
-            child: Center(
-              child: Text(
-                label,
-                style: AppTextStyles.labelMedium.copyWith(
-                  color: selected
-                      ? AppColors.textOnAccent
-                      : AppColors.textSecondary,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _NavigationButton extends StatelessWidget {
-  const _NavigationButton({
-    required this.tooltip,
-    required this.icon,
-    required this.onTap,
-  });
-
-  final String tooltip;
-  final IconData icon;
-  final VoidCallback? onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return IconButton(
-      tooltip: tooltip,
-      onPressed: onTap,
-      constraints: const BoxConstraints.tightFor(width: 48, height: 48),
-      icon: Icon(icon, color: AppColors.textSecondary),
     );
   }
 }

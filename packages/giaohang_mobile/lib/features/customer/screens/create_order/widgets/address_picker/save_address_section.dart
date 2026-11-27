@@ -39,12 +39,14 @@ class SaveAddressSection extends StatelessWidget {
       duration: AppDuration.normal,
       padding: const EdgeInsets.all(AppSpacing.lg),
       decoration: BoxDecoration(
-        color: enabled ? AppColors.accentLight : AppColors.bgLight,
+        color: enabled
+            ? SoftMinimalismColors.accentTint
+            : SoftMinimalismColors.background,
         borderRadius: AppRadius.xl,
         border: Border.all(
           color: enabled
-              ? AppColors.accent.withValues(alpha: 0.25)
-              : AppColors.border,
+              ? SoftMinimalismColors.accent.withValues(alpha: 0.25)
+              : SoftMinimalismColors.outline,
         ),
       ),
       child: Column(
@@ -63,7 +65,7 @@ class SaveAddressSection extends StatelessWidget {
                   enabled
                       ? Icons.bookmark_added_rounded
                       : Icons.bookmark_add_outlined,
-                  color: AppColors.accent,
+                  color: SoftMinimalismColors.accent,
                   size: 21,
                 ),
               ),
@@ -72,7 +74,7 @@ class SaveAddressSection extends StatelessWidget {
                 child: Text(
                   AddressPickerStrings.saveForLater,
                   style: AppTextStyles.bodyMedium.copyWith(
-                    color: AppColors.textPrimary,
+                    color: SoftMinimalismColors.ink,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
@@ -83,9 +85,9 @@ class SaveAddressSection extends StatelessWidget {
                   value: enabled,
                   onChanged: onEnabledChanged,
                   activeThumbColor: AppColors.textOnAccent,
-                  activeTrackColor: AppColors.accent,
+                  activeTrackColor: SoftMinimalismColors.accent,
                   inactiveThumbColor: AppColors.bgCard,
-                  inactiveTrackColor: AppColors.border,
+                  inactiveTrackColor: SoftMinimalismColors.outline,
                 ),
             ],
           ),
@@ -94,7 +96,7 @@ class SaveAddressSection extends StatelessWidget {
             Text(
               AddressPickerStrings.addressName,
               style: AppTextStyles.labelMedium.copyWith(
-                color: AppColors.textPrimary,
+                color: SoftMinimalismColors.ink,
                 fontWeight: FontWeight.w800,
               ),
             ),
@@ -116,20 +118,20 @@ class SaveAddressSection extends StatelessWidget {
                           savedAddressIcon(type),
                           size: 17,
                           color: selected
-                              ? AppColors.textOnAccent
-                              : AppColors.textSecondary,
+                              ? SoftMinimalismColors.ink
+                              : SoftMinimalismColors.muted,
                         ),
                         label: Text(_label(type)),
                         showCheckmark: false,
-                        selectedColor: AppColors.accent,
+                        selectedColor: SoftMinimalismColors.accent,
                         backgroundColor: AppColors.bgCard,
                         side: BorderSide(
-                          color: selected ? AppColors.accent : AppColors.border,
+                          color: selected
+                              ? SoftMinimalismColors.accent
+                              : SoftMinimalismColors.outline,
                         ),
                         labelStyle: AppTextStyles.labelMedium.copyWith(
-                          color: selected
-                              ? AppColors.textOnAccent
-                              : AppColors.textPrimary,
+                          color: SoftMinimalismColors.ink,
                           fontWeight: FontWeight.w700,
                         ),
                         shape: const RoundedRectangleBorder(
@@ -149,7 +151,7 @@ class SaveAddressSection extends StatelessWidget {
                 inputFormatters: [LengthLimitingTextInputFormatter(30)],
                 textInputAction: TextInputAction.done,
                 style: AppTextStyles.bodyMedium.copyWith(
-                  color: AppColors.textPrimary,
+                  color: SoftMinimalismColors.ink,
                 ),
                 decoration: _inputDecoration(
                   hint: AddressPickerStrings.customLabelHint,
@@ -202,13 +204,15 @@ InputDecoration _inputDecoration({
   return InputDecoration(
     hintText: hint,
     errorText: errorText,
-    prefixIcon: Icon(icon, color: AppColors.textSecondary),
+    prefixIcon: Icon(icon, color: SoftMinimalismColors.muted),
     filled: true,
     fillColor: AppColors.bgCard,
-    hintStyle: AppTextStyles.bodyMedium.copyWith(color: AppColors.textMuted),
-    border: _border(AppColors.border),
-    enabledBorder: _border(AppColors.border),
-    focusedBorder: _border(AppColors.accent, width: 1.5),
+    hintStyle: AppTextStyles.bodyMedium.copyWith(
+      color: SoftMinimalismColors.muted,
+    ),
+    border: _border(SoftMinimalismColors.outline),
+    enabledBorder: _border(SoftMinimalismColors.outline),
+    focusedBorder: _border(SoftMinimalismColors.accent, width: 1.5),
     errorBorder: _border(AppColors.error),
     focusedErrorBorder: _border(AppColors.error, width: 1.5),
     errorMaxLines: 2,

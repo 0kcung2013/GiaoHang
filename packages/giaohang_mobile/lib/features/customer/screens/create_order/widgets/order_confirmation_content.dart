@@ -30,8 +30,6 @@ class OrderConfirmationContent extends StatelessWidget {
         AppSpacing.xl3,
       ),
       children: [
-        const _ConfirmationIntro(),
-        const SizedBox(height: AppSpacing.xl2),
         _RouteCard(data: data),
         const SizedBox(height: AppSpacing.md),
         DeliveryQuoteCard(data: data),
@@ -50,53 +48,6 @@ class OrderConfirmationContent extends StatelessWidget {
   }
 }
 
-class _ConfirmationIntro extends StatelessWidget {
-  const _ConfirmationIntro();
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Container(
-          padding: const EdgeInsets.symmetric(
-            horizontal: AppSpacing.sm,
-            vertical: AppSpacing.xs,
-          ),
-          decoration: const BoxDecoration(
-            color: AppColors.accentLight,
-            borderRadius: AppRadius.sm,
-          ),
-          child: Text(
-            'XÁC NHẬN',
-            style: AppTextStyles.labelSmall.copyWith(
-              color: AppColors.accent,
-              fontWeight: FontWeight.w800,
-              letterSpacing: 0.65,
-            ),
-          ),
-        ),
-        const SizedBox(height: AppSpacing.md),
-        Text(
-          'Kiểm tra đơn hàng',
-          style: AppTextStyles.displayMedium.copyWith(
-            color: AppColors.textPrimary,
-            letterSpacing: -0.7,
-          ),
-        ),
-        const SizedBox(height: AppSpacing.xs),
-        Text(
-          'Xem lại thông tin trước khi đặt.',
-          style: AppTextStyles.bodyMedium.copyWith(
-            color: AppColors.textSecondary,
-            height: 1.5,
-          ),
-        ),
-      ],
-    );
-  }
-}
-
 class _RouteCard extends StatelessWidget {
   const _RouteCard({required this.data});
 
@@ -105,8 +56,6 @@ class _RouteCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ConfirmationCard(
-      backgroundColor: AppColors.info.withValues(alpha: 0.06),
-      borderColor: AppColors.info.withValues(alpha: 0.16),
       children: [
         const ConfirmationCardTitle(
           icon: Icons.alt_route_rounded,
@@ -157,7 +106,7 @@ class _ContactsCard extends StatelessWidget {
         const ConfirmationCardTitle(
           icon: Icons.people_outline_rounded,
           title: 'Liên hệ giao hàng',
-          accentColor: AppColors.primary,
+          accentColor: SoftMinimalismColors.ink,
         ),
         const SizedBox(height: AppSpacing.lg),
         _ContactSummary(
@@ -166,11 +115,11 @@ class _ContactsCard extends StatelessWidget {
           name: data.recipientName,
           phone: data.recipientPhone,
           note: data.combinedDriverNote,
-          accentColor: AppColors.primary,
-          backgroundColor: AppColors.primary,
-          primaryTextColor: AppColors.textOnDark,
-          secondaryTextColor: AppColors.textOnDark,
-          labelBackgroundColor: AppColors.accent,
+          accentColor: SoftMinimalismColors.ink,
+          backgroundColor: SoftMinimalismColors.background,
+          primaryTextColor: SoftMinimalismColors.ink,
+          secondaryTextColor: SoftMinimalismColors.muted,
+          labelBackgroundColor: SoftMinimalismColors.tint,
         ),
         const SizedBox(height: AppSpacing.md),
         _ContactSummary(
@@ -180,8 +129,8 @@ class _ContactsCard extends StatelessWidget {
           phone: data.senderPhone,
           accentColor: AppColors.info,
           backgroundColor: AppColors.info.withValues(alpha: 0.08),
-          primaryTextColor: AppColors.textPrimary,
-          secondaryTextColor: AppColors.textSecondary,
+          primaryTextColor: SoftMinimalismColors.ink,
+          secondaryTextColor: SoftMinimalismColors.muted,
           labelBackgroundColor: AppColors.info.withValues(alpha: 0.15),
         ),
       ],
@@ -235,30 +184,18 @@ class _ContactSummary extends StatelessWidget {
                   color: labelBackgroundColor,
                   borderRadius: AppRadius.md,
                 ),
-                child: Icon(
-                  icon,
-                  size: 19,
-                  color: label == 'Người nhận'
-                      ? AppColors.textOnAccent
-                      : accentColor,
-                ),
+                child: Icon(icon, size: 19, color: accentColor),
               ),
               const SizedBox(width: AppSpacing.md),
-              Text(
-                label,
-                style: AppTextStyles.labelLarge.copyWith(
-                  color: primaryTextColor,
-                  fontWeight: FontWeight.w800,
+              Expanded(
+                child: Text(
+                  label,
+                  style: AppTextStyles.labelLarge.copyWith(
+                    color: primaryTextColor,
+                    fontWeight: FontWeight.w800,
+                  ),
                 ),
               ),
-              if (label == 'Người nhận') ...[
-                const Spacer(),
-                Icon(
-                  Icons.local_shipping_outlined,
-                  color: AppColors.textOnDark.withValues(alpha: 0.75),
-                  size: 20,
-                ),
-              ],
             ],
           ),
           const SizedBox(height: AppSpacing.lg),
@@ -272,17 +209,15 @@ class _ContactSummary extends StatelessWidget {
           const SizedBox(height: AppSpacing.xs),
           Text(
             phone.isEmpty ? 'Chưa nhập số điện thoại' : phone,
-            style: AppTextStyles.bodyMedium.copyWith(
-              color: secondaryTextColor.withValues(alpha: 0.8),
-            ),
+            style: AppTextStyles.bodyMedium.copyWith(color: secondaryTextColor),
           ),
           if (note.isNotEmpty) ...[
             const SizedBox(height: AppSpacing.md),
             Container(
               width: double.infinity,
               padding: const EdgeInsets.all(AppSpacing.md),
-              decoration: BoxDecoration(
-                color: AppColors.textOnDark.withValues(alpha: 0.1),
+              decoration: const BoxDecoration(
+                color: SoftMinimalismColors.tint,
                 borderRadius: AppRadius.md,
               ),
               child: Row(
@@ -291,14 +226,14 @@ class _ContactSummary extends StatelessWidget {
                   const Icon(
                     Icons.notes_rounded,
                     size: 17,
-                    color: AppColors.accent,
+                    color: SoftMinimalismColors.accentInk,
                   ),
                   const SizedBox(width: AppSpacing.sm),
                   Expanded(
                     child: Text(
                       note,
                       style: AppTextStyles.bodySmall.copyWith(
-                        color: AppColors.textOnDark.withValues(alpha: 0.86),
+                        color: SoftMinimalismColors.muted,
                       ),
                     ),
                   ),
@@ -324,7 +259,7 @@ class _CargoCard extends StatelessWidget {
         const ConfirmationCardTitle(
           icon: Icons.inventory_2_outlined,
           title: 'Kiện hàng',
-          accentColor: AppColors.accent,
+          accentColor: SoftMinimalismColors.accent,
         ),
         const SizedBox(height: AppSpacing.lg),
         ConfirmationInfoRow(

@@ -144,11 +144,8 @@ Stream<Position> _driverPositionStream(
   }
 
   locationService.startTracking(
-    // distanceFilter phía OS: lọc sớm trước throttle app.
-    distanceFilterMeters: LocationIngestConfig.minDistanceMeters.round().clamp(
-      10,
-      100,
-    ),
+    // A stationary driver still needs measured fixes for the presence heartbeat.
+    distanceFilterMeters: 0,
     onPosition: (position) {
       if (controller.isClosed ||
           !PhysicalGpsPolicy.accepts(

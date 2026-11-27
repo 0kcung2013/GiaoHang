@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:giaohang_design/giaohang_design.dart';
+
+import '../constants/journey_palette.dart';
 import '../constants/journey_strings.dart';
 
 class JourneyFilters extends StatelessWidget {
@@ -27,15 +29,17 @@ class JourneyFilters extends StatelessWidget {
         key: const Key('journey-search'),
         controller: controller,
         onChanged: onQuery,
-        style: AppTextStyles.bodyMedium,
+        style: AppTextStyles.bodySmall.copyWith(color: JourneyPalette.ink),
         decoration: InputDecoration(
+          isDense: true,
           hintText: JourneyStrings.search,
-          hintStyle: AppTextStyles.bodyMedium.copyWith(
-            color: AppColors.textSecondary,
+          hintStyle: AppTextStyles.bodySmall.copyWith(
+            color: JourneyPalette.inkMuted,
           ),
           prefixIcon: const Icon(
             Icons.search_rounded,
-            color: AppColors.textSecondary,
+            size: 18,
+            color: JourneyPalette.inkMuted,
           ),
           suffixIcon: controller.text.isEmpty
               ? null
@@ -45,62 +49,95 @@ class JourneyFilters extends StatelessWidget {
                     controller.clear();
                     onQuery('');
                   },
-                  icon: const Icon(Icons.close_rounded),
+                  icon: const Icon(Icons.close_rounded, size: 16),
                 ),
+          filled: true,
+          fillColor: JourneyPalette.subtleBg,
+          contentPadding: const EdgeInsets.symmetric(
+            horizontal: 10,
+            vertical: 9,
+          ),
+          border: const OutlineInputBorder(
+            borderRadius: AppRadius.sm,
+            borderSide: BorderSide.none,
+          ),
+          enabledBorder: const OutlineInputBorder(
+            borderRadius: AppRadius.sm,
+            borderSide: BorderSide.none,
+          ),
+          focusedBorder: const OutlineInputBorder(
+            borderRadius: AppRadius.sm,
+            borderSide: BorderSide(color: JourneyPalette.accent, width: 1.5),
+          ),
         ),
       ),
-      const SizedBox(height: AppSpacing.md),
-      Wrap(
-        spacing: AppSpacing.sm,
-        runSpacing: AppSpacing.sm,
+      const SizedBox(height: 10),
+      Row(
         children: [
-          for (final d in [14, 7])
-            _choice(
-              d == 14 ? JourneyStrings.last14 : JourneyStrings.last7,
-              days == d,
-              () => onDays(d),
+          Expanded(
+            child: Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              children: [
+                _pill('Hôm nay', days == 0, () => onDays(0)),
+                _pill(JourneyStrings.last7, days == 7, () => onDays(7)),
+                _pill(JourneyStrings.last14, days == 14, () => onDays(14)),
+                if (rangeLabel != null)
+                  _pill(rangeLabel!, days == null, onDateRange),
+              ],
             ),
-          _choice(
-            rangeLabel ?? JourneyStrings.dates,
-            days == null,
-            onDateRange,
-            icon: Icons.date_range_outlined,
+          ),
+          Tooltip(
+            message: JourneyStrings.dates,
+            child: Material(
+              color: days == null
+                  ? JourneyPalette.accentSoft
+                  : JourneyPalette.subtleBg,
+              borderRadius: AppRadius.sm,
+              child: InkWell(
+                borderRadius: AppRadius.sm,
+                onTap: onDateRange,
+                child: Padding(
+                  padding: const EdgeInsets.all(6),
+                  child: Icon(
+                    Icons.calendar_today_outlined,
+                    size: 16,
+                    color: days == null
+                        ? JourneyPalette.accentDark
+                        : JourneyPalette.inkSecondary,
+                  ),
+                ),
+              ),
+            ),
           ),
         ],
       ),
     ],
   );
 
-  Widget _choice(
-    String label,
-    bool selected,
-    VoidCallback onTap, {
-    IconData? icon,
-  }) => Semantics(
+  Widget _pill(String label, bool selected, VoidCallback onTap) => Semantics(
+    button: true,
     selected: selected,
-    child: TextButton(
-      style: TextButton.styleFrom(
-        foregroundColor: selected ? AppColors.primary : AppColors.textSecondary,
-        backgroundColor: selected
-            ? AppColors.info.withValues(alpha: .09)
-            : AppColors.bgCard,
-        side: BorderSide(
-          color: selected
-              ? AppColors.info.withValues(alpha: .4)
-              : AppColors.border,
+    child: Material(
+      color: selected ? JourneyPalette.accentSoft : JourneyPalette.subtleBg,
+      borderRadius: AppRadius.full,
+      child: InkWell(
+        borderRadius: AppRadius.full,
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+          child: Text(
+            label,
+            style: AppTextStyles.labelSmall.copyWith(
+              fontSize: 11.5,
+              letterSpacing: 0,
+              color: selected
+                  ? JourneyPalette.accentDark
+                  : JourneyPalette.inkSecondary,
+              fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+            ),
+          ),
         ),
-        shape: const RoundedRectangleBorder(borderRadius: AppRadius.md),
-      ),
-      onPressed: onTap,
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (icon != null) ...[
-            Icon(icon, size: 18),
-            const SizedBox(width: AppSpacing.xs),
-          ],
-          Text(label, style: AppTextStyles.labelMedium),
-        ],
       ),
     ),
   );

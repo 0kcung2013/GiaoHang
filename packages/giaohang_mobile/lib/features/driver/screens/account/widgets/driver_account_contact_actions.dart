@@ -1,111 +1,80 @@
 import 'package:flutter/material.dart';
-
+import '../../widgets/driver_ui_tokens.dart';
 import 'package:giaohang_design/giaohang_design.dart';
 
 import '../models/driver_account_view_data.dart';
 import '../utils/driver_account_formatters.dart';
 import '../utils/driver_account_strings.dart';
+import '../utils/driver_account_style.dart';
 import 'driver_account_section_primitives.dart';
 
 class DriverContactCard extends StatelessWidget {
   const DriverContactCard({super.key, required this.data});
-
   final DriverAccountViewData data;
 
   @override
-  Widget build(BuildContext context) {
-    return DriverAccountSectionCard(
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.lg),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const DriverAccountSectionHeading(
-              icon: Icons.person_outline_rounded,
-              title: DriverAccountStrings.contactTitle,
-              color: AppColors.success,
-              isProtected: true,
-            ),
-            const SizedBox(height: AppSpacing.md),
-            _ContactRow(
-              icon: Icons.alternate_email_rounded,
-              label: DriverAccountStrings.email,
-              value: driverAccountValue(data.email),
-            ),
-            const SizedBox(height: AppSpacing.md),
-            _ContactRow(
-              icon: Icons.phone_outlined,
-              label: DriverAccountStrings.phone,
-              value: driverAccountValue(data.phone),
-            ),
-            const SizedBox(height: AppSpacing.md),
-            _ContactRow(
-              icon: Icons.fingerprint_rounded,
-              label: DriverAccountStrings.profileCode,
-              value: driverProfileCode(data.driverId),
-              monospace: true,
-            ),
-            const SizedBox(height: AppSpacing.md),
-            const Divider(height: 1, color: AppColors.border),
-            const SizedBox(height: AppSpacing.sm),
-            Text(
-              DriverAccountStrings.profileProtectionNote,
-              style: AppTextStyles.bodySmall.copyWith(
-                color: AppColors.textSecondary,
-              ),
-            ),
-          ],
-        ),
+  Widget build(BuildContext context) => DriverAccountSectionCard(
+    child: Padding(
+      padding: const EdgeInsets.all(AppSpacing.lg),
+      child: Column(
+        children: [
+          const DriverAccountSectionHeading(
+            icon: Icons.badge_outlined,
+            title: DriverAccountStrings.contactTitle,
+            isProtected: true,
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          DriverAccountDetailRow(
+            label: DriverAccountStrings.email,
+            value: driverAccountValue(data.email),
+          ),
+          const DriverAccountDivider(),
+          DriverAccountDetailRow(
+            label: DriverAccountStrings.phone,
+            value: driverAccountValue(data.phone),
+          ),
+        ],
       ),
-    );
-  }
+    ),
+  );
 }
 
 class DriverAccountLoadNotice extends StatelessWidget {
   const DriverAccountLoadNotice({super.key, required this.onRetry});
-
   final VoidCallback onRetry;
 
   @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(AppSpacing.md),
-      decoration: BoxDecoration(
-        color: AppColors.warning.withValues(alpha: 0.09),
-        borderRadius: AppRadius.md,
-        border: Border.all(color: AppColors.warning.withValues(alpha: 0.24)),
-      ),
-      child: Row(
-        children: [
-          const Icon(
-            Icons.cloud_off_outlined,
-            color: AppColors.warning,
-            size: 20,
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.all(AppSpacing.md),
+    decoration: BoxDecoration(
+      color: DriverColors.warning.withValues(alpha: .09),
+      borderRadius: DriverRadius.lg,
+    ),
+    child: Row(
+      children: [
+        const Icon(
+          Icons.cloud_off_outlined,
+          color: DriverAccountStyle.accentInk,
+          size: 20,
+        ),
+        const SizedBox(width: AppSpacing.sm),
+        Expanded(
+          child: Text(
+            DriverAccountStrings.loadError,
+            style: DriverAccountStyle.small,
           ),
-          const SizedBox(width: AppSpacing.sm),
-          Expanded(
-            child: Text(
-              DriverAccountStrings.loadError,
-              style: AppTextStyles.bodySmall.copyWith(
-                color: AppColors.textPrimary,
-              ),
-            ),
+        ),
+        TextButton(
+          onPressed: onRetry,
+          style: TextButton.styleFrom(
+            foregroundColor: DriverAccountStyle.accentInk,
+            minimumSize: const Size(48, 48),
           ),
-          const SizedBox(width: AppSpacing.sm),
-          TextButton(
-            onPressed: onRetry,
-            style: TextButton.styleFrom(
-              foregroundColor: AppColors.warning,
-              minimumSize: const Size(48, 48),
-              shape: const RoundedRectangleBorder(borderRadius: AppRadius.full),
-            ),
-            child: const Text(DriverAccountStrings.retry),
-          ),
-        ],
-      ),
-    );
-  }
+          child: const Text(DriverAccountStrings.retry),
+        ),
+      ],
+    ),
+  );
 }
 
 class DriverAccountLogoutButton extends StatelessWidget {
@@ -114,99 +83,36 @@ class DriverAccountLogoutButton extends StatelessWidget {
     required this.isSigningOut,
     required this.onTap,
   });
-
   final bool isSigningOut;
   final VoidCallback? onTap;
 
   @override
-  Widget build(BuildContext context) {
-    return Semantics(
-      button: true,
-      enabled: !isSigningOut,
-      child: SizedBox(
-        width: double.infinity,
-        height: 54,
-        child: Material(
-          color: AppColors.error.withValues(alpha: 0.08),
-          borderRadius: AppRadius.full,
-          child: InkWell(
-            onTap: onTap,
-            borderRadius: AppRadius.full,
-            splashColor: AppColors.error.withValues(alpha: 0.1),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(
-                    isSigningOut ? Icons.sync_rounded : Icons.logout_rounded,
-                    color: AppColors.error,
-                    size: 21,
-                  ),
-                  const SizedBox(width: AppSpacing.sm),
-                  Flexible(
-                    child: Text(
-                      isSigningOut
-                          ? DriverAccountStrings.signingOut
-                          : DriverAccountStrings.signOut,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppTextStyles.labelLarge.copyWith(
-                        color: AppColors.error,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
+  Widget build(BuildContext context) => SizedBox(
+    width: double.infinity,
+    child: OutlinedButton.icon(
+      onPressed: isSigningOut ? null : onTap,
+      style: OutlinedButton.styleFrom(
+        minimumSize: const Size(48, 54),
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.lg,
+          vertical: AppSpacing.md,
         ),
+        backgroundColor: DriverColors.bgCard,
+        foregroundColor: DriverColors.error,
+        disabledForegroundColor: DriverAccountStyle.secondary,
+        side: BorderSide.none,
+        shape: const RoundedRectangleBorder(borderRadius: DriverRadius.full),
+        textStyle: DriverAccountStyle.value,
       ),
-    );
-  }
-}
-
-class _ContactRow extends StatelessWidget {
-  const _ContactRow({
-    required this.icon,
-    required this.label,
-    required this.value,
-    this.monospace = false,
-  });
-
-  final IconData icon;
-  final String label;
-  final String value;
-  final bool monospace;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Icon(icon, color: AppColors.textSecondary, size: 20),
-        const SizedBox(width: AppSpacing.md),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                label,
-                style: AppTextStyles.labelSmall.copyWith(
-                  color: AppColors.textSecondary,
-                ),
-              ),
-              const SizedBox(height: AppSpacing.xs),
-              Text(
-                value,
-                style:
-                    (monospace ? AppTextStyles.mono : AppTextStyles.bodyMedium)
-                        .copyWith(color: AppColors.textPrimary),
-              ),
-            ],
-          ),
-        ),
-      ],
-    );
-  }
+      icon: Icon(
+        isSigningOut ? Icons.sync_rounded : Icons.logout_rounded,
+        size: 20,
+      ),
+      label: Text(
+        isSigningOut
+            ? DriverAccountStrings.signingOut
+            : DriverAccountStrings.signOut,
+      ),
+    ),
+  );
 }

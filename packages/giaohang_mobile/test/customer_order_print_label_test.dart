@@ -1,14 +1,18 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:giaohang_mobile/core/models/order_model.dart';
 import 'package:giaohang_mobile/features/customer/screens/order/dialogs/widgets/order_print_label_action.dart';
+import 'package:giaohang_mobile/features/customer/screens/order/print_label/order_label_print_document.dart';
+import 'package:giaohang_mobile/features/customer/screens/order/print_label/order_label_qr.dart';
+import 'package:giaohang_mobile/features/customer/screens/order/print_label/order_label_summary.dart';
 import 'package:giaohang_mobile/features/customer/screens/order/print_label/order_print_label_sheet.dart';
 import 'package:giaohang_mobile/features/customer/screens/order/print_label/order_print_label_strings.dart';
 import 'package:giaohang_mobile/features/customer/screens/order/print_label/order_shipping_label.dart';
 
 void main() {
-  testWidgets('customer previews and simulates printing a shipping label', (
+  testWidgets('customer opens the A6 preview from order details', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(390, 844);
@@ -32,40 +36,28 @@ void main() {
 
     expect(find.byKey(orderPrintLabelSheetKey), findsOneWidget);
     expect(find.byKey(orderShippingLabelKey), findsOneWidget);
-    expect(find.byKey(orderShippingLabelBarcodeKey), findsOneWidget);
-    expect(find.text(OrderPrintLabelStrings.demoBadge), findsOneWidget);
-    expect(find.text('GH-2026-001'), findsNWidgets(2));
+    expect(find.byKey(orderShippingLabelQrKey), findsNothing);
+    expect(
+      find.text(
+        kIsWeb
+            ? OrderPrintLabelStrings.lanNotice
+            : OrderPrintLabelStrings.nativeNotice,
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('GH-2026-001'), findsOneWidget);
     expect(find.text('Nguyễn Minh Anh'), findsOneWidget);
     expect(find.textContaining('58 Lê Lợi'), findsOneWidget);
-    expect(find.text('THU HỘ: 150.000đ'), findsOneWidget);
+    expect(find.text('THU HỘ · 150.000 ₫'), findsOneWidget);
 
-    await tester.dragUntilVisible(
-      find.byKey(orderPrintLabelCopiesKey),
-      find.byType(ListView),
-      const Offset(0, -400),
-    );
-    await tester.drag(find.byType(ListView), const Offset(0, -120));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip(OrderPrintLabelStrings.increaseCopies));
-    await tester.pump();
-    expect(find.text('2'), findsOneWidget);
     expect(
-      find.text('${OrderPrintLabelStrings.printAction} · 2 bản'),
-      findsOne,
+      find.byKey(orderPrintLabelButtonKey),
+      kIsWeb ? findsOneWidget : findsNothing,
     );
-
-    await tester.tap(find.byKey(orderPrintLabelButtonKey));
-    await tester.pump();
-    expect(find.text(OrderPrintLabelStrings.printingAction), findsOneWidget);
-    await tester.pump(const Duration(milliseconds: 700));
-    await tester.pump();
-
-    expect(find.text(OrderPrintLabelStrings.printedAction), findsOneWidget);
-    expect(find.byType(SnackBar), findsNothing);
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('shipping label preserves the 100 by 150 aspect ratio', (
+  testWidgets('shipping label preserves the A6 aspect ratio with a real QR', (
     tester,
   ) async {
     await tester.pumpWidget(
@@ -74,7 +66,10 @@ void main() {
           body: Center(
             child: SizedBox(
               width: 300,
-              child: OrderShippingLabel(order: _order()),
+              child: OrderShippingLabel(
+                order: _order(),
+                qrSvg: orderLabelQrSvg(_scanLink()),
+              ),
             ),
           ),
         ),
@@ -82,10 +77,47 @@ void main() {
     );
 
     final size = tester.getSize(find.byKey(orderShippingLabelKey));
-    expect(size.width / size.height, closeTo(2 / 3, 0.001));
+    expect(size.width / size.height, closeTo(105 / 148, 0.001));
+    expect(find.byKey(orderShippingLabelQrKey), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+
+  test('QR link carries only the order summary, including legacy IDs', () {
+    final link = _scanLink();
+    expect(link.origin, 'http://192.168.1.10:8080');
+    expect(link.path, '/tra-cuu.html');
+    expect(link.query, isEmpty);
+    expect(Uri.splitQueryString(link.fragment), {
+      'm': 'GH-2026-001',
+      's': 'Đã xác nhận',
+      'c': '150000',
+    });
+    final olderOrder = _order().copyWith(trackingCode: '');
+    final olderLink = OrderLabelSummary.fromOrder(
+      olderOrder,
+    ).scanLink(link, statusLabel: 'Đã xác nhận');
+    expect(Uri.splitQueryString(olderLink.fragment)['m'], '#order-12');
+  });
+
+  test('print document repeats the label and escapes order text', () {
+    final order = _order().copyWith(note: '<script>bad</script>');
+    final document = orderLabelPrintDocument(
+      order: order,
+      summary: OrderLabelSummary.fromOrder(order),
+      copies: 2,
+      qrSvg: orderLabelQrSvg(_scanLink()),
+    );
+    expect('<article>'.allMatches(document), hasLength(2));
+    expect('<svg'.allMatches(document), hasLength(2));
+    expect(document, contains('size: 105mm 148mm'));
+    expect(document, contains('&lt;script&gt;'));
+    expect(document, isNot(contains('<script>')));
+  });
 }
+
+Uri _scanLink() => OrderLabelSummary.fromOrder(
+  _order(),
+).scanLink(Uri.parse('http://192.168.1.10:8080/'), statusLabel: 'Đã xác nhận');
 
 OrderModel _order() {
   final now = DateTime(2026, 9, 17, 10, 30);

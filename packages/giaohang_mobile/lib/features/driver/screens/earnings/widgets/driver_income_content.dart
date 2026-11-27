@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import '../../widgets/driver_ui_tokens.dart';
 
 import 'package:giaohang_design/giaohang_design.dart';
 import '../../../../../core/models/driver_wallet.dart';
+import '../../widgets/driver_stitch_style.dart';
 import '../utils/driver_income_breakdown.dart';
 import '../utils/driver_wallet_period.dart';
 import 'driver_income_chart.dart';
@@ -60,24 +62,24 @@ class _DriverIncomeContentState extends State<DriverIncomeContent> {
         const SizedBox(height: AppSpacing.sm),
         _UpdatedAtLabel(now: widget.today),
         const SizedBox(height: AppSpacing.md),
-        DriverIncomeChart(buckets: buckets, totalIncome: totalIncome),
+        DriverIncomeChart(
+          buckets: buckets,
+          totalIncome: totalIncome,
+          transactionCount: incomeTransactions.length,
+          period: _selection.period,
+        ),
         const SizedBox(height: AppSpacing.xl2),
         Row(
           children: [
             Expanded(
               child: Text(
                 'Thu nhập theo giao dịch',
-                style: AppTextStyles.headingSmall.copyWith(
-                  color: AppColors.textPrimary,
-                  fontWeight: FontWeight.w800,
-                ),
+                style: DriverStitchStyle.heading,
               ),
             ),
             Text(
               '${incomeTransactions.length} khoản',
-              style: AppTextStyles.labelMedium.copyWith(
-                color: AppColors.textSecondary,
-              ),
+              style: DriverStitchStyle.caption,
             ),
           ],
         ),
@@ -121,8 +123,8 @@ class _DriverIncomeContentState extends State<DriverIncomeContent> {
       builder: (context, child) => Theme(
         data: Theme.of(context).copyWith(
           colorScheme: Theme.of(context).colorScheme.copyWith(
-            primary: AppColors.accent,
-            secondary: AppColors.accent,
+            primary: DriverColors.accent,
+            secondary: DriverColors.accent,
           ),
         ),
         child: child!,
@@ -154,14 +156,14 @@ class _UpdatedAtLabel extends StatelessWidget {
     return Row(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
-        const Icon(Icons.sync_rounded, size: 16, color: AppColors.textMuted),
+        const Icon(Icons.sync_rounded, size: 16, color: DriverColors.textMuted),
         const SizedBox(width: AppSpacing.xs),
         Flexible(
           child: Text(
             label,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: AppTextStyles.bodySmall.copyWith(color: AppColors.textMuted),
+            style: DriverStitchStyle.small,
           ),
         ),
       ],

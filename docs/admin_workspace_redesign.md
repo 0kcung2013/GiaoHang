@@ -18,9 +18,10 @@ thời hạn hoặc gỡ vô hiệu hóa, có lý do và lịch sử riêng.
 
 ## Giao diện và điều hướng
 
-Dùng skill `giaohang-flutter-ui`, DESIGN.md và token Plus Jakarta Sans/navy/cam
-trong package chung. Sidebar trên desktop, drawer trên màn hình hẹp. Tìm chức năng
-và mã đơn qua Ctrl/Cmd+K. Module khởi tạo khi truy cập, giữ bộ lọc/draft trong phiên.
+Mẫu hiện có dùng Plus Jakarta Sans, navy/cam, sidebar trên desktop và drawer
+trên màn hình hẹp. Dashboard có thể chọn theme và bố cục theo tác vụ.
+Tìm chức năng và mã đơn qua Ctrl/Cmd+K. Module khởi tạo khi truy cập, giữ bộ
+lọc/draft trong phiên.
 Không sao chép logic CSKH hay model sang app khác.
 
 - `/admin-home?section=overview|drivers|accounts|orders|monitoring|journeys|transactions|settings`

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../widgets/driver_ui_tokens.dart';
 import 'package:giaohang_design/giaohang_design.dart';
 import 'package:giaohang_domain/giaohang_domain.dart';
 
@@ -84,20 +85,22 @@ class _DriverSupportActionState extends State<DriverSupportAction> {
   @override
   Widget build(BuildContext context) {
     final foreground = widget.dark
-        ? AppColors.textOnDark
-        : AppColors.textPrimary;
-    final background = widget.dark ? AppColors.bgDarkCard : AppColors.bgCard;
+        ? DriverColors.textOnDark
+        : DriverColors.textPrimary;
+    final background = widget.dark
+        ? DriverColors.bgDarkCard
+        : DriverColors.bgCard;
     return Semantics(
       button: true,
       enabled: !_opening && widget.order.driverId != null,
       label: driverOrderSupportOption.label,
       child: Material(
         color: background,
-        borderRadius: AppRadius.md,
+        borderRadius: DriverRadius.md,
         child: InkWell(
           key: const Key('driver-support-action'),
           onTap: _opening ? null : _openSupport,
-          borderRadius: AppRadius.md,
+          borderRadius: DriverRadius.md,
           child: Container(
             constraints: const BoxConstraints(minHeight: 48),
             padding: const EdgeInsets.symmetric(
@@ -106,9 +109,9 @@ class _DriverSupportActionState extends State<DriverSupportAction> {
             ),
             decoration: BoxDecoration(
               color: background,
-              borderRadius: AppRadius.md,
+              borderRadius: DriverRadius.md,
               border: Border.all(
-                color: widget.dark ? AppColors.info : AppColors.border,
+                color: widget.dark ? DriverColors.info : DriverColors.border,
               ),
               boxShadow: widget.dark ? AppShadow.elevated : AppShadow.subtle,
             ),
@@ -120,7 +123,7 @@ class _DriverSupportActionState extends State<DriverSupportAction> {
                   _opening
                       ? Icons.hourglass_top_rounded
                       : Icons.support_agent_rounded,
-                  color: AppColors.info,
+                  color: DriverColors.info,
                   size: 20,
                 ),
                 const SizedBox(width: AppSpacing.sm),

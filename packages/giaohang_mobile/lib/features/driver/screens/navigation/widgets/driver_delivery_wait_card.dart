@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../widgets/driver_ui_tokens.dart';
 import 'package:giaohang_design/giaohang_design.dart';
 
 import '../../../widgets/driver_swipe_action.dart';
@@ -35,9 +36,9 @@ class DriverDeliveryWaitCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(AppSpacing.md),
       decoration: BoxDecoration(
-        color: AppColors.bgCard,
-        borderRadius: AppRadius.lg,
-        border: Border.all(color: AppColors.border),
+        color: DriverColors.bgCard,
+        borderRadius: DriverRadius.lg,
+        border: Border.all(color: DriverColors.border),
         boxShadow: AppShadow.subtle,
       ),
       child: Column(
@@ -50,14 +51,14 @@ class DriverDeliveryWaitCard extends StatelessWidget {
                 wait == null
                     ? Icons.location_on_rounded
                     : Icons.check_circle_rounded,
-                color: AppColors.accent,
+                color: DriverColors.accent,
               ),
               const SizedBox(width: AppSpacing.sm),
               Expanded(
                 child: Text(
                   wait == null ? 'Đến điểm giao hàng' : 'Đã đến nơi giao hàng',
                   style: AppTextStyles.labelLarge.copyWith(
-                    color: AppColors.textPrimary,
+                    color: DriverColors.textPrimary,
                   ),
                 ),
               ),
@@ -70,13 +71,13 @@ class DriverDeliveryWaitCard extends StatelessWidget {
                   ? 'Gạt để bắt đầu ghi nhận thời gian chờ.'
                   : 'Đến gần điểm giao để xác nhận.',
               style: AppTextStyles.bodySmall.copyWith(
-                color: AppColors.textSecondary,
+                color: DriverColors.textSecondary,
               ),
             ),
             const SizedBox(height: AppSpacing.md),
             DriverSwipeAction(
               label: 'Đã đến nơi giao hàng',
-              accent: AppColors.accent,
+              accent: DriverColors.accent,
               icon: Icons.location_on_rounded,
               loading: isLoading,
               onCompleted: isNearDelivery && !isLoading
@@ -86,14 +87,16 @@ class DriverDeliveryWaitCard extends StatelessWidget {
           ] else ...[
             Text(
               ready ? 'Đã chờ đủ 10 phút' : 'Chờ thêm $countdown',
-              style: AppTextStyles.labelLarge.copyWith(color: AppColors.accent),
+              style: AppTextStyles.labelLarge.copyWith(
+                color: DriverColors.accentInk,
+              ),
             ),
             const SizedBox(height: AppSpacing.sm),
             LinearProgressIndicator(
               value: (wait.inSeconds / minimumWait.inSeconds).clamp(0.0, 1.0),
-              color: AppColors.accent,
-              backgroundColor: AppColors.accentLight,
-              borderRadius: AppRadius.full,
+              color: DriverColors.accent,
+              backgroundColor: DriverColors.accentLight,
+              borderRadius: DriverRadius.full,
               minHeight: AppSpacing.xs,
             ),
             const SizedBox(height: AppSpacing.md),
@@ -108,14 +111,14 @@ class DriverDeliveryWaitCard extends StatelessWidget {
                 ),
                 label: const Text(DriverDeliveryArrivalStrings.reportRecipient),
                 style: OutlinedButton.styleFrom(
-                  foregroundColor: AppColors.accent,
-                  disabledForegroundColor: AppColors.textSecondary,
+                  foregroundColor: DriverColors.accentInk,
+                  disabledForegroundColor: DriverColors.textSecondary,
                   minimumSize: const Size(48, 52),
                   side: BorderSide(
-                    color: ready ? AppColors.accent : AppColors.border,
+                    color: ready ? DriverColors.accent : DriverColors.border,
                   ),
                   shape: const RoundedRectangleBorder(
-                    borderRadius: AppRadius.md,
+                    borderRadius: DriverRadius.full,
                   ),
                   textStyle: AppTextStyles.labelMedium,
                 ),
@@ -128,7 +131,7 @@ class DriverDeliveryWaitCard extends StatelessWidget {
                 ? 'Vẫn có thể xác nhận giao hàng ngay.'
                 : 'Báo cáo cần ảnh lịch sử ≥3 cuộc gọi trong 10 phút chờ.',
             style: AppTextStyles.bodySmall.copyWith(
-              color: AppColors.textSecondary,
+              color: DriverColors.textSecondary,
             ),
           ),
         ],

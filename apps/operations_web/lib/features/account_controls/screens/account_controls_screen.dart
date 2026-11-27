@@ -1,7 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:giaohang_design/giaohang_design.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import '../../support/widgets/support_ops_style.dart';
 import '../../support/widgets/support_workspace_scaffold.dart';
+import '../../support/widgets/support_lookup_rows.dart';
+import '../../support/widgets/support_lookup_panel.dart';
+import '../../support/widgets/support_queue_controls.dart';
 import '../../admin/widgets/admin_surface.dart';
 import '../constants/account_strings.dart';
 import '../controllers/account_directory_controller.dart';
@@ -68,6 +72,7 @@ class _AccountControlsScreenState extends State<AccountControlsScreen> {
   Future<void> _open(StaffAccount account) async {
     await showDialog<bool>(
       context: context,
+      barrierColor: widget.isAdmin ? null : SupportLookupPanel.barrierColor,
       builder: (_) => account.role == 'customer'
           ? CustomerDossierDialog(
               account: account,
@@ -75,6 +80,7 @@ class _AccountControlsScreenState extends State<AccountControlsScreen> {
               isAdmin: widget.isAdmin,
               riskReportId: widget.riskReportId,
               ticketId: widget.ticketId,
+              asPanel: !widget.isAdmin,
             )
           : AccountHistoryDialog(
               account: account,
@@ -82,6 +88,7 @@ class _AccountControlsScreenState extends State<AccountControlsScreen> {
               isAdmin: widget.isAdmin,
               riskReportId: widget.riskReportId,
               ticketId: widget.ticketId,
+              asPanel: !widget.isAdmin,
             ),
     );
     if (!mounted) return;
@@ -97,40 +104,58 @@ class _AccountControlsScreenState extends State<AccountControlsScreen> {
         child: ListView(
           padding: const EdgeInsets.all(AppSpacing.xl2),
           children: [
-            AdminHeading(
-              title: AccountStrings.title,
-              subtitle: widget.isAdmin
-                  ? AccountStrings.adminHint
-                  : AccountStrings.supportHint,
-              action: OutlinedButton.icon(
-                onPressed: _controller.loading ? null : _controller.load,
-                icon: const Icon(Icons.refresh_rounded),
-                label: const Text(AccountStrings.refresh),
+            if (widget.isAdmin)
+              AdminHeading(
+                title: AccountStrings.title,
+                subtitle: AccountStrings.adminHint,
+                action: OutlinedButton.icon(
+                  onPressed: _controller.loading ? null : _controller.load,
+                  icon: const Icon(Icons.refresh_rounded),
+                  label: const Text(AccountStrings.refresh),
+                ),
+              )
+            else
+              SupportQueueHeading(
+                title: AccountStrings.title,
+                action: IconButton(
+                  tooltip: AccountStrings.refresh,
+                  onPressed: _controller.loading ? null : _controller.load,
+                  icon: const Icon(Icons.refresh_rounded),
+                ),
               ),
-            ),
-            const SizedBox(height: AppSpacing.xl),
-            TextField(
-              controller: _search,
-              maxLength: 120,
-              decoration: const InputDecoration(
-                labelText: AccountStrings.search,
-                prefixIcon: Icon(Icons.search_rounded),
-                counterText: '',
-              ),
-              onChanged: (value) => _controller.filter(query: value),
-            ),
             const SizedBox(height: AppSpacing.md),
-            Wrap(
-              spacing: AppSpacing.sm,
-              runSpacing: AppSpacing.sm,
-              children: [
-                for (final role in [
-                  '',
-                  'customer',
-                  'driver',
-                  if (widget.isAdmin) ...['support', 'admin'],
-                ])
-                  ChoiceChip(
+            if (!widget.isAdmin)
+              SupportOpsSurface(child: _supportFilters())
+            else ...[
+              _searchField(),
+              const SizedBox(height: AppSpacing.md),
+              Wrap(
+                spacing: AppSpacing.sm,
+                runSpacing: AppSpacing.sm,
+                children: [
+                  for (final role in [
+                    '',
+                    'customer',
+                    'driver',
+                    if (widget.isAdmin) ...['support', 'admin'],
+                  ])
+                    ChoiceChip(
+                      selectedColor: AppColors.accentLight,
+                      backgroundColor: AppColors.bgCard,
+                      checkmarkColor: AppColors.primary,
+                      side: const BorderSide(color: AppColors.border),
+                      labelStyle: AppTextStyles.labelMedium.copyWith(
+                        color: AppColors.textPrimary,
+                      ),
+                      label: Text(
+                        role.isEmpty
+                            ? AccountStrings.all
+                            : AccountStrings.role(role),
+                      ),
+                      selected: (_controller.role ?? '') == role,
+                      onSelected: (_) => _controller.filter(roleValue: role),
+                    ),
+                  FilterChip(
                     selectedColor: AppColors.accentLight,
                     backgroundColor: AppColors.bgCard,
                     checkmarkColor: AppColors.primary,
@@ -138,31 +163,18 @@ class _AccountControlsScreenState extends State<AccountControlsScreen> {
                     labelStyle: AppTextStyles.labelMedium.copyWith(
                       color: AppColors.textPrimary,
                     ),
-                    label: Text(
-                      role.isEmpty
-                          ? AccountStrings.all
-                          : AccountStrings.role(role),
-                    ),
-                    selected: (_controller.role ?? '') == role,
-                    onSelected: (_) => _controller.filter(roleValue: role),
+                    label: const Text(AccountStrings.disabledOnly),
+                    avatar: const Icon(Icons.lock_outline_rounded, size: 18),
+                    selected: _controller.disabledOnly,
+                    onSelected: (value) => _controller.filter(disabled: value),
                   ),
-                FilterChip(
-                  selectedColor: AppColors.accentLight,
-                  backgroundColor: AppColors.bgCard,
-                  checkmarkColor: AppColors.primary,
-                  side: const BorderSide(color: AppColors.border),
-                  labelStyle: AppTextStyles.labelMedium.copyWith(
-                    color: AppColors.textPrimary,
-                  ),
-                  label: const Text(AccountStrings.disabledOnly),
-                  avatar: const Icon(Icons.lock_outline_rounded, size: 18),
-                  selected: _controller.disabledOnly,
-                  onSelected: (value) => _controller.filter(disabled: value),
-                ),
-              ],
-            ),
+                ],
+              ),
+            ],
             const SizedBox(height: AppSpacing.xl),
-            if (_controller.role == null || _controller.role == 'customer') ...[
+            if (widget.isAdmin &&
+                (_controller.role == null ||
+                    _controller.role == 'customer')) ...[
               Wrap(
                 spacing: AppSpacing.sm,
                 runSpacing: AppSpacing.sm,
@@ -199,34 +211,42 @@ class _AccountControlsScreenState extends State<AccountControlsScreen> {
             else if (_controller.rows.isEmpty)
               const AdminSurface(child: Text(AccountStrings.empty))
             else
-              AccountList(accounts: _controller.rows, onOpen: _open),
-            const SizedBox(height: AppSpacing.lg),
-            Wrap(
-              spacing: AppSpacing.md,
-              runSpacing: AppSpacing.sm,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                OutlinedButton(
-                  onPressed: _controller.loading || _controller.page == 0
-                      ? null
-                      : () => _controller.move(-1),
-                  child: const Text(AccountStrings.previous),
-                ),
-                Text(
-                  AccountStrings.page(_controller.page + 1),
-                  style: AppTextStyles.bodySmall,
-                ),
-                OutlinedButton(
-                  onPressed:
-                      _controller.loading ||
-                          _controller.failed ||
-                          !_controller.hasMore
-                      ? null
-                      : () => _controller.move(1),
-                  child: const Text(AccountStrings.next),
-                ),
-              ],
-            ),
+              AccountList(
+                accounts: _controller.rows,
+                onOpen: _open,
+                compact: !widget.isAdmin,
+              ),
+            if (widget.isAdmin ||
+                _controller.page > 0 ||
+                _controller.hasMore) ...[
+              const SizedBox(height: AppSpacing.lg),
+              Wrap(
+                spacing: AppSpacing.md,
+                runSpacing: AppSpacing.sm,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  OutlinedButton(
+                    onPressed: _controller.loading || _controller.page == 0
+                        ? null
+                        : () => _controller.move(-1),
+                    child: const Text(AccountStrings.previous),
+                  ),
+                  Text(
+                    AccountStrings.page(_controller.page + 1),
+                    style: AppTextStyles.bodySmall,
+                  ),
+                  OutlinedButton(
+                    onPressed:
+                        _controller.loading ||
+                            _controller.failed ||
+                            !_controller.hasMore
+                        ? null
+                        : () => _controller.move(1),
+                    child: const Text(AccountStrings.next),
+                  ),
+                ],
+              ),
+            ],
           ],
         ),
       ),
@@ -238,4 +258,55 @@ class _AccountControlsScreenState extends State<AccountControlsScreen> {
             body: content,
           );
   }
+
+  Widget _searchField() => TextField(
+    controller: _search,
+    maxLength: 120,
+    decoration: InputDecoration(
+      labelText: widget.isAdmin ? AccountStrings.search : null,
+      hintText: widget.isAdmin ? null : AccountStrings.search,
+      prefixIcon: const Icon(Icons.search_rounded),
+      counterText: '',
+    ),
+    onChanged: (value) => _controller.filter(query: value),
+  );
+
+  Widget _supportFilters() => Wrap(
+    spacing: AppSpacing.sm,
+    runSpacing: AppSpacing.sm,
+    crossAxisAlignment: WrapCrossAlignment.center,
+    children: [
+      SizedBox(width: 360, child: _searchField()),
+      SupportCompactFilter<String>(
+        tooltip: 'Vai trò',
+        value: _controller.role ?? '',
+        choices: {
+          '': 'Mọi vai trò',
+          for (final role in ['customer', 'driver'])
+            role: AccountStrings.role(role),
+        },
+        onSelected: (value) => _controller.filter(roleValue: value),
+      ),
+      SupportCompactFilter<bool>(
+        tooltip: 'Trạng thái tài khoản',
+        value: _controller.disabledOnly,
+        choices: const {
+          false: 'Mọi trạng thái',
+          true: AccountStrings.disabledOnly,
+        },
+        onSelected: (value) => _controller.filter(disabled: value),
+      ),
+      if (_controller.role == null || _controller.role == 'customer')
+        SupportCompactFilter<String>(
+          tooltip: AccountStrings.customerKind,
+          value: _controller.customerType ?? '',
+          choices: {
+            '': AccountStrings.allCustomers,
+            for (final kind in ['individual', 'business', 'unclassified'])
+              kind: AccountStrings.customerKindLabel(kind),
+          },
+          onSelected: (value) => _controller.filter(customerTypeValue: value),
+        ),
+    ],
+  );
 }

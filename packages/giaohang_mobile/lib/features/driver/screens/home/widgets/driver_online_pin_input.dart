@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../widgets/driver_ui_tokens.dart';
 import 'package:flutter/services.dart';
 
 import 'package:giaohang_design/giaohang_design.dart';
@@ -81,7 +82,7 @@ class DriverOnlinePinFieldState extends State<DriverOnlinePinField> {
               child: Text(
                 widget.label,
                 style: AppTextStyles.labelMedium.copyWith(
-                  color: AppColors.textPrimary,
+                  color: DriverColors.textPrimary,
                   fontWeight: FontWeight.w700,
                 ),
               ),
@@ -90,12 +91,12 @@ class DriverOnlinePinFieldState extends State<DriverOnlinePinField> {
               IconButton(
                 tooltip: widget.obscureText ? 'Hiện mã PIN' : 'Ẩn mã PIN',
                 visualDensity: VisualDensity.compact,
-                onPressed: widget.onToggleVisibility,
+                onPressed: widget.enabled ? widget.onToggleVisibility : null,
                 icon: Icon(
                   widget.obscureText
                       ? Icons.visibility_rounded
                       : Icons.visibility_off_rounded,
-                  color: AppColors.textSecondary,
+                  color: DriverColors.textSecondary,
                   size: 20,
                 ),
               ),
@@ -113,12 +114,12 @@ class DriverOnlinePinFieldState extends State<DriverOnlinePinField> {
                       widget.focusNode.hasFocus &&
                       (index == activeIndex || value.length == 6 && index == 5);
                   final borderColor = widget.hasError
-                      ? AppColors.error
+                      ? DriverColors.error
                       : isActive
-                      ? AppColors.accent
+                      ? DriverColors.accent
                       : hasValue
-                      ? AppColors.primary.withValues(alpha: 0.42)
-                      : AppColors.border;
+                      ? DriverColors.primary.withValues(alpha: 0.42)
+                      : DriverColors.border;
 
                   return Expanded(
                     child: Padding(
@@ -132,11 +133,11 @@ class DriverOnlinePinFieldState extends State<DriverOnlinePinField> {
                         alignment: Alignment.center,
                         decoration: BoxDecoration(
                           color: widget.hasError
-                              ? AppColors.error.withValues(alpha: 0.05)
+                              ? DriverColors.error.withValues(alpha: 0.05)
                               : isActive
-                              ? AppColors.accentLight
-                              : AppColors.bgLight,
-                          borderRadius: AppRadius.md,
+                              ? DriverColors.accentLight
+                              : DriverColors.bgLight,
+                          borderRadius: DriverRadius.md,
                           border: Border.all(
                             color: borderColor,
                             width: isActive ? 1.8 : 1.2,
@@ -154,7 +155,7 @@ class DriverOnlinePinFieldState extends State<DriverOnlinePinField> {
                               '$index-${hasValue ? value[index] : ''}',
                             ),
                             style: AppTextStyles.headingMedium.copyWith(
-                              color: AppColors.textPrimary,
+                              color: DriverColors.textPrimary,
                               fontWeight: FontWeight.w800,
                             ),
                           ),
@@ -165,14 +166,15 @@ class DriverOnlinePinFieldState extends State<DriverOnlinePinField> {
                 }),
               ),
               Positioned.fill(
-                child: Opacity(
-                  opacity: 0.01,
+                child: Semantics(
+                  label: widget.label,
                   child: TextField(
                     key: widget.inputKey,
                     controller: widget.controller,
                     focusNode: widget.focusNode,
                     autofocus: widget.autofocus,
                     enabled: widget.enabled,
+                    showCursor: false,
                     obscureText: widget.obscureText,
                     obscuringCharacter: '●',
                     keyboardType: TextInputType.number,
@@ -187,10 +189,14 @@ class DriverOnlinePinFieldState extends State<DriverOnlinePinField> {
                     onChanged: widget.onChanged,
                     style: const TextStyle(color: Colors.transparent),
                     cursorColor: Colors.transparent,
-                    decoration: InputDecoration(
-                      labelText: widget.label,
+                    decoration: const InputDecoration(
+                      filled: false,
+                      isCollapsed: true,
                       counterText: '',
                       border: InputBorder.none,
+                      enabledBorder: InputBorder.none,
+                      disabledBorder: InputBorder.none,
+                      focusedBorder: InputBorder.none,
                     ),
                   ),
                 ),
@@ -223,8 +229,8 @@ class DriverOnlinePinStatus extends StatelessWidget {
 
     final isError = errorMessage != null;
     final color = isLocationError
-        ? AppColors.warning
-        : (isError ? AppColors.error : AppColors.info);
+        ? DriverColors.warning
+        : (isError ? DriverColors.error : DriverColors.info);
     final icon = isLocationError
         ? Icons.location_searching_rounded
         : (isError ? Icons.error_outline_rounded : Icons.sync_rounded);
@@ -239,7 +245,7 @@ class DriverOnlinePinStatus extends StatelessWidget {
         ),
         decoration: BoxDecoration(
           color: color.withValues(alpha: 0.08),
-          borderRadius: AppRadius.md,
+          borderRadius: DriverRadius.md,
           border: Border.all(color: color.withValues(alpha: 0.2)),
         ),
         child: Row(

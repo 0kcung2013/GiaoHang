@@ -13,6 +13,7 @@ class SupportTicketWorkspace extends StatefulWidget {
     required this.actions,
     required this.showContext,
     required this.onContextChanged,
+    this.workQueue = false,
     super.key,
   });
   final Widget header;
@@ -22,6 +23,7 @@ class SupportTicketWorkspace extends StatefulWidget {
   final Widget actions;
   final bool showContext;
   final ValueChanged<bool> onContextChanged;
+  final bool workQueue;
 
   @override
   State<SupportTicketWorkspace> createState() => _SupportTicketWorkspaceState();
@@ -49,73 +51,102 @@ class _SupportTicketWorkspaceState extends State<SupportTicketWorkspace> {
   }
 
   @override
-  Widget build(BuildContext context) => LayoutBuilder(
-    builder: (context, constraints) {
-      final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
-      final short = constraints.maxHeight < 560 * scale;
-      final pane = LayoutBuilder(
-        builder: (context, constraints) {
-          if (constraints.maxWidth >= 800 * scale) {
-            return Row(
-              children: [
-                Expanded(child: widget.chat),
-                const VerticalDivider(width: 1, color: AppColors.border),
-                SizedBox(
-                  width:
-                      (constraints.maxWidth * .30).clamp(292.0, 360.0) *
-                      scale.clamp(1.0, 1.2),
-                  child: widget.contextPanel,
-                ),
-              ],
-            );
-          }
-          return Column(
-            children: [
-              Wrap(
-                spacing: AppSpacing.sm,
-                runSpacing: AppSpacing.sm,
-                children: [
-                  _tab(
-                    context,
-                    SupportTicketStrings.conversation,
-                    Icons.forum_outlined,
-                    false,
-                  ),
-                  _tab(
-                    context,
-                    SupportTicketStrings.caseInfo,
-                    Icons.inventory_2_outlined,
-                    true,
-                  ),
-                ],
-              ),
-              const Divider(height: 1, color: AppColors.border),
-              Expanded(
-                child: IndexedStack(
-                  index: widget.showContext ? 1 : 0,
-                  children: [widget.chat, widget.contextPanel],
-                ),
-              ),
-            ],
-          );
-        },
-      );
-      final content = Column(
+  Widget build(BuildContext context) {
+    if (widget.workQueue) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           widget.header,
           ...widget.alerts,
-          if (short)
-            SizedBox(height: 420, child: pane)
-          else
-            Expanded(child: pane),
-          widget.actions,
+          Expanded(
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                Offstage(
+                  offstage: widget.showContext,
+                  child: ExcludeFocus(
+                    excluding: widget.showContext,
+                    child: widget.chat,
+                  ),
+                ),
+                if (widget.showContext) widget.contextPanel,
+              ],
+            ),
+          ),
         ],
       );
-      return short
-          ? SingleChildScrollView(controller: _scrollController, child: content)
-          : content;
-    },
-  );
+    }
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
+        final short = constraints.maxHeight < 560 * scale;
+        final pane = LayoutBuilder(
+          builder: (context, constraints) {
+            if (constraints.maxWidth >= 800 * scale) {
+              return Row(
+                children: [
+                  Expanded(child: widget.chat),
+                  const VerticalDivider(width: 1, color: AppColors.border),
+                  SizedBox(
+                    width:
+                        (constraints.maxWidth * .30).clamp(292.0, 360.0) *
+                        scale.clamp(1.0, 1.2),
+                    child: widget.contextPanel,
+                  ),
+                ],
+              );
+            }
+            return Column(
+              children: [
+                Wrap(
+                  spacing: AppSpacing.sm,
+                  runSpacing: AppSpacing.sm,
+                  children: [
+                    _tab(
+                      context,
+                      SupportTicketStrings.conversation,
+                      Icons.forum_outlined,
+                      false,
+                    ),
+                    _tab(
+                      context,
+                      SupportTicketStrings.caseInfo,
+                      Icons.inventory_2_outlined,
+                      true,
+                    ),
+                  ],
+                ),
+                const Divider(height: 1, color: AppColors.border),
+                Expanded(
+                  child: IndexedStack(
+                    index: widget.showContext ? 1 : 0,
+                    children: [widget.chat, widget.contextPanel],
+                  ),
+                ),
+              ],
+            );
+          },
+        );
+        final content = Column(
+          children: [
+            widget.header,
+            ...widget.alerts,
+            if (short)
+              SizedBox(height: 420, child: pane)
+            else
+              Expanded(child: pane),
+            widget.actions,
+          ],
+        );
+        return short
+            ? SingleChildScrollView(
+                controller: _scrollController,
+                child: content,
+              )
+            : content;
+      },
+    );
+  }
 
   Widget _tab(
     BuildContext context,

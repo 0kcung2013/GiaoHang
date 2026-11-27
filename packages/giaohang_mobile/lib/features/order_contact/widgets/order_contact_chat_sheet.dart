@@ -1,4 +1,5 @@
 import 'dart:async';
+import '../../../core/theme/mobile_ui_style.dart';
 
 import 'package:flutter/material.dart';
 import 'package:giaohang_design/giaohang_design.dart';
@@ -234,8 +235,8 @@ class _OrderContactChatSheetState extends State<OrderContactChatSheet> {
       heightFactor: 0.9,
       child: Container(
         padding: EdgeInsets.only(bottom: bottomInset),
-        decoration: const BoxDecoration(
-          color: AppColors.bgCard,
+        decoration: BoxDecoration(
+          color: MobileUiStyle.of(context).bgCard,
           borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
         ),
         child: Column(

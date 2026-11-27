@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../widgets/driver_ui_tokens.dart';
 import 'package:flutter/services.dart';
 
 import 'package:giaohang_design/giaohang_design.dart';
@@ -18,7 +19,7 @@ Future<String?> showDriverOnlinePinVerificationSheet(
     isScrollControlled: true,
     useSafeArea: true,
     backgroundColor: Colors.transparent,
-    barrierColor: AppColors.primary.withValues(alpha: 0.62),
+    barrierColor: DriverColors.primary.withValues(alpha: 0.62),
     builder: (_) =>
         DriverOnlinePinVerificationSheet(isSetup: isSetup, onVerify: onVerify),
   );
@@ -119,6 +120,8 @@ class _DriverOnlinePinVerificationSheetState
     if (_isVerifying || _lastAttempt == attempt) return;
 
     _lastAttempt = attempt;
+    if (_pinFocusNode.hasFocus) _pinFocusNode.unfocus();
+    if (_confirmationFocusNode.hasFocus) _confirmationFocusNode.unfocus();
     setState(() {
       _isVerifying = true;
       _locationError = false;
@@ -144,13 +147,18 @@ class _DriverOnlinePinVerificationSheetState
 
       _lastAttempt = null;
       if (locationError) return;
-      if (widget.isSetup) {
-        _confirmationController.clear();
-        _confirmationFocusNode.requestFocus();
-      } else {
-        _pinController.clear();
-        _pinFocusNode.requestFocus();
-      }
+      final controller = widget.isSetup
+          ? _confirmationController
+          : _pinController;
+      final focus = widget.isSetup ? _confirmationFocusNode : _pinFocusNode;
+      controller.clear();
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted &&
+            !_isVerifying &&
+            ModalRoute.of(context)?.isCurrent == true) {
+          focus.requestFocus();
+        }
+      });
     }
   }
 
@@ -167,8 +175,8 @@ class _DriverOnlinePinVerificationSheetState
       curve: AppCurve.decelerate,
       padding: EdgeInsets.only(bottom: keyboardInset),
       child: Material(
-        color: AppColors.bgCard,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+        color: DriverColors.bgCard,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(32)),
         clipBehavior: Clip.antiAlias,
         child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(
@@ -186,8 +194,8 @@ class _DriverOnlinePinVerificationSheetState
                   width: 40,
                   height: 4,
                   decoration: const BoxDecoration(
-                    color: AppColors.border,
-                    borderRadius: AppRadius.full,
+                    color: DriverColors.border,
+                    borderRadius: DriverRadius.full,
                   ),
                 ),
               ),
@@ -199,12 +207,12 @@ class _DriverOnlinePinVerificationSheetState
                     width: 52,
                     height: 52,
                     decoration: const BoxDecoration(
-                      color: AppColors.accentLight,
-                      borderRadius: AppRadius.lg,
+                      color: DriverColors.accentLight,
+                      borderRadius: DriverRadius.lg,
                     ),
                     child: const Icon(
                       Icons.password_rounded,
-                      color: AppColors.accent,
+                      color: DriverColors.accent,
                       size: 26,
                     ),
                   ),
@@ -216,7 +224,7 @@ class _DriverOnlinePinVerificationSheetState
                         Text(
                           title,
                           style: AppTextStyles.headingLarge.copyWith(
-                            color: AppColors.textPrimary,
+                            color: DriverColors.textPrimary,
                             fontWeight: FontWeight.w800,
                           ),
                         ),
@@ -224,7 +232,7 @@ class _DriverOnlinePinVerificationSheetState
                         Text(
                           subtitle,
                           style: AppTextStyles.bodySmall.copyWith(
-                            color: AppColors.textSecondary,
+                            color: DriverColors.textSecondary,
                           ),
                         ),
                       ],
@@ -237,7 +245,7 @@ class _DriverOnlinePinVerificationSheetState
                         : () => Navigator.of(context).pop(),
                     icon: const Icon(
                       Icons.close_rounded,
-                      color: AppColors.textSecondary,
+                      color: DriverColors.textSecondary,
                     ),
                   ),
                 ],
@@ -294,7 +302,7 @@ class _DriverOnlinePinVerificationSheetState
                     style: AppTextStyles.labelLarge,
                   ),
                   style: TextButton.styleFrom(
-                    foregroundColor: AppColors.accent,
+                    foregroundColor: DriverColors.accentInk,
                     minimumSize: const Size(48, 48),
                   ),
                 ),

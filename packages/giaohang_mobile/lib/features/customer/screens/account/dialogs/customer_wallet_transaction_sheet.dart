@@ -16,9 +16,7 @@ Future<void> showCustomerWalletTransactionSheet(
   useSafeArea: true,
   isScrollControlled: true,
   backgroundColor: AppColors.bgCard,
-  shape: const RoundedRectangleBorder(
-    borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-  ),
+  shape: const RoundedRectangleBorder(borderRadius: SoftMinimalismRadius.sheet),
   builder: (context) => SafeArea(
     top: false,
     child: SingleChildScrollView(
@@ -59,8 +57,8 @@ Future<void> showCustomerWalletTransactionSheet(
               );
             },
             style: FilledButton.styleFrom(
-              backgroundColor: AppColors.accent,
-              foregroundColor: AppColors.textOnAccent,
+              backgroundColor: SoftMinimalismColors.accent,
+              foregroundColor: SoftMinimalismColors.ink,
               minimumSize: const Size.fromHeight(52),
             ),
             icon: const Icon(Icons.support_agent_rounded),

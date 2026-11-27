@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../core/theme/mobile_ui_style.dart';
 import 'package:giaohang_design/giaohang_design.dart';
 import 'package:giaohang_domain/giaohang_domain.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -61,15 +62,17 @@ class _GeneralSupportChatScreenState extends State<GeneralSupportChatScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    backgroundColor: AppColors.bgLight,
+    backgroundColor: MobileUiStyle.of(context).bgLight,
     body: SafeArea(
       child: FutureBuilder<SupportTicket?>(
         future: _conversation,
         builder: (context, snapshot) {
           if (_requesterId == null) return _message(HelpCenterStrings.signIn);
           if (snapshot.connectionState != ConnectionState.done) {
-            return const Center(
-              child: CircularProgressIndicator(color: AppColors.accent),
+            return Center(
+              child: CircularProgressIndicator(
+                color: MobileUiStyle.of(context).accent,
+              ),
             );
           }
           if (snapshot.hasError) {
@@ -100,9 +103,9 @@ class _GeneralSupportChatScreenState extends State<GeneralSupportChatScreen> {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Icon(
+          Icon(
             Icons.support_agent_rounded,
-            color: AppColors.accent,
+            color: MobileUiStyle.of(context).accent,
             size: 40,
           ),
           const SizedBox(height: AppSpacing.lg),

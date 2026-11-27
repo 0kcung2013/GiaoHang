@@ -8,6 +8,31 @@ import '../services/location_service.dart';
 import 'customer_providers.dart';
 import 'location_providers.dart';
 
+final driverAvailabilityRealtimeProvider = Provider.autoDispose
+    .family<void, String>((ref, userId) {
+      final driver = driverByUserIdProvider(userId);
+      var disposed = false;
+      final unsubscribe = ref
+          .watch(realtimeServiceProvider)
+          .subscribeToDriverAvailability(
+            userId,
+            onAvailability: (isAvailable) {
+              if (!disposed &&
+                  ref.read(driver).valueOrNull?.isAvailable != isAvailable) {
+                ref.invalidate(driver);
+              }
+            },
+            // Recover changes missed while this channel was disconnected.
+            onSubscribed: () {
+              if (!disposed) ref.invalidate(driver);
+            },
+          );
+      ref.onDispose(() {
+        disposed = true;
+        unsubscribe();
+      });
+    });
+
 // A late disposal of idle discovery cannot stop the active-delivery subscriber.
 final driverOnlineLocationServiceProvider =
     Provider.autoDispose<LocationService>((ref) {
@@ -20,8 +45,9 @@ final driverPresenceSessionProvider = Provider.autoDispose
     .family<DriverPresenceSession, String>((ref, profileId) {
       final mode = ref.watch(driverLocationModeProvider);
       final ingest = ref.watch(locationIngestServiceProvider);
+      final location = ref.watch(driverOnlineLocationServiceProvider);
       final session = DriverPresenceSession(
-        location: ref.watch(driverOnlineLocationServiceProvider),
+        location: location,
         publish: (p) => ingest.ingestOnlinePresence(
           driverProfileId: profileId,
           lat: p.latitude,
@@ -30,6 +56,7 @@ final driverPresenceSessionProvider = Provider.autoDispose
           capturedAt: p.timestamp,
           heading: p.heading,
           speed: p.speed,
+          isWeb: location.isWeb,
           coordinateSpace: mode.rawGpsCoordinateSpace,
         ),
         onPosition: (p) {

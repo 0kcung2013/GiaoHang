@@ -89,7 +89,7 @@ class _CustomerAddressesScreenState
   Widget build(BuildContext context) {
     final userId = ref.watch(customerAccountUserIdProvider);
     return Scaffold(
-      backgroundColor: AppColors.bgLight,
+      backgroundColor: SoftMinimalismColors.background,
       appBar: AppBar(
         title: Text(
           CustomerAccountStrings.addresses,

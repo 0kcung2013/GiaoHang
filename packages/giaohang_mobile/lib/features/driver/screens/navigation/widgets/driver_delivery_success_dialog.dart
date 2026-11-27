@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../widgets/driver_ui_tokens.dart';
 
 import 'package:giaohang_design/giaohang_design.dart';
 import '../../../finance/models/driver_goods_deposit.dart';
@@ -14,8 +15,8 @@ Future<void> showDriverDeliverySuccessDialog(
     context: context,
     barrierDismissible: false,
     builder: (dialogContext) => Dialog(
-      backgroundColor: AppColors.bgCard,
-      shape: RoundedRectangleBorder(borderRadius: AppRadius.xl),
+      backgroundColor: DriverColors.bgCard,
+      shape: RoundedRectangleBorder(borderRadius: DriverRadius.xl),
       child: Padding(
         padding: const EdgeInsets.all(AppSpacing.xl),
         child: SingleChildScrollView(
@@ -26,12 +27,12 @@ Future<void> showDriverDeliverySuccessDialog(
                 width: 72,
                 height: 72,
                 decoration: BoxDecoration(
-                  color: AppColors.success.withValues(alpha: 0.12),
+                  color: DriverColors.success.withValues(alpha: 0.12),
                   shape: BoxShape.circle,
                 ),
                 child: const Icon(
                   Icons.check_circle_rounded,
-                  color: AppColors.success,
+                  color: DriverColors.success,
                   size: 44,
                 ),
               ),
@@ -40,7 +41,7 @@ Future<void> showDriverDeliverySuccessDialog(
                 'Giao hàng thành công!',
                 textAlign: TextAlign.center,
                 style: AppTextStyles.headingSmall.copyWith(
-                  color: AppColors.textPrimary,
+                  color: DriverColors.textPrimary,
                   fontWeight: FontWeight.w800,
                 ),
               ),
@@ -49,7 +50,7 @@ Future<void> showDriverDeliverySuccessDialog(
                 'Đơn hàng đã được bàn giao và ghi nhận hoàn tất.',
                 textAlign: TextAlign.center,
                 style: AppTextStyles.bodySmall.copyWith(
-                  color: AppColors.textSecondary,
+                  color: DriverColors.textSecondary,
                 ),
               ),
               const SizedBox(height: AppSpacing.xl),
@@ -76,9 +77,11 @@ Future<void> showDriverDeliverySuccessDialog(
                   icon: const Icon(Icons.done_all_rounded, size: 20),
                   label: const Text('Hoàn tất'),
                   style: FilledButton.styleFrom(
-                    backgroundColor: AppColors.success,
-                    foregroundColor: AppColors.textOnAccent,
-                    shape: RoundedRectangleBorder(borderRadius: AppRadius.full),
+                    backgroundColor: DriverColors.success,
+                    foregroundColor: DriverColors.textOnAccent,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: DriverRadius.full,
+                    ),
                     textStyle: AppTextStyles.labelLarge.copyWith(
                       fontWeight: FontWeight.w800,
                     ),

@@ -24,7 +24,7 @@ class DriverHomeLayout {
         horizontalPadding: AppSpacing.xl3,
         topPadding: AppSpacing.xl3,
         sectionGap: AppSpacing.xl3,
-        maxContentWidth: 1040,
+        maxContentWidth: 512,
       );
     }
 
@@ -33,15 +33,15 @@ class DriverHomeLayout {
         horizontalPadding: AppSpacing.xl3,
         topPadding: AppSpacing.xl3,
         sectionGap: AppSpacing.xl2,
-        maxContentWidth: 860,
+        maxContentWidth: 512,
       );
     }
 
     return const DriverHomeLayout(
-      horizontalPadding: AppSpacing.screenH,
+      horizontalPadding: AppSpacing.lg,
       topPadding: AppSpacing.lg,
       sectionGap: AppSpacing.lg,
-      maxContentWidth: double.infinity,
+      maxContentWidth: 512,
     );
   }
 }

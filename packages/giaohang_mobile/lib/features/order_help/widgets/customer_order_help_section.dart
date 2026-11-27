@@ -1,4 +1,5 @@
 import 'dart:async';
+import '../../../core/theme/mobile_ui_style.dart';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -134,16 +135,18 @@ class _CustomerOrderHelpSectionState
     if (!canReport && visibleRecords.isEmpty && !_loading) {
       return Text(
         feedbackStatus,
-        style: AppTextStyles.bodySmall.copyWith(color: AppColors.textSecondary),
+        style: AppTextStyles.bodySmall.copyWith(
+          color: MobileUiStyle.of(context).textSecondary,
+        ),
       );
     }
 
     return Container(
       padding: EdgeInsets.all(widget.compact ? AppSpacing.md : AppSpacing.lg),
       decoration: BoxDecoration(
-        color: AppColors.bgCard,
-        borderRadius: AppRadius.lg,
-        border: Border.all(color: AppColors.border),
+        color: MobileUiStyle.of(context).bgCard,
+        borderRadius: MobileUiStyle.of(context).radius.lg,
+        border: Border.all(color: MobileUiStyle.of(context).border),
         boxShadow: widget.compact ? null : AppShadow.subtle,
       ),
       child: Column(
@@ -154,13 +157,13 @@ class _CustomerOrderHelpSectionState
               Container(
                 width: 42,
                 height: 42,
-                decoration: const BoxDecoration(
-                  color: AppColors.bgWarm,
-                  borderRadius: AppRadius.md,
+                decoration: BoxDecoration(
+                  color: MobileUiStyle.of(context).bgWarm,
+                  borderRadius: MobileUiStyle.of(context).radius.md,
                 ),
-                child: const Icon(
+                child: Icon(
                   Icons.support_agent_rounded,
-                  color: AppColors.primary,
+                  color: MobileUiStyle.of(context).primary,
                   size: 22,
                 ),
               ),
@@ -179,7 +182,7 @@ class _CustomerOrderHelpSectionState
                     Text(
                       feedbackStatus,
                       style: AppTextStyles.bodySmall.copyWith(
-                        color: AppColors.textSecondary,
+                        color: MobileUiStyle.of(context).textSecondary,
                       ),
                     ),
                   ],
@@ -193,8 +196,8 @@ class _CustomerOrderHelpSectionState
                   tooltip: OrderHelpStrings.entryLabel,
                   style: IconButton.styleFrom(
                     minimumSize: const Size(48, 48),
-                    backgroundColor: AppColors.accent,
-                    foregroundColor: AppColors.textOnAccent,
+                    backgroundColor: MobileUiStyle.of(context).accent,
+                    foregroundColor: MobileUiStyle.of(context).textOnAccent,
                   ),
                   icon: const Icon(Icons.add_rounded),
                 ),
@@ -206,7 +209,7 @@ class _CustomerOrderHelpSectionState
               key: const Key('open-order-help'),
               onPressed: _openFlow,
               style: TextButton.styleFrom(
-                foregroundColor: AppColors.accent,
+                foregroundColor: MobileUiStyle.of(context).accentInk,
                 minimumSize: const Size(48, 48),
               ),
               icon: const Icon(Icons.flag_outlined),
@@ -214,15 +217,15 @@ class _CustomerOrderHelpSectionState
             ),
           if (_loading) ...[
             const SizedBox(height: AppSpacing.md),
-            const LinearProgressIndicator(
+            LinearProgressIndicator(
               minHeight: 3,
-              color: AppColors.accent,
-              backgroundColor: AppColors.accentLight,
+              color: MobileUiStyle.of(context).accent,
+              backgroundColor: MobileUiStyle.of(context).accentLight,
             ),
           ],
           if (visibleRecords.isNotEmpty) ...[
             const SizedBox(height: AppSpacing.md),
-            const Divider(height: 1, color: AppColors.border),
+            Divider(height: 1, color: MobileUiStyle.of(context).border),
             const SizedBox(height: AppSpacing.sm),
             for (final record in visibleRecords) ...[
               _HelpRecordTile(record: record, onTap: () => _openRecord(record)),
@@ -287,17 +290,17 @@ class _HelpRecordTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: AppColors.bgLight,
-      borderRadius: AppRadius.md,
+      color: MobileUiStyle.of(context).bgLight,
+      borderRadius: MobileUiStyle.of(context).radius.md,
       child: InkWell(
         onTap: onTap,
-        borderRadius: AppRadius.md,
+        borderRadius: MobileUiStyle.of(context).radius.md,
         child: Container(
           constraints: const BoxConstraints(minHeight: 58),
           padding: const EdgeInsets.all(AppSpacing.sm),
           decoration: BoxDecoration(
-            borderRadius: AppRadius.md,
-            border: Border.all(color: AppColors.border),
+            borderRadius: MobileUiStyle.of(context).radius.md,
+            border: Border.all(color: MobileUiStyle.of(context).border),
           ),
           child: Row(
             children: [
@@ -322,9 +325,9 @@ class _HelpRecordTile extends StatelessWidget {
                   ],
                 ),
               ),
-              const Icon(
+              Icon(
                 Icons.chevron_right_rounded,
-                color: AppColors.textMuted,
+                color: MobileUiStyle.of(context).textMuted,
               ),
             ],
           ),

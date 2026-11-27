@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../driver/screens/widgets/driver_ui_tokens.dart';
 import 'package:giaohang_design/giaohang_design.dart';
 
 import '../driver_auth_strings.dart';
@@ -10,27 +11,27 @@ InputDecoration driverInputDecoration({
   String? error,
 }) {
   OutlineInputBorder border(Color color) => OutlineInputBorder(
-    borderRadius: AppRadius.md,
+    borderRadius: DriverRadius.md,
     borderSide: BorderSide(color: color),
   );
   return InputDecoration(
     hintText: hint,
-    hintStyle: AppTextStyles.bodyMedium.copyWith(color: AppColors.textMuted),
+    hintStyle: AppTextStyles.bodyMedium.copyWith(color: DriverColors.textMuted),
     filled: true,
-    fillColor: AppColors.bgLight,
+    fillColor: DriverColors.bgLight,
     prefixIcon: icon == null
         ? null
-        : Icon(icon, size: 20, color: AppColors.textSecondary),
+        : Icon(icon, size: 20, color: DriverColors.textSecondary),
     suffixIcon: suffix,
     contentPadding: const EdgeInsets.all(AppSpacing.lg),
-    border: border(AppColors.border),
-    enabledBorder: border(AppColors.border),
-    focusedBorder: border(AppColors.borderFocus),
-    errorBorder: border(AppColors.error),
-    focusedErrorBorder: border(AppColors.error),
+    border: border(DriverColors.border),
+    enabledBorder: border(DriverColors.border),
+    focusedBorder: border(DriverColors.borderFocus),
+    errorBorder: border(DriverColors.error),
+    focusedErrorBorder: border(DriverColors.error),
     errorText: error,
     errorMaxLines: 3,
-    errorStyle: AppTextStyles.bodySmall.copyWith(color: AppColors.error),
+    errorStyle: AppTextStyles.bodySmall.copyWith(color: DriverColors.error),
   );
 }
 
@@ -96,7 +97,9 @@ class _DriverAuthFieldState extends State<DriverAuthField> {
     children: [
       Text(
         widget.label,
-        style: AppTextStyles.labelMedium.copyWith(color: AppColors.textPrimary),
+        style: AppTextStyles.labelMedium.copyWith(
+          color: DriverColors.textPrimary,
+        ),
       ),
       const SizedBox(height: AppSpacing.sm),
       TextFormField(
@@ -112,8 +115,10 @@ class _DriverAuthFieldState extends State<DriverAuthField> {
             !widget.password &&
             widget.keyboardType != TextInputType.emailAddress,
         enableSuggestions: !widget.password,
-        style: AppTextStyles.bodyMedium.copyWith(color: AppColors.textPrimary),
-        cursorColor: AppColors.primary,
+        style: AppTextStyles.bodyMedium.copyWith(
+          color: DriverColors.textPrimary,
+        ),
+        cursorColor: DriverColors.primary,
         scrollPadding: const EdgeInsets.all(AppSpacing.xl2),
         decoration: driverInputDecoration(
           hint: widget.hint,
@@ -127,7 +132,7 @@ class _DriverAuthFieldState extends State<DriverAuthField> {
                   onPressed: widget.enabled
                       ? () => setState(() => _obscure = !_obscure)
                       : null,
-                  color: AppColors.textSecondary,
+                  color: DriverColors.textSecondary,
                   constraints: const BoxConstraints(
                     minWidth: 48,
                     minHeight: 48,
@@ -150,7 +155,7 @@ class _DriverAuthFieldState extends State<DriverAuthField> {
         Text(
           widget.helper!,
           style: AppTextStyles.bodySmall.copyWith(
-            color: AppColors.textSecondary,
+            color: DriverColors.textSecondary,
           ),
         ),
       ],

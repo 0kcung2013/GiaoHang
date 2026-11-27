@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../core/theme/mobile_ui_style.dart';
 import 'package:giaohang_design/giaohang_design.dart';
 import 'package:giaohang_domain/giaohang_domain.dart';
 
@@ -40,7 +41,7 @@ Future<void> openHelpOrderChat(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
-      backgroundColor: AppColors.bgCard,
+      backgroundColor: MobileUiStyle.of(context).bgCard,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
@@ -111,7 +112,7 @@ class _Conversations extends StatelessWidget {
               child: ListView.separated(
                 itemCount: tickets.length,
                 separatorBuilder: (_, _) =>
-                    const Divider(height: 1, color: AppColors.border),
+                    Divider(height: 1, color: MobileUiStyle.of(context).border),
                 itemBuilder: (context, index) {
                   final ticket = tickets[index];
                   return ListTile(
@@ -121,7 +122,7 @@ class _Conversations extends StatelessWidget {
                     ),
                     leading: Icon(
                       OrderHelpUi.supportStatusIcon(ticket.status),
-                      color: AppColors.accent,
+                      color: MobileUiStyle.of(context).accent,
                     ),
                     title: Text(
                       ticket.subject,
@@ -146,11 +147,11 @@ class _Conversations extends StatelessWidget {
                       Navigator.pop(context, (ticket: activeGeneral)),
                   style: FilledButton.styleFrom(
                     minimumSize: const Size(48, 52),
-                    backgroundColor: AppColors.accent,
-                    foregroundColor: AppColors.textOnAccent,
+                    backgroundColor: MobileUiStyle.of(context).accent,
+                    foregroundColor: MobileUiStyle.of(context).textOnAccent,
                     textStyle: AppTextStyles.labelLarge,
-                    shape: const RoundedRectangleBorder(
-                      borderRadius: AppRadius.md,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: MobileUiStyle.of(context).radius.md,
                     ),
                   ),
                   icon: Icon(

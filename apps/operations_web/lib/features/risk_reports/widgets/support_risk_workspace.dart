@@ -14,6 +14,7 @@ class SupportRiskWorkspace extends StatefulWidget {
     required this.messageEvidence,
     this.verification,
     this.hasMessageEvidence = false,
+    this.compact = false,
     super.key,
   });
 
@@ -26,6 +27,7 @@ class SupportRiskWorkspace extends StatefulWidget {
   final Widget history;
   final Widget? messageEvidence;
   final bool hasMessageEvidence;
+  final bool compact;
 
   @override
   State<SupportRiskWorkspace> createState() => _SupportRiskWorkspaceState();
@@ -90,7 +92,16 @@ class _SupportRiskWorkspaceState extends State<SupportRiskWorkspace> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           if (widget.verification != null)
-            KeyedSubtree(key: _verificationKey, child: widget.verification!),
+            KeyedSubtree(
+              key: _verificationKey,
+              child: widget.compact
+                  ? SupportRiskDetailsSection(
+                      title: 'Xác minh liên hệ',
+                      icon: Icons.phone_outlined,
+                      child: widget.verification!,
+                    )
+                  : widget.verification!,
+            ),
           if (widget.verification != null && widget.operation != null)
             const SizedBox(height: AppSpacing.lg),
           if (widget.operation != null) widget.operation!,
@@ -112,7 +123,8 @@ class _SupportRiskWorkspaceState extends State<SupportRiskWorkspace> {
             ),
             const SizedBox(height: AppSpacing.lg),
           ],
-          if (constraints.maxWidth >= 900 &&
+          if (!widget.compact &&
+              constraints.maxWidth >= 900 &&
               (widget.operation != null || widget.verification != null))
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,

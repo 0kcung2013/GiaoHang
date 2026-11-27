@@ -21,13 +21,15 @@ void main() {
         adminTestApp(AccountControlsScreen(repository: repository)),
       );
       await tester.pumpAndSettle();
-      await tester.tap(
-        find.widgetWithText(ChoiceChip, AccountStrings.business),
-      );
+      await tester.tap(find.byTooltip(AccountStrings.customerKind));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(AccountStrings.business));
       await tester.pumpAndSettle();
       expect(repository.customerType, 'business');
       expect(repository.role, 'customer');
-      await tester.tap(find.widgetWithText(ChoiceChip, 'Tài xế'));
+      await tester.tap(find.byTooltip('Vai trò'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Tài xế').last);
       await tester.pumpAndSettle();
       expect(repository.customerType, isNull);
       expect(repository.role, 'driver');
@@ -45,13 +47,15 @@ void main() {
       repo.fail = false;
       await tester.tap(find.text(AccountStrings.retry));
       await tester.pumpAndSettle();
-      expect(find.widgetWithText(ChoiceChip, 'CSKH'), findsNothing);
-      await tester.tap(find.widgetWithText(ChoiceChip, 'Tài xế'));
+      await tester.tap(find.byTooltip('Vai trò'));
+      await tester.pumpAndSettle();
+      expect(find.widgetWithText(PopupMenuItem<String>, 'CSKH'), findsNothing);
+      await tester.tap(find.widgetWithText(PopupMenuItem<String>, 'Tài xế'));
       await tester.pumpAndSettle();
       expect(repo.role, 'driver');
-      await tester.tap(
-        find.widgetWithText(FilterChip, AccountStrings.disabledOnly),
-      );
+      await tester.tap(find.byTooltip('Trạng thái tài khoản'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(AccountStrings.disabledOnly));
       await tester.pumpAndSettle();
       expect(repo.disabledOnly, isTrue);
       await tester.tap(find.text(accountFixture.name));

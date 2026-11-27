@@ -48,6 +48,7 @@ const reviewEvents = {
   'conversation': 'Mở trao đổi riêng',
   'appeal': 'Gửi kháng cáo',
   'resolve_appeal': 'Giải quyết kháng cáo',
+  'note': 'Ghi chú nội bộ',
 };
 const reviewTags = {
   'on_time': 'Đúng giờ',

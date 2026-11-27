@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../core/theme/mobile_ui_style.dart';
 import 'package:giaohang_design/giaohang_design.dart';
 
 import '../password_recovery_controller.dart';
@@ -61,7 +62,7 @@ class RecoveryForm extends StatelessWidget {
             Text(
               PasswordRecoveryStrings.deliveryNotice,
               style: AppTextStyles.bodySmall.copyWith(
-                color: AppColors.textSecondary,
+                color: MobileUiStyle.of(context).textSecondary,
               ),
             ),
           ],

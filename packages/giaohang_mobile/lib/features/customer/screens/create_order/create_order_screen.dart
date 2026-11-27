@@ -386,7 +386,7 @@ class _CreateOrderScreenState extends ConsumerState<CreateOrderScreen> {
           latestRevision: latestRevision,
         );
     return Scaffold(
-      backgroundColor: AppColors.bgLight,
+      backgroundColor: SoftMinimalismColors.background,
       appBar: isLocationStep
           ? null
           : CreateOrderAppBar(

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'driver_ui_tokens.dart';
 
 import 'package:giaohang_design/giaohang_design.dart';
 import 'driver_gps_debug_strings.dart';
@@ -16,7 +17,7 @@ class DriverGpsLoadingState extends StatelessWidget {
         Text(
           DriverGpsDebugStrings.loadingHint,
           style: AppTextStyles.bodySmall.copyWith(
-            color: AppColors.textSecondary,
+            color: DriverColors.textSecondary,
           ),
         ),
         const SizedBox(height: AppSpacing.xl),
@@ -26,9 +27,9 @@ class DriverGpsLoadingState extends StatelessWidget {
             height: index == 0 ? 224 : 78,
             margin: const EdgeInsets.only(bottom: AppSpacing.sm),
             decoration: BoxDecoration(
-              color: AppColors.bgLight,
-              borderRadius: AppRadius.lg,
-              border: Border.all(color: AppColors.border),
+              color: DriverColors.bgLight,
+              borderRadius: DriverRadius.lg,
+              border: Border.all(color: DriverColors.border),
             ),
           ),
         ),
@@ -52,14 +53,14 @@ class DriverGpsErrorState extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(AppSpacing.xl2),
       decoration: BoxDecoration(
-        color: AppColors.error.withValues(alpha: 0.07),
-        borderRadius: AppRadius.xl,
+        color: DriverColors.error.withValues(alpha: 0.07),
+        borderRadius: DriverRadius.xl,
       ),
       child: Column(
         children: [
           const Icon(
             Icons.location_off_rounded,
-            color: AppColors.error,
+            color: DriverColors.error,
             size: 40,
           ),
           const SizedBox(height: AppSpacing.md),
@@ -73,7 +74,7 @@ class DriverGpsErrorState extends StatelessWidget {
             message,
             textAlign: TextAlign.center,
             style: AppTextStyles.bodySmall.copyWith(
-              color: AppColors.textSecondary,
+              color: DriverColors.textSecondary,
             ),
           ),
           const SizedBox(height: AppSpacing.lg),
@@ -85,13 +86,13 @@ class DriverGpsErrorState extends StatelessWidget {
               label: Text(
                 'Thử lại',
                 style: AppTextStyles.labelMedium.copyWith(
-                  color: AppColors.textOnAccent,
+                  color: DriverColors.textOnAccent,
                 ),
               ),
               style: FilledButton.styleFrom(
-                backgroundColor: AppColors.accent,
-                foregroundColor: AppColors.textOnAccent,
-                shape: RoundedRectangleBorder(borderRadius: AppRadius.full),
+                backgroundColor: DriverColors.accent,
+                foregroundColor: DriverColors.textOnAccent,
+                shape: RoundedRectangleBorder(borderRadius: DriverRadius.full),
               ),
             ),
           ),

@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../system_announcements/system_announcement_strings.dart';
+
 enum AdminSection {
   overview('overview', 'Tổng quan', Icons.space_dashboard_rounded, 'Điều hành'),
   drivers('drivers', 'Phê duyệt tài xế', Icons.badge_rounded, 'Cần Admin'),
@@ -8,6 +10,12 @@ enum AdminSection {
     'configuration',
     'Cấu hình hệ thống',
     Icons.tune_rounded,
+    'Quản trị',
+  ),
+  announcements(
+    'announcements',
+    SystemAnnouncementStrings.title,
+    Icons.campaign_outlined,
     'Quản trị',
   ),
   orders('orders', 'Đơn hàng', Icons.inventory_2_rounded, 'Tra cứu vận hành'),
@@ -38,7 +46,13 @@ enum AdminSection {
   final IconData icon;
   final String group;
 
-  static const primary = [overview, drivers, accounts, configuration];
+  static const primary = [
+    overview,
+    drivers,
+    accounts,
+    configuration,
+    announcements,
+  ];
   static const lookups = [orders, reviews, monitoring, journeys, transactions];
   bool get isLookup => lookups.contains(this);
 

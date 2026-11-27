@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../core/theme/mobile_ui_style.dart';
 import 'package:giaohang_design/giaohang_design.dart';
 
 import '../../../core/models/review_model.dart';
@@ -42,8 +43,8 @@ class ReviewChoices extends StatelessWidget {
                       ? Icons.star_rounded
                       : Icons.star_outline_rounded,
                   color: star <= rating
-                      ? AppColors.warning
-                      : AppColors.textMuted,
+                      ? MobileUiStyle.of(context).warning
+                      : MobileUiStyle.of(context).textMuted,
                 ),
               ),
             ),
@@ -55,7 +56,7 @@ class ReviewChoices extends StatelessWidget {
             ? ReviewStrings.chooseStars
             : '${ReviewStrings.stars(rating)} / 5',
         style: AppTextStyles.labelMedium.copyWith(
-          color: AppColors.textSecondary,
+          color: MobileUiStyle.of(context).textSecondary,
         ),
       ),
       const SizedBox(height: AppSpacing.md),
@@ -71,17 +72,17 @@ class ReviewChoices extends StatelessWidget {
               onSelected: enabled
                   ? (selected) => onTag(option.id, selected)
                   : null,
-              selectedColor: AppColors.accentLight,
-              checkmarkColor: AppColors.accent,
+              selectedColor: MobileUiStyle.of(context).accentLight,
+              checkmarkColor: MobileUiStyle.of(context).accent,
               labelStyle: AppTextStyles.labelSmall.copyWith(
                 color: tags.contains(option.id)
-                    ? AppColors.accent
-                    : AppColors.textSecondary,
+                    ? MobileUiStyle.of(context).accentInk
+                    : MobileUiStyle.of(context).textSecondary,
               ),
               side: BorderSide(
                 color: tags.contains(option.id)
-                    ? AppColors.accent
-                    : AppColors.border,
+                    ? MobileUiStyle.of(context).accent
+                    : MobileUiStyle.of(context).border,
               ),
             ),
         ],

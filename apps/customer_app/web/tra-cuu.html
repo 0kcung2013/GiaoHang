@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <meta name="referrer" content="no-referrer">
+  <title>Đơn hàng · GiaoHang</title>
+  <style>
+    :root {
+      color-scheme: light;
+      background: #f8f9ff;
+      color: #0b1c30;
+      font-family: "Plus Jakarta Sans", system-ui, sans-serif;
+      line-height: 1.45;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    body { margin: 0; }
+    main { width: min(100%, 32rem); margin: auto; padding: clamp(1rem, 5vw, 2rem); }
+    header { display: flex; gap: .65rem; align-items: center; font-weight: 800; }
+    .brand-dot { width: .9rem; height: .9rem; border: .23rem solid #9d4300; border-radius: .28rem; }
+    h1 { margin: 1.5rem 0 1rem; font-size: 1.9rem; line-height: 1.2; }
+    .card { background: #fff; border: 1px solid #e1e8f4; border-radius: 2rem; padding: 1.25rem; }
+    dl, dd { margin: 0; }
+    dd { overflow-wrap: anywhere; font-weight: 750; font-size: 1.25rem; }
+    dt, .caption { color: #565e74; font-size: .9rem; }
+    .status { margin: 1.25rem 0; background: #eff4ff; padding: .75rem 1rem; border-radius: 1rem; }
+    .status dd { font-size: 1rem; }
+    .caption { margin: .8rem .25rem; }
+  </style>
+</head>
+<body>
+  <main>
+    <header><span class="brand-dot" aria-hidden="true"></span>GIAOHANG</header>
+    <h1>Đơn hàng</h1>
+    <div id="summary" class="card" hidden>
+      <dl>
+        <dt>Mã đơn</dt>
+        <dd id="code"></dd>
+        <div class="status">
+          <dt>Trạng thái</dt>
+          <dd id="status"></dd>
+        </div>
+        <dt>Thu hộ khi giao</dt>
+        <dd id="collection"></dd>
+      </dl>
+    </div>
+    <p id="snapshot" class="caption" hidden>Thông tin tại thời điểm in phiếu.</p>
+    <p id="invalid" class="card">Mã QR này không hợp lệ. Hãy quét lại mã trên phiếu gửi.</p>
+    <noscript>Hãy bật JavaScript để xem thông tin đơn hàng.</noscript>
+  </main>
+  <script>
+    function renderOrder() {
+      const fields = new URLSearchParams(location.hash.slice(1));
+      const code = fields.get('m') ?? '';
+      const status = fields.get('s') ?? '';
+      const amount = fields.get('c') ?? '';
+      const valid = /^#?[A-Za-z0-9_-]{1,64}$/.test(code) &&
+        /^[\p{L}\p{M} ]{1,64}$/u.test(status) &&
+        /^\d{1,12}$/.test(amount);
+      document.getElementById('invalid').hidden = valid;
+      document.getElementById('summary').hidden = !valid;
+      document.getElementById('snapshot').hidden = !valid;
+      if (!valid) return;
+      document.getElementById('code').textContent = code;
+      document.getElementById('status').textContent = status;
+      document.getElementById('collection').textContent = Number(amount) === 0
+        ? 'Không thu hộ'
+        : new Intl.NumberFormat('vi-VN', {useGrouping: true}).format(Number(amount)) + ' ₫';
+    }
+    renderOrder();
+    window.addEventListener('hashchange', renderOrder);
+  </script>
+</body>
+</html>

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../driver/screens/widgets/driver_ui_tokens.dart';
 import 'package:giaohang_design/giaohang_design.dart';
 import '../driver_auth_strings.dart';
 import '../widgets/driver_auth_feedback.dart';
@@ -74,13 +75,13 @@ class _SummarySection extends StatelessWidget {
       children: [
         Row(
           children: [
-            Icon(icon, color: AppColors.textPrimary, size: 20),
+            Icon(icon, color: DriverColors.textPrimary, size: 20),
             const SizedBox(width: AppSpacing.sm),
             Expanded(
               child: Text(
                 title,
                 style: AppTextStyles.headingSmall.copyWith(
-                  color: AppColors.textPrimary,
+                  color: DriverColors.textPrimary,
                 ),
               ),
             ),
@@ -96,14 +97,14 @@ class _SummarySection extends StatelessWidget {
                 Text(
                   row.$1,
                   style: AppTextStyles.bodySmall.copyWith(
-                    color: AppColors.textSecondary,
+                    color: DriverColors.textSecondary,
                   ),
                 ),
                 const SizedBox(height: AppSpacing.xs),
                 Text(
                   row.$2.isEmpty ? '—' : row.$2,
                   style: AppTextStyles.bodyMedium.copyWith(
-                    color: AppColors.textPrimary,
+                    color: DriverColors.textPrimary,
                   ),
                 ),
               ],
@@ -116,7 +117,7 @@ class _SummarySection extends StatelessWidget {
               children: [
                 const Icon(
                   Icons.check_circle_rounded,
-                  color: AppColors.success,
+                  color: DriverColors.success,
                   size: 18,
                 ),
                 const SizedBox(width: AppSpacing.sm),
@@ -124,7 +125,7 @@ class _SummarySection extends StatelessWidget {
                   child: Text(
                     photo,
                     style: AppTextStyles.bodySmall.copyWith(
-                      color: AppColors.textPrimary,
+                      color: DriverColors.textPrimary,
                     ),
                   ),
                 ),

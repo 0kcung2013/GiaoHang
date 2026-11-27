@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Giám sát vận hành · CSKH</title>
+    <link rel="stylesheet" href="dashboard.css" />
+  </head>
+  <body>
+    <main>
+      <header>
+        <div>
+          <h1>Giám sát vận hành</h1>
+          <small id="stamp"></small>
+        </div>
+        <div class="sync">
+          <span id="sync" role="status">Đang tải dữ liệu vận hành…</span
+          ><button id="refresh">Làm mới</button>
+        </div>
+      </header>
+      <div id="loaded" hidden>
+        <section id="metrics" aria-label="Tổng quan vận hành"></section>
+        <div class="workspace">
+          <section class="mapbox">
+            <div class="panelhead">
+              <div>
+                <small id="scope"></small>
+                <h2 id="mapTitle">Bản đồ Việt Nam</h2>
+              </div>
+              <div class="tools">
+                <select id="province" aria-label="Chọn tỉnh hoặc thành phố">
+                  <option value="">Toàn quốc</option>
+                </select>
+                <button id="urban" hidden>Bản đồ 3D</button
+                ><button id="back" hidden>← Toàn quốc</button>
+              </div>
+            </div>
+            <div class="scene">
+              <canvas
+                id="map"
+                tabindex="0"
+                aria-label="Bản đồ hoạt động. Có thể chọn vùng bằng danh sách tỉnh thành."
+              ></canvas>
+              <div class="layer">
+                <button id="drivers">Tài xế</button
+                ><button id="orders">Đơn hàng</button>
+              </div>
+              <div
+                class="camera-controls"
+                role="group"
+                aria-label="Điều khiển bản đồ"
+              >
+                <button id="zoomIn" aria-label="Phóng to" title="Phóng to">
+                  +
+                </button>
+                <button id="zoomOut" aria-label="Thu nhỏ" title="Thu nhỏ">
+                  −
+                </button>
+                <button id="resetMap" title="Khôi phục góc nhìn">
+                  Đặt lại
+                </button>
+              </div>
+              <div id="mapfoot"></div>
+            </div>
+            <section class="lookup" aria-labelledby="lookupTitle">
+              <div class="panelhead">
+                <div>
+                  <small id="lookupScope"></small>
+                  <h2 id="lookupTitle">Tra cứu hành trình</h2>
+                </div>
+                <button id="archives" type="button">Kho hành trình</button>
+              </div>
+              <div class="lookup-controls">
+                <div class="lookup-search">
+                  <input
+                    id="journeySearch"
+                    type="search"
+                    aria-label="Tìm theo mã đơn"
+                    placeholder="Tìm theo mã đơn"
+                    autocomplete="off"
+                    spellcheck="false"
+                  />
+                </div>
+                <button
+                  id="journeyDriverFilter"
+                  type="button"
+                  aria-controls="journeyDrivers"
+                  aria-expanded="false"
+                >Lọc theo tài xế</button>
+              </div>
+              <fieldset id="journeyDrivers" hidden>
+                <legend>Tài xế có đơn trong khu vực</legend>
+                <div id="journeyDriverOptions"></div>
+              </fieldset>
+              <div id="detail"></div>
+              <div class="lookup-summary">
+                <span>Đơn trong khu vực</span>
+                <small id="journeyCount" role="status"></small>
+              </div>
+              <ul id="journeyResults" aria-label="Kết quả tra cứu"></ul>
+              <p id="journeyEmpty" hidden></p>
+              <button id="journeyMore" class="journey-action" type="button" hidden>
+                Xem thêm đơn
+              </button>
+            </section>
+          </section>
+          <aside>
+            <section class="panel">
+              <div class="panelhead">
+                <h2>Khu vực hoạt động</h2>
+                <small id="unit"></small>
+              </div>
+              <div id="regions"></div>
+            </section>
+            <section class="panel flowpanel">
+              <h2>Luồng đơn hàng</h2>
+              <p id="flowSummary"></p>
+              <div id="flowChart"></div>
+              <div class="keyline">
+                <span>Đơn mới</span><span>Được nhận</span>
+              </div>
+            </section>
+          </aside>
+        </div>
+      </div>
+      <details class="source">
+        <summary>Nguồn bản đồ và cách đọc số liệu</summary>
+        <p>
+          Địa giới 34 tỉnh, thành:
+          <a
+            href="https://github.com/thanglequoc/vietnamese-provinces-database/tree/master/json/geojson"
+            >Vietnamese Provinces Database</a
+          >
+          (đã giản lược). Đường bao quốc gia tham chiếu 2020 · geoBoundaries
+          gbOpen / OCHA ROAP / Government of Viet Nam ·
+          <a
+            target="_blank"
+            rel="noopener noreferrer"
+            href="https://creativecommons.org/licenses/by/3.0/igo/"
+            >CC BY 3.0 IGO</a
+          >. Nền khu vực: Natural Earth. Đường, mặt nước và công trình:
+          <a
+            target="_blank"
+            rel="noopener noreferrer"
+            href="https://www.openstreetmap.org/copyright"
+            >© OpenStreetMap contributors</a
+          >, qua OpenFreeMap. Chiều cao khối nhà mang tính minh họa.
+        </p>
+        <p>
+          Số liệu cập nhật mỗi 30 giây. Số liệu vùng được lọc theo đa giác địa
+          giới tỉnh, thành phố. Đơn hàng phân theo điểm lấy, tài xế theo vị trí
+          GPS gần nhất. Dữ liệu phát lại lấy từ kho hành trình theo đơn.
+        </p>
+      </details>
+    </main>
+    <script src="geography.js"></script>
+    <script src="insights.js"></script>
+    <script src="provinces.js"></script>
+    <script src="map_regions.js"></script>
+    <script src="map_canvas.js"></script>
+    <script src="province_map.js"></script>
+    <script src="map.js"></script>
+    <script src="camera.js"></script>
+    <script src="vector_decoder.js"></script>
+    <script src="detail_tiles.js"></script>
+    <script src="journey_lookup.js"></script>
+    <script src="live.js"></script>
+  </body>
+</html>

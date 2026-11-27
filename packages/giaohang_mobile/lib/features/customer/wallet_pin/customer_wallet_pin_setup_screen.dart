@@ -77,7 +77,7 @@ class _CustomerWalletPinSetupScreenState
     child: PopScope(
       canPop: !_busy,
       child: Scaffold(
-        backgroundColor: AppColors.bgLight,
+        backgroundColor: SoftMinimalismColors.background,
         appBar: AppBar(
           title: Text(
             widget.isConfigured
@@ -96,7 +96,7 @@ class _CustomerWalletPinSetupScreenState
                   Icon(
                     Icons.lock_outline_rounded,
                     size: 48,
-                    color: AppColors.accent,
+                    color: SoftMinimalismColors.accent,
                   ),
                   const SizedBox(height: AppSpacing.xl2),
                   if (widget.isConfigured) ...[
@@ -127,12 +127,10 @@ class _CustomerWalletPinSetupScreenState
                   const SizedBox(height: AppSpacing.xl),
                   FilledButton(
                     style: FilledButton.styleFrom(
-                      backgroundColor: AppColors.accent,
-                      foregroundColor: AppColors.textOnAccent,
+                      backgroundColor: SoftMinimalismColors.accent,
+                      foregroundColor: SoftMinimalismColors.ink,
                       minimumSize: const Size.fromHeight(52),
-                      shape: const RoundedRectangleBorder(
-                        borderRadius: AppRadius.md,
-                      ),
+                      shape: const StadiumBorder(),
                     ),
                     onPressed: _busy ? null : _save,
                     child: _busy

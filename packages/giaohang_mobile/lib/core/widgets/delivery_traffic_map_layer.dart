@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../theme/mobile_ui_style.dart';
 import 'package:flutter_map/flutter_map.dart';
 
 import 'package:giaohang_design/giaohang_design.dart';
@@ -70,9 +71,9 @@ class DeliveryTrafficMapLegend extends StatelessWidget {
             vertical: AppSpacing.sm,
           ),
           decoration: BoxDecoration(
-            color: AppColors.bgCard.withValues(alpha: 0.95),
-            borderRadius: AppRadius.md,
-            border: Border.all(color: AppColors.border),
+            color: MobileUiStyle.of(context).bgCard.withValues(alpha: 0.95),
+            borderRadius: MobileUiStyle.of(context).radius.md,
+            border: Border.all(color: MobileUiStyle.of(context).border),
             boxShadow: AppShadow.card,
           ),
           child: hasHistorical
@@ -82,10 +83,10 @@ class DeliveryTrafficMapLegend extends StatelessWidget {
                   children: [
                     Row(
                       children: [
-                        const Icon(
+                        Icon(
                           Icons.auto_awesome_rounded,
                           size: 15,
-                          color: AppColors.info,
+                          color: MobileUiStyle.of(context).info,
                         ),
                         const SizedBox(width: AppSpacing.xs),
                         Flexible(
@@ -98,7 +99,7 @@ class DeliveryTrafficMapLegend extends StatelessWidget {
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
                             style: AppTextStyles.labelSmall.copyWith(
-                              color: AppColors.textPrimary,
+                              color: MobileUiStyle.of(context).textPrimary,
                               fontWeight: FontWeight.w800,
                             ),
                           ),
@@ -156,10 +157,10 @@ class DeliveryTrafficMapLegend extends StatelessWidget {
               : Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Icon(
+                    Icon(
                       Icons.route_outlined,
                       size: 16,
-                      color: AppColors.routeLine,
+                      color: MobileUiStyle.of(context).routeLine,
                     ),
                     const SizedBox(width: AppSpacing.sm),
                     Flexible(
@@ -168,7 +169,7 @@ class DeliveryTrafficMapLegend extends StatelessWidget {
                             ? EtaSimulationStrings.unlocalized
                             : unavailableLabel,
                         style: AppTextStyles.labelSmall.copyWith(
-                          color: AppColors.textSecondary,
+                          color: MobileUiStyle.of(context).textSecondary,
                           fontWeight: FontWeight.w700,
                         ),
                       ),
@@ -197,7 +198,7 @@ class _LegendItem extends StatelessWidget {
           height: 5,
           decoration: BoxDecoration(
             color: deliveryTrafficColor(level),
-            borderRadius: AppRadius.full,
+            borderRadius: MobileUiStyle.of(context).radius.full,
           ),
         ),
         const SizedBox(width: AppSpacing.xs),
@@ -205,7 +206,7 @@ class _LegendItem extends StatelessWidget {
           child: Text(
             label,
             style: AppTextStyles.labelSmall.copyWith(
-              color: AppColors.textSecondary,
+              color: MobileUiStyle.of(context).textSecondary,
               fontWeight: FontWeight.w700,
             ),
           ),

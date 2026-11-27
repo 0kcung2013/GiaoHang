@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+
+<html class="h-full" lang="vi"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" name="viewport"/><meta content="mobile_stack" name="shell-type"/><link href="https://fonts.googleapis.com" rel="preconnect"/><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/><link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config = { darkMode: 'class', theme: { extend: { colors: { 'on-tertiary-fixed': '#002113', 'tertiary-container': '#00b07a', 'surface-dim': '#cbdbf5', 'on-secondary': '#ffffff', 'primary-fixed': '#ffdbca', 'surface-bright': '#f8f9ff', 'on-tertiary': '#ffffff', 'background': '#f8f9ff', 'inverse-surface': '#213145', 'tertiary-fixed-dim': '#4edea3', 'error-container': '#ffdad6', 'surface-variant': '#d3e4fe', 'tertiary': '#006c49', 'primary': '#9d4300', 'on-primary-fixed-variant': '#783200', 'on-surface-variant': '#584237', 'outline-variant': '#e0c0b1', 'on-secondary-fixed-variant': '#3f465c', 'on-error': '#ffffff', 'secondary': '#565e74', 'inverse-primary': '#ffb690', 'secondary-fixed-dim': '#bec6e0', 'surface-container-low': '#eff4ff', 'surface': '#f8f9ff', 'surface-tint': '#9d4300', 'outline': '#8c7164', 'on-error-container': '#93000a', 'on-primary': '#ffffff', 'on-secondary-container': '#5c647a', 'error': '#ba1a1a', 'surface-container': '#e5eeff', 'surface-container-high': '#dce9ff', 'on-background': '#0b1c30', 'primary-fixed-dim': '#ffb690', 'on-tertiary-fixed-variant': '#005236', 'on-secondary-fixed': '#131b2e', 'tertiary-fixed': '#6ffbbe', 'on-primary-container': '#582200', 'inverse-on-surface': '#eaf1ff', 'on-surface': '#0b1c30', 'on-primary-fixed': '#341100', 'on-tertiary-container': '#003b26', 'surface-container-lowest': '#ffffff', 'surface-container-highest': '#d3e4fe', 'secondary-container': '#dae2fd', 'secondary-fixed': '#dae2fd', 'primary-container': '#f97316' }, borderRadius: { 'DEFAULT': '1rem', 'lg': '2rem', 'xl': '3rem', 'full': '9999px' }, spacing: { 'space-lg': '1rem', 'space-xs': '0.25rem', 'margin-lg': '1.25rem', 'gutter-sm': '0.75rem', 'margin': '1rem', 'space-md': '0.75rem', 'space-sm': '0.5rem', 'space-xl': '1.5rem', 'gutter': '1rem' }, fontFamily: { 'body-sm': ['Plus Jakarta Sans'], 'label-sm': ['Plus Jakarta Sans'], 'headline-md': ['Plus Jakarta Sans'], 'headline-lg-mobile': ['Plus Jakarta Sans'], 'headline-sm': ['Plus Jakarta Sans'], 'label-lg': ['Plus Jakarta Sans'], 'body-md': ['Plus Jakarta Sans'], 'label-md': ['Plus Jakarta Sans'], 'headline-lg': ['Plus Jakarta Sans'], 'body-lg': ['Plus Jakarta Sans'] }, fontSize: { 'body-sm': ['13px', { lineHeight: '18px', fontWeight: '400' }], 'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.04em', fontWeight: '600' }], 'headline-md': ['22px', { lineHeight: '30px', letterSpacing: '-0.01em', fontWeight: '700' }], 'headline-lg-mobile': ['26px', { lineHeight: '34px', letterSpacing: '-0.02em', fontWeight: '700' }], 'headline-sm': ['18px', { lineHeight: '26px', fontWeight: '600' }], 'label-lg': ['15px', { lineHeight: '20px', fontWeight: '700' }], 'body-md': ['14px', { lineHeight: '20px', fontWeight: '400' }], 'label-md': ['13px', { lineHeight: '18px', fontWeight: '600' }], 'headline-lg': ['32px', { lineHeight: '40px', letterSpacing: '-0.02em', fontWeight: '700' }], 'body-lg': ['16px', { lineHeight: '24px', fontWeight: '500' }] } } } };</script><style>@layer base{html,body{margin:0;padding:0;min-height:100%;background-color:#f8f9ff;font-family:'Plus Jakarta Sans',sans-serif;}.pb-safe{padding-bottom:env(safe-area-inset-bottom,0px);}.pt-safe{padding-top:env(safe-area-inset-top,0px);}}::-webkit-scrollbar{display:none;}</style><style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+</head><body class="bg-background text-on-surface antialiased flex justify-center"><div class="w-full max-w-[390px] min-h-screen bg-background relative flex flex-col"><header class="fixed top-0 w-full max-w-[390px] z-50 bg-surface-container-lowest/90 backdrop-blur-xl shadow-[0_1px_8px_rgba(15,23,42,0.04)] pt-safe"><div class="h-16 px-gutter flex items-center justify-between gap-space-sm"><div class="flex items-center gap-space-sm"><button aria-label="Menu" class="w-11 h-11 flex items-center justify-center rounded-full text-secondary hover:text-on-surface hover:bg-surface-container-low transition-colors"><span class="material-symbols-outlined text-[24px]">menu</span></button><div class="flex items-center gap-space-xs"><div class="w-8 h-8 rounded-full bg-primary-container flex items-center justify-center text-on-primary font-headline-sm text-headline-sm leading-none">GH</div><span class="font-headline-sm text-headline-sm text-on-surface tracking-tight">Order Detail</span></div></div><div class="flex items-center gap-space-xs"><button aria-label="Trợ giúp" class="w-11 h-11 flex items-center justify-center rounded-full text-secondary hover:text-on-surface hover:bg-surface-container-low transition-colors"><span class="material-symbols-outlined text-[22px]">help</span></button><button aria-label="Thông báo" class="w-11 h-11 flex items-center justify-center rounded-full text-secondary hover:text-on-surface hover:bg-surface-container-low transition-colors relative"><span class="material-symbols-outlined text-[22px]">notifications</span><span class="absolute top-2.5 right-2.5 w-2 h-2 rounded-full bg-primary-container ring-2 ring-surface-container-lowest"></span></button><div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center ml-space-xs shrink-0"><span class="material-symbols-outlined text-on-primary text-[18px]">person</span></div></div></div></header><main class="flex-1 flex flex-col relative w-full pt-16 pb-safe bg-background"><div class="flex flex-col w-full pb-32">
+<!-- Top Navigation & Order Badge Banner -->
+<section class="px-margin pt-space-md pb-space-sm flex items-center justify-between">
+<button aria-label="Quay lại" class="w-11 h-11 rounded-full bg-surface-container-lowest shadow-sm flex items-center justify-center text-on-surface hover:bg-surface-container transition-transform active:scale-95" type="button">
+<span class="material-symbols-outlined text-[20px]">arrow_back</span>
+</button>
+<div class="flex flex-col items-center">
+<span class="font-label-sm text-label-sm text-secondary uppercase tracking-wider">Đơn hàng hiện tại</span>
+<span class="font-headline-sm text-headline-sm text-on-surface font-bold">Chi tiết đơn hàng</span>
+</div>
+<button aria-label="Mở bản đồ chỉ đường" class="w-11 h-11 rounded-full bg-primary-container text-on-primary shadow-sm flex items-center justify-center transition-transform active:scale-95 hover:opacity-95" type="button">
+<span class="material-symbols-outlined text-[20px]">navigation</span>
+</button>
+</section>
+<!-- Main Information Container -->
+<div class="px-margin flex flex-col gap-space-md mt-space-xs">
+<!-- Status & Tracking Snapshot Card -->
+<div class="w-full bg-surface-container-lowest rounded-3xl p-space-lg shadow-sm flex flex-col gap-space-sm">
+<div class="flex items-center justify-between pb-space-xs">
+<div class="flex items-center gap-space-xs">
+<span class="font-label-md text-label-md text-secondary">Mã đơn:</span>
+<span class="font-label-lg text-label-lg text-on-surface font-bold tracking-tight">GH-2311-0821</span>
+</div>
+<div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-surface-container-low text-tertiary">
+<span class="w-2 h-2 rounded-full bg-tertiary-container animate-pulse"></span>
+<span class="font-label-sm text-label-sm font-bold">Đang giao</span>
+</div>
+</div>
+<!-- Quick Routing Shortcut Bar -->
+</div>
+<!-- Live Waypoint Route Card -->
+<div class="w-full bg-surface-container-lowest rounded-3xl p-space-lg shadow-sm flex flex-col">
+<div class="flex items-center justify-between mb-space-md">
+<span class="font-label-lg text-label-lg text-on-surface">Lộ trình di chuyển</span>
+</div>
+<!-- Waypoint Stepper -->
+<div class="relative flex flex-col gap-space-lg pl-2">
+<!-- Connecting Vertical Line -->
+<div class="absolute left-[19px] top-6 bottom-6 w-0.5 bg-surface-container-high"></div>
+<!-- Node 1: Pickup -->
+<div class="relative flex items-start gap-space-md">
+<div class="w-7 h-7 rounded-full bg-primary-fixed flex items-center justify-center shrink-0 z-10 shadow-sm mt-0.5">
+<span class="material-symbols-outlined text-[16px] text-primary" style="font-variation-settings: 'FILL' 1;">trip_origin</span>
+</div>
+<div class="flex flex-col min-w-0 flex-1">
+<span class="font-label-sm text-label-sm text-secondary uppercase font-semibold">Điểm lấy hàng (Đã lấy)</span>
+<p class="font-body-lg text-body-lg text-on-surface font-semibold truncate">12 Nguyễn Huệ, Quận 1</p>
+</div>
+</div>
+<!-- Node 2: Drop-off (Target Destination) -->
+<div class="relative flex items-start gap-space-md">
+<div class="w-7 h-7 rounded-full bg-tertiary-fixed flex items-center justify-center shrink-0 z-10 shadow-sm mt-0.5">
+<span class="material-symbols-outlined text-[16px] text-tertiary" style="font-variation-settings: 'FILL' 1;">location_on</span>
+</div>
+<div class="flex flex-col min-w-0 flex-1">
+<div class="flex items-center gap-1.5">
+<span class="font-label-sm text-label-sm text-tertiary uppercase font-bold">Điểm giao hàng</span>
+<span class="px-2 py-0.5 rounded-full bg-tertiary-container/10 text-tertiary font-label-sm text-label-sm">Đích đến</span>
+</div>
+<p class="font-body-lg text-body-lg text-on-surface font-bold">45 Điện Biên Phủ, Bình Thạnh</p>
+</div>
+</div>
+</div>
+</div>
+<!-- Map Preview Box with Static Map Integration -->
+<div class="w-full bg-surface-container-lowest rounded-3xl p-space-sm shadow-sm overflow-hidden flex flex-col" id="map-preview">
+<div class="w-full h-36 bg-cover bg-center rounded-2xl relative flex items-end p-space-sm" data-location="45 Dien Bien Phu, Binh Thanh, Ho Chi Minh City, Vietnam" style="">
+<div class="absolute inset-0 bg-gradient-to-t from-on-background/70 via-transparent to-transparent rounded-2xl pointer-events-none"></div>
+<div class="relative z-10 flex items-center justify-between w-full">
+<div class="flex items-center gap-space-xs text-on-primary">
+<span class="material-symbols-outlined text-[18px]">near_me</span>
+<span class="font-label-md text-label-md">Định vị điểm giao chính xác</span>
+</div>
+<span class="font-label-sm text-label-sm px-2.5 py-1 rounded-full bg-surface-container-lowest text-on-surface font-semibold shadow-sm">Google Maps</span>
+</div>
+</div>
+</div>
+<!-- Package & Recipient Instructions Card -->
+<div class="w-full bg-surface-container-lowest rounded-3xl p-space-lg shadow-sm flex flex-col gap-space-md">
+<span class="font-label-lg text-label-lg text-on-surface">Kiện hàng &amp; Lưu ý giao nhận</span>
+<!-- Package Info Detail -->
+<div class="p-space-md rounded-2xl bg-surface-container-low flex items-center justify-between">
+<div class="flex items-center gap-space-sm">
+<div class="w-10 h-10 rounded-xl bg-surface-container-lowest flex items-center justify-center text-primary-container">
+<span class="material-symbols-outlined text-[22px]">description</span>
+</div>
+<div class="flex flex-col">
+<span class="font-label-sm text-label-sm text-secondary">Loại mặt hàng</span>
+<span class="font-body-lg text-body-lg text-on-surface font-semibold">Tài liệu văn phòng</span>
+</div>
+</div>
+<span class="font-label-sm text-label-sm text-secondary px-2.5 py-1 rounded-full bg-surface-container-lowest">0.5 kg</span>
+</div>
+<!-- Customer Note High-Visibility Box -->
+<div class="p-space-md rounded-2xl bg-primary-fixed/25 flex items-start gap-space-sm">
+<span class="material-symbols-outlined text-[20px] text-primary shrink-0 mt-0.5">campaign</span>
+<div class="flex flex-col">
+<span class="font-label-sm text-label-sm text-primary uppercase font-bold tracking-wide">Ghi chú của khách hàng</span>
+<p class="font-body-md text-body-md text-on-surface font-medium mt-0.5">"Gọi trước khi giao."</p>
+</div>
+</div>
+</div>
+<!-- Communication & Emergency Actions Strip -->
+<div class="w-full bg-surface-container-lowest rounded-3xl p-space-md shadow-sm">
+<div class="grid grid-cols-4 gap-space-xs text-center">
+<!-- Call Receiver -->
+<a class="flex flex-col items-center justify-center p-space-sm rounded-2xl bg-surface-container-low hover:bg-surface-container transition-transform active:scale-95" href="tel:0901234567">
+<div class="w-10 h-10 rounded-full bg-tertiary-container/15 text-tertiary flex items-center justify-center mb-1">
+<span class="material-symbols-outlined text-[20px]" style="font-variation-settings: 'FILL' 1;">call</span>
+</div>
+<span class="font-label-sm text-label-sm text-on-surface font-semibold">Gọi điện</span>
+</a>
+<!-- Message -->
+<button class="flex flex-col items-center justify-center p-space-sm rounded-2xl bg-surface-container-low hover:bg-surface-container transition-transform active:scale-95" type="button">
+<div class="w-10 h-10 rounded-full bg-surface-container-lowest text-secondary flex items-center justify-center mb-1 shadow-sm">
+<span class="material-symbols-outlined text-[20px]">chat</span>
+</div>
+<span class="font-label-sm text-label-sm text-on-surface font-semibold">Nhắn tin</span>
+</button>
+<!-- Driver Support Hub -->
+<button class="flex flex-col items-center justify-center p-space-sm rounded-2xl bg-surface-container-low hover:bg-surface-container transition-transform active:scale-95" type="button">
+<div class="w-10 h-10 rounded-full bg-surface-container-lowest text-secondary flex items-center justify-center mb-1 shadow-sm">
+<span class="material-symbols-outlined text-[20px]">headset_mic</span>
+</div>
+<span class="font-label-sm text-label-sm text-on-surface font-semibold">Hỗ trợ</span>
+</button>
+<!-- Incident Report -->
+<button class="flex flex-col items-center justify-center p-space-sm rounded-2xl bg-surface-container-low hover:bg-surface-container transition-transform active:scale-95" type="button">
+<div class="w-10 h-10 rounded-full bg-error-container/40 text-error flex items-center justify-center mb-1">
+<span class="material-symbols-outlined text-[20px]">report_problem</span>
+</div>
+<span class="font-label-sm text-label-sm text-error font-semibold">Báo sự cố</span>
+</button>
+</div>
+</div>
+<!-- Financial Breakdown Card -->
+<div class="w-full bg-surface-container-lowest rounded-3xl p-space-lg shadow-sm flex flex-col gap-space-sm">
+<div class="flex items-center justify-between pb-space-xs">
+<span class="font-label-lg text-label-lg text-on-surface">Bảng kê tài chính đơn hàng</span>
+<span class="font-label-sm text-label-sm text-secondary font-medium">Tiền mặt / Ví tài xế</span>
+</div>
+<!-- Wallet Advance Amount -->
+<div class="flex items-center justify-between py-1">
+<div class="flex items-center gap-space-xs text-secondary">
+<span class="material-symbols-outlined text-[18px]">account_balance_wallet</span>
+<span class="font-body-md text-body-md">Ứng ví mua hàng:</span>
+</div>
+<span class="font-body-lg text-body-lg text-on-surface font-semibold tabular-nums">0 ₫</span>
+</div>
+<!-- Cash Collection from Receiver -->
+<div class="flex items-center justify-between py-1">
+<div class="flex items-center gap-space-xs text-secondary">
+<span class="material-symbols-outlined text-[18px]">payments</span>
+<span class="font-body-md text-body-md">Thu người nhận (COD):</span>
+</div>
+<span class="font-headline-sm text-headline-sm text-primary-container font-bold tabular-nums">250.000 ₫</span>
+</div>
+<!-- Net Driver Earnings -->
+<div class="p-space-md rounded-2xl bg-surface-container-low flex items-center justify-between">
+<div class="flex flex-col">
+<span class="font-label-sm text-label-sm text-secondary uppercase font-semibold">Thu nhập tài xế</span>
+<span class="font-label-md text-label-md text-tertiary">Thực nhận sau chuyến</span>
+</div>
+<div class="text-right">
+<span class="font-headline-md text-headline-md text-tertiary font-bold tabular-nums">+40.000 ₫</span>
+</div>
+</div>
+</div>
+</div>
+<!-- Fixed Bottom CTA Action Dock -->
+<aside class="fixed bottom-0 left-0 right-0 max-w-[390px] mx-auto z-40 px-margin pb-safe pt-space-sm bg-surface-container-lowest/95 backdrop-blur-md shadow-[0_-4px_20px_rgba(11,28,48,0.06)] rounded-t-3xl">
+<div class="flex flex-col gap-space-xs pb-space-sm">
+<button class="w-full h-[54px] rounded-full bg-primary-container text-on-primary font-label-lg text-label-lg font-bold shadow-md hover:opacity-95 active:scale-[0.98] transition-all flex items-center justify-center gap-space-xs" id="arrival-btn" type="button">
+<span class="material-symbols-outlined text-[22px]">pin_drop</span>
+<span>Xác nhận đã đến điểm giao</span>
+</button>
+</div>
+</aside>
+</div>
+<script>
+  // Simple interactive feedback for arrival button
+  const arrivalBtn = document.getElementById('arrival-btn');
+  if (arrivalBtn) {
+    arrivalBtn.addEventListener('click', function() {
+      this.classList.add('bg-tertiary', 'text-on-tertiary');
+      this.classList.remove('bg-primary-container', 'text-on-primary');
+      this.innerHTML = '<span class="material-symbols-outlined text-[22px]">check_circle</span><span>Đã đến nơi • Tiếp tục bàn giao</span>';
+    });
+  }
+</script></main></div></body></html>

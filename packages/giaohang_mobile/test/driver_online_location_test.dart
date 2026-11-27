@@ -53,7 +53,7 @@ void main() {
           platform.controllers.last.add(
             fix(
               stale ? start.subtract(const Duration(minutes: 5)) : start,
-              accuracy: stale ? 10 : 5000,
+              accuracy: stale ? 10 : 301,
             ),
           );
           time.flushMicrotasks();
@@ -64,8 +64,8 @@ void main() {
             expect(failure.toString(), contains('cũ'));
             expect(failure.toString(), isNot(contains('chính xác')));
           } else {
-            expect(failure.toString(), contains('5000 m'));
-            expect(failure.toString(), contains('200 m'));
+            expect(failure.toString(), contains('301 m'));
+            expect(failure.toString(), contains('300 m'));
             expect(failure.toString(), contains('máy tính'));
           }
           expect(platform.cancellations, platform.watches);
@@ -76,6 +76,36 @@ void main() {
       },
     );
   }
+
+  test('a fresh 275 m browser fix is usable for Online PIN verification', () {
+    fakeAsync((time) {
+      final previous = GeolocatorPlatform.instance;
+      final platform = _OnlinePlatform();
+      GeolocatorPlatform.instance = platform;
+      final service = LocationService(isWeb: true);
+      try {
+        Position? received;
+        Object? failure;
+        unawaited(
+          service.getOnlinePosition().then(
+            (p) => received = p,
+            onError: (Object error) => failure = error,
+          ),
+        );
+        time.flushMicrotasks();
+        final measured = fix(DateTime.now(), accuracy: 275);
+        platform.controllers.first.add(measured);
+        time.elapse(const Duration(seconds: 30));
+        expect(failure, isNull);
+        expect(received, same(measured));
+        expect(platform.cancellations, platform.watches);
+      } finally {
+        service.dispose();
+        GeolocatorPlatform.instance = previous;
+        time.flushMicrotasks();
+      }
+    });
+  });
 
   test('Online reuses a measured fix at 30s but asks again after 90s', () {
     fakeAsync((time) {

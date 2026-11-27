@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../widgets/driver_ui_tokens.dart';
 import 'package:giaohang_design/giaohang_design.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:giaohang_domain/giaohang_domain.dart' show VietnamTime;
@@ -50,14 +51,14 @@ class DriverOfferEarning extends StatelessWidget {
       Text(
         DriverOrderPresentationStrings.earning,
         style: AppTextStyles.bodySmall.copyWith(
-          color: dark ? AppColors.textOnDark : AppColors.textSecondary,
+          color: dark ? DriverColors.textOnDark : DriverColors.textSecondary,
         ),
       ),
       const SizedBox(height: AppSpacing.sm),
       Text(
         formatVnd(amount),
         style: AppTextStyles.displayLarge.copyWith(
-          color: dark ? AppColors.accent : AppColors.primary,
+          color: dark ? DriverColors.accentInk : DriverColors.primary,
         ),
       ),
     ],
@@ -102,7 +103,7 @@ class DriverOrderRouteSummary extends StatelessWidget {
         number: '1',
         label: DriverOrderPresentationStrings.pickup,
         address: order.pickupAddress,
-        color: AppColors.markerPickup,
+        color: DriverColors.markerPickup,
         connects: true,
         prominent: prominentAddresses,
         estimatedAt: showEstimatedTimes ? order.estimatedPickupAt : null,
@@ -111,7 +112,7 @@ class DriverOrderRouteSummary extends StatelessWidget {
         number: '2',
         label: DriverOrderPresentationStrings.delivery,
         address: order.deliveryAddress,
-        color: AppColors.markerDrop,
+        color: DriverColors.markerDrop,
         prominent: prominentAddresses,
         estimatedAt: showEstimatedTimes ? order.estimatedDeliveryAt : null,
       ),
@@ -159,7 +160,7 @@ class _RouteStop extends StatelessWidget {
                 child: Text(
                   number,
                   style: AppTextStyles.labelLarge.copyWith(
-                    color: AppColors.primary,
+                    color: DriverColors.primary,
                   ),
                 ),
               ),
@@ -168,7 +169,7 @@ class _RouteStop extends StatelessWidget {
                   child: Container(
                     width: 1,
                     margin: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
-                    color: AppColors.border,
+                    color: DriverColors.border,
                   ),
                 ),
             ],
@@ -185,7 +186,7 @@ class _RouteStop extends StatelessWidget {
                   label,
                   style: prominent
                       ? AppTextStyles.bodySmall.copyWith(
-                          color: AppColors.textSecondary,
+                          color: DriverColors.textSecondary,
                         )
                       : AppTextStyles.headingSmall,
                 ),
@@ -194,10 +195,10 @@ class _RouteStop extends StatelessWidget {
                   address,
                   style: prominent
                       ? AppTextStyles.headingSmall.copyWith(
-                          color: AppColors.primary,
+                          color: DriverColors.primary,
                         )
                       : AppTextStyles.bodyMedium.copyWith(
-                          color: AppColors.textSecondary,
+                          color: DriverColors.textSecondary,
                         ),
                 ),
                 if (estimatedAt != null) ...[
@@ -205,7 +206,7 @@ class _RouteStop extends StatelessWidget {
                   Text(
                     '${DriverHomeStrings.incomingOfferTimeHint} · ${_timeText(estimatedAt!)}',
                     style: AppTextStyles.bodySmall.copyWith(
-                      color: AppColors.textSecondary,
+                      color: DriverColors.textSecondary,
                     ),
                   ),
                 ],

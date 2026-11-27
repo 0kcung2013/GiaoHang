@@ -4,18 +4,14 @@ class _TimelineStep {
   final String title;
   final String time;
   final String description;
-  final bool done;
+  final bool current;
 
   const _TimelineStep({
     required this.title,
     required this.time,
     required this.description,
-    required this.done,
+    required this.current,
   });
-}
-
-List<_TimelineStep> _fallbackTimelineSteps(OrderModel order) {
-  return _timelineSteps(order, const []);
 }
 
 List<_TimelineStep> _timelineSteps(
@@ -23,43 +19,57 @@ List<_TimelineStep> _timelineSteps(
   List<OrderStatusLogModel> logs,
 ) {
   final logsByStatus = _latestLogByStatus(logs);
-  final statusIndex = _statusOrder.indexOf(order.status);
-  if (order.status == 'cancelled') {
-    final cancelledLog = logsByStatus['cancelled'];
+  final currentStatus = order.effectiveStatusAt(DateTime.now());
+  return _timelineStatuses(order, currentStatus, logsByStatus).map((status) {
+    final log = logsByStatus[status];
+    return _TimelineStep(
+      title: _statusLabel(status),
+      time: _formatOrderDateTime(
+        log?.createdAt ?? _timeForStatus(order, status),
+      ),
+      description: status == 'cancelled'
+          ? _cancelledDescription(order, log)
+          : _stepDescription(status, log),
+      current:
+          status == currentStatus &&
+          !const {'cancelled', 'delivered', 'returned'}.contains(status),
+    );
+  }).toList();
+}
+
+List<String> _timelineStatuses(
+  OrderModel order,
+  String status,
+  Map<String, OrderStatusLogModel> logs,
+) {
+  final deliveryIndex = _deliveryMilestones.indexOf(status);
+  if (deliveryIndex >= 0) {
+    return _deliveryMilestones.take(deliveryIndex + 1).toList();
+  }
+
+  final returnIndex = _returnMilestones.indexOf(status);
+  if (returnIndex >= 0) {
+    return [..._deliveryMilestones, ..._returnMilestones.take(returnIndex + 1)];
+  }
+
+  if (status == 'delivered') {
     return [
-      _TimelineStep(
-        title: _statusLabel('pending'),
-        time: _formatOrderDateTime(order.createdAt),
-        description: _statusDescription('pending', true),
-        done: true,
-      ),
-      _TimelineStep(
-        title: _statusLabel('cancelled'),
-        time: _formatOrderDateTime(
-          cancelledLog?.createdAt ??
-              order.cancelledAt ??
-              _bestStatusTime(order),
-        ),
-        description: _cancelledDescription(order, cancelledLog),
-        done: true,
-      ),
+      ..._deliveryMilestones,
+      ..._returnMilestones.where(logs.containsKey),
+      status,
     ];
   }
 
-  return List.generate(_statusOrder.length, (index) {
-    final status = _statusOrder[index];
-    final done = statusIndex >= index;
-    final log = logsByStatus[status];
-    final time = done
-        ? _formatOrderDateTime(log?.createdAt ?? _timeForStatus(order, status))
-        : 'Chưa cập nhật';
-    return _TimelineStep(
-      title: _statusLabel(status),
-      time: time,
-      description: _stepDescription(status, done, log),
-      done: done,
-    );
-  });
+  // For interrupted orders, only include earlier stages backed by the order
+  // itself or its status history.
+  return [
+    'pending',
+    ..._deliveryMilestones
+        .skip(1)
+        .where((stage) => stage == order.status || logs.containsKey(stage)),
+    ..._returnMilestones.where(logs.containsKey),
+    status,
+  ];
 }
 
 Map<String, OrderStatusLogModel> _latestLogByStatus(
@@ -72,15 +82,14 @@ Map<String, OrderStatusLogModel> _latestLogByStatus(
   return result;
 }
 
-String _stepDescription(String status, bool done, OrderStatusLogModel? log) {
-  if (!done) return _statusDescription(status, false);
+String _stepDescription(String status, OrderStatusLogModel? log) {
   final description = log?.displayDescription?.trim();
   if (description != null &&
       description.isNotEmpty &&
       !containsUtf8Mojibake(description)) {
     return description;
   }
-  return _statusDescription(status, true);
+  return _statusDescription(status);
 }
 
 String _cancelledDescription(OrderModel order, OrderStatusLogModel? log) {
@@ -97,7 +106,7 @@ String _cancelledDescription(OrderModel order, OrderStatusLogModel? log) {
     return logDescription;
   }
 
-  return _statusDescription('cancelled', true);
+  return _statusDescription('cancelled');
 }
 
 DateTime _timeForStatus(OrderModel order, String status) {
@@ -105,6 +114,12 @@ DateTime _timeForStatus(OrderModel order, String status) {
     'pending' => order.createdAt,
     'picking_up' => order.actualPickedUpAt ?? _bestStatusTime(order),
     'delivered' => order.actualDeliveredAt ?? _bestStatusTime(order),
+    'cancelled' => order.cancelledAt ?? _bestStatusTime(order),
+    'assignment_timeout' =>
+      order.assignmentTimedOutAt ??
+          (order.canWaitForDriver
+              ? order.assignmentDeadline
+              : _bestStatusTime(order)),
     _ => _bestStatusTime(order),
   };
 }
@@ -124,6 +139,12 @@ String _formatOrderDateTime(DateTime value) {
   return '$hour:$minute · $day/$month/${vietnam.year}';
 }
 
+String _trackingCodeLabel(OrderModel order) {
+  if (order.trackingCode.isNotEmpty) return order.trackingCode;
+  final id = order.id;
+  return '#${id.length <= 8 ? id : id.substring(0, 8)}';
+}
+
 String _statusLabel(String status) {
   return switch (status) {
     'pending' => 'Đơn hàng đã đặt',
@@ -137,15 +158,12 @@ String _statusLabel(String status) {
     'returned' => 'Đã hoàn hàng',
     'cancelled' => 'Đã huỷ',
     'assignment_timeout' => 'Chưa có tài xế',
+    'risk_hold' => 'Đang tạm giữ',
     _ => 'Không rõ',
   };
 }
 
-String _statusDescription(String status, bool done) {
-  if (!done) {
-    return 'Trạng thái này sẽ được cập nhật khi đơn hàng tiếp tục xử lý.';
-  }
-
+String _statusDescription(String status) {
   return switch (status) {
     'pending' => 'Đơn hàng đã được tạo và đang chờ xử lý.',
     'confirmed' => 'Đơn hàng đã được xác nhận.',
@@ -158,6 +176,7 @@ String _statusDescription(String status, bool done) {
     'returned' => 'Kiện hàng đã được bên nhận hoàn tiếp nhận.',
     'cancelled' => 'Đơn hàng đã bị huỷ.',
     'assignment_timeout' => 'Chưa có tài xế nhận đơn trong thời gian quy định.',
+    'risk_hold' => 'Đơn hàng đang tạm giữ để CSKH xử lý sự cố.',
     _ => 'Trạng thái đơn hàng đã được cập nhật.',
   };
 }
@@ -197,15 +216,23 @@ String _joinNonEmpty(List<String?> values) {
       .join(' · ');
 }
 
-const List<String> _statusOrder = [
+const List<String> _deliveryMilestones = [
   'pending',
   'confirmed',
   'assigned',
   'picking_up',
   'delivering',
+];
+
+const List<String> _returnMilestones = [
   'return_approved',
   'returning',
   'returned',
+];
+
+const List<String> _statusOrder = [
+  ..._deliveryMilestones,
+  ..._returnMilestones,
   'delivered',
 ];
 

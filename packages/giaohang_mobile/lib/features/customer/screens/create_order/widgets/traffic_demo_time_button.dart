@@ -75,7 +75,7 @@ class TrafficDemoTimeButton extends StatelessWidget {
                           maxLines: 3,
                           overflow: TextOverflow.ellipsis,
                           style: AppTextStyles.labelMedium.copyWith(
-                            color: AppColors.textPrimary,
+                            color: SoftMinimalismColors.ink,
                             fontWeight: FontWeight.w800,
                             fontSize: 11,
                           ),

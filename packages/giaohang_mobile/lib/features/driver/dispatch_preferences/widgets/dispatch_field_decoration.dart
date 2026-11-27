@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../screens/widgets/driver_ui_tokens.dart';
 import 'package:giaohang_design/giaohang_design.dart';
 
 InputDecoration dispatchFieldDecoration(String label, {Widget? suffixIcon}) =>
@@ -6,19 +7,19 @@ InputDecoration dispatchFieldDecoration(String label, {Widget? suffixIcon}) =>
       labelText: label,
       labelStyle: AppTextStyles.bodyMedium,
       filled: true,
-      fillColor: AppColors.bgCard,
+      fillColor: DriverColors.bgCard,
       contentPadding: const EdgeInsets.all(AppSpacing.lg),
       suffixIcon: suffixIcon,
       border: const OutlineInputBorder(
-        borderRadius: AppRadius.md,
-        borderSide: BorderSide(color: AppColors.border),
+        borderRadius: DriverRadius.md,
+        borderSide: BorderSide(color: DriverColors.border),
       ),
       enabledBorder: const OutlineInputBorder(
-        borderRadius: AppRadius.md,
-        borderSide: BorderSide(color: AppColors.border),
+        borderRadius: DriverRadius.md,
+        borderSide: BorderSide(color: DriverColors.border),
       ),
       focusedBorder: const OutlineInputBorder(
-        borderRadius: AppRadius.md,
-        borderSide: BorderSide(color: AppColors.borderFocus, width: 2),
+        borderRadius: DriverRadius.md,
+        borderSide: BorderSide(color: DriverColors.borderFocus, width: 2),
       ),
     );

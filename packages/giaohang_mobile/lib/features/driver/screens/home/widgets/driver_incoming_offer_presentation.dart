@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import '../../widgets/driver_stitch_card.dart';
+import '../../widgets/driver_ui_tokens.dart';
 import 'package:flutter/services.dart';
 import 'package:giaohang_design/giaohang_design.dart';
 import 'package:latlong2/latlong.dart';
@@ -27,15 +29,15 @@ class DriverIncomingOfferPresentation extends StatelessWidget {
   @override
   Widget build(BuildContext context) => AnnotatedRegion<SystemUiOverlayStyle>(
     value: SystemUiOverlayStyle.dark.copyWith(
-      statusBarColor: AppColors.bgCard,
-      systemNavigationBarColor: AppColors.bgCard,
+      statusBarColor: DriverColors.bgCard,
+      systemNavigationBarColor: DriverColors.bgCard,
       systemNavigationBarIconBrightness: Brightness.dark,
     ),
     child: PopScope(
       canPop: false,
       child: Scaffold(
         key: const ValueKey('driver-incoming-offer-overlay'),
-        backgroundColor: AppColors.bgCard,
+        backgroundColor: DriverColors.bgLight,
         body: SafeArea(
           child: Align(
             alignment: Alignment.topCenter,
@@ -48,92 +50,105 @@ class DriverIncomingOfferPresentation extends StatelessWidget {
                     child: SingleChildScrollView(
                       key: const ValueKey('driver-incoming-offer-scroll'),
                       padding: const EdgeInsets.all(AppSpacing.screenH),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          Semantics(
-                            liveRegion: true,
-                            label: DriverHomeStrings.incomingOfferSemantic(
-                              displayOrderCode(order),
-                            ),
-                            child: Row(
-                              children: [
-                                Container(
-                                  padding: const EdgeInsets.all(AppSpacing.md),
-                                  decoration: const BoxDecoration(
-                                    color: AppColors.accentLight,
-                                    borderRadius: AppRadius.lg,
+                      child: DriverStitchCard(
+                        padding: const EdgeInsets.all(16),
+                        radius: DriverRadius.lg,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Semantics(
+                              liveRegion: true,
+                              label: DriverHomeStrings.incomingOfferSemantic(
+                                displayOrderCode(order),
+                              ),
+                              child: Row(
+                                children: [
+                                  Container(
+                                    padding: const EdgeInsets.all(
+                                      AppSpacing.md,
+                                    ),
+                                    decoration: const BoxDecoration(
+                                      color: DriverColors.accentLight,
+                                      borderRadius: DriverRadius.lg,
+                                    ),
+                                    child: const Icon(
+                                      Icons.inventory_2_rounded,
+                                      color: DriverColors.primary,
+                                    ),
                                   ),
-                                  child: const Icon(
-                                    Icons.inventory_2_rounded,
-                                    color: AppColors.primary,
-                                  ),
-                                ),
-                                const SizedBox(width: AppSpacing.md),
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        DriverHomeStrings.incomingOfferTitle,
-                                        style: AppTextStyles.headingLarge
-                                            .copyWith(color: AppColors.primary),
-                                      ),
-                                      const SizedBox(height: AppSpacing.xs),
-                                      Text(
-                                        displayOrderCode(order),
-                                        style: AppTextStyles.mono.copyWith(
-                                          color: AppColors.textSecondary,
+                                  const SizedBox(width: AppSpacing.md),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          DriverHomeStrings.incomingOfferTitle,
+                                          style: AppTextStyles.headingLarge
+                                              .copyWith(
+                                                color: DriverColors.primary,
+                                              ),
                                         ),
-                                      ),
-                                    ],
+                                        const SizedBox(height: AppSpacing.xs),
+                                        Text(
+                                          displayOrderCode(order),
+                                          style: AppTextStyles.mono.copyWith(
+                                            color: DriverColors.textSecondary,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
                                   ),
-                                ),
-                              ],
+                                ],
+                              ),
                             ),
-                          ),
-                          const SizedBox(height: AppSpacing.xl2),
-                          Text(
-                            DriverHomeStrings.incomingOfferEarning,
-                            style: AppTextStyles.bodyMedium.copyWith(
-                              color: AppColors.textSecondary,
+                            const SizedBox(height: AppSpacing.xl2),
+                            Text(
+                              DriverHomeStrings.incomingOfferEarning,
+                              style: AppTextStyles.bodyMedium.copyWith(
+                                color: DriverColors.textSecondary,
+                              ),
                             ),
-                          ),
-                          const SizedBox(height: AppSpacing.sm),
-                          Text(
-                            formatVnd(order.driverNetEarning),
-                            key: const ValueKey(
-                              'driver-incoming-offer-earning',
+                            const SizedBox(height: AppSpacing.sm),
+                            Text(
+                              formatVnd(order.driverNetEarning),
+                              key: const ValueKey(
+                                'driver-incoming-offer-earning',
+                              ),
+                              style: AppTextStyles.displayLarge.copyWith(
+                                color: DriverColors.primary,
+                              ),
                             ),
-                            style: AppTextStyles.displayLarge.copyWith(
-                              color: AppColors.primary,
+                            const SizedBox(height: AppSpacing.lg),
+                            DriverIncomingOfferFinance(order: order),
+                            const Padding(
+                              padding: EdgeInsets.symmetric(
+                                vertical: AppSpacing.lg,
+                              ),
+                              child: Divider(
+                                height: 1,
+                                color: DriverColors.border,
+                              ),
                             ),
-                          ),
-                          const SizedBox(height: AppSpacing.lg),
-                          DriverIncomingOfferFinance(order: order),
-                          const Padding(
-                            padding: EdgeInsets.symmetric(
-                              vertical: AppSpacing.lg,
+                            DriverOrderRouteSummary(
+                              order: order,
+                              driverId: driverId,
+                              driverPosition: driverPosition,
+                              prominentAddresses: true,
+                              showEstimatedTimes: true,
+                              compactDistance: true,
                             ),
-                            child: Divider(height: 1, color: AppColors.border),
-                          ),
-                          DriverOrderRouteSummary(
-                            order: order,
-                            driverId: driverId,
-                            driverPosition: driverPosition,
-                            prominentAddresses: true,
-                            showEstimatedTimes: true,
-                            compactDistance: true,
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
                     ),
                   ),
                   DecoratedBox(
                     decoration: const BoxDecoration(
-                      color: AppColors.bgCard,
-                      border: Border(top: BorderSide(color: AppColors.border)),
+                      color: DriverColors.bgCard,
+                      border: Border(
+                        top: BorderSide(color: DriverColors.border),
+                      ),
                     ),
                     child: Padding(
                       padding: const EdgeInsets.all(AppSpacing.lg),

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../core/theme/mobile_ui_style.dart';
 import 'package:giaohang_design/giaohang_design.dart';
 import 'package:giaohang_domain/giaohang_domain.dart';
 
@@ -94,18 +95,18 @@ class _PendingIncidentState extends State<DriverPendingIncidentRegion> {
                 margin: const EdgeInsets.all(AppSpacing.lg),
                 padding: const EdgeInsets.all(AppSpacing.lg),
                 decoration: BoxDecoration(
-                  color: AppColors.bgWarm,
-                  borderRadius: AppRadius.lg,
-                  border: Border.all(color: AppColors.border),
+                  color: MobileUiStyle.of(context).bgWarm,
+                  borderRadius: MobileUiStyle.of(context).radius.lg,
+                  border: Border.all(color: MobileUiStyle.of(context).border),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Row(
                       children: [
-                        const Icon(
+                        Icon(
                           Icons.support_agent_rounded,
-                          color: AppColors.accent,
+                          color: MobileUiStyle.of(context).accent,
                         ),
                         const SizedBox(width: AppSpacing.sm),
                         Expanded(
@@ -130,7 +131,7 @@ class _PendingIncidentState extends State<DriverPendingIncidentRegion> {
                         repository: _repository!,
                       ),
                       style: TextButton.styleFrom(
-                        foregroundColor: AppColors.primary,
+                        foregroundColor: MobileUiStyle.of(context).primary,
                         minimumSize: const Size(48, 48),
                         textStyle: AppTextStyles.labelMedium,
                       ),

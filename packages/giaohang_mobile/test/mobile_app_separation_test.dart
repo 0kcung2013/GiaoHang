@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:giaohang_mobile/features/auth/screens/driver_auth/driver_auth_strings.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:giaohang_mobile/core/mobile_app_role.dart';
 import 'package:giaohang_mobile/core/mobile_route_policy.dart';
@@ -118,7 +119,7 @@ void main() {
       expect(find.byType(DriverRegisterForm), findsOneWidget);
       expect(find.byType(DriverLoginForm), findsNothing);
       expect(tester.takeException(), isNull);
-      await tester.tap(find.byTooltip(AuthStrings.backToLogin));
+      await tester.tap(find.byTooltip(DriverAuthStrings.backToLogin));
       await tester.pumpAndSettle();
       expect(find.byType(DriverLoginForm), findsOneWidget);
     });

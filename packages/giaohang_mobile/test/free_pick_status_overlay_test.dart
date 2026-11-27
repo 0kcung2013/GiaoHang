@@ -41,7 +41,7 @@ void main() {
     expect(find.text('Đang tìm đơn ≤ 2,5 km đường đi'), findsOneWidget);
   });
 
-  testWidgets('prompts expansion at the default automatic radius', (
+  testWidgets('shows the current radius at the default automatic radius', (
     tester,
   ) async {
     await tester.pumpWidget(
@@ -57,6 +57,6 @@ void main() {
       ),
     );
 
-    expect(find.text('Nhấn + để mở rộng phạm vi tìm đơn'), findsOneWidget);
+    expect(find.text('Phạm vi tìm đơn ≤ 2 km'), findsOneWidget);
   });
 }

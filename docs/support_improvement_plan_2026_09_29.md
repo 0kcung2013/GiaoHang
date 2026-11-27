@@ -80,7 +80,9 @@ Trên web rộng, đề xuất bố cục ba vùng:
 | Giữa: trao đổi | Hội thoại đang chọn, người nhận rõ ràng, ô trả lời và ghi chú nội bộ |
 | Phải: thông tin và hành động | Đơn hàng, bên liên quan, bằng chứng, “Việc cần làm”, kết quả xử lý |
 
-Khi màn hình hẹp, chuyển vùng thông tin sang tab/panel có thể mở; giữ hội thoại và hành động chính dễ truy cập. Tiếp tục dùng `DESIGN.md`, skill `giaohang-flutter-ui` và token hiện có; không đổi design system toàn dự án.
+Khi màn hình hẹp, có thể chuyển vùng thông tin sang tab hoặc panel có thể mở
+để giữ hội thoại và hành động chính dễ truy cập. Dashboard CSKH chọn theme,
+token và cách bố trí theo tác vụ.
 
 Các điểm cần rà soát khi thực hiện:
 

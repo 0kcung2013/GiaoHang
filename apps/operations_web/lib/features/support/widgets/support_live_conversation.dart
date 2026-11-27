@@ -17,6 +17,9 @@ class SupportLiveConversation extends StatefulWidget {
     this.recipientLabel = 'người yêu cầu',
     this.lockedMessage = 'Nhận xử lý hồ sơ để bắt đầu phản hồi',
     this.replyTemplate,
+    this.workQueue = false,
+    this.claimOnReply = false,
+    this.busy = false,
     super.key,
   });
 
@@ -27,6 +30,9 @@ class SupportLiveConversation extends StatefulWidget {
   final String recipientLabel;
   final String lockedMessage;
   final String? replyTemplate;
+  final bool workQueue;
+  final bool claimOnReply;
+  final bool busy;
 
   @override
   State<SupportLiveConversation> createState() =>
@@ -39,6 +45,10 @@ class _SupportLiveConversationState extends State<SupportLiveConversation> {
   CaseMessageVisibility _visibility = CaseMessageVisibility.public;
   bool _sending = false;
   String? _error;
+
+  bool get _canCompose =>
+      widget.canReply &&
+      !(widget.claimOnReply && _visibility == CaseMessageVisibility.internal);
 
   List<CaseMessage>? get _messages {
     final source = widget.messages;
@@ -68,7 +78,7 @@ class _SupportLiveConversationState extends State<SupportLiveConversation> {
   }
 
   Future<void> _send() async {
-    if (_sending || !widget.canReply) return;
+    if (_sending || widget.busy || !_canCompose) return;
     final body = _controller.text.trim();
     if (body.isEmpty) {
       setState(() => _error = 'Vui lòng nhập nội dung.');
@@ -79,7 +89,10 @@ class _SupportLiveConversationState extends State<SupportLiveConversation> {
       _error = null;
     });
     try {
-      await widget.onSend(body, _visibility);
+      await widget.onSend(
+        body,
+        widget.claimOnReply ? CaseMessageVisibility.public : _visibility,
+      );
       if (!mounted) return;
       _controller.clear();
       _scrollToLatest();
@@ -111,29 +124,38 @@ class _SupportLiveConversationState extends State<SupportLiveConversation> {
   @override
   Widget build(BuildContext context) {
     return ColoredBox(
-      color: AppColors.bgLight,
+      color: widget.workQueue
+          ? SoftMinimalismColors.background
+          : AppColors.bgLight,
       child: LayoutBuilder(
         builder: (context, constraints) {
-          final compact = constraints.maxHeight < 400;
+          final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
+          final compact =
+              constraints.maxHeight < (widget.workQueue ? 240 * scale : 400);
           final messages = SupportLiveMessages(
             messages: _messages,
             currentUserId: widget.currentUserId,
             scrollController: _scrollController,
+            workQueue: widget.workQueue,
           );
           final content = Column(
             children: [
               if (compact)
-                SizedBox(height: 220, child: messages)
+                SizedBox(height: widget.workQueue ? 120 : 220, child: messages)
               else
                 Expanded(child: messages),
               const Divider(height: 1, color: AppColors.border),
-              if (widget.canReply)
+              if (_canCompose)
                 SupportLiveComposer(
+                  workQueue: widget.workQueue,
+                  claimOnReply: widget.claimOnReply,
                   replyTemplate: widget.replyTemplate,
                   recipientLabel: widget.recipientLabel,
                   controller: _controller,
-                  visibility: _visibility,
-                  sending: _sending,
+                  visibility: widget.claimOnReply
+                      ? CaseMessageVisibility.public
+                      : _visibility,
+                  sending: _sending || widget.busy,
                   error: _error,
                   onVisibilityChanged: (value) =>
                       setState(() => _visibility = value),

@@ -1,0 +1,19 @@
+{
+  "provider": "Google Stitch",
+  "projectId": "14551583963281354994",
+  "sampleData": true,
+  "modifiedLocally": false,
+  "contentCorrectedByStitch": true,
+  "screens": [
+    {
+      "id": "dd216b6293014472bc751db796f688f1",
+      "title": "Ví tài xế - GiaoHang (Chính xác nội dung)",
+      "name": "projects/14551583963281354994/screens/dd216b6293014472bc751db796f688f1"
+    },
+    {
+      "id": "4d6c3fdd67b2410f91670413acf3fc3e",
+      "title": "Thu nhập tài xế - Chuẩn tỷ lệ biểu đồ",
+      "name": "projects/14551583963281354994/screens/4d6c3fdd67b2410f91670413acf3fc3e"
+    }
+  ]
+}

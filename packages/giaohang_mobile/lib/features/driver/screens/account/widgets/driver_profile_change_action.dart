@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
+import '../../widgets/driver_ui_tokens.dart';
 import 'package:giaohang_design/giaohang_design.dart';
 import 'package:giaohang_domain/giaohang_domain.dart';
+
+import '../utils/driver_account_style.dart';
 
 class DriverProfileChangeAction extends StatelessWidget {
   const DriverProfileChangeAction({
@@ -9,7 +12,6 @@ class DriverProfileChangeAction extends StatelessWidget {
     required this.onCreate,
     required this.onView,
   });
-
   final DriverProfileChangeRequest? request;
   final VoidCallback onCreate;
   final ValueChanged<DriverProfileChangeRequest> onView;
@@ -17,7 +19,6 @@ class DriverProfileChangeAction extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final active = request?.isActive == true ? request : null;
-    final isDraft = active?.status == DriverProfileChangeStatus.draft;
     final label = switch (active?.status) {
       DriverProfileChangeStatus.draft => 'Tiếp tục yêu cầu chỉnh sửa',
       DriverProfileChangeStatus.pending => 'Xem yêu cầu đang chờ',
@@ -26,44 +27,29 @@ class DriverProfileChangeAction extends StatelessWidget {
     };
     final icon = active == null
         ? Icons.edit_note_rounded
-        : isDraft
+        : active.status == DriverProfileChangeStatus.draft
         ? Icons.edit_document
         : Icons.schedule_rounded;
-
-    return Semantics(
-      button: true,
-      label: label,
-      child: SizedBox(
-        width: double.infinity,
-        height: 56,
-        child: Material(
-          color: AppColors.accent,
-          borderRadius: AppRadius.full,
-          child: InkWell(
-            onTap: active == null ? onCreate : () => onView(active),
-            borderRadius: AppRadius.full,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(icon, color: AppColors.textOnAccent, size: 21),
-                  const SizedBox(width: AppSpacing.sm),
-                  Flexible(
-                    child: Text(
-                      label,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppTextStyles.labelLarge.copyWith(
-                        color: AppColors.textOnAccent,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
+    return SizedBox(
+      width: double.infinity,
+      child: FilledButton.icon(
+        onPressed: active == null ? onCreate : () => onView(active),
+        style: FilledButton.styleFrom(
+          minimumSize: const Size(48, 52),
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.lg,
+            vertical: AppSpacing.md,
+          ),
+          backgroundColor: DriverAccountStyle.accent,
+          foregroundColor: DriverAccountStyle.foreground,
+          shape: const RoundedRectangleBorder(borderRadius: DriverRadius.full),
+          textStyle: AppTextStyles.labelLarge.copyWith(
+            fontWeight: FontWeight.w700,
+            height: 20 / 15,
           ),
         ),
+        icon: Icon(icon, size: 20),
+        label: Text(label, textAlign: TextAlign.center),
       ),
     );
   }

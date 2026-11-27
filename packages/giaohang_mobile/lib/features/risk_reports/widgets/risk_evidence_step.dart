@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../core/theme/mobile_ui_style.dart';
 import 'package:giaohang_design/giaohang_design.dart';
 
 import '../data/risk_report_repository.dart';
@@ -71,23 +72,26 @@ class RiskEvidenceStep extends StatelessWidget {
           decoration: InputDecoration(
             hintText: descriptionHint,
             hintStyle: AppTextStyles.bodyMedium.copyWith(
-              color: AppColors.textMuted,
+              color: MobileUiStyle.of(context).textMuted,
             ),
             errorText: descriptionError,
             filled: true,
-            fillColor: AppColors.bgLight,
+            fillColor: MobileUiStyle.of(context).bgLight,
             contentPadding: const EdgeInsets.all(AppSpacing.lg),
-            enabledBorder: const OutlineInputBorder(
-              borderRadius: AppRadius.md,
-              borderSide: BorderSide(color: AppColors.border),
+            enabledBorder: OutlineInputBorder(
+              borderRadius: MobileUiStyle.of(context).radius.md,
+              borderSide: BorderSide(color: MobileUiStyle.of(context).border),
             ),
-            focusedBorder: const OutlineInputBorder(
-              borderRadius: AppRadius.md,
-              borderSide: BorderSide(color: AppColors.borderFocus, width: 1.5),
+            focusedBorder: OutlineInputBorder(
+              borderRadius: MobileUiStyle.of(context).radius.md,
+              borderSide: BorderSide(
+                color: MobileUiStyle.of(context).borderFocus,
+                width: 1.5,
+              ),
             ),
-            errorBorder: const OutlineInputBorder(
-              borderRadius: AppRadius.md,
-              borderSide: BorderSide(color: AppColors.error),
+            errorBorder: OutlineInputBorder(
+              borderRadius: MobileUiStyle.of(context).radius.md,
+              borderSide: BorderSide(color: MobileUiStyle.of(context).error),
             ),
           ),
         ),
@@ -107,7 +111,7 @@ class RiskEvidenceStep extends StatelessWidget {
             child: Text(
               RiskReportStrings.callEvidenceHint,
               style: AppTextStyles.bodySmall.copyWith(
-                color: AppColors.textSecondary,
+                color: MobileUiStyle.of(context).textSecondary,
               ),
             ),
           ),
@@ -116,7 +120,9 @@ class RiskEvidenceStep extends StatelessWidget {
             padding: const EdgeInsets.only(top: AppSpacing.xs),
             child: Text(
               photoError!,
-              style: AppTextStyles.bodySmall.copyWith(color: AppColors.error),
+              style: AppTextStyles.bodySmall.copyWith(
+                color: MobileUiStyle.of(context).error,
+              ),
             ),
           ),
         if (photos.isNotEmpty && onRemovePhoto != null)
@@ -131,12 +137,12 @@ class RiskEvidenceStep extends StatelessWidget {
                   label: Text('Ảnh ${index + 1}'),
                   onDeleted: () => onRemovePhoto!(index),
                   deleteButtonTooltipMessage: 'Bỏ ảnh ${index + 1}',
-                  backgroundColor: AppColors.bgLight,
+                  backgroundColor: MobileUiStyle.of(context).bgLight,
                   labelStyle: AppTextStyles.labelMedium,
-                  shape: const RoundedRectangleBorder(
-                    borderRadius: AppRadius.md,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: MobileUiStyle.of(context).radius.md,
                   ),
-                  side: const BorderSide(color: AppColors.border),
+                  side: BorderSide(color: MobileUiStyle.of(context).border),
                 ),
               ),
             ),
@@ -163,7 +169,9 @@ class RiskEvidenceStep extends StatelessWidget {
               padding: const EdgeInsets.only(top: AppSpacing.xs),
               child: Text(
                 locationError!,
-                style: AppTextStyles.bodySmall.copyWith(color: AppColors.error),
+                style: AppTextStyles.bodySmall.copyWith(
+                  color: MobileUiStyle.of(context).error,
+                ),
               ),
             ),
         ],
@@ -199,11 +207,13 @@ class _EvidenceAction extends StatelessWidget {
       enabled: !muted,
       label: semanticsLabel,
       child: Material(
-        color: muted ? AppColors.bgLight : AppColors.bgCard,
-        borderRadius: AppRadius.md,
+        color: muted
+            ? MobileUiStyle.of(context).bgLight
+            : MobileUiStyle.of(context).bgCard,
+        borderRadius: MobileUiStyle.of(context).radius.md,
         child: InkWell(
           onTap: onTap,
-          borderRadius: AppRadius.md,
+          borderRadius: MobileUiStyle.of(context).radius.md,
           child: Container(
             constraints: const BoxConstraints(minHeight: 58),
             padding: const EdgeInsets.symmetric(
@@ -211,8 +221,8 @@ class _EvidenceAction extends StatelessWidget {
               vertical: AppSpacing.sm,
             ),
             decoration: BoxDecoration(
-              borderRadius: AppRadius.md,
-              border: Border.all(color: AppColors.border),
+              borderRadius: MobileUiStyle.of(context).radius.md,
+              border: Border.all(color: MobileUiStyle.of(context).border),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -224,7 +234,7 @@ class _EvidenceAction extends StatelessWidget {
                       child: Text(
                         label,
                         style: AppTextStyles.labelMedium.copyWith(
-                          color: AppColors.textPrimary,
+                          color: MobileUiStyle.of(context).textPrimary,
                         ),
                       ),
                     ),
@@ -233,7 +243,7 @@ class _EvidenceAction extends StatelessWidget {
                       Text(
                         RiskReportStrings.attached,
                         style: AppTextStyles.labelSmall.copyWith(
-                          color: AppColors.textSecondary,
+                          color: MobileUiStyle.of(context).textSecondary,
                         ),
                       ),
                     ],
@@ -243,7 +253,7 @@ class _EvidenceAction extends StatelessWidget {
                 Text(
                   value,
                   style: AppTextStyles.bodySmall.copyWith(
-                    color: AppColors.textSecondary,
+                    color: MobileUiStyle.of(context).textSecondary,
                   ),
                 ),
               ],

@@ -16,24 +16,41 @@ class CustomerClassificationSummary extends StatelessWidget {
   Widget build(BuildContext context) => ListView(
     padding: const EdgeInsets.all(AppSpacing.screenH),
     children: [
-      Icon(
-        profile.customerType == 'business'
-            ? Icons.storefront_rounded
-            : Icons.person_rounded,
-        size: 40,
-        color: AppColors.accent,
-      ),
-      const SizedBox(height: AppSpacing.lg),
-      Text(
-        profile.customerType == 'business'
-            ? CustomerClassificationStrings.businessProfile
-            : CustomerClassificationStrings.individual,
-        style: AppTextStyles.headingLarge,
-      ),
-      const SizedBox(height: AppSpacing.sm),
-      Text(
-        CustomerClassificationStrings.locked,
-        style: AppTextStyles.bodyMedium,
+      CustomerAccountSurface(
+        child: Padding(
+          padding: const EdgeInsets.all(AppSpacing.xl),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              CircleAvatar(
+                radius: 24,
+                backgroundColor: SoftMinimalismColors.tint,
+                foregroundColor: SoftMinimalismColors.ink,
+                child: Icon(
+                  profile.customerType == 'business'
+                      ? Icons.storefront_rounded
+                      : Icons.person_rounded,
+                ),
+              ),
+              const SizedBox(height: AppSpacing.md),
+              Text(
+                profile.customerType == 'business'
+                    ? CustomerClassificationStrings.businessProfile
+                    : CustomerClassificationStrings.individual,
+                style: AppTextStyles.headingLarge.copyWith(
+                  color: SoftMinimalismColors.ink,
+                ),
+              ),
+              const SizedBox(height: AppSpacing.sm),
+              Text(
+                CustomerClassificationStrings.locked,
+                style: AppTextStyles.bodyMedium.copyWith(
+                  color: SoftMinimalismColors.muted,
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
       if (profile.customerType == 'business') ...[
         const SizedBox(height: AppSpacing.xl),
@@ -78,10 +95,10 @@ class CustomerClassificationSummary extends StatelessWidget {
         const SizedBox(height: AppSpacing.xl),
         FilledButton.icon(
           style: FilledButton.styleFrom(
-            backgroundColor: AppColors.accent,
-            foregroundColor: AppColors.textOnAccent,
+            backgroundColor: SoftMinimalismColors.accent,
+            foregroundColor: SoftMinimalismColors.ink,
             minimumSize: const Size.fromHeight(52),
-            shape: const RoundedRectangleBorder(borderRadius: AppRadius.md),
+            shape: const StadiumBorder(),
           ),
           onPressed: () => Navigator.push(
             context,
@@ -95,10 +112,10 @@ class CustomerClassificationSummary extends StatelessWidget {
         const SizedBox(height: AppSpacing.md),
         FilledButton.icon(
           style: FilledButton.styleFrom(
-            backgroundColor: AppColors.accent,
-            foregroundColor: AppColors.textOnAccent,
+            backgroundColor: SoftMinimalismColors.tint,
+            foregroundColor: SoftMinimalismColors.ink,
             minimumSize: const Size.fromHeight(52),
-            shape: const RoundedRectangleBorder(borderRadius: AppRadius.md),
+            shape: const StadiumBorder(),
           ),
           onPressed: () => Navigator.push(
             context,
@@ -112,6 +129,12 @@ class CustomerClassificationSummary extends StatelessWidget {
       ],
       const SizedBox(height: AppSpacing.lg),
       OutlinedButton.icon(
+        style: OutlinedButton.styleFrom(
+          foregroundColor: SoftMinimalismColors.ink,
+          minimumSize: const Size.fromHeight(48),
+          shape: const StadiumBorder(),
+          side: const BorderSide(color: SoftMinimalismColors.outline),
+        ),
         onPressed: () => Navigator.push(
           context,
           MaterialPageRoute<void>(

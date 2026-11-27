@@ -1,5 +1,28 @@
 # GPS chờ bật Online và lỗi bị báo như PIN sai — 2026-11-03
 
+## Cập nhật Driver Web — 2026-11-25
+
+Trình duyệt trả mẫu mới với sai số 275 m nhưng luồng xác thực dừng tại ngưỡng
+200 m trước khi gửi PIN. Driver Web hiện chấp nhận mẫu có sai số tối đa 300 m
+khi bật Online và khi báo vị trí định kỳ trong lúc chờ đơn. Android/iOS dùng
+200 m cho hai bước này. Bằng chứng giao nhận và giám sát đơn tiếp tục dùng
+ngưỡng riêng. Mẫu Online vẫn phải có tọa độ hợp lệ, sai số đo được và thời điểm
+đo trong khoảng 90 giây trước đến 15 giây sau giờ thiết bị. Hệ thống giữ nguyên
+tọa độ, sai số và thời điểm đo từ nguồn định vị.
+
+Thay đổi chỉ nằm trong Flutter client. Chạy lại Driver Web (`flutter run -d chrome`
+trong `apps/driver_app`) hoặc phát hành client mới. Không cần thay dependency,
+cấu hình, secret, migration, RPC hoặc Edge Function. Có thể khôi phục bằng bản
+client trước. Nếu Web báo sai số trên 300 m, kiểm tra lại vị trí hoặc dùng ứng
+dụng tài xế trên thiết bị có vị trí đủ chính xác.
+
+Kiểm tra tập trung với `driver_online_location_test.dart` và
+`driver_online_gps_quality_test.dart` trong `packages/giaohang_mobile/test`.
+Các trường hợp gồm mẫu 275 m đi qua bước lấy vị trí cho PIN và gửi nhịp báo
+vị trí, mẫu 301 m vẫn bị từ chối và mẫu cũ không được dùng để bật Online.
+Ở bản cập nhật này, 55 kiểm thử Flutter tập trung, 46 kiểm thử điều phối
+(`node tool/check_fast_dispatch.mjs`) và phân tích các file Dart đã sửa đều đạt.
+
 ## Nguyên nhân đã tái hiện
 
 Ảnh lần này thuộc cửa sổ xác thực Online, khác thẻ cảnh báo trang chủ đã bỏ ở

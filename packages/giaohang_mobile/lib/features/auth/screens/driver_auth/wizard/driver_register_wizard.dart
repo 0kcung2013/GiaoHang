@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import '../../../../driver/screens/widgets/driver_stitch_card.dart';
+import '../../../../driver/screens/widgets/driver_ui_tokens.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -265,38 +267,42 @@ class _DriverRegisterWizardState extends State<DriverRegisterWizard> {
               AppSpacing.screenH,
               AppSpacing.xl2,
             ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text(
-                  DriverAuthStrings.stepHeadings[_step],
-                  style: AppTextStyles.headingLarge.copyWith(
-                    color: AppColors.textPrimary,
-                  ),
-                ),
-                const SizedBox(height: AppSpacing.sm),
-                Text(
-                  DriverAuthStrings.stepHints[_step],
-                  style: AppTextStyles.bodySmall.copyWith(
-                    color: AppColors.textSecondary,
-                  ),
-                ),
-                if (_skipAccount && _step == _firstStep) ...[
-                  const SizedBox(height: AppSpacing.sm),
+            child: DriverStitchCard(
+              padding: const EdgeInsets.all(16),
+              radius: DriverRadius.lg,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
                   Text(
-                    '${DriverAuthStrings.prefilledAccount}: ${_data.email}',
-                    style: AppTextStyles.bodySmall.copyWith(
-                      color: AppColors.textSecondary,
+                    DriverAuthStrings.stepHeadings[_step],
+                    style: AppTextStyles.headingLarge.copyWith(
+                      color: DriverColors.textPrimary,
                     ),
                   ),
+                  const SizedBox(height: AppSpacing.sm),
+                  Text(
+                    DriverAuthStrings.stepHints[_step],
+                    style: AppTextStyles.bodySmall.copyWith(
+                      color: DriverColors.textSecondary,
+                    ),
+                  ),
+                  if (_skipAccount && _step == _firstStep) ...[
+                    const SizedBox(height: AppSpacing.sm),
+                    Text(
+                      '${DriverAuthStrings.prefilledAccount}: ${_data.email}',
+                      style: AppTextStyles.bodySmall.copyWith(
+                        color: DriverColors.textSecondary,
+                      ),
+                    ),
+                  ],
+                  const SizedBox(height: AppSpacing.xl2),
+                  KeyedSubtree(key: ValueKey(_step), child: _stepContent()),
+                  if (_error != null) ...[
+                    const SizedBox(height: AppSpacing.lg),
+                    DriverAuthNotice(message: _error!, error: true),
+                  ],
                 ],
-                const SizedBox(height: AppSpacing.xl2),
-                KeyedSubtree(key: ValueKey(_step), child: _stepContent()),
-                if (_error != null) ...[
-                  const SizedBox(height: AppSpacing.lg),
-                  DriverAuthNotice(message: _error!, error: true),
-                ],
-              ],
+              ),
             ),
           ),
         ),
@@ -309,7 +315,7 @@ class _DriverRegisterWizardState extends State<DriverRegisterWizard> {
           AppSpacing.lg,
         ),
         decoration: BoxDecoration(
-          border: Border(top: BorderSide(color: AppColors.border)),
+          border: Border(top: BorderSide(color: DriverColors.border)),
         ),
         child: Row(
           children: [
@@ -318,11 +324,11 @@ class _DriverRegisterWizardState extends State<DriverRegisterWizard> {
                 tooltip: DriverAuthStrings.back,
                 onPressed: _loading ? null : _back,
                 style: IconButton.styleFrom(
-                  foregroundColor: AppColors.textPrimary,
-                  side: BorderSide(color: AppColors.border),
+                  foregroundColor: DriverColors.textPrimary,
+                  side: BorderSide(color: DriverColors.border),
                   minimumSize: const Size(52, 52),
                   shape: const RoundedRectangleBorder(
-                    borderRadius: AppRadius.md,
+                    borderRadius: DriverRadius.full,
                   ),
                 ),
                 icon: const Icon(Icons.arrow_back_rounded),

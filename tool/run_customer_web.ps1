@@ -4,12 +4,23 @@ param(
     [string]$Browser = 'chrome',
 
     [ValidateRange(0, 65535)]
-    [int]$Port = 0
+    [int]$Port = 0,
+
+    [string]$LanAddress
 )
 
 $ErrorActionPreference = 'Stop'
 $tileHost = 'tile.openstreetmap.org'
 $flutterArgs = @('run', '-d', $Browser)
+if ($LanAddress) {
+    $localAddress = Get-NetIPAddress -AddressFamily IPv4 -IPAddress $LanAddress -ErrorAction SilentlyContinue
+    if (-not $localAddress -or $LanAddress -like '127.*') {
+        throw 'LanAddress must be the IPv4 address of a local network adapter.'
+    }
+    if ($Port -eq 0) { $Port = 8080 }
+    $flutterArgs += "--web-hostname=$LanAddress"
+    Write-Host "Open http://${LanAddress}:$Port/ on the computer and phone."
+}
 if ($Port -ne 0) {
     $flutterArgs += "--web-port=$Port"
 }

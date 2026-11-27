@@ -149,7 +149,8 @@ Không thay đổi schema, RLS hoặc Edge Functions nếu chưa có phê duyệ
 
 ## Thiết kế UI
 
-Đọc `DESIGN.md` trước khi sửa UI. Design tokens nằm tại:
+Quy ước UI trong `DESIGN.md` dành cho Customer và Driver. Dashboard CSKH và
+Admin chọn theme, bố cục và mật độ theo tác vụ. Token dùng chung nằm tại:
 
 ```text
 packages/giaohang_design/lib/src/app_theme.dart
@@ -160,6 +161,6 @@ packages/giaohang_design/lib/src/app_theme.dart
 ## Tài liệu
 
 - `AGENTS.md`: kiến trúc và quy tắc làm việc.
-- `DESIGN.md`: design system.
+- `DESIGN.md`: design system cho Customer và Driver.
 - `ROADMAP.md`: thứ tự ưu tiên nghiệp vụ.
 - `docs/PROJECT_GUARDRAILS.md`: guardrails dài hạn.

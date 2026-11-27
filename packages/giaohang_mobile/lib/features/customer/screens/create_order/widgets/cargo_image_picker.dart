@@ -139,9 +139,11 @@ class _EmptyPhotoPicker extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.all(AppSpacing.lg),
       decoration: BoxDecoration(
-        color: AppColors.bgLight,
+        color: SoftMinimalismColors.background,
         borderRadius: AppRadius.xl,
-        border: Border.all(color: AppColors.accent.withValues(alpha: 0.22)),
+        border: Border.all(
+          color: SoftMinimalismColors.accent.withValues(alpha: 0.22),
+        ),
       ),
       child: Column(
         children: [
@@ -149,12 +151,12 @@ class _EmptyPhotoPicker extends StatelessWidget {
             width: 54,
             height: 54,
             decoration: const BoxDecoration(
-              color: AppColors.accentLight,
+              color: SoftMinimalismColors.accentTint,
               borderRadius: AppRadius.lg,
             ),
             child: const Icon(
               Icons.add_photo_alternate_outlined,
-              color: AppColors.accent,
+              color: SoftMinimalismColors.accent,
               size: 26,
             ),
           ),
@@ -162,7 +164,7 @@ class _EmptyPhotoPicker extends StatelessWidget {
           Text(
             'Thêm ảnh kiện hàng',
             style: AppTextStyles.labelLarge.copyWith(
-              color: AppColors.textPrimary,
+              color: SoftMinimalismColors.ink,
               fontWeight: FontWeight.w700,
             ),
           ),
@@ -171,7 +173,7 @@ class _EmptyPhotoPicker extends StatelessWidget {
             'Tối đa 1 ảnh cho mỗi đơn hàng',
             textAlign: TextAlign.center,
             style: AppTextStyles.bodySmall.copyWith(
-              color: AppColors.textSecondary,
+              color: SoftMinimalismColors.muted,
             ),
           ),
           const SizedBox(height: AppSpacing.lg),
@@ -219,17 +221,19 @@ class _PhotoAction extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: primary ? AppColors.accent : AppColors.bgCard,
+      color: primary ? SoftMinimalismColors.accent : AppColors.bgCard,
       borderRadius: AppRadius.full,
       child: InkWell(
         onTap: onTap,
         borderRadius: AppRadius.full,
         child: Container(
-          height: 46,
+          constraints: const BoxConstraints(minHeight: 48),
           padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
           decoration: BoxDecoration(
             borderRadius: AppRadius.full,
-            border: primary ? null : Border.all(color: AppColors.border),
+            border: primary
+                ? null
+                : Border.all(color: SoftMinimalismColors.outline),
           ),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
@@ -237,7 +241,9 @@ class _PhotoAction extends StatelessWidget {
               Icon(
                 icon,
                 size: 18,
-                color: primary ? AppColors.textOnAccent : AppColors.accent,
+                color: primary
+                    ? SoftMinimalismColors.ink
+                    : SoftMinimalismColors.accentInk,
               ),
               const SizedBox(width: AppSpacing.sm),
               Flexible(
@@ -246,7 +252,9 @@ class _PhotoAction extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: AppTextStyles.labelMedium.copyWith(
-                    color: primary ? AppColors.textOnAccent : AppColors.accent,
+                    color: primary
+                        ? SoftMinimalismColors.ink
+                        : SoftMinimalismColors.accentInk,
                     fontWeight: FontWeight.w800,
                   ),
                 ),
@@ -281,9 +289,11 @@ class _SelectedPhoto extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(AppSpacing.md),
       decoration: BoxDecoration(
-        color: AppColors.bgLight,
+        color: SoftMinimalismColors.background,
         borderRadius: AppRadius.xl,
-        border: Border.all(color: AppColors.accent.withValues(alpha: 0.22)),
+        border: Border.all(
+          color: SoftMinimalismColors.accent.withValues(alpha: 0.22),
+        ),
       ),
       child: Row(
         children: [
@@ -305,7 +315,7 @@ class _SelectedPhoto extends StatelessWidget {
                     ? const Center(
                         child: Icon(
                           Icons.more_horiz_rounded,
-                          color: AppColors.accent,
+                          color: SoftMinimalismColors.accent,
                           size: 24,
                         ),
                       )
@@ -323,7 +333,7 @@ class _SelectedPhoto extends StatelessWidget {
                 Text(
                   '1 ảnh đã chọn',
                   style: AppTextStyles.labelLarge.copyWith(
-                    color: AppColors.textPrimary,
+                    color: SoftMinimalismColors.ink,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
@@ -333,7 +343,7 @@ class _SelectedPhoto extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: AppTextStyles.bodySmall.copyWith(
-                    color: AppColors.textSecondary,
+                    color: SoftMinimalismColors.muted,
                   ),
                 ),
                 const SizedBox(height: AppSpacing.sm),
@@ -346,13 +356,13 @@ class _SelectedPhoto extends StatelessWidget {
                       vertical: AppSpacing.sm,
                     ),
                     decoration: const BoxDecoration(
-                      color: AppColors.accentLight,
+                      color: SoftMinimalismColors.accentTint,
                       borderRadius: AppRadius.full,
                     ),
                     child: Text(
                       'Thay ảnh',
                       style: AppTextStyles.labelSmall.copyWith(
-                        color: AppColors.accent,
+                        color: SoftMinimalismColors.accent,
                         fontWeight: FontWeight.w800,
                       ),
                     ),

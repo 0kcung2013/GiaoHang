@@ -135,7 +135,7 @@ class _CustomerProfileScreenState extends ConsumerState<CustomerProfileScreen> {
       if (!didPop) _leave();
     },
     child: Scaffold(
-      backgroundColor: AppColors.bgLight,
+      backgroundColor: SoftMinimalismColors.background,
       appBar: AppBar(
         title: Text(
           CustomerAccountStrings.profile,
@@ -182,7 +182,7 @@ class _CustomerProfileScreenState extends ConsumerState<CustomerProfileScreen> {
                       icon: const Icon(Icons.add_a_photo_outlined),
                       label: const Text(CustomerAccountStrings.changeAvatar),
                       style: TextButton.styleFrom(
-                        foregroundColor: AppColors.accent,
+                        foregroundColor: SoftMinimalismColors.accentInk,
                         minimumSize: const Size(48, 48),
                       ),
                     ),
@@ -221,7 +221,7 @@ class _CustomerProfileScreenState extends ConsumerState<CustomerProfileScreen> {
                   Text(
                     CustomerAccountStrings.contactHint,
                     style: AppTextStyles.bodySmall.copyWith(
-                      color: AppColors.textSecondary,
+                      color: SoftMinimalismColors.muted,
                     ),
                   ),
                   const SizedBox(height: AppSpacing.xl),
@@ -266,12 +266,10 @@ class _CustomerProfileScreenState extends ConsumerState<CustomerProfileScreen> {
                   FilledButton(
                     onPressed: _dirty && !_busy && !_picking ? _save : null,
                     style: FilledButton.styleFrom(
-                      backgroundColor: AppColors.accent,
-                      foregroundColor: AppColors.textOnAccent,
+                      backgroundColor: SoftMinimalismColors.accent,
+                      foregroundColor: SoftMinimalismColors.ink,
                       minimumSize: const Size.fromHeight(52),
-                      shape: const RoundedRectangleBorder(
-                        borderRadius: AppRadius.md,
-                      ),
+                      shape: const StadiumBorder(),
                     ),
                     child: Text(
                       _busy
@@ -291,18 +289,18 @@ class _CustomerProfileScreenState extends ConsumerState<CustomerProfileScreen> {
   InputDecoration _decoration(String label) => InputDecoration(
     labelText: label,
     filled: true,
-    fillColor: AppColors.bgCard,
+    fillColor: SoftMinimalismColors.tint,
     border: const OutlineInputBorder(
-      borderRadius: AppRadius.md,
-      borderSide: BorderSide(color: AppColors.border),
+      borderRadius: AppRadius.lg,
+      borderSide: BorderSide(color: SoftMinimalismColors.outline),
     ),
     enabledBorder: const OutlineInputBorder(
-      borderRadius: AppRadius.md,
-      borderSide: BorderSide(color: AppColors.border),
+      borderRadius: AppRadius.lg,
+      borderSide: BorderSide(color: SoftMinimalismColors.outline),
     ),
     focusedBorder: const OutlineInputBorder(
-      borderRadius: AppRadius.md,
-      borderSide: BorderSide(color: AppColors.accent),
+      borderRadius: AppRadius.lg,
+      borderSide: BorderSide(color: SoftMinimalismColors.accent),
     ),
   );
 }

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../widgets/driver_ui_tokens.dart';
 
 import 'package:giaohang_design/giaohang_design.dart';
 
@@ -30,9 +31,9 @@ class FreePickRadiusControls extends StatelessWidget {
       label: FreePickStrings.radiusSemantics(radiusMeters),
       child: DecoratedBox(
         decoration: BoxDecoration(
-          color: AppColors.bgCard.withValues(alpha: 0.96),
-          borderRadius: AppRadius.full,
-          border: Border.all(color: AppColors.border),
+          color: DriverColors.bgCard.withValues(alpha: 0.96),
+          borderRadius: DriverRadius.full,
+          border: Border.all(color: DriverColors.border),
           boxShadow: AppShadow.card,
         ),
         child: Padding(
@@ -55,7 +56,7 @@ class FreePickRadiusControls extends StatelessWidget {
                     maxLines: 2,
                     textAlign: TextAlign.center,
                     style: AppTextStyles.labelSmall.copyWith(
-                      color: AppColors.textPrimary,
+                      color: DriverColors.textPrimary,
                       fontWeight: FontWeight.w800,
                       letterSpacing: 0,
                     ),
@@ -95,10 +96,10 @@ class _RadiusButton extends StatelessWidget {
       tooltip: tooltip,
       constraints: const BoxConstraints.tightFor(width: 48, height: 48),
       style: IconButton.styleFrom(
-        foregroundColor: AppColors.textOnAccent,
-        backgroundColor: AppColors.accent,
-        disabledForegroundColor: AppColors.textMuted,
-        disabledBackgroundColor: AppColors.bgLight,
+        foregroundColor: DriverColors.textOnAccent,
+        backgroundColor: DriverColors.accent,
+        disabledForegroundColor: DriverColors.textMuted,
+        disabledBackgroundColor: DriverColors.bgLight,
         shape: const CircleBorder(),
       ),
       icon: Icon(icon, size: 24),

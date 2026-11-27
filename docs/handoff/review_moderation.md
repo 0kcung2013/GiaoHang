@@ -18,11 +18,12 @@ Operations Web có mục **Đánh giá xấu** cho CSKH và Admin. Đánh giá m
    thị số dư trước/sau và khoản ghi có COD/sự cố của đơn dùng để tránh chi trùng.
    Nếu còn khoản giữ, đối chiếu và xử lý qua luồng Sự cố trước khi ghi nợ. Ví
    có thể âm. Kiểm tra số dư hiện có áp dụng khi nhận đơn mới.
-4. Driver App hướng dẫn chụp tại điểm lấy và bàn giao. Tài xế xem quyết định
-   tại **Tài khoản → Điểm vi phạm** hoặc từ thông báo trong app. Tài xế gửi lý
-   do, chọn ảnh giao nhận gốc và có thể gửi thêm ảnh qua hội thoại riêng được
-   mở cùng kháng cáo. CSKH dùng tab **Kháng cáo** để xem lại. Tài xế nhận
-   kết quả và lý do trong app. Kháng cáo được chấp nhận gỡ điểm, giữ lịch sử và
+4. Driver App hướng dẫn chụp tại điểm lấy và bàn giao. Tài xế xem tổng điểm
+   còn hiệu lực và các quyết định tại **Menu → Điểm vi phạm**. Có thể mở cùng
+   nội dung từ **Tài khoản → Điểm vi phạm** hoặc mở chi tiết qua thông báo.
+   Tài xế gửi lý do, chọn ảnh giao nhận gốc và có thể gửi thêm ảnh qua hội
+   thoại riêng được mở cùng kháng cáo. CSKH dùng tab **Kháng cáo** để xem lại.
+   Tài xế nhận kết quả và lý do trong app. Kháng cáo được chấp nhận gỡ điểm, giữ lịch sử và
    đảo khoản ghi nợ của quyết định đúng một lần.
 
 ## Dữ liệu và phát hành
@@ -50,6 +51,11 @@ Operations Web có mục **Đánh giá xấu** cho CSKH và Admin. Đánh giá m
   dịch đã ghi, sử dụng bút toán điều chỉnh có lý do thay vì sửa số dư trực tiếp.
 
 ## Kiểm tra và xử lý sự cố
+
+Tab **Điểm vi phạm** dùng RPC hiện có. Cần chạy lại hoặc phát hành Driver App
+để thấy tab mới. Kiểm tra điều hướng và kháng cáo bằng
+`driver_shell_screen_test.dart` và `driver_violation_appeal_test.dart` trong
+`packages/giaohang_mobile/test`.
 
 | Tình huống | Kiểm tra |
 |---|---|

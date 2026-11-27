@@ -11,16 +11,14 @@ const createOrderTextFieldKey = Key('create-order-text-field');
 class CreateOrderSection extends StatelessWidget {
   const CreateOrderSection({
     super.key,
-    required this.step,
     required this.icon,
     required this.title,
     this.subtitle,
     this.requiredField = false,
-    this.accentColor = AppColors.accent,
+    this.accentColor = SoftMinimalismColors.accent,
     required this.children,
   });
 
-  final String step;
   final IconData icon;
   final String title;
   final String? subtitle;
@@ -37,9 +35,10 @@ class CreateOrderSection extends StatelessWidget {
         padding: const EdgeInsets.all(AppSpacing.lg),
         decoration: BoxDecoration(
           color: AppColors.bgCard,
-          borderRadius: AppRadius.xl,
-          border: Border.all(color: AppColors.border.withValues(alpha: 0.82)),
-          boxShadow: AppShadow.subtle,
+          borderRadius: SoftMinimalismRadius.card,
+          border: Border.all(
+            color: SoftMinimalismColors.outline.withValues(alpha: 0.82),
+          ),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -65,7 +64,7 @@ class CreateOrderSection extends StatelessWidget {
                         title,
                         requiredField: requiredField,
                         style: AppTextStyles.headingSmall.copyWith(
-                          color: AppColors.textPrimary,
+                          color: SoftMinimalismColors.ink,
                           fontWeight: FontWeight.w800,
                         ),
                       ),
@@ -74,31 +73,12 @@ class CreateOrderSection extends StatelessWidget {
                         Text(
                           subtitle!,
                           style: AppTextStyles.bodySmall.copyWith(
-                            color: AppColors.textSecondary,
+                            color: SoftMinimalismColors.muted,
                             height: 1.35,
                           ),
                         ),
                       ],
                     ],
-                  ),
-                ),
-                const SizedBox(width: AppSpacing.sm),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: AppSpacing.sm,
-                    vertical: AppSpacing.xs,
-                  ),
-                  decoration: const BoxDecoration(
-                    color: AppColors.accentLight,
-                    borderRadius: AppRadius.full,
-                  ),
-                  child: Text(
-                    step,
-                    style: AppTextStyles.labelSmall.copyWith(
-                      color: AppColors.accent,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: 0.2,
-                    ),
                   ),
                 ),
               ],
@@ -168,7 +148,9 @@ class _CreateOrderTextFieldState extends State<CreateOrderTextField> {
           widget.label,
           requiredField: widget.requiredField,
           style: AppTextStyles.labelMedium.copyWith(
-            color: _hasFocus ? AppColors.accent : AppColors.textPrimary,
+            color: _hasFocus
+                ? SoftMinimalismColors.accentInk
+                : SoftMinimalismColors.ink,
             fontWeight: FontWeight.w700,
           ),
         ),
@@ -181,9 +163,9 @@ class _CreateOrderTextFieldState extends State<CreateOrderTextField> {
             readOnly: widget.readOnly,
             onTap: widget.onTap,
             autofillHints: widget.autofillHints,
-            cursorColor: AppColors.accent,
+            cursorColor: SoftMinimalismColors.accent,
             style: AppTextStyles.bodyLarge.copyWith(
-              color: AppColors.textPrimary,
+              color: SoftMinimalismColors.ink,
               fontWeight: FontWeight.w500,
             ),
             keyboardType: widget.keyboardType,
@@ -216,19 +198,21 @@ class _CreateOrderTextFieldState extends State<CreateOrderTextField> {
                   width: 38,
                   height: 38,
                   decoration: BoxDecoration(
-                    color: _hasFocus ? AppColors.accentLight : AppColors.bgCard,
+                    color: _hasFocus
+                        ? SoftMinimalismColors.accentTint
+                        : AppColors.bgCard,
                     borderRadius: AppRadius.md,
                     border: Border.all(
                       color: _hasFocus
-                          ? AppColors.accent.withValues(alpha: 0.2)
-                          : AppColors.border,
+                          ? SoftMinimalismColors.accent.withValues(alpha: 0.2)
+                          : SoftMinimalismColors.outline,
                     ),
                   ),
                   child: Icon(
                     widget.icon,
                     color: _hasFocus
-                        ? AppColors.accent
-                        : AppColors.textSecondary,
+                        ? SoftMinimalismColors.accent
+                        : SoftMinimalismColors.muted,
                     size: 19,
                   ),
                 ),
@@ -241,16 +225,19 @@ class _CreateOrderTextFieldState extends State<CreateOrderTextField> {
               helperText: widget.helperText,
               counterText: widget.maxLength == null ? null : '',
               hintStyle: AppTextStyles.bodyMedium.copyWith(
-                color: AppColors.textMuted,
+                color: SoftMinimalismColors.muted,
               ),
               helperStyle: AppTextStyles.bodySmall.copyWith(
-                color: AppColors.textSecondary,
+                color: SoftMinimalismColors.muted,
               ),
               filled: true,
-              fillColor: AppColors.bgLight,
-              border: _inputBorder(AppColors.border),
-              enabledBorder: _inputBorder(AppColors.border),
-              focusedBorder: _inputBorder(AppColors.accent, width: 1.5),
+              fillColor: SoftMinimalismColors.background,
+              border: _inputBorder(SoftMinimalismColors.outline),
+              enabledBorder: _inputBorder(SoftMinimalismColors.outline),
+              focusedBorder: _inputBorder(
+                SoftMinimalismColors.accent,
+                width: 1.5,
+              ),
               errorBorder: _inputBorder(AppColors.error),
               focusedErrorBorder: _inputBorder(AppColors.error, width: 1.5),
               contentPadding: EdgeInsets.fromLTRB(

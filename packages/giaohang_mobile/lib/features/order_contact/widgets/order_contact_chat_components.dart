@@ -21,10 +21,10 @@ class _ChatHeader extends StatelessWidget {
         ? 'Đang trực tuyến'
         : 'Đang kết nối...';
     final statusColor = connectionFailed
-        ? AppColors.error
+        ? MobileUiStyle.of(context).error
         : connected
-        ? AppColors.success
-        : AppColors.warning;
+        ? MobileUiStyle.of(context).success
+        : MobileUiStyle.of(context).warning;
     return Container(
       padding: const EdgeInsets.fromLTRB(
         AppSpacing.lg,
@@ -32,8 +32,10 @@ class _ChatHeader extends StatelessWidget {
         AppSpacing.sm,
         AppSpacing.md,
       ),
-      decoration: const BoxDecoration(
-        border: Border(bottom: BorderSide(color: AppColors.border)),
+      decoration: BoxDecoration(
+        border: Border(
+          bottom: BorderSide(color: MobileUiStyle.of(context).border),
+        ),
       ),
       child: Row(
         children: [
@@ -41,12 +43,12 @@ class _ChatHeader extends StatelessWidget {
             width: 44,
             height: 44,
             decoration: BoxDecoration(
-              color: AppColors.info.withValues(alpha: 0.12),
-              borderRadius: AppRadius.md,
+              color: MobileUiStyle.of(context).info.withValues(alpha: 0.12),
+              borderRadius: MobileUiStyle.of(context).radius.md,
             ),
-            child: const Icon(
+            child: Icon(
               Icons.forum_rounded,
-              color: AppColors.info,
+              color: MobileUiStyle.of(context).info,
               size: 23,
             ),
           ),
@@ -60,7 +62,7 @@ class _ChatHeader extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: AppTextStyles.headingSmall.copyWith(
-                    color: AppColors.textPrimary,
+                    color: MobileUiStyle.of(context).textPrimary,
                     fontWeight: FontWeight.w800,
                   ),
                 ),
@@ -79,7 +81,7 @@ class _ChatHeader extends StatelessWidget {
                     Text(
                       status,
                       style: AppTextStyles.labelSmall.copyWith(
-                        color: AppColors.textSecondary,
+                        color: MobileUiStyle.of(context).textSecondary,
                         letterSpacing: 0,
                       ),
                     ),
@@ -115,7 +117,7 @@ class _MessageList extends StatelessWidget {
             'Chọn một câu bên dưới để gửi nhanh.',
             textAlign: TextAlign.center,
             style: AppTextStyles.bodyMedium.copyWith(
-              color: AppColors.textMuted,
+              color: MobileUiStyle.of(context).textMuted,
             ),
           ),
         ),
@@ -140,9 +142,13 @@ class _MessageList extends StatelessWidget {
               vertical: AppSpacing.sm,
             ),
             decoration: BoxDecoration(
-              color: isMine ? AppColors.primary : AppColors.bgLight,
-              borderRadius: AppRadius.lg,
-              border: isMine ? null : Border.all(color: AppColors.border),
+              color: isMine
+                  ? MobileUiStyle.of(context).primary
+                  : MobileUiStyle.of(context).bgLight,
+              borderRadius: MobileUiStyle.of(context).radius.lg,
+              border: isMine
+                  ? null
+                  : Border.all(color: MobileUiStyle.of(context).border),
             ),
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -154,8 +160,8 @@ class _MessageList extends StatelessWidget {
                   message.body,
                   style: AppTextStyles.bodyMedium.copyWith(
                     color: isMine
-                        ? AppColors.textOnDark
-                        : AppColors.textPrimary,
+                        ? MobileUiStyle.of(context).textOnDark
+                        : MobileUiStyle.of(context).textPrimary,
                   ),
                 ),
                 const SizedBox(height: 2),
@@ -163,8 +169,10 @@ class _MessageList extends StatelessWidget {
                   formatOrderContactTime(message.sentAt),
                   style: AppTextStyles.labelSmall.copyWith(
                     color: isMine
-                        ? AppColors.textOnDark.withValues(alpha: 0.68)
-                        : AppColors.textMuted,
+                        ? MobileUiStyle.of(
+                            context,
+                          ).textOnDark.withValues(alpha: 0.68)
+                        : MobileUiStyle.of(context).textMuted,
                     fontWeight: FontWeight.w500,
                     letterSpacing: 0,
                   ),
@@ -200,9 +208,11 @@ class _QuickMessages extends StatelessWidget {
         AppSpacing.lg,
         AppSpacing.sm,
       ),
-      decoration: const BoxDecoration(
-        color: AppColors.bgLight,
-        border: Border(top: BorderSide(color: AppColors.border)),
+      decoration: BoxDecoration(
+        color: MobileUiStyle.of(context).bgLight,
+        border: Border(
+          top: BorderSide(color: MobileUiStyle.of(context).border),
+        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -210,7 +220,7 @@ class _QuickMessages extends StatelessWidget {
           Text(
             'GỬI NHANH',
             style: AppTextStyles.labelSmall.copyWith(
-              color: AppColors.textSecondary,
+              color: MobileUiStyle.of(context).textSecondary,
               fontWeight: FontWeight.w800,
             ),
           ),
@@ -275,10 +285,12 @@ class _QuickMessageButton extends StatelessWidget {
         child: Text(message, maxLines: 1, overflow: TextOverflow.ellipsis),
       ),
       style: OutlinedButton.styleFrom(
-        foregroundColor: AppColors.primary,
-        backgroundColor: AppColors.bgCard,
-        side: const BorderSide(color: AppColors.border),
-        shape: RoundedRectangleBorder(borderRadius: AppRadius.md),
+        foregroundColor: MobileUiStyle.of(context).primary,
+        backgroundColor: MobileUiStyle.of(context).bgCard,
+        side: BorderSide(color: MobileUiStyle.of(context).border),
+        shape: RoundedRectangleBorder(
+          borderRadius: MobileUiStyle.of(context).radius.md,
+        ),
         textStyle: AppTextStyles.labelMedium,
       ),
     );
@@ -319,18 +331,22 @@ class _MessageComposer extends StatelessWidget {
                 decoration: InputDecoration(
                   hintText: 'Nhập tin nhắn khác',
                   filled: true,
-                  fillColor: AppColors.bgLight,
+                  fillColor: MobileUiStyle.of(context).bgLight,
                   contentPadding: const EdgeInsets.symmetric(
                     horizontal: AppSpacing.md,
                     vertical: AppSpacing.sm,
                   ),
                   border: OutlineInputBorder(
-                    borderRadius: AppRadius.full,
-                    borderSide: const BorderSide(color: AppColors.border),
+                    borderRadius: MobileUiStyle.of(context).radius.full,
+                    borderSide: BorderSide(
+                      color: MobileUiStyle.of(context).border,
+                    ),
                   ),
                   enabledBorder: OutlineInputBorder(
-                    borderRadius: AppRadius.full,
-                    borderSide: const BorderSide(color: AppColors.border),
+                    borderRadius: MobileUiStyle.of(context).radius.full,
+                    borderSide: BorderSide(
+                      color: MobileUiStyle.of(context).border,
+                    ),
                   ),
                 ),
               ),
@@ -341,8 +357,8 @@ class _MessageComposer extends StatelessWidget {
               tooltip: 'Gửi tin nhắn',
               style: IconButton.styleFrom(
                 minimumSize: const Size(48, 48),
-                backgroundColor: AppColors.accent,
-                foregroundColor: AppColors.textOnAccent,
+                backgroundColor: MobileUiStyle.of(context).accent,
+                foregroundColor: MobileUiStyle.of(context).textOnAccent,
               ),
               icon: const Icon(Icons.send_rounded, size: 20),
             ),
@@ -363,17 +379,19 @@ class _ReadOnlyConversationNotice extends StatelessWidget {
       child: Container(
         width: double.infinity,
         padding: const EdgeInsets.all(AppSpacing.lg),
-        decoration: const BoxDecoration(
-          color: AppColors.bgLight,
-          border: Border(top: BorderSide(color: AppColors.border)),
+        decoration: BoxDecoration(
+          color: MobileUiStyle.of(context).bgLight,
+          border: Border(
+            top: BorderSide(color: MobileUiStyle.of(context).border),
+          ),
         ),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const Icon(
+            Icon(
               Icons.lock_clock_rounded,
               size: 18,
-              color: AppColors.textSecondary,
+              color: MobileUiStyle.of(context).textSecondary,
             ),
             const SizedBox(width: AppSpacing.sm),
             Flexible(
@@ -381,7 +399,7 @@ class _ReadOnlyConversationNotice extends StatelessWidget {
                 'Đơn đã kết thúc · Chat chỉ đọc',
                 textAlign: TextAlign.center,
                 style: AppTextStyles.labelMedium.copyWith(
-                  color: AppColors.textSecondary,
+                  color: MobileUiStyle.of(context).textSecondary,
                 ),
               ),
             ),

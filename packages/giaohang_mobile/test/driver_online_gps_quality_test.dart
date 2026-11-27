@@ -14,7 +14,7 @@ import 'package:giaohang_mobile/core/services/location_service.dart';
 import 'package:giaohang_mobile/core/location/physical_gps_policy.dart';
 
 class _BrowserLocation extends LocationService {
-  _BrowserLocation(this.fix);
+  _BrowserLocation(this.fix) : super(isWeb: true);
   final Position fix;
   @override
   Future<Position?> getCurrentPosition() async => fix;
@@ -51,6 +51,25 @@ void main() {
         PhysicalGpsPolicy.accepts(
           now: now,
           capturedAt: now,
+          accuracy: 300,
+          onlinePresence: true,
+          isWeb: true,
+        ),
+        isTrue,
+      );
+      expect(
+        PhysicalGpsPolicy.accepts(
+          now: now,
+          capturedAt: now,
+          accuracy: 275,
+          isWeb: true,
+        ),
+        isFalse,
+      );
+      expect(
+        PhysicalGpsPolicy.accepts(
+          now: now,
+          capturedAt: now,
           accuracy: 201,
           onlinePresence: true,
         ),
@@ -60,8 +79,9 @@ void main() {
         PhysicalGpsPolicy.accepts(
           now: now,
           capturedAt: now.subtract(const Duration(seconds: 91)),
-          accuracy: 126,
+          accuracy: 275,
           onlinePresence: true,
+          isWeb: true,
         ),
         isFalse,
       );
@@ -69,15 +89,16 @@ void main() {
         PhysicalGpsPolicy.accepts(
           now: now,
           capturedAt: now.add(const Duration(seconds: 16)),
-          accuracy: 126,
+          accuracy: 275,
           onlinePresence: true,
+          isWeb: true,
         ),
         isFalse,
       );
     },
   );
   test(
-    'idle browser driver with fresh 126m GPS stays discoverable for invitations',
+    'idle browser driver with fresh 275 m GPS sends a discoverable heartbeat',
     () async {
       final writes = <Map<String, dynamic>>[];
       final published = Completer<void>();
@@ -99,7 +120,7 @@ void main() {
       final fix = Position(
         latitude: 11.03073,
         longitude: 106.622,
-        accuracy: 126,
+        accuracy: 275,
         timestamp: DateTime.now(),
         altitude: 0,
         altitudeAccuracy: 0,
@@ -128,7 +149,7 @@ void main() {
           writes,
           hasLength(1),
           reason:
-              'Online presence must not silently stop at browser accuracy 126m',
+              'Online presence must publish the same 275 m fix allowed at sign-in',
         );
         expect(writes.single['lat'], fix.latitude);
         expect(writes.single['lng'], fix.longitude);

@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:giaohang_design/giaohang_design.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../support/widgets/support_queue_controls.dart';
+import '../../support/widgets/support_lookup_rows.dart';
+import '../../support/widgets/support_lookup_panel.dart';
+import '../../support/widgets/support_ops_style.dart';
 import '../../support/widgets/support_workspace_scaffold.dart';
 import '../../support_orders/data/support_order_repository.dart';
 import '../constants/transaction_strings.dart';
@@ -75,9 +78,11 @@ class _SupportTransactionsScreenState extends State<SupportTransactionsScreen> {
                             ),
                           ),
                           const SizedBox(height: AppSpacing.xl),
-                          TransactionFilters(
-                            controller: controller,
-                            searchController: _search,
+                          SupportOpsSurface(
+                            child: TransactionFilters(
+                              controller: controller,
+                              searchController: _search,
+                            ),
                           ),
                           const SizedBox(height: AppSpacing.lg),
                           if (controller.loading)
@@ -139,45 +144,54 @@ class _SupportTransactionsScreenState extends State<SupportTransactionsScreen> {
                                 ],
                               ),
                             ),
-                          if (controller.rows.isNotEmpty)
-                            Padding(
-                              padding: const EdgeInsets.symmetric(
-                                vertical: AppSpacing.md,
-                              ),
-                              child: Text(
-                                '${controller.rows.length} ${TransactionStrings.loaded}',
-                                style: AppTextStyles.bodySmall,
-                              ),
-                            ),
                         ],
                       ),
                     ),
                   ),
                 ),
               ),
-              SliverPadding(
-                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xl2),
-                sliver: SliverList.separated(
-                  itemCount: controller.rows.length,
-                  separatorBuilder: (_, _) =>
-                      const SizedBox(height: AppSpacing.sm),
-                  itemBuilder: (context, index) => Center(
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 1240),
-                      child: TransactionCard(
-                        transaction: controller.rows[index],
-                        onTap: () => showDialog<void>(
-                          context: context,
-                          builder: (_) => TransactionDetailDialog(
-                            transaction: controller.rows[index],
-                            repository: controller.repository,
-                            serverNow: controller.serverNow,
-                            orderRepository: widget.orderRepository,
-                          ),
+              if (controller.rows.isNotEmpty)
+                SliverPadding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.xl2,
+                  ),
+                  sliver: SliverToBoxAdapter(
+                    child: Center(
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 1240),
+                        child: const SupportLookupHeader(
+                          columns: TransactionCard.columns,
                         ),
                       ),
                     ),
                   ),
+                ),
+              SliverPadding(
+                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xl2),
+                sliver: SliverList.builder(
+                  itemCount: controller.rows.length,
+                  itemBuilder: (context, index) {
+                    final transaction = controller.rows[index];
+                    return Center(
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 1240),
+                        child: TransactionCard(
+                          transaction: transaction,
+                          onTap: () => showDialog<void>(
+                            context: context,
+                            barrierColor: SupportLookupPanel.barrierColor,
+                            builder: (_) => TransactionDetailDialog(
+                              transaction: transaction,
+                              repository: controller.repository,
+                              serverNow: controller.serverNow,
+                              orderRepository: widget.orderRepository,
+                              asPanel: true,
+                            ),
+                          ),
+                        ),
+                      ),
+                    );
+                  },
                 ),
               ),
               SliverToBoxAdapter(

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'driver_ui_tokens.dart';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -89,7 +90,7 @@ class _DriverGpsDebugSheetState extends ConsumerState<DriverGpsDebugSheet> {
       setState(() => _email = currentUser.email ?? '');
       unawaited(_loadServerProfile(currentUser.id, generation));
       final location = ref.read(locationServiceProvider);
-      final position = await location.getCurrentPosition().timeout(
+      final position = await location.getPositionForInspection().timeout(
         const Duration(seconds: 8),
         onTimeout: () =>
             throw const _GpsDebugException(DriverPresenceStrings.gpsTimedOut),
@@ -179,7 +180,7 @@ class _DriverGpsDebugSheetState extends ConsumerState<DriverGpsDebugSheet> {
       LatLng rawGps = loadedGps;
       if (mode != DriverLocationMode.demoHcm) {
         final location = ref.read(locationServiceProvider);
-        final position = await location.getCurrentPosition();
+        final position = await location.getPositionForInspection();
         if (position == null) {
           throw _GpsDebugException(
             location.lastFailure?.message ??
@@ -324,8 +325,8 @@ class _DriverGpsDebugSheetState extends ConsumerState<DriverGpsDebugSheet> {
     return Container(
       height: MediaQuery.sizeOf(context).height * 0.9,
       decoration: const BoxDecoration(
-        color: AppColors.bgCard,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+        color: DriverColors.bgCard,
+        borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
       ),
       clipBehavior: Clip.antiAlias,
       child: SafeArea(
@@ -407,7 +408,7 @@ class _DriverGpsDebugSheetState extends ConsumerState<DriverGpsDebugSheet> {
         const SizedBox(height: AppSpacing.sm),
         DriverGpsCoordinateCard(
           icon: Icons.my_location_rounded,
-          color: AppColors.info,
+          color: DriverColors.info,
           title: 'GPS thiết bị',
           subtitle: 'Vị trí thật do thiết bị cung cấp',
           address: _addressFor(gps),
@@ -415,7 +416,7 @@ class _DriverGpsDebugSheetState extends ConsumerState<DriverGpsDebugSheet> {
         const SizedBox(height: AppSpacing.sm),
         DriverGpsCoordinateCard(
           icon: Icons.local_shipping_rounded,
-          color: AppColors.accent,
+          color: DriverColors.accent,
           title: isCurrentDemo
               ? DriverGpsDebugStrings.currentDemoTitle
               : 'Vị trí demo TP.HCM',
@@ -434,13 +435,13 @@ class _DriverGpsDebugSheetState extends ConsumerState<DriverGpsDebugSheet> {
         if (_profileLoading)
           const DriverGpsInlineMessage(
             icon: Icons.cloud_download_rounded,
-            color: AppColors.info,
+            color: DriverColors.info,
             message: DriverGpsDebugStrings.profileLoading,
           )
         else if (_profileError != null)
           DriverGpsInlineMessage(
             icon: Icons.cloud_off_rounded,
-            color: AppColors.warning,
+            color: DriverColors.warning,
             message: _profileError!,
           )
         else
@@ -454,7 +455,7 @@ class _DriverGpsDebugSheetState extends ConsumerState<DriverGpsDebugSheet> {
           const SizedBox(height: AppSpacing.md),
           DriverGpsInlineMessage(
             icon: Icons.error_outline_rounded,
-            color: AppColors.error,
+            color: DriverColors.error,
             message: _error!,
           ),
         ],
@@ -462,7 +463,7 @@ class _DriverGpsDebugSheetState extends ConsumerState<DriverGpsDebugSheet> {
           const SizedBox(height: AppSpacing.md),
           DriverGpsInlineMessage(
             icon: Icons.check_circle_outline_rounded,
-            color: AppColors.success,
+            color: DriverColors.success,
             message: _successMessage!,
           ),
         ],
@@ -483,7 +484,7 @@ class _DriverGpsDebugSheetState extends ConsumerState<DriverGpsDebugSheet> {
           'Chọn vị trí bắt đầu mô phỏng. Xe sẽ tự chạy theo tuyến khi bắt đầu chặng.',
           textAlign: TextAlign.center,
           style: AppTextStyles.bodySmall.copyWith(
-            color: AppColors.textSecondary,
+            color: DriverColors.textSecondary,
           ),
         ),
       ],

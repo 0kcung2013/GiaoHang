@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../screens/widgets/driver_ui_tokens.dart';
 import 'package:giaohang_design/giaohang_design.dart';
 
 import '../../../core/services/delivery_proof_service.dart';
@@ -12,8 +13,8 @@ Future<bool?> showDriverAppeal(
   context: context,
   isScrollControlled: true,
   useSafeArea: true,
-  backgroundColor: AppColors.bgCard,
-  shape: const RoundedRectangleBorder(borderRadius: AppRadius.xl2),
+  backgroundColor: DriverColors.bgCard,
+  shape: const RoundedRectangleBorder(borderRadius: DriverRadius.xl2),
   builder: (_) => _DriverAppealSheet(item: item, repository: repository),
 );
 
@@ -135,7 +136,7 @@ class _DriverAppealSheetState extends State<_DriverAppealSheet> {
                 Text(
                   _error!,
                   style: AppTextStyles.bodySmall.copyWith(
-                    color: AppColors.error,
+                    color: DriverColors.error,
                   ),
                 ),
               const SizedBox(height: AppSpacing.lg),
@@ -143,7 +144,7 @@ class _DriverAppealSheetState extends State<_DriverAppealSheet> {
                 onPressed: _sending ? null : _send,
                 style: FilledButton.styleFrom(
                   minimumSize: const Size(48, 52),
-                  backgroundColor: AppColors.accent,
+                  backgroundColor: DriverColors.accent,
                 ),
                 child: Text(_sending ? 'Đang gửi…' : 'Gửi kháng cáo'),
               ),

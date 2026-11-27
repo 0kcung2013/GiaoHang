@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../screens/widgets/driver_ui_tokens.dart';
 import 'package:giaohang_design/giaohang_design.dart';
 import 'package:http/http.dart' as http;
 import 'package:latlong2/latlong.dart';
@@ -64,9 +65,9 @@ class _DestinationPickerScreenState extends State<DestinationPickerScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    backgroundColor: AppColors.bgLight,
+    backgroundColor: DriverColors.bgLight,
     appBar: AppBar(
-      backgroundColor: AppColors.bgLight,
+      backgroundColor: DriverColors.bgLight,
       title: Text(
         DispatchPreferencesStrings.chooseDestination,
         style: AppTextStyles.headingMedium,
@@ -136,12 +137,12 @@ class _DestinationPickerScreenState extends State<DestinationPickerScreen> {
               const SizedBox(height: AppSpacing.xl),
               FilledButton(
                 style: FilledButton.styleFrom(
-                  backgroundColor: AppColors.accent,
-                  foregroundColor: AppColors.textOnAccent,
+                  backgroundColor: DriverColors.accent,
+                  foregroundColor: DriverColors.textOnAccent,
                   textStyle: AppTextStyles.labelLarge,
                   minimumSize: const Size.fromHeight(52),
                   shape: const RoundedRectangleBorder(
-                    borderRadius: AppRadius.lg,
+                    borderRadius: DriverRadius.full,
                   ),
                 ),
                 onPressed: _selection == null

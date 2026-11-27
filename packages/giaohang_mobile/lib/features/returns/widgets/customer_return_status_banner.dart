@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../core/theme/mobile_ui_style.dart';
 import 'package:giaohang_design/giaohang_design.dart';
 import 'package:giaohang_domain/giaohang_domain.dart';
 
@@ -28,11 +29,13 @@ class CustomerReturnStatusBanner extends StatelessWidget {
         padding: const EdgeInsets.all(AppSpacing.lg),
         decoration: BoxDecoration(
           color: completed
-              ? AppColors.success.withValues(alpha: 0.1)
-              : AppColors.accentLight,
-          borderRadius: AppRadius.lg,
+              ? MobileUiStyle.of(context).success.withValues(alpha: 0.1)
+              : MobileUiStyle.of(context).accentLight,
+          borderRadius: MobileUiStyle.of(context).radius.lg,
           border: Border.all(
-            color: completed ? AppColors.success : AppColors.accent,
+            color: completed
+                ? MobileUiStyle.of(context).success
+                : MobileUiStyle.of(context).accent,
           ),
         ),
         child: Column(
@@ -44,7 +47,9 @@ class CustomerReturnStatusBanner extends StatelessWidget {
                   completed
                       ? Icons.task_alt_rounded
                       : Icons.keyboard_return_rounded,
-                  color: completed ? AppColors.success : AppColors.accent,
+                  color: completed
+                      ? MobileUiStyle.of(context).success
+                      : MobileUiStyle.of(context).accent,
                 ),
                 const SizedBox(width: AppSpacing.sm),
                 Expanded(child: Text(title, style: AppTextStyles.headingSmall)),
@@ -56,7 +61,7 @@ class CustomerReturnStatusBanner extends StatelessWidget {
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
               style: AppTextStyles.bodySmall.copyWith(
-                color: AppColors.textSecondary,
+                color: MobileUiStyle.of(context).textSecondary,
               ),
             ),
             const SizedBox(height: AppSpacing.md),
@@ -101,7 +106,7 @@ class CustomerReturnStatusBanner extends StatelessWidget {
   void _showDetails(BuildContext context) {
     showModalBottomSheet<void>(
       context: context,
-      backgroundColor: AppColors.bgCard,
+      backgroundColor: MobileUiStyle.of(context).bgCard,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
       ),
@@ -152,7 +157,9 @@ class _Metric extends StatelessWidget {
     children: [
       Text(
         label,
-        style: AppTextStyles.labelSmall.copyWith(color: AppColors.textMuted),
+        style: AppTextStyles.labelSmall.copyWith(
+          color: MobileUiStyle.of(context).textMuted,
+        ),
       ),
       const SizedBox(height: AppSpacing.xs),
       Text(value, style: AppTextStyles.labelMedium),
@@ -180,7 +187,7 @@ class _DetailRow extends StatelessWidget {
           child: Text(
             label,
             style: AppTextStyles.bodySmall.copyWith(
-              color: AppColors.textSecondary,
+              color: MobileUiStyle.of(context).textSecondary,
             ),
           ),
         ),
@@ -190,7 +197,9 @@ class _DetailRow extends StatelessWidget {
             value,
             textAlign: TextAlign.right,
             style: emphasized
-                ? AppTextStyles.headingSmall.copyWith(color: AppColors.accent)
+                ? AppTextStyles.headingSmall.copyWith(
+                    color: MobileUiStyle.of(context).accentInk,
+                  )
                 : AppTextStyles.bodySmall,
           ),
         ),

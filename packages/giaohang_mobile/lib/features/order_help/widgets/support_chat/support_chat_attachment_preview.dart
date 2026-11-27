@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../core/theme/mobile_ui_style.dart';
 import 'package:giaohang_design/giaohang_design.dart';
 
 import '../../controllers/support_chat_attachment_draft.dart';
@@ -32,7 +33,7 @@ class SupportChatAttachmentPreview extends StatelessWidget {
               children: [
                 Positioned.fill(
                   child: ClipRRect(
-                    borderRadius: AppRadius.md,
+                    borderRadius: MobileUiStyle.of(context).radius.md,
                     child: Image.memory(
                       images[index].bytes,
                       fit: BoxFit.cover,
@@ -48,8 +49,10 @@ class SupportChatAttachmentPreview extends StatelessWidget {
                     tooltip: 'Bỏ ảnh ${index + 1}',
                     onPressed: enabled ? () => onRemove(images[index]) : null,
                     style: IconButton.styleFrom(
-                      backgroundColor: AppColors.primary.withValues(alpha: 0.8),
-                      foregroundColor: AppColors.textOnDark,
+                      backgroundColor: MobileUiStyle.of(
+                        context,
+                      ).primary.withValues(alpha: 0.8),
+                      foregroundColor: MobileUiStyle.of(context).textOnDark,
                       minimumSize: const Size.square(AppSpacing.xl5),
                     ),
                     icon: const Icon(Icons.close_rounded, size: 18),

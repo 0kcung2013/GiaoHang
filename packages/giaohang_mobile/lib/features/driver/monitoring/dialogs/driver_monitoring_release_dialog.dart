@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../screens/widgets/driver_ui_tokens.dart';
 import 'package:giaohang_design/giaohang_design.dart';
 import 'package:giaohang_domain/giaohang_domain.dart';
 import '../../../order_help/data/customer_support_ticket_repository.dart';
@@ -11,14 +12,18 @@ Future<void> showDriverMonitoringReleaseDialog(
   final openCase = await showDialog<bool>(
     context: context,
     builder: (dialogContext) => Dialog(
-      backgroundColor: AppColors.bgCard,
-      shape: const RoundedRectangleBorder(borderRadius: AppRadius.xl2),
+      backgroundColor: DriverColors.bgCard,
+      shape: const RoundedRectangleBorder(borderRadius: DriverRadius.xl2),
       child: SingleChildScrollView(
         padding: const EdgeInsets.all(AppSpacing.xl2),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.sync_rounded, color: AppColors.warning, size: 40),
+            const Icon(
+              Icons.sync_rounded,
+              color: DriverColors.warning,
+              size: 40,
+            ),
             const SizedBox(height: AppSpacing.lg),
             Text(
               DriverMonitoringStrings.reclaimedTitle,
@@ -37,11 +42,11 @@ Future<void> showDriverMonitoringReleaseDialog(
                 icon: const Icon(Icons.support_agent_rounded),
                 label: const Text(DriverMonitoringStrings.support),
                 style: FilledButton.styleFrom(
-                  backgroundColor: AppColors.primary,
-                  foregroundColor: AppColors.textOnDark,
+                  backgroundColor: DriverColors.primary,
+                  foregroundColor: DriverColors.textOnDark,
                   minimumSize: const Size(48, 48),
                   shape: const RoundedRectangleBorder(
-                    borderRadius: AppRadius.full,
+                    borderRadius: DriverRadius.full,
                   ),
                 ),
               ),

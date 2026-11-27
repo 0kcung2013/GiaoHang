@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../widgets/driver_ui_tokens.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:giaohang_design/giaohang_design.dart';
 import 'package:latlong2/latlong.dart';
@@ -48,7 +49,7 @@ class DriverOrderDistanceSummary extends ConsumerWidget {
             Text(
               DriverHomeStrings.totalDistanceLabel,
               style: AppTextStyles.bodyMedium.copyWith(
-                color: AppColors.textSecondary,
+                color: DriverColors.textSecondary,
               ),
             ),
             Text(
@@ -63,7 +64,7 @@ class DriverOrderDistanceSummary extends ConsumerWidget {
           Text(
             status,
             style: AppTextStyles.bodySmall.copyWith(
-              color: AppColors.textSecondary,
+              color: DriverColors.textSecondary,
             ),
           ),
         ],
@@ -76,13 +77,13 @@ class DriverOrderDistanceSummary extends ConsumerWidget {
               label: DriverHomeStrings.pickupDistanceLabel,
               meters: distance?.pickupMeters,
               icon: Icons.storefront_rounded,
-              color: AppColors.markerPickup,
+              color: DriverColors.markerPickup,
             ),
             _DistanceLeg(
               label: DriverHomeStrings.deliveryDistanceLabel,
               meters: distance?.deliveryMeters,
               icon: Icons.local_shipping_rounded,
-              color: AppColors.markerDrop,
+              color: DriverColors.markerDrop,
             ),
           ],
         ),
@@ -93,7 +94,7 @@ class DriverOrderDistanceSummary extends ConsumerWidget {
             icon: const Icon(Icons.refresh_rounded, size: 18),
             label: const Text(DriverHomeStrings.routeDistanceRetry),
             style: TextButton.styleFrom(
-              foregroundColor: AppColors.accent,
+              foregroundColor: DriverColors.accentInk,
               textStyle: AppTextStyles.labelMedium,
               minimumSize: const Size(48, 48),
               padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
@@ -127,7 +128,7 @@ class _DistanceLeg extends StatelessWidget {
         child: Text(
           '$label: ${distanceKilometersText(meters)}',
           style: AppTextStyles.bodySmall.copyWith(
-            color: AppColors.textSecondary,
+            color: DriverColors.textSecondary,
           ),
         ),
       ),

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../core/theme/mobile_ui_style.dart';
 import 'package:giaohang_design/giaohang_design.dart';
 
 class RiskReportEntryAction extends StatelessWidget {
@@ -15,18 +16,22 @@ class RiskReportEntryAction extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final foreground = dark ? AppColors.textOnDark : AppColors.textSecondary;
-    final background = dark ? AppColors.bgDarkCard : AppColors.bgCard;
+    final foreground = dark
+        ? MobileUiStyle.of(context).textOnDark
+        : MobileUiStyle.of(context).textSecondary;
+    final background = dark
+        ? MobileUiStyle.of(context).bgDarkCard
+        : MobileUiStyle.of(context).bgCard;
     return Semantics(
       button: true,
       enabled: onPressed != null,
       label: label,
       child: Material(
         color: background,
-        borderRadius: AppRadius.md,
+        borderRadius: MobileUiStyle.of(context).radius.md,
         child: InkWell(
           onTap: onPressed,
-          borderRadius: AppRadius.md,
+          borderRadius: MobileUiStyle.of(context).radius.md,
           child: Container(
             key: const ValueKey('risk-report-entry-surface'),
             constraints: const BoxConstraints(minHeight: 48),
@@ -36,9 +41,11 @@ class RiskReportEntryAction extends StatelessWidget {
             ),
             decoration: BoxDecoration(
               color: background,
-              borderRadius: AppRadius.md,
+              borderRadius: MobileUiStyle.of(context).radius.md,
               border: Border.all(
-                color: dark ? AppColors.warning : AppColors.border,
+                color: dark
+                    ? MobileUiStyle.of(context).warning
+                    : MobileUiStyle.of(context).border,
               ),
               boxShadow: dark ? AppShadow.elevated : AppShadow.subtle,
             ),
@@ -46,9 +53,9 @@ class RiskReportEntryAction extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                const Icon(
+                Icon(
                   Icons.report_problem_outlined,
-                  color: AppColors.warning,
+                  color: MobileUiStyle.of(context).warning,
                   size: 20,
                 ),
                 const SizedBox(width: AppSpacing.sm),

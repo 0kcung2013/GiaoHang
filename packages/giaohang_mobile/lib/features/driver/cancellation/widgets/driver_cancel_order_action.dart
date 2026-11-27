@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../screens/widgets/driver_ui_tokens.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:giaohang_design/giaohang_design.dart';
 import 'package:go_router/go_router.dart';
@@ -93,7 +94,7 @@ class _ActionState extends ConsumerState<DriverCancelOrderAction> {
                   ? error.message
                   : DriverCancellationStrings.failed,
             ),
-            backgroundColor: AppColors.error,
+            backgroundColor: DriverColors.error,
             behavior: SnackBarBehavior.floating,
           ),
         );
@@ -122,11 +123,11 @@ class _ActionState extends ConsumerState<DriverCancelOrderAction> {
           horizontal: AppSpacing.lg,
           vertical: AppSpacing.md,
         ),
-        foregroundColor: AppColors.error,
-        backgroundColor: AppColors.bgCard,
-        side: BorderSide(color: AppColors.error.withValues(alpha: 0.22)),
+        foregroundColor: DriverColors.error,
+        backgroundColor: DriverColors.bgCard,
+        side: BorderSide(color: DriverColors.error.withValues(alpha: 0.22)),
         textStyle: AppTextStyles.labelMedium,
-        shape: const RoundedRectangleBorder(borderRadius: AppRadius.md),
+        shape: const RoundedRectangleBorder(borderRadius: DriverRadius.full),
       ),
       icon: Icon(
         _opening ? Icons.hourglass_top_rounded : Icons.cancel_outlined,

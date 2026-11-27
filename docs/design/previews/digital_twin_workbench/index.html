@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Bàn điều hành Digital Twin · GiaoHang</title>
+  <link rel="stylesheet" href="workbench.css">
+  <script defer src="../cskh_digital_twin/geography.js"></script>
+  <script defer src="scenario.js"></script>
+  <script defer src="city_map.js"></script>
+  <script defer src="workbench.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand"><span class="mark" aria-hidden="true">GH</span><strong>GiaoHang</strong><span class="brand-area">Vận hành</span></div>
+    <div class="session">
+      <span class="demo">Dữ liệu mô phỏng</span>
+      <div class="segments" id="roles" role="group" aria-label="Vai trò mô phỏng">
+        <button type="button" data-role="support" aria-pressed="true">CSKH</button>
+        <button type="button" data-role="admin" aria-pressed="false">Admin</button>
+      </div>
+    </div>
+  </header>
+  <main>
+    <div class="page-heading">
+      <div><p class="eyebrow">DIGITAL TWIN</p><h1>Bàn điều hành</h1></div>
+      <div class="snapshot"><strong>TP. Hồ Chí Minh</strong><span>14:30 GMT+7 · 26/11/2026</span></div>
+    </div>
+    <dl class="metrics" aria-label="Tóm tắt ca làm việc">
+      <div><dt>Đơn đang giao</dt><dd>128</dd></div>
+      <div><dt>Tài xế hoạt động</dt><dd>94</dd></div>
+      <div><dt>Hồ sơ trong hàng đợi</dt><dd id="metric-total">—</dd></div>
+      <div><dt>Hồ sơ quá hạn</dt><dd class="critical" id="metric-late">—</dd></div>
+    </dl>
+    <nav class="compact-nav segments" id="compact-nav" aria-label="Khu vực làm việc">
+      <button type="button" data-view="queue" aria-pressed="true">Hàng đợi</button>
+      <button type="button" data-view="map" aria-pressed="false">Bản đồ</button>
+      <button type="button" data-view="case" aria-pressed="false">Hồ sơ</button>
+    </nav>
+    <div class="workbench" id="workbench" data-view="queue">
+      <section class="panel queue" aria-labelledby="queue-title">
+        <div class="queue-controls">
+          <div class="section-heading"><h2 id="queue-title">Hàng đợi xử lý</h2><output id="queue-count" aria-label="Số hồ sơ"></output></div>
+          <label class="search"><span aria-hidden="true" class="search-icon"></span><span class="sr-only">Tìm theo mã đơn hoặc nội dung</span><input type="search" id="queue-search" placeholder="Tìm mã đơn, nội dung" autocomplete="off"></label>
+          <div class="segments" id="queue-filters" role="group" aria-label="Lọc hàng đợi">
+            <button type="button" data-filter="all" aria-pressed="true">Tất cả</button>
+            <button type="button" data-filter="mine" aria-pressed="false">Của tôi</button>
+            <button type="button" data-filter="saved" aria-pressed="false">Đã ghim</button>
+          </div>
+        </div>
+        <ul class="queue-list" id="queue-list" aria-label="Hồ sơ theo hạn xử lý"></ul>
+        <p class="empty" id="queue-empty" hidden>Không tìm thấy hồ sơ phù hợp.</p>
+      </section>
+      <div class="map-column">
+        <section class="panel map-panel" aria-labelledby="map-title">
+          <div class="map-heading"><h2 id="map-title">Bản đồ vận hành</h2><p class="muted" id="map-context"></p></div>
+          <div class="scene" id="scene">
+            <canvas id="map" aria-hidden="true"></canvas>
+            <div id="map-pins" class="map-pins" role="group" aria-label="Hồ sơ trên bản đồ"></div>
+            <div class="map-tools" role="group" aria-label="Điều khiển bản đồ">
+              <button type="button" id="zoom-in" title="Phóng to" aria-label="Phóng to">+</button>
+              <button type="button" id="zoom-out" title="Thu nhỏ" aria-label="Thu nhỏ">−</button>
+              <button type="button" id="map-reset" title="Căn lại bản đồ" aria-label="Căn lại bản đồ">↺</button>
+            </div>
+            <a class="map-credit" href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a>
+          </div>
+          <div class="legend"><span><i class="dot critical"></i>Quá hạn</span><span><i class="dot warning"></i>Sắp đến hạn</span><span><i class="dot normal"></i>Trong hạn</span></div>
+        </section>
+        <section class="panel event-panel" aria-labelledby="event-title">
+          <div class="section-heading"><h2 id="event-title">Dòng sự kiện</h2><label class="sr-only" for="event-scope">Phạm vi sự kiện</label><select id="event-scope"><option value="case">Hồ sơ đang mở</option><option value="area">Cả khu vực</option></select></div>
+          <ol class="events" id="events"></ol>
+        </section>
+      </div>
+      <section class="panel case-panel" aria-labelledby="case-title">
+        <div class="case-header">
+          <div class="section-heading"><span class="case-code" id="case-code"></span><button class="outline" id="pin-case" type="button" aria-pressed="false">Ghim</button></div>
+          <h2 id="case-title" tabindex="-1"></h2>
+          <div class="case-status"><span class="sla" id="case-sla"></span><span class="muted" id="case-owner"></span></div>
+        </div>
+        <div class="case-tabs" id="case-tabs" role="group" aria-label="Nội dung hồ sơ">
+          <button type="button" data-pane="overview" aria-pressed="true" aria-controls="overview">Tổng quan</button>
+          <button type="button" data-pane="notes" aria-pressed="false" aria-controls="notes">Ghi chú</button>
+        </div>
+        <div class="case-content" id="overview">
+          <div class="context-note"><strong>Việc tiếp theo</strong><p id="case-next"></p></div>
+          <dl class="case-facts" id="case-facts"></dl>
+          <div class="case-summary"><h3>Chi tiết sự việc</h3><p id="case-summary"></p></div>
+        </div>
+        <div class="case-content" id="notes" hidden>
+          <ul class="notes-list" id="notes-list"></ul>
+          <form id="note-form">
+            <label for="note-text">Ghi chú nội bộ</label>
+            <textarea id="note-text" rows="4" required maxlength="500" placeholder="Nhập nội dung đối chiếu hoặc việc cần bàn giao"></textarea>
+            <p class="muted" id="draft-status" role="status"></p>
+            <button class="primary" type="submit">Lưu ghi chú</button>
+          </form>
+        </div>
+        <div class="case-footer"><button class="primary" type="button" id="case-action"></button></div>
+      </section>
+    </div>
+    <p class="sr-only" id="announcement" role="status"></p>
+  </main>
+</body>
+</html>

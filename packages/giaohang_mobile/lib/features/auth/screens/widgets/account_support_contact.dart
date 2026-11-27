@@ -1,4 +1,5 @@
 import 'dart:async';
+import '../../../../core/theme/mobile_ui_style.dart';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -107,10 +108,12 @@ class _AccountSupportContactState extends State<AccountSupportContact> {
         icon: const Icon(Icons.mail_outline_rounded),
         label: const Text(AuthStrings.contactSupport),
         style: OutlinedButton.styleFrom(
-          foregroundColor: AppColors.accent,
+          foregroundColor: MobileUiStyle.of(context).accentInk,
           minimumSize: const Size.fromHeight(48),
           textStyle: AppTextStyles.labelLarge,
-          shape: const RoundedRectangleBorder(borderRadius: AppRadius.md),
+          shape: RoundedRectangleBorder(
+            borderRadius: MobileUiStyle.of(context).radius.md,
+          ),
         ),
       ),
       const SizedBox(height: AppSpacing.xs),

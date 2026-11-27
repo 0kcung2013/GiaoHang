@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../theme/mobile_ui_style.dart';
 import 'package:giaohang_design/giaohang_design.dart';
 import 'package:giaohang_domain/giaohang_domain.dart';
 
@@ -23,7 +24,9 @@ class CargoPricingSummary extends StatelessWidget {
         ),
       Text(
         '${details.tier?.label ?? details.sizeGroup.label} · Phụ phí hàng: ${formatVnd(details.surcharge)}',
-        style: AppTextStyles.labelMedium.copyWith(color: AppColors.accent),
+        style: AppTextStyles.labelMedium.copyWith(
+          color: MobileUiStyle.of(context).accentInk,
+        ),
       ),
     ],
   );

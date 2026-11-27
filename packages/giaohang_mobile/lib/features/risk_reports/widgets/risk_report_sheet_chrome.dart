@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../core/theme/mobile_ui_style.dart';
 import 'package:giaohang_design/giaohang_design.dart';
 import '../utils/risk_report_strings.dart';
 
@@ -30,9 +31,9 @@ class RiskReportSheetHeader extends StatelessWidget {
           Container(
             width: 40,
             height: 4,
-            decoration: const BoxDecoration(
-              color: AppColors.border,
-              borderRadius: AppRadius.full,
+            decoration: BoxDecoration(
+              color: MobileUiStyle.of(context).border,
+              borderRadius: MobileUiStyle.of(context).radius.full,
             ),
           ),
           const SizedBox(height: AppSpacing.sm),
@@ -49,7 +50,7 @@ class RiskReportSheetHeader extends StatelessWidget {
               TextButton(
                 onPressed: onClose,
                 style: TextButton.styleFrom(
-                  foregroundColor: AppColors.textSecondary,
+                  foregroundColor: MobileUiStyle.of(context).textSecondary,
                   minimumSize: const Size(48, 48),
                   textStyle: AppTextStyles.labelMedium,
                 ),
@@ -69,9 +70,9 @@ class RiskReportSheetHeader extends StatelessWidget {
                     ),
                     decoration: BoxDecoration(
                       color: index <= step
-                          ? AppColors.accent
-                          : AppColors.border,
-                      borderRadius: AppRadius.full,
+                          ? MobileUiStyle.of(context).accent
+                          : MobileUiStyle.of(context).border,
+                      borderRadius: MobileUiStyle.of(context).radius.full,
                     ),
                   ),
                 ),
@@ -108,9 +109,11 @@ class RiskReportSheetFooter extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return DecoratedBox(
-      decoration: const BoxDecoration(
-        color: AppColors.bgCard,
-        border: Border(top: BorderSide(color: AppColors.border)),
+      decoration: BoxDecoration(
+        color: MobileUiStyle.of(context).bgCard,
+        border: Border(
+          top: BorderSide(color: MobileUiStyle.of(context).border),
+        ),
       ),
       child: SafeArea(
         top: false,
@@ -128,18 +131,18 @@ class RiskReportSheetFooter extends StatelessWidget {
                     child: Text(
                       submissionLabel,
                       style: AppTextStyles.labelMedium.copyWith(
-                        color: AppColors.textPrimary,
+                        color: MobileUiStyle.of(context).textPrimary,
                       ),
                     ),
                   ),
                 ),
                 const SizedBox(height: AppSpacing.sm),
-                const ClipRRect(
-                  borderRadius: AppRadius.full,
+                ClipRRect(
+                  borderRadius: MobileUiStyle.of(context).radius.full,
                   child: LinearProgressIndicator(
                     minHeight: 4,
-                    color: AppColors.accent,
-                    backgroundColor: AppColors.accentLight,
+                    color: MobileUiStyle.of(context).accent,
+                    backgroundColor: MobileUiStyle.of(context).accentLight,
                   ),
                 ),
                 const SizedBox(height: AppSpacing.md),
@@ -148,7 +151,7 @@ class RiskReportSheetFooter extends StatelessWidget {
                 Text(
                   errorMessage!,
                   style: AppTextStyles.bodySmall.copyWith(
-                    color: AppColors.error,
+                    color: MobileUiStyle.of(context).error,
                   ),
                 ),
                 const SizedBox(height: AppSpacing.sm),
@@ -203,12 +206,18 @@ class _SheetButton extends StatelessWidget {
       style: FilledButton.styleFrom(
         minimumSize: const Size(48, 52),
         padding: const EdgeInsets.all(AppSpacing.md),
-        backgroundColor: secondary ? AppColors.bgCard : AppColors.accent,
+        backgroundColor: secondary
+            ? MobileUiStyle.of(context).bgCard
+            : MobileUiStyle.of(context).accent,
         foregroundColor: secondary
-            ? AppColors.textPrimary
-            : AppColors.textOnAccent,
-        side: secondary ? const BorderSide(color: AppColors.border) : null,
-        shape: const RoundedRectangleBorder(borderRadius: AppRadius.md),
+            ? MobileUiStyle.of(context).textPrimary
+            : MobileUiStyle.of(context).textOnAccent,
+        side: secondary
+            ? BorderSide(color: MobileUiStyle.of(context).border)
+            : null,
+        shape: RoundedRectangleBorder(
+          borderRadius: MobileUiStyle.of(context).radius.md,
+        ),
         textStyle: AppTextStyles.labelLarge,
       ),
       child: Text(

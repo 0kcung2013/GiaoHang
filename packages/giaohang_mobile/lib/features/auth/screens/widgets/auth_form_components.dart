@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../core/theme/mobile_ui_style.dart';
 
 import 'package:giaohang_design/giaohang_design.dart';
 import 'auth_strings.dart';
@@ -43,43 +44,55 @@ class AuthTextField extends StatelessWidget {
       autofillHints: autofillHints,
       textCapitalization: textCapitalization,
       style: AppTextStyles.bodyMedium.copyWith(
-        color: AppColors.textPrimary,
+        color: MobileUiStyle.of(context).textPrimary,
         fontWeight: FontWeight.w600,
       ),
       decoration: InputDecoration(
         labelText: label,
         labelStyle: AppTextStyles.bodyMedium.copyWith(
-          color: AppColors.textSecondary,
+          color: MobileUiStyle.of(context).textSecondary,
         ),
-        prefixIcon: Icon(icon, color: AppColors.primary, size: 20),
+        prefixIcon: Icon(
+          icon,
+          color: MobileUiStyle.of(context).primary,
+          size: 20,
+        ),
         suffixIcon: suffixIcon,
         filled: true,
-        fillColor: AppColors.bgLight,
+        fillColor: MobileUiStyle.of(context).bgLight,
         contentPadding: const EdgeInsets.symmetric(
           horizontal: AppSpacing.lg,
           vertical: AppSpacing.md,
         ),
-        border: const OutlineInputBorder(
-          borderRadius: AppRadius.md,
-          borderSide: BorderSide(color: AppColors.border),
+        border: OutlineInputBorder(
+          borderRadius: MobileUiStyle.of(context).radius.md,
+          borderSide: BorderSide(color: MobileUiStyle.of(context).border),
         ),
-        enabledBorder: const OutlineInputBorder(
-          borderRadius: AppRadius.md,
-          borderSide: BorderSide(color: AppColors.border),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: MobileUiStyle.of(context).radius.md,
+          borderSide: BorderSide(color: MobileUiStyle.of(context).border),
         ),
-        focusedBorder: const OutlineInputBorder(
-          borderRadius: AppRadius.md,
-          borderSide: BorderSide(color: AppColors.primary, width: 1.5),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: MobileUiStyle.of(context).radius.md,
+          borderSide: BorderSide(
+            color: MobileUiStyle.of(context).primary,
+            width: 1.5,
+          ),
         ),
-        errorBorder: const OutlineInputBorder(
-          borderRadius: AppRadius.md,
-          borderSide: BorderSide(color: AppColors.error),
+        errorBorder: OutlineInputBorder(
+          borderRadius: MobileUiStyle.of(context).radius.md,
+          borderSide: BorderSide(color: MobileUiStyle.of(context).error),
         ),
-        focusedErrorBorder: const OutlineInputBorder(
-          borderRadius: AppRadius.md,
-          borderSide: BorderSide(color: AppColors.error, width: 1.5),
+        focusedErrorBorder: OutlineInputBorder(
+          borderRadius: MobileUiStyle.of(context).radius.md,
+          borderSide: BorderSide(
+            color: MobileUiStyle.of(context).error,
+            width: 1.5,
+          ),
         ),
-        errorStyle: AppTextStyles.bodySmall.copyWith(color: AppColors.error),
+        errorStyle: AppTextStyles.bodySmall.copyWith(
+          color: MobileUiStyle.of(context).error,
+        ),
       ),
     );
   }
@@ -98,16 +111,18 @@ class AuthErrorBanner extends StatelessWidget {
         width: double.infinity,
         padding: const EdgeInsets.all(AppSpacing.md),
         decoration: BoxDecoration(
-          color: AppColors.error.withValues(alpha: 0.08),
-          borderRadius: AppRadius.md,
-          border: Border.all(color: AppColors.error.withValues(alpha: 0.24)),
+          color: MobileUiStyle.of(context).error.withValues(alpha: 0.08),
+          borderRadius: MobileUiStyle.of(context).radius.md,
+          border: Border.all(
+            color: MobileUiStyle.of(context).error.withValues(alpha: 0.24),
+          ),
         ),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Icon(
+            Icon(
               Icons.error_outline_rounded,
-              color: AppColors.error,
+              color: MobileUiStyle.of(context).error,
               size: 19,
             ),
             const SizedBox(width: AppSpacing.sm),
@@ -115,7 +130,7 @@ class AuthErrorBanner extends StatelessWidget {
               child: Text(
                 message,
                 style: AppTextStyles.bodySmall.copyWith(
-                  color: AppColors.textPrimary,
+                  color: MobileUiStyle.of(context).textPrimary,
                   fontWeight: FontWeight.w600,
                 ),
               ),
@@ -154,11 +169,15 @@ class AuthPrimaryButton extends StatelessWidget {
         ),
         label: Text(isBusy ? busyLabel : label),
         style: FilledButton.styleFrom(
-          backgroundColor: AppColors.accent,
-          disabledBackgroundColor: AppColors.accent.withValues(alpha: 0.5),
-          foregroundColor: AppColors.textOnAccent,
+          backgroundColor: MobileUiStyle.of(context).accent,
+          disabledBackgroundColor: MobileUiStyle.of(
+            context,
+          ).accent.withValues(alpha: 0.5),
+          foregroundColor: MobileUiStyle.of(context).textOnAccent,
           textStyle: AppTextStyles.labelLarge,
-          shape: RoundedRectangleBorder(borderRadius: AppRadius.full),
+          shape: RoundedRectangleBorder(
+            borderRadius: MobileUiStyle.of(context).radius.full,
+          ),
           elevation: 0,
         ),
       ),
@@ -183,18 +202,20 @@ class AuthGoogleButton extends StatelessWidget {
       height: 52,
       child: OutlinedButton.icon(
         onPressed: isBusy ? null : onPressed,
-        icon: const Icon(
+        icon: Icon(
           Icons.g_mobiledata_rounded,
-          color: AppColors.info,
+          color: MobileUiStyle.of(context).info,
           size: 28,
         ),
         label: const Text(AuthStrings.loginWithGoogle),
         style: OutlinedButton.styleFrom(
-          foregroundColor: AppColors.textPrimary,
-          backgroundColor: AppColors.bgCard,
-          side: const BorderSide(color: AppColors.border),
+          foregroundColor: MobileUiStyle.of(context).textPrimary,
+          backgroundColor: MobileUiStyle.of(context).bgCard,
+          side: BorderSide(color: MobileUiStyle.of(context).border),
           textStyle: AppTextStyles.labelLarge,
-          shape: RoundedRectangleBorder(borderRadius: AppRadius.full),
+          shape: RoundedRectangleBorder(
+            borderRadius: MobileUiStyle.of(context).radius.full,
+          ),
         ),
       ),
     );
@@ -208,15 +229,17 @@ class AuthDivider extends StatelessWidget {
   Widget build(BuildContext context) {
     return Row(
       children: [
-        const Expanded(child: Divider(color: AppColors.border)),
+        Expanded(child: Divider(color: MobileUiStyle.of(context).border)),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
           child: Text(
             AuthStrings.or,
-            style: AppTextStyles.bodySmall.copyWith(color: AppColors.textMuted),
+            style: AppTextStyles.bodySmall.copyWith(
+              color: MobileUiStyle.of(context).textMuted,
+            ),
           ),
         ),
-        const Expanded(child: Divider(color: AppColors.border)),
+        Expanded(child: Divider(color: MobileUiStyle.of(context).border)),
       ],
     );
   }
@@ -243,13 +266,13 @@ class AuthSwitchPrompt extends StatelessWidget {
         Text(
           '$prompt ',
           style: AppTextStyles.bodySmall.copyWith(
-            color: AppColors.textSecondary,
+            color: MobileUiStyle.of(context).textSecondary,
           ),
         ),
         TextButton(
           onPressed: onPressed,
           style: TextButton.styleFrom(
-            foregroundColor: AppColors.accent,
+            foregroundColor: MobileUiStyle.of(context).accentInk,
             minimumSize: const Size(48, 48),
             textStyle: AppTextStyles.labelMedium.copyWith(
               fontWeight: FontWeight.w800,

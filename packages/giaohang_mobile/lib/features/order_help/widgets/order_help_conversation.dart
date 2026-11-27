@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../core/theme/mobile_ui_style.dart';
 import 'package:giaohang_design/giaohang_design.dart';
 import 'package:giaohang_domain/giaohang_domain.dart';
 
@@ -51,9 +52,9 @@ class _OrderHelpConversationState extends State<OrderHelpConversation> {
     return Container(
       padding: const EdgeInsets.all(AppSpacing.lg),
       decoration: BoxDecoration(
-        color: AppColors.bgCard,
-        borderRadius: AppRadius.lg,
-        border: Border.all(color: AppColors.border),
+        color: MobileUiStyle.of(context).bgCard,
+        borderRadius: MobileUiStyle.of(context).radius.lg,
+        border: Border.all(color: MobileUiStyle.of(context).border),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -66,7 +67,7 @@ class _OrderHelpConversationState extends State<OrderHelpConversation> {
             Text(
               'CSKH chưa gửi thêm phản hồi.',
               style: AppTextStyles.bodySmall.copyWith(
-                color: AppColors.textSecondary,
+                color: MobileUiStyle.of(context).textSecondary,
               ),
             )
           else
@@ -76,10 +77,12 @@ class _OrderHelpConversationState extends State<OrderHelpConversation> {
                 padding: const EdgeInsets.all(AppSpacing.md),
                 decoration: BoxDecoration(
                   color: message.senderRole == 'customer'
-                      ? AppColors.primary.withValues(alpha: 0.06)
-                      : AppColors.bgLight,
-                  borderRadius: AppRadius.md,
-                  border: Border.all(color: AppColors.border),
+                      ? MobileUiStyle.of(
+                          context,
+                        ).primary.withValues(alpha: 0.06)
+                      : MobileUiStyle.of(context).bgLight,
+                  borderRadius: MobileUiStyle.of(context).radius.md,
+                  border: Border.all(color: MobileUiStyle.of(context).border),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -92,7 +95,7 @@ class _OrderHelpConversationState extends State<OrderHelpConversation> {
                         _ => 'CSKH',
                       },
                       style: AppTextStyles.labelSmall.copyWith(
-                        color: AppColors.primary,
+                        color: MobileUiStyle.of(context).primary,
                       ),
                     ),
                     const SizedBox(height: AppSpacing.xs),
@@ -101,7 +104,7 @@ class _OrderHelpConversationState extends State<OrderHelpConversation> {
                     Text(
                       OrderHelpUi.dateTime(message.createdAt),
                       style: AppTextStyles.labelSmall.copyWith(
-                        color: AppColors.textMuted,
+                        color: MobileUiStyle.of(context).textMuted,
                       ),
                     ),
                   ],
@@ -119,8 +122,10 @@ class _OrderHelpConversationState extends State<OrderHelpConversation> {
                 hintText: 'Bổ sung thông tin cho CSKH',
                 errorText: _error,
                 filled: true,
-                fillColor: AppColors.bgLight,
-                border: const OutlineInputBorder(borderRadius: AppRadius.md),
+                fillColor: MobileUiStyle.of(context).bgLight,
+                border: OutlineInputBorder(
+                  borderRadius: MobileUiStyle.of(context).radius.md,
+                ),
               ),
             ),
             Align(

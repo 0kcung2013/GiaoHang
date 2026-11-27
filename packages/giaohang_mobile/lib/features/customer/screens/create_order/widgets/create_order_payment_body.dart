@@ -88,17 +88,21 @@ class CreateOrderPaymentBody extends StatelessWidget {
                         hintText: '0',
                         suffixText: 'đ',
                         filled: true,
-                        fillColor: AppColors.bgLight,
+                        fillColor: SoftMinimalismColors.background,
                         border: const OutlineInputBorder(
                           borderRadius: AppRadius.md,
                         ),
                         enabledBorder: const OutlineInputBorder(
                           borderRadius: AppRadius.md,
-                          borderSide: BorderSide(color: AppColors.border),
+                          borderSide: BorderSide(
+                            color: SoftMinimalismColors.outline,
+                          ),
                         ),
                         focusedBorder: const OutlineInputBorder(
                           borderRadius: AppRadius.md,
-                          borderSide: BorderSide(color: AppColors.accent),
+                          borderSide: BorderSide(
+                            color: SoftMinimalismColors.accent,
+                          ),
                         ),
                       ),
                     ),
@@ -107,7 +111,7 @@ class CreateOrderPaymentBody extends StatelessWidget {
                       Text(
                         OrderPaymentText.depositHint,
                         style: AppTextStyles.bodySmall.copyWith(
-                          color: AppColors.textSecondary,
+                          color: SoftMinimalismColors.muted,
                         ),
                       ),
                     ],
@@ -132,7 +136,7 @@ class CreateOrderPaymentBody extends StatelessWidget {
                           ? BusinessText.mainWallet
                           : OrderPaymentText.prepaidPayer,
                       style: AppTextStyles.bodySmall.copyWith(
-                        color: AppColors.textSecondary,
+                        color: SoftMinimalismColors.muted,
                       ),
                     ),
                     if (!controller.collectCod) ...[
@@ -183,12 +187,11 @@ class _Surface extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.all(AppSpacing.lg),
     decoration: BoxDecoration(
-      color: emphasized ? AppColors.accentLight : AppColors.bgCard,
-      borderRadius: AppRadius.lg,
-      border: Border.all(
-        color: emphasized ? AppColors.accent : AppColors.border,
-      ),
-      boxShadow: AppShadow.subtle,
+      color: emphasized
+          ? SoftMinimalismColors.tint
+          : SoftMinimalismColors.surface,
+      borderRadius: SoftMinimalismRadius.card,
+      border: Border.all(color: SoftMinimalismColors.outline),
     ),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -212,7 +215,9 @@ class _Amount extends StatelessWidget {
       Text(label, style: AppTextStyles.labelMedium),
       Text(
         formatVnd(amount.round()),
-        style: AppTextStyles.headingSmall.copyWith(color: AppColors.accent),
+        style: AppTextStyles.headingSmall.copyWith(
+          color: SoftMinimalismColors.ink,
+        ),
       ),
     ],
   );

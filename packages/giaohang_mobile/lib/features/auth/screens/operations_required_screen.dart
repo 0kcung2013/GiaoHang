@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../core/theme/mobile_ui_style.dart';
 import 'package:giaohang_design/giaohang_design.dart';
 import 'package:go_router/go_router.dart';
 
@@ -16,10 +17,10 @@ class OperationsRequiredScreen extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(
+              Icon(
                 Icons.desktop_windows_outlined,
                 size: 52,
-                color: AppColors.primary,
+                color: MobileUiStyle.of(context).primary,
               ),
               const SizedBox(height: AppSpacing.lg),
               Text(
@@ -31,7 +32,7 @@ class OperationsRequiredScreen extends StatelessWidget {
                 'Tài khoản Support và Admin được quản lý trên ứng dụng web vận hành riêng.',
                 textAlign: TextAlign.center,
                 style: AppTextStyles.bodyMedium.copyWith(
-                  color: AppColors.textSecondary,
+                  color: MobileUiStyle.of(context).textSecondary,
                 ),
               ),
               const SizedBox(height: AppSpacing.xl),

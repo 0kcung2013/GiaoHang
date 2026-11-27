@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../screens/widgets/driver_ui_tokens.dart';
 import 'package:giaohang_design/giaohang_design.dart';
 
 class DispatchSelectionField extends StatelessWidget {
@@ -20,23 +21,25 @@ class DispatchSelectionField extends StatelessWidget {
     button: true,
     enabled: onTap != null,
     child: Material(
-      color: AppColors.bgLight,
-      borderRadius: AppRadius.md,
+      color: DriverColors.bgLight,
+      borderRadius: DriverRadius.md,
       child: InkWell(
         onTap: onTap,
-        borderRadius: AppRadius.md,
+        borderRadius: DriverRadius.md,
         child: Container(
           padding: const EdgeInsets.all(AppSpacing.lg),
           decoration: BoxDecoration(
-            borderRadius: AppRadius.md,
-            border: Border.all(color: AppColors.border),
+            borderRadius: DriverRadius.md,
+            border: Border.all(color: DriverColors.border),
           ),
           child: Row(
             children: [
               Icon(
                 icon,
                 size: 22,
-                color: onTap == null ? AppColors.textMuted : AppColors.info,
+                color: onTap == null
+                    ? DriverColors.textMuted
+                    : DriverColors.info,
               ),
               const SizedBox(width: AppSpacing.md),
               Expanded(
@@ -46,7 +49,7 @@ class DispatchSelectionField extends StatelessWidget {
                     Text(
                       label,
                       style: AppTextStyles.labelMedium.copyWith(
-                        color: AppColors.textSecondary,
+                        color: DriverColors.textSecondary,
                       ),
                     ),
                     const SizedBox(height: AppSpacing.xs),
@@ -54,8 +57,8 @@ class DispatchSelectionField extends StatelessWidget {
                       value,
                       style: AppTextStyles.bodyLarge.copyWith(
                         color: placeholder
-                            ? AppColors.textSecondary
-                            : AppColors.textPrimary,
+                            ? DriverColors.textSecondary
+                            : DriverColors.textPrimary,
                         fontWeight: placeholder
                             ? FontWeight.w400
                             : FontWeight.w600,
@@ -68,8 +71,8 @@ class DispatchSelectionField extends StatelessWidget {
               Icon(
                 Icons.keyboard_arrow_down_rounded,
                 color: onTap == null
-                    ? AppColors.textMuted
-                    : AppColors.textSecondary,
+                    ? DriverColors.textMuted
+                    : DriverColors.textSecondary,
               ),
             ],
           ),

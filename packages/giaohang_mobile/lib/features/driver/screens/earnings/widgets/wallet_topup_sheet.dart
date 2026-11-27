@@ -1,6 +1,8 @@
 import 'dart:async';
+import '../../widgets/driver_ui_tokens.dart';
 
 import 'package:flutter/material.dart';
+import '../utils/driver_finance_strings.dart';
 
 import 'package:giaohang_design/giaohang_design.dart';
 import '../../../../../core/utils/money_formatter.dart';
@@ -93,8 +95,8 @@ class _WalletTopupSheetState extends State<_WalletTopupSheet> {
         child: Container(
           padding: const EdgeInsets.all(AppSpacing.xl2),
           decoration: const BoxDecoration(
-            color: AppColors.bgCard,
-            borderRadius: AppRadius.xl2,
+            color: DriverColors.bgCard,
+            borderRadius: DriverRadius.xl2,
           ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -128,7 +130,9 @@ class _WalletTopupSheetState extends State<_WalletTopupSheet> {
                   helperText:
                       '${formatVnd(_settings.topupMin)} – ${formatVnd(_settings.topupMax)} mỗi lần',
                   helperMaxLines: 3,
-                  border: const OutlineInputBorder(borderRadius: AppRadius.md),
+                  border: const OutlineInputBorder(
+                    borderRadius: DriverRadius.md,
+                  ),
                 ),
               ),
               const SizedBox(height: AppSpacing.lg),
@@ -142,10 +146,12 @@ class _WalletTopupSheetState extends State<_WalletTopupSheet> {
                       ? () => Navigator.of(context).pop(amount)
                       : null,
                   style: FilledButton.styleFrom(
-                    backgroundColor: AppColors.accent,
-                    shape: RoundedRectangleBorder(borderRadius: AppRadius.full),
+                    backgroundColor: DriverColors.accent,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: DriverRadius.full,
+                    ),
                   ),
-                  child: const Text('Tiếp tục với VNPAY'),
+                  child: const Text(DriverFinanceStrings.continueWithPayos),
                 ),
               ),
             ],

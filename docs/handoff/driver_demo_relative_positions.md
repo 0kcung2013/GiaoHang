@@ -59,6 +59,22 @@ Khi đổi chế độ có chủ đích và server xác nhận, marker chung chu
 
 ## Kiểm tra và khôi phục
 
+### Demo trên trình duyệt
+
+Từ `apps/driver_app`, chạy
+`flutter run -d web-server --web-hostname=127.0.0.1 --web-port=8789`.
+Từ thư mục gốc, chạy `node tool/driver_browser_demo.mjs` với Node.js 22 trở lên.
+Lệnh mở cửa sổ trình duyệt riêng cho app tài xế và phát một mẫu định vị thử
+ở Linh Đông mỗi 4 giây. Có thể truyền thêm URL local, vĩ độ và kinh độ trên
+cùng dòng lệnh. Đăng nhập tài khoản demo và nhập PIN Online trong cửa sổ đó.
+Trong CSKH, mở **Giám sát** rồi bấm **Làm mới** để xem tài xế.
+
+Cửa sổ demo dùng hồ sơ trình duyệt tạm riêng. Khi đóng cửa sổ hoặc dừng lệnh,
+nguồn phát mẫu dừng. Các mẫu được dùng qua API định vị của trình duyệt và
+có thể đồng bộ qua luồng nghiệp vụ bình thường khi tài khoản đã Online.
+Hãy dùng tài khoản thử nghiệm. Nếu mở app bằng trình duyệt thông thường thì
+phiên đó dùng nguồn định vị đã cấu hình trong trình duyệt đó.
+
 Test `driver_demo_relative_positions_test.dart` kiểm tra mốc hiện tại, khoảng
 cách và việc dịch cả nhóm; `driver_demo_position_pipeline_test.dart` đi qua
 auth fixture, service bật online, provider heartbeat và HTTP ingest cho cả ba

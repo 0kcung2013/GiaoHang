@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../widgets/driver_ui_tokens.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -119,7 +120,7 @@ class _AvailabilityToggleCardState
                 ? 'Không thể cập nhật trạng thái. Vui lòng thử lại.'
                 : message,
           ),
-          backgroundColor: AppColors.error,
+          backgroundColor: DriverColors.error,
           behavior: SnackBarBehavior.floating,
         ),
       );
@@ -146,7 +147,7 @@ class _AvailabilityToggleCardState
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text(DriverHomeStrings.walletUnavailable),
-          backgroundColor: AppColors.primary,
+          backgroundColor: DriverColors.primary,
           behavior: SnackBarBehavior.floating,
         ),
       );
@@ -161,7 +162,9 @@ class _AvailabilityToggleCardState
         (isOnline
             ? DriverHomeStrings.activityOnline
             : DriverHomeStrings.activityOffline);
-    final statusColor = isOnline ? AppColors.primary : AppColors.textSecondary;
+    final statusColor = isOnline
+        ? DriverColors.primary
+        : DriverColors.textSecondary;
 
     return Container(
       padding: const EdgeInsets.symmetric(
@@ -169,12 +172,12 @@ class _AvailabilityToggleCardState
         vertical: AppSpacing.md,
       ),
       decoration: BoxDecoration(
-        color: AppColors.bgCard,
-        borderRadius: AppRadius.xl,
+        color: DriverColors.bgCard,
+        borderRadius: DriverRadius.xl,
         border: Border.all(
           color: isOnline
-              ? AppColors.accent.withValues(alpha: 0.22)
-              : AppColors.border,
+              ? DriverColors.accent.withValues(alpha: 0.22)
+              : DriverColors.border,
         ),
         boxShadow: AppShadow.subtle,
       ),
@@ -189,7 +192,7 @@ class _AvailabilityToggleCardState
                 Text(
                   DriverHomeStrings.activityLabel,
                   style: AppTextStyles.headingSmall.copyWith(
-                    color: AppColors.textPrimary,
+                    color: DriverColors.textPrimary,
                     fontWeight: FontWeight.w800,
                   ),
                 ),
@@ -201,7 +204,7 @@ class _AvailabilityToggleCardState
                       width: 7,
                       height: 7,
                       decoration: BoxDecoration(
-                        color: isOnline ? AppColors.success : statusColor,
+                        color: isOnline ? DriverColors.success : statusColor,
                         shape: BoxShape.circle,
                       ),
                     ),
@@ -233,7 +236,7 @@ class _AvailabilityToggleCardState
                       child: Center(
                         child: Icon(
                           Icons.sync_rounded,
-                          color: AppColors.accent,
+                          color: DriverColors.accent,
                           size: 24,
                         ),
                       ),
@@ -246,10 +249,10 @@ class _AvailabilityToggleCardState
                       key: const ValueKey('switch'),
                       value: isOnline,
                       onChanged: widget.enabled ? _toggle : null,
-                      activeThumbColor: AppColors.textOnAccent,
-                      activeTrackColor: AppColors.accent,
-                      inactiveThumbColor: AppColors.bgCard,
-                      inactiveTrackColor: AppColors.textMuted.withValues(
+                      activeThumbColor: DriverColors.textOnAccent,
+                      activeTrackColor: DriverColors.accent,
+                      inactiveThumbColor: DriverColors.bgCard,
+                      inactiveTrackColor: DriverColors.textMuted.withValues(
                         alpha: 0.35,
                       ),
                     ),

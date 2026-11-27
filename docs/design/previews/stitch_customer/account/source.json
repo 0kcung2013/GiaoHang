@@ -1,0 +1,113 @@
+{
+  "provider": "Google Stitch",
+  "projectId": "14239747847941622484",
+  "designSystem": "assets/13899034189387288204",
+  "widthDp": 390,
+  "sampleData": true,
+  "screens": [
+    {
+      "file": "tai_khoan.png",
+      "title": "Tài khoản cá nhân",
+      "stitchScreen": "projects/14239747847941622484/screens/0295cd28896044b190f654a3e6183ec6",
+      "stitchHtml": "projects/14239747847941622484/files/45e934f8fce2463b8c2b95f5bfbb8582",
+      "preview": "local_render_from_stitch_html",
+      "draft": "refined"
+    },
+    {
+      "file": "thong_tin_ca_nhan.png",
+      "title": "Thông tin cá nhân",
+      "stitchScreen": "projects/14239747847941622484/screens/5b91846539734ca3b5ef6ff626566ed7",
+      "stitchHtml": "projects/14239747847941622484/files/3d02ea5e117a4ea6b7d47f1ea7d41265",
+      "preview": "local_render_from_stitch_html",
+      "draft": "new"
+    },
+    {
+      "file": "loai_khach_hang.png",
+      "title": "Loại khách hàng",
+      "stitchScreen": "projects/14239747847941622484/screens/0978f6e5881f4494b15e02f6884946fb",
+      "stitchHtml": "projects/14239747847941622484/files/1d9ede03ca5d4b7da92628deb0583c2a",
+      "preview": "local_render_from_stitch_html",
+      "draft": "new"
+    },
+    {
+      "file": "ho_so_kinh_doanh.png",
+      "title": "Hồ sơ kinh doanh",
+      "stitchScreen": "projects/14239747847941622484/screens/b0d1ff17b03244dbb6d692912d160b18",
+      "stitchHtml": "projects/14239747847941622484/files/1f8b2142302c4c5c9edcce51fcc6a1c6",
+      "preview": "local_render_from_stitch_html",
+      "draft": "new"
+    },
+    {
+      "file": "dia_chi_da_luu.png",
+      "title": "Địa chỉ đã lưu",
+      "stitchScreen": "projects/14239747847941622484/screens/47666dd0929640c28a795ec9e8355ba3",
+      "stitchHtml": "projects/14239747847941622484/files/f78053e3c8934ba2a5f413a841a17144",
+      "preview": "local_render_from_stitch_html",
+      "draft": "new"
+    },
+    {
+      "file": "vi.png",
+      "title": "Ví chính · Doanh nghiệp",
+      "stitchScreen": "projects/14239747847941622484/screens/c54ed01778ac42fdbf3217d92d59248e",
+      "stitchHtml": "projects/14239747847941622484/files/d39db28351bb4f419e6d38ea06be3469",
+      "preview": "local_render_from_stitch_html",
+      "draft": "refined"
+    },
+    {
+      "file": "lich_su_vi.png",
+      "title": "Lịch sử giao dịch",
+      "stitchScreen": "projects/14239747847941622484/screens/5e5d605b6dcb4959b7a9af341469525e",
+      "stitchHtml": "projects/14239747847941622484/files/9cdc1300ca3a4d9fabe4e76f3fd93ead",
+      "preview": "local_render_from_stitch_html",
+      "draft": "refined"
+    },
+    {
+      "file": "chi_tiet_giao_dich.png",
+      "title": "Chi tiết giao dịch ví",
+      "stitchScreen": "projects/14239747847941622484/screens/55b2ad6b1e71450f88f1335d9d62c937",
+      "stitchHtml": "projects/14239747847941622484/files/5d918dfc97944d299fdb03fd34c03e68",
+      "preview": "local_render_from_stitch_html",
+      "draft": "new"
+    },
+    {
+      "file": "rut_tien_demo.png",
+      "title": "Rút tiền mô phỏng",
+      "stitchScreen": "projects/14239747847941622484/screens/461d9e9b44a44524a3fbc9d680f2e7c2",
+      "stitchHtml": "projects/14239747847941622484/files/30505ecb08c2467189a2041441343e92",
+      "preview": "local_render_from_stitch_html",
+      "draft": "new"
+    },
+    {
+      "file": "bao_mat_va_cai_dat.png",
+      "title": "Bảo mật và cài đặt",
+      "stitchScreen": "projects/14239747847941622484/screens/1bd4895c263542d08db8d03dda6a7350",
+      "stitchHtml": "projects/14239747847941622484/files/a69c141e1c8e4635a3d27ccaee99344c",
+      "preview": "local_render_from_stitch_html",
+      "draft": "new"
+    },
+    {
+      "file": "doi_pin.png",
+      "title": "Đổi mã PIN",
+      "stitchScreen": "projects/14239747847941622484/screens/445d137a725e45dc960a2ef2df535087",
+      "stitchHtml": "projects/14239747847941622484/files/33d973382ba94ccd877ee53a408e4a03",
+      "preview": "local_render_from_stitch_html",
+      "draft": "new"
+    },
+    {
+      "file": "dang_xuat.png",
+      "title": "Xác nhận đăng xuất",
+      "stitchScreen": "projects/14239747847941622484/screens/47db5918df604858acc052494597c519",
+      "stitchHtml": "projects/14239747847941622484/files/acc1776f4bc54738a328424c112ee569",
+      "preview": "local_render_from_stitch_html",
+      "draft": "new"
+    },
+    {
+      "file": "yeu_cau_ho_tro.png",
+      "title": "Yêu cầu hỗ trợ",
+      "stitchScreen": "projects/14239747847941622484/screens/65cbbfc311ca4e6487ce48ede9cf3985",
+      "stitchHtml": "projects/14239747847941622484/files/b692b7c4d8e94a3683f9dfbdc3666e60",
+      "preview": "local_render_from_stitch_html",
+      "draft": "new"
+    }
+  ]
+}

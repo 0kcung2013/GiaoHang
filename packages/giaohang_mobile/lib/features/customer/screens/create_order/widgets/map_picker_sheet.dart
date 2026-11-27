@@ -114,7 +114,7 @@ class _MapPickerSheetState extends ConsumerState<MapPickerSheet> {
         heightFactor: 0.97,
         child: Material(
           color: AppColors.bgCard,
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+          borderRadius: SoftMinimalismRadius.sheet,
           clipBehavior: Clip.antiAlias,
           child: SafeArea(
             top: false,
@@ -471,7 +471,7 @@ class _AddressPickerHeader extends StatelessWidget {
               maxLines: compact ? 1 : null,
               overflow: compact ? TextOverflow.ellipsis : null,
               style: AppTextStyles.headingMedium.copyWith(
-                color: AppColors.textPrimary,
+                color: SoftMinimalismColors.ink,
                 fontWeight: FontWeight.w800,
               ),
             ),

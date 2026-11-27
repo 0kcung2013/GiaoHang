@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../widgets/driver_ui_tokens.dart';
 import 'package:giaohang_design/giaohang_design.dart';
 
 import '../../../../../core/models/order_model.dart';
@@ -61,12 +62,12 @@ class _DriverOrderDetailsLayoutState extends State<DriverOrderDetailsLayout> {
       if (!didPop && _showMap) setState(() => _showMap = false);
     },
     child: Scaffold(
-      backgroundColor: AppColors.bgLight,
+      backgroundColor: DriverColors.bgLight,
       body: Column(
         children: [
           if (!_showMap)
             Material(
-              color: AppColors.bgCard,
+              color: DriverColors.bgCard,
               child: SafeArea(
                 bottom: false,
                 child: Padding(
@@ -80,7 +81,7 @@ class _DriverOrderDetailsLayoutState extends State<DriverOrderDetailsLayout> {
                         tooltip: DriverOrderPresentationStrings.back,
                         onPressed: _back,
                         icon: const Icon(Icons.arrow_back_rounded),
-                        color: AppColors.primary,
+                        color: DriverColors.primary,
                       ),
                       const SizedBox(width: AppSpacing.sm),
                       Expanded(
@@ -94,7 +95,7 @@ class _DriverOrderDetailsLayoutState extends State<DriverOrderDetailsLayout> {
                             Text(
                               displayOrderCode(widget.order),
                               style: AppTextStyles.mono.copyWith(
-                                color: AppColors.textSecondary,
+                                color: DriverColors.textSecondary,
                               ),
                             ),
                           ],
@@ -105,13 +106,13 @@ class _DriverOrderDetailsLayoutState extends State<DriverOrderDetailsLayout> {
                         key: const ValueKey('driver-open-map'),
                         onPressed: () => setState(() => _showMap = true),
                         style: TextButton.styleFrom(
-                          foregroundColor: AppColors.info,
-                          backgroundColor: AppColors.info.withValues(
+                          foregroundColor: DriverColors.info,
+                          backgroundColor: DriverColors.info.withValues(
                             alpha: 0.08,
                           ),
                           minimumSize: const Size(48, 48),
                           shape: const RoundedRectangleBorder(
-                            borderRadius: AppRadius.md,
+                            borderRadius: DriverRadius.full,
                           ),
                           textStyle: AppTextStyles.labelMedium,
                         ),

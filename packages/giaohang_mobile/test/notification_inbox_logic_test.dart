@@ -64,6 +64,19 @@ void main() {
       expect(readDriverInbox.single.isActionRequired, isFalse);
     });
 
+    test('system announcements never act as driver offers', () {
+      final inbox = buildNotificationInbox([
+        _notification(
+          id: 'announcement',
+          title: 'Đơn hàng mới gần bạn sẽ tạm ẩn lúc 22:00',
+          type: NotificationTypes.system,
+        ),
+      ], audience: NotificationAudience.driver);
+
+      expect(inbox.single.visualKind, NotificationVisualKind.system);
+      expect(inbox.single.isActionRequired, isFalse);
+    });
+
     test('latest cancellation replaces an older actionable offer', () {
       final inbox = buildNotificationInbox([
         _notification(

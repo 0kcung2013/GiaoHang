@@ -1,4 +1,5 @@
 import 'dart:async';
+import '../../widgets/driver_ui_tokens.dart';
 
 import 'package:flutter/material.dart';
 import 'package:giaohang_design/giaohang_design.dart';
@@ -244,7 +245,7 @@ class _DriverRecipientWaitRegionState extends State<DriverRecipientWaitRegion>
       ),
       if (_wait != null && _expanded) ...[
         ModalBarrier(
-          color: AppColors.primary.withValues(alpha: 0.35),
+          color: DriverColors.primary.withValues(alpha: 0.35),
           dismissible: false,
         ),
         SafeArea(

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../widgets/driver_ui_tokens.dart';
 import 'package:giaohang_design/giaohang_design.dart';
 import '../../../../../core/models/order_model.dart';
 import '../../../../../core/utils/money_formatter.dart';
@@ -78,9 +79,9 @@ class _DriverOrderFinancePanelState extends State<DriverOrderFinancePanel> {
       width: double.infinity,
       padding: const EdgeInsets.all(AppSpacing.md),
       decoration: BoxDecoration(
-        color: AppColors.bgCard,
-        borderRadius: AppRadius.lg,
-        border: Border.all(color: AppColors.border),
+        color: DriverColors.bgCard,
+        borderRadius: DriverRadius.lg,
+        border: Border.all(color: DriverColors.border),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -115,7 +116,9 @@ class _DriverOrderFinancePanelState extends State<DriverOrderFinancePanel> {
               Text(
                 formatVnd(amount),
                 style: AppTextStyles.headingLarge.copyWith(
-                  color: amount == 0 ? AppColors.success : AppColors.accent,
+                  color: amount == 0
+                      ? DriverColors.success
+                      : DriverColors.accentInk,
                 ),
               ),
             ],
@@ -130,19 +133,23 @@ class _DriverOrderFinancePanelState extends State<DriverOrderFinancePanel> {
                       ? DriverFinanceText.noAdvance
                       : DriverFinanceText.wallet(order.driverAdvanceAmount)),
             style: AppTextStyles.bodySmall.copyWith(
-              color: AppColors.textSecondary,
+              color: DriverColors.textSecondary,
             ),
           ),
-          const Divider(height: AppSpacing.xl, color: AppColors.border),
+          const Divider(height: AppSpacing.xl, color: DriverColors.border),
           Text(
             DriverFinanceText.earning(order.driverNetEarning),
-            style: AppTextStyles.labelMedium.copyWith(color: AppColors.success),
+            style: AppTextStyles.labelMedium.copyWith(
+              color: DriverColors.success,
+            ),
           ),
           if (missing > 0) ...[
             const SizedBox(height: AppSpacing.sm),
             Text(
               DriverFinanceText.topUp(missing),
-              style: AppTextStyles.labelSmall.copyWith(color: AppColors.error),
+              style: AppTextStyles.labelSmall.copyWith(
+                color: DriverColors.error,
+              ),
             ),
           ],
         ],
@@ -166,25 +173,27 @@ class _Tab extends StatelessWidget {
     selected: selected,
     button: true,
     child: Material(
-      color: selected ? AppColors.accentLight : AppColors.bgLight,
-      borderRadius: AppRadius.md,
+      color: selected ? DriverColors.accentLight : DriverColors.bgLight,
+      borderRadius: DriverRadius.md,
       child: InkWell(
         onTap: onTap,
-        borderRadius: AppRadius.md,
+        borderRadius: DriverRadius.md,
         child: Container(
           constraints: const BoxConstraints(minHeight: 48),
           padding: const EdgeInsets.all(AppSpacing.sm),
           decoration: BoxDecoration(
-            borderRadius: AppRadius.md,
+            borderRadius: DriverRadius.md,
             border: Border.all(
-              color: selected ? AppColors.accent : AppColors.border,
+              color: selected ? DriverColors.accent : DriverColors.border,
             ),
           ),
           child: Center(
             child: Text(
               label,
               style: AppTextStyles.labelLarge.copyWith(
-                color: selected ? AppColors.accent : AppColors.textSecondary,
+                color: selected
+                    ? DriverColors.accentInk
+                    : DriverColors.textSecondary,
                 fontWeight: selected ? FontWeight.w800 : FontWeight.w500,
               ),
             ),

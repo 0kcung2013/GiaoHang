@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../core/theme/mobile_ui_style.dart';
 import 'package:giaohang_design/giaohang_design.dart';
 import 'package:giaohang_domain/giaohang_domain.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -42,9 +43,9 @@ class _BusinessContactCardState extends State<BusinessContactCard> {
         margin: const EdgeInsets.only(top: AppSpacing.xl),
         padding: const EdgeInsets.all(AppSpacing.lg),
         decoration: BoxDecoration(
-          color: AppColors.bgCard,
-          borderRadius: AppRadius.lg,
-          border: Border.all(color: AppColors.border),
+          color: MobileUiStyle.of(context).bgCard,
+          borderRadius: MobileUiStyle.of(context).radius.lg,
+          border: Border.all(color: MobileUiStyle.of(context).border),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,

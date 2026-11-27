@@ -1,17 +1,18 @@
 import 'package:flutter/material.dart';
-
+import '../../widgets/driver_ui_tokens.dart';
 import 'package:giaohang_design/giaohang_design.dart';
 import 'package:giaohang_domain/giaohang_domain.dart';
 import '../../../../../core/models/driver_wallet.dart';
+import '../../widgets/driver_stitch_style.dart';
+import '../utils/driver_finance_strings.dart';
 
 class WalletTransactionList extends StatelessWidget {
   const WalletTransactionList({
     super.key,
     required this.transactions,
     required this.today,
-    this.emptyMessage = 'Chưa có giao dịch',
+    this.emptyMessage = DriverFinanceStrings.noTransactions,
   });
-
   final List<DriverWalletTransaction> transactions;
   final DateTime today;
   final String emptyMessage;
@@ -20,24 +21,20 @@ class WalletTransactionList extends StatelessWidget {
   Widget build(BuildContext context) {
     if (transactions.isEmpty) {
       return Container(
+        width: double.infinity,
         padding: const EdgeInsets.all(AppSpacing.xl2),
-        decoration: BoxDecoration(
-          color: AppColors.bgCard,
-          borderRadius: AppRadius.lg,
-          border: Border.all(color: AppColors.border),
+        decoration: const BoxDecoration(
+          color: DriverColors.bgCard,
+          borderRadius: DriverStitchStyle.cardRadius,
         ),
         child: Row(
           children: [
-            const Icon(Icons.receipt_long_outlined, color: AppColors.textMuted),
-            const SizedBox(width: AppSpacing.md),
-            Expanded(
-              child: Text(
-                emptyMessage,
-                style: AppTextStyles.bodyMedium.copyWith(
-                  color: AppColors.textSecondary,
-                ),
-              ),
+            const Icon(
+              Icons.receipt_long_outlined,
+              color: DriverStitchStyle.secondary,
             ),
+            const SizedBox(width: AppSpacing.md),
+            Expanded(child: Text(emptyMessage, style: DriverStitchStyle.body)),
           ],
         ),
       );
@@ -47,7 +44,8 @@ class WalletTransactionList extends StatelessWidget {
       children: [
         for (var index = 0; index < groups.length; index++) ...[
           _TransactionDayGroup(group: groups[index], today: today),
-          if (index != groups.length - 1) const SizedBox(height: AppSpacing.md),
+          if (index != groups.length - 1)
+            const SizedBox(height: AppSpacing.xl2),
         ],
       ],
     );
@@ -56,69 +54,53 @@ class WalletTransactionList extends StatelessWidget {
 
 class _TransactionDayGroup extends StatelessWidget {
   const _TransactionDayGroup({required this.group, required this.today});
-
   final _WalletTransactionDay group;
   final DateTime today;
 
   @override
-  Widget build(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        color: AppColors.bgCard,
-        borderRadius: AppRadius.lg,
-        border: Border.all(color: AppColors.border),
-        boxShadow: AppShadow.subtle,
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: Column(
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Row(
         children: [
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.symmetric(
-              horizontal: AppSpacing.lg,
-              vertical: AppSpacing.sm,
-            ),
-            color: AppColors.bgLight,
-            child: Row(
-              children: [
-                const Icon(
-                  Icons.event_rounded,
-                  size: 18,
-                  color: AppColors.info,
-                ),
-                const SizedBox(width: AppSpacing.sm),
-                Expanded(
-                  child: Text(
-                    _dayLabel(group.date, today),
-                    style: AppTextStyles.labelMedium.copyWith(
-                      color: AppColors.textPrimary,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                ),
-                Text(
-                  '${group.transactions.length} giao dịch',
-                  style: AppTextStyles.labelSmall.copyWith(
-                    color: AppColors.textMuted,
-                  ),
-                ),
-              ],
+          Flexible(
+            child: Text(
+              _dayLabel(group.date, today),
+              style: DriverStitchStyle.caption,
             ),
           ),
-          for (var index = 0; index < group.transactions.length; index++) ...[
-            _TransactionRow(transaction: group.transactions[index]),
-            if (index != group.transactions.length - 1)
-              const Divider(height: 1, indent: 70, color: AppColors.border),
-          ],
+          const SizedBox(width: 8),
+          const Expanded(
+            child: Divider(height: 1, color: DriverStitchStyle.tint),
+          ),
         ],
       ),
-    );
-  }
+      const SizedBox(height: AppSpacing.sm),
+      Container(
+        decoration: const BoxDecoration(
+          color: DriverColors.bgCard,
+          borderRadius: DriverStitchStyle.cardRadius,
+        ),
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.md,
+          vertical: AppSpacing.xs,
+        ),
+        child: Column(
+          children: [
+            for (var index = 0; index < group.transactions.length; index++) ...[
+              _TransactionRow(transaction: group.transactions[index]),
+              if (index != group.transactions.length - 1)
+                const Divider(height: 1, color: DriverStitchStyle.tint),
+            ],
+          ],
+        ),
+      ),
+    ],
+  );
 }
 
 class _TransactionRow extends StatelessWidget {
   const _TransactionRow({required this.transaction});
-
   final DriverWalletTransaction transaction;
 
   @override
@@ -128,86 +110,112 @@ class _TransactionRow extends StatelessWidget {
         transaction.status == 'failed' || transaction.status == 'expired';
     final positive = transaction.signedAmount >= 0;
     final color = pending
-        ? AppColors.textSecondary
+        ? DriverStitchStyle.secondary
+        : failed || !positive
+        ? DriverColors.error
+        : DriverStitchStyle.success;
+    final status = pending
+        ? DriverFinanceStrings.pending
         : failed
-        ? AppColors.error
-        : positive
-        ? AppColors.success
-        : AppColors.error;
+        ? DriverFinanceStrings.failed
+        : DriverFinanceStrings.completed;
     final local = VietnamTime.toWallClock(transaction.createdAt);
     final time =
-        '${local.hour.toString().padLeft(2, '0')}:'
-        '${local.minute.toString().padLeft(2, '0')} · '
-        '${local.day.toString().padLeft(2, '0')}/'
-        '${local.month.toString().padLeft(2, '0')}';
+        '${local.hour.toString().padLeft(2, '0')}:${local.minute.toString().padLeft(2, '0')}';
+    final amount =
+        '${pending || failed
+            ? ''
+            : positive
+            ? '+'
+            : '-'}${formatVnd(transaction.signedAmount.abs())}';
+    final badge = Container(
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: .1),
+        borderRadius: DriverRadius.full,
+      ),
+      child: Text(
+        status,
+        style: DriverStitchStyle.caption.copyWith(color: color),
+      ),
+    );
     return Semantics(
-      label: '${transaction.label}, $time',
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.lg),
-        child: Row(
-          children: [
-            Container(
-              width: 42,
-              height: 42,
-              decoration: BoxDecoration(
-                color: color.withValues(alpha: 0.1),
-                borderRadius: AppRadius.md,
+      label: '${transaction.label}, $time, $status, $amount',
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final stacked =
+              constraints.maxWidth < 300 ||
+              MediaQuery.textScalerOf(context).scale(14) > 18;
+          final details = Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                transaction.label,
+                style: DriverStitchStyle.value.copyWith(fontSize: 14),
               ),
-              child: Icon(
-                pending
-                    ? Icons.schedule_rounded
-                    : failed
-                    ? Icons.close_rounded
-                    : positive
-                    ? Icons.south_west_rounded
-                    : Icons.north_east_rounded,
-                color: color,
-                size: 19,
-              ),
-            ),
-            const SizedBox(width: AppSpacing.md),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+              const SizedBox(height: 4),
+              Wrap(
+                spacing: 6,
+                runSpacing: 4,
+                crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
-                  Text(
-                    transaction.label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppTextStyles.labelMedium.copyWith(
-                      color: AppColors.textPrimary,
-                      fontWeight: FontWeight.w700,
-                    ),
+                  Text(time, style: DriverStitchStyle.small),
+                  badge,
+                ],
+              ),
+              if (stacked) ...[
+                const SizedBox(height: 8),
+                Text(
+                  amount,
+                  style: DriverStitchStyle.value.copyWith(
+                    color: color,
+                    fontSize: 15,
                   ),
-                  const SizedBox(height: AppSpacing.xs),
-                  Text(
+                ),
+              ],
+            ],
+          );
+          return Padding(
+            padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
+            child: Row(
+              children: [
+                Container(
+                  width: 40,
+                  height: 40,
+                  decoration: BoxDecoration(
+                    color: color.withValues(alpha: .1),
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(
                     pending
-                        ? 'Đang xử lý'
+                        ? Icons.schedule_rounded
                         : failed
-                        ? 'Thất bại'
-                        : time,
-                    style: AppTextStyles.bodySmall.copyWith(
-                      color: AppColors.textMuted,
+                        ? Icons.close_rounded
+                        : transaction.type == 'vnpay_topup'
+                        ? Icons.add_card_rounded
+                        : positive
+                        ? Icons.payments_outlined
+                        : Icons.north_east_rounded,
+                    color: color,
+                    size: 20,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(child: details),
+                if (!stacked) ...[
+                  const SizedBox(width: 8),
+                  Text(
+                    amount,
+                    style: DriverStitchStyle.value.copyWith(
+                      color: color,
+                      fontSize: 15,
                     ),
                   ),
                 ],
-              ),
+              ],
             ),
-            const SizedBox(width: AppSpacing.sm),
-            Text(
-              '${pending || failed
-                  ? ''
-                  : positive
-                  ? '+'
-                  : '-'}'
-              '${formatVnd(transaction.signedAmount.abs())}',
-              style: AppTextStyles.labelMedium.copyWith(
-                color: color,
-                fontWeight: FontWeight.w900,
-              ),
-            ),
-          ],
-        ),
+          );
+        },
       ),
     );
   }

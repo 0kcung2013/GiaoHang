@@ -13,10 +13,15 @@ import '../dialogs/risk_report_detail_dialog.dart';
 import '../models/risk_report.dart';
 import '../models/risk_queue_scope.dart';
 import '../widgets/risk_report_card.dart';
+import '../widgets/risk_report_detail_content.dart';
 import '../widgets/risk_report_header.dart';
 import '../widgets/risk_report_states.dart';
+import '../utils/risk_report_ui.dart';
 import '../../support/constants/support_ticket_strings.dart';
 import '../../support/widgets/support_queue_controls.dart';
+import '../../support/widgets/support_case_inbox_parts.dart';
+import '../../support/widgets/support_lookup_rows.dart';
+import '../../support/widgets/support_work_queue.dart';
 
 class RiskReportsView extends StatefulWidget {
   const RiskReportsView({
@@ -46,6 +51,8 @@ class _RiskReportsViewState extends State<RiskReportsView> {
   String _query = '';
   bool _loading = true;
   String? _error;
+  RiskReport? _selected;
+  Future<RiskReport>? _selectedDetails;
 
   List<RiskReport> get _filteredReports {
     final normalizedQuery = _query.trim().toLowerCase();
@@ -185,6 +192,7 @@ class _RiskReportsViewState extends State<RiskReportsView> {
 
   @override
   Widget build(BuildContext context) {
+    if (!widget.isAdmin) return _supportInbox();
     return LayoutBuilder(
       builder: (context, constraints) {
         final horizontalPadding = math.max(
@@ -303,4 +311,118 @@ class _RiskReportsViewState extends State<RiskReportsView> {
       },
     );
   }
+
+  Widget _supportInbox() {
+    final items = _filteredReports;
+    final selected = _selected;
+    void close() => setState(() {
+      _selected = null;
+      _selectedDetails = null;
+    });
+    return SupportWorkQueue(
+      onBack: close,
+      backLabel: 'Về danh sách sự cố',
+      toolbar: SupportCaseInboxToolbar(
+        title: SupportTicketStrings.riskQueue,
+        search: TextField(
+          key: const Key('risk-search-field'),
+          controller: _searchController,
+          onChanged: (value) => setState(() => _query = value),
+          decoration: const InputDecoration(
+            hintText: RiskReportStrings.searchHint,
+            prefixIcon: Icon(Icons.search_rounded, size: 20),
+          ),
+        ),
+        controls: [
+          SupportCompactFilter<RiskQueueScope>(
+            key: const Key('risk-queue-filter'),
+            optionKeyPrefix: 'risk-queue',
+            tooltip: 'Lọc sự cố',
+            value: _scope,
+            choices: const {
+              RiskQueueScope.active: SupportTicketStrings.pending,
+              RiskQueueScope.mine: SupportTicketStrings.mine,
+              RiskQueueScope.closed: SupportTicketStrings.workFinished,
+            },
+            onSelected: (scope) => setState(() => _scope = scope),
+          ),
+        ],
+        onRefresh: _loading ? null : _loadReports,
+      ),
+      syncStatus: _loading
+          ? const LinearProgressIndicator(minHeight: 2)
+          : const SizedBox.shrink(),
+      queue: _error != null
+          ? SupportLookupState(_error!, onRetry: _loadReports)
+          : items.isEmpty && !_loading
+          ? SupportLookupState(
+              _query.trim().isNotEmpty
+                  ? RiskReportStrings.noResults
+                  : SupportTicketStrings.queueEmpty,
+            )
+          : ListView.builder(
+              key: const PageStorageKey('support-risk-inbox'),
+              itemCount: items.length,
+              itemBuilder: (_, index) {
+                final report = items[index];
+                return SupportCaseInboxRow(
+                  title: report.title,
+                  reference: report.order.trackingCode.isNotEmpty
+                      ? report.order.trackingCode
+                      : report.reporterName ?? '',
+                  status: RiskReportUi.statusLabel(report.status),
+                  selected: selected?.id == report.id,
+                  onOpen: () {
+                    if (_selected?.id != report.id) _selectReport(report);
+                  },
+                );
+              },
+            ),
+      detail: selected == null ? null : _inboxDetail(selected, close),
+    );
+  }
+
+  void _selectReport(RiskReport report) {
+    final repository = _repository;
+    setState(() {
+      _selected = report;
+      _selectedDetails = repository is RiskReportDetailRepository
+          ? (repository as RiskReportDetailRepository).fetchReport(report.id)
+          : Future.value(report);
+    });
+  }
+
+  Widget _inboxDetail(RiskReport selected, VoidCallback close) =>
+      FutureBuilder<RiskReport>(
+        key: GlobalObjectKey(selected),
+        future: _selectedDetails,
+        builder: (context, snapshot) {
+          if (snapshot.hasData) {
+            return RiskReportDetailDialog(
+              report: snapshot.requireData,
+              currentUserId: _currentUserId,
+              isAdmin: false,
+              repository: _repository,
+              embedded: true,
+              compactWorkspace: true,
+              onClose: close,
+              onChanged: () => _loadReports(showLoading: false),
+            );
+          }
+          return Column(
+            children: [
+              RiskReportDetailHeader(report: selected, onClose: close),
+              if (snapshot.hasError)
+                Expanded(
+                  child: SupportLookupState(
+                    'Không tải được hồ sơ sự cố',
+                    onRetry: () => _selectReport(selected),
+                  ),
+                )
+              else
+                const LinearProgressIndicator(minHeight: 2),
+            ],
+          );
+        },
+      );
 }

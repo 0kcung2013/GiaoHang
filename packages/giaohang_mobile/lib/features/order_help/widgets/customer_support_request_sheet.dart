@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../core/theme/mobile_ui_style.dart';
 import 'package:giaohang_design/giaohang_design.dart';
 import 'package:giaohang_domain/giaohang_domain.dart';
 
@@ -34,7 +35,7 @@ Future<SupportTicket?> showParticipantSupportRequestSheet(
     isScrollControlled: true,
     useSafeArea: true,
     backgroundColor: Colors.transparent,
-    barrierColor: AppColors.primary.withValues(alpha: 0.42),
+    barrierColor: MobileUiStyle.of(context).primary.withValues(alpha: 0.42),
     builder: (_) => _CustomerSupportRequestSheet(
       requesterId: requesterId,
       order: order,
@@ -112,8 +113,8 @@ class _CustomerSupportRequestSheetState
     return Padding(
       padding: EdgeInsets.only(bottom: keyboard),
       child: DecoratedBox(
-        decoration: const BoxDecoration(
-          color: AppColors.bgCard,
+        decoration: BoxDecoration(
+          color: MobileUiStyle.of(context).bgCard,
           borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
           boxShadow: AppShadow.elevated,
         ),
@@ -130,11 +131,14 @@ class _CustomerSupportRequestSheetState
                     Container(
                       width: 44,
                       height: 44,
-                      decoration: const BoxDecoration(
-                        color: AppColors.bgWarm,
-                        borderRadius: AppRadius.md,
+                      decoration: BoxDecoration(
+                        color: MobileUiStyle.of(context).bgWarm,
+                        borderRadius: MobileUiStyle.of(context).radius.md,
                       ),
-                      child: Icon(widget.option.icon, color: AppColors.primary),
+                      child: Icon(
+                        widget.option.icon,
+                        color: MobileUiStyle.of(context).primary,
+                      ),
                     ),
                     const SizedBox(width: AppSpacing.md),
                     Expanded(
@@ -148,7 +152,7 @@ class _CustomerSupportRequestSheetState
                           Text(
                             widget.order.trackingCode,
                             style: AppTextStyles.mono.copyWith(
-                              color: AppColors.textSecondary,
+                              color: MobileUiStyle.of(context).textSecondary,
                             ),
                           ),
                         ],
@@ -172,7 +176,7 @@ class _CustomerSupportRequestSheetState
                 Text(
                   OrderHelpStrings.detailHint,
                   style: AppTextStyles.bodySmall.copyWith(
-                    color: AppColors.textSecondary,
+                    color: MobileUiStyle.of(context).textSecondary,
                   ),
                 ),
                 const SizedBox(height: AppSpacing.md),
@@ -191,18 +195,20 @@ class _CustomerSupportRequestSheetState
                     hintText: OrderHelpStrings.descriptionPlaceholder,
                     errorText: _error,
                     filled: true,
-                    fillColor: AppColors.bgLight,
-                    border: const OutlineInputBorder(
-                      borderRadius: AppRadius.md,
+                    fillColor: MobileUiStyle.of(context).bgLight,
+                    border: OutlineInputBorder(
+                      borderRadius: MobileUiStyle.of(context).radius.md,
                     ),
-                    enabledBorder: const OutlineInputBorder(
-                      borderRadius: AppRadius.md,
-                      borderSide: BorderSide(color: AppColors.border),
-                    ),
-                    focusedBorder: const OutlineInputBorder(
-                      borderRadius: AppRadius.md,
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: MobileUiStyle.of(context).radius.md,
                       borderSide: BorderSide(
-                        color: AppColors.borderFocus,
+                        color: MobileUiStyle.of(context).border,
+                      ),
+                    ),
+                    focusedBorder: OutlineInputBorder(
+                      borderRadius: MobileUiStyle.of(context).radius.md,
+                      borderSide: BorderSide(
+                        color: MobileUiStyle.of(context).borderFocus,
                         width: 1.5,
                       ),
                     ),
@@ -214,10 +220,10 @@ class _CustomerSupportRequestSheetState
                   onPressed: _submitting ? null : _submit,
                   style: FilledButton.styleFrom(
                     minimumSize: const Size.fromHeight(52),
-                    backgroundColor: AppColors.accent,
-                    foregroundColor: AppColors.textOnAccent,
-                    shape: const RoundedRectangleBorder(
-                      borderRadius: AppRadius.md,
+                    backgroundColor: MobileUiStyle.of(context).accent,
+                    foregroundColor: MobileUiStyle.of(context).textOnAccent,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: MobileUiStyle.of(context).radius.md,
                     ),
                   ),
                   icon: Icon(

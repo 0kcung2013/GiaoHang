@@ -31,7 +31,7 @@ class CreateOrderAppBar extends StatelessWidget implements PreferredSizeWidget {
           tooltip: MaterialLocalizations.of(context).backButtonTooltip,
           icon: const Icon(Icons.arrow_back_rounded, size: 21),
           style: IconButton.styleFrom(
-            foregroundColor: AppColors.primary,
+            foregroundColor: SoftMinimalismColors.ink,
             minimumSize: const Size(48, 48),
           ),
         ),
@@ -41,7 +41,7 @@ class CreateOrderAppBar extends StatelessWidget implements PreferredSizeWidget {
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
         style: AppTextStyles.headingMedium.copyWith(
-          color: AppColors.primary,
+          color: SoftMinimalismColors.ink,
           fontWeight: FontWeight.w800,
         ),
       ),
@@ -53,19 +53,19 @@ class CreateOrderAppBar extends StatelessWidget implements PreferredSizeWidget {
             vertical: AppSpacing.sm,
           ),
           decoration: const BoxDecoration(
-            color: AppColors.primary,
+            color: SoftMinimalismColors.tint,
             borderRadius: AppRadius.full,
           ),
           child: Text(
             stepLabel,
             semanticsLabel: 'Bước $stepLabel',
             style: AppTextStyles.labelMedium.copyWith(
-              color: AppColors.textOnDark,
+              color: SoftMinimalismColors.ink,
             ),
           ),
         ),
       ],
-      backgroundColor: AppColors.bgLight,
+      backgroundColor: SoftMinimalismColors.background,
       elevation: 0,
       scrolledUnderElevation: 0,
       surfaceTintColor: Colors.transparent,

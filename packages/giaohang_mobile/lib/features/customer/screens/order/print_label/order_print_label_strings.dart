@@ -1,23 +1,25 @@
 abstract final class OrderPrintLabelStrings {
   static const actionTitle = 'Nhãn dán kiện hàng';
-  static const actionDescription = 'Xem trước và in nhãn 100 × 150 mm';
-  static const screenTitle = 'In nhãn đơn hàng';
-  static const demoBadge = 'BẢN DEMO';
-  static const demoNotice = 'Chế độ mô phỏng — chưa gửi lệnh tới máy in thật.';
+  static const actionDescription = 'Xem trước và in phiếu gửi khổ A6';
+  static const screenTitle = 'In phiếu gửi';
+  static const lanNotice =
+      'Mở ứng dụng bằng địa chỉ Wi-Fi của máy tính để thêm mã QR vào phiếu.';
+  static const nativeNotice = 'Mở GiaoHang trên trình duyệt để in phiếu gửi.';
   static const previewSemantics = 'Bản xem trước nhãn dán kiện hàng';
   static const printSettings = 'Thiết lập in';
   static const paperSize = 'Khổ giấy';
-  static const paperSizeValue = '100 × 150 mm';
+  static const paperSizeValue = 'A6 · 105 × 148 mm';
   static const copies = 'Số bản';
   static const decreaseCopies = 'Giảm số bản in';
   static const increaseCopies = 'Tăng số bản in';
-  static const printAction = 'In bản demo';
+  static const printAction = 'In phiếu gửi';
   static const printingAction = 'Đang chuẩn bị nhãn...';
-  static const printedAction = 'Đã mô phỏng in';
-  static const printSuccess = 'Đã mô phỏng gửi nhãn tới máy in.';
+  static const printFailed = 'Chưa mở được hộp thoại in. Vui lòng thử lại.';
+  static const scanCaption = 'Quét để xem đơn hàng';
   static const close = 'Đóng';
 
   static const brand = 'GIAOHANG';
+  static const labelTitle = 'PHIẾU GỬI HÀNG';
   static const recipient = 'NGƯỜI NHẬN';
   static const deliveryAddress = 'ĐỊA CHỈ GIAO';
   static const pickupAddress = 'ĐIỂM LẤY HÀNG';
@@ -30,4 +32,11 @@ abstract final class OrderPrintLabelStrings {
   static const expressService = 'HỎA TỐC';
   static const fragileService = 'DỄ VỠ';
   static const documentService = 'TÀI LIỆU';
+
+  static String serviceLabel(String value) => switch (value) {
+    'express' => expressService,
+    'fragile' => fragileService,
+    'document' => documentService,
+    _ => standardService,
+  };
 }

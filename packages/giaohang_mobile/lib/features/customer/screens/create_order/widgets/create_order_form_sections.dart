@@ -30,7 +30,6 @@ class CreateOrderAddressSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return CreateOrderSection(
-      step: '01',
       icon: Icons.route_rounded,
       title: 'Lộ trình giao hàng',
       accentColor: AppColors.accent,
@@ -219,7 +218,6 @@ class CreateOrderRecipientSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return CreateOrderSection(
-      step: '02',
       icon: Icons.person_outline_rounded,
       title: 'Người nhận',
       accentColor: AppColors.accent,

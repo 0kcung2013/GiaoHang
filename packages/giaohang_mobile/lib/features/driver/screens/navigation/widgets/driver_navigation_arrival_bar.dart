@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../widgets/driver_ui_tokens.dart';
 
 import 'package:giaohang_design/giaohang_design.dart';
 
@@ -88,9 +89,9 @@ class DriverNavigationArrivalBar extends StatelessWidget {
       ),
       padding: const EdgeInsets.all(AppSpacing.sm),
       decoration: BoxDecoration(
-        color: AppColors.bgCard,
-        borderRadius: AppRadius.xl,
-        border: Border.all(color: AppColors.border),
+        color: DriverColors.bgCard,
+        borderRadius: DriverRadius.xl,
+        border: Border.all(color: DriverColors.border),
         boxShadow: AppShadow.card,
       ),
       child: Column(
@@ -109,7 +110,7 @@ class DriverNavigationArrivalBar extends StatelessWidget {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: AppTextStyles.labelMedium.copyWith(
-                          color: AppColors.textPrimary,
+                          color: DriverColors.textPrimary,
                           fontWeight: FontWeight.w800,
                         ),
                       ),
@@ -131,7 +132,7 @@ class DriverNavigationArrivalBar extends StatelessWidget {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: AppTextStyles.labelSmall.copyWith(
-                          color: AppColors.textSecondary,
+                          color: DriverColors.textSecondary,
                           letterSpacing: 0,
                         ),
                       ),
@@ -146,13 +147,13 @@ class DriverNavigationArrivalBar extends StatelessWidget {
                   child: Tooltip(
                     message: workflow.contactActionTooltip,
                     child: Material(
-                      color: AppColors.accentLight,
-                      borderRadius: AppRadius.full,
+                      color: DriverColors.accentLight,
+                      borderRadius: DriverRadius.full,
                       clipBehavior: Clip.antiAlias,
                       child: InkWell(
                         key: const Key('driver-contact-target-action'),
                         onTap: onContact,
-                        borderRadius: AppRadius.full,
+                        borderRadius: DriverRadius.full,
                         child: Container(
                           constraints: const BoxConstraints(minHeight: 48),
                           padding: const EdgeInsets.symmetric(
@@ -164,7 +165,7 @@ class DriverNavigationArrivalBar extends StatelessWidget {
                             children: [
                               Icon(
                                 Icons.contact_phone_rounded,
-                                color: AppColors.accent,
+                                color: DriverColors.accent,
                                 size: 20,
                               ),
                               const SizedBox(width: AppSpacing.xs),
@@ -173,7 +174,7 @@ class DriverNavigationArrivalBar extends StatelessWidget {
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: AppTextStyles.labelSmall.copyWith(
-                                  color: AppColors.textPrimary,
+                                  color: DriverColors.textPrimary,
                                   fontWeight: FontWeight.w800,
                                   letterSpacing: 0,
                                 ),
@@ -192,7 +193,7 @@ class DriverNavigationArrivalBar extends StatelessWidget {
           DriverSwipeAction(
             key: const Key('driver-navigation-primary-action'),
             label: actionLabel,
-            accent: AppColors.accent,
+            accent: DriverColors.accent,
             icon: confirmingArrival || confirmingDeliveryArrival
                 ? Icons.location_on_rounded
                 : workflow.primaryIcon,
@@ -213,7 +214,7 @@ class DriverNavigationArrivalBar extends StatelessWidget {
             Text(
               DriverNavigationStrings.arriveToConfirm,
               style: AppTextStyles.bodySmall.copyWith(
-                color: AppColors.textSecondary,
+                color: DriverColors.textSecondary,
               ),
             ),
           ],
@@ -223,7 +224,7 @@ class DriverNavigationArrivalBar extends StatelessWidget {
               TextButton(
                 onPressed: isLoading ? null : onRetryArrival,
                 style: TextButton.styleFrom(
-                  foregroundColor: AppColors.accent,
+                  foregroundColor: DriverColors.accentInk,
                   minimumSize: const Size(48, 48),
                   textStyle: AppTextStyles.labelMedium,
                 ),
@@ -238,8 +239,8 @@ class DriverNavigationArrivalBar extends StatelessWidget {
                     ? onReportRecipient
                     : null,
                 style: TextButton.styleFrom(
-                  foregroundColor: AppColors.accent,
-                  disabledForegroundColor: AppColors.textSecondary,
+                  foregroundColor: DriverColors.accentInk,
+                  disabledForegroundColor: DriverColors.textSecondary,
                   minimumSize: const Size(48, 48),
                   textStyle: AppTextStyles.labelMedium,
                 ),

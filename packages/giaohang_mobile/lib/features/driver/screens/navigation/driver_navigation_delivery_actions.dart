@@ -80,7 +80,7 @@ extension _DriverNavigationDeliveryActions on _DriverNavigationScreenState {
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(
         content: Text('Bạn cần đến trong phạm vi 100 m để xác nhận.'),
-        backgroundColor: AppColors.warning,
+        backgroundColor: DriverColors.warning,
         behavior: SnackBarBehavior.floating,
       ),
     );
@@ -296,7 +296,7 @@ extension _DriverNavigationDeliveryActions on _DriverNavigationScreenState {
               ? 'Đang chờ CSKH xử lý yêu cầu hủy. Chưa thể xác nhận nhận hàng.'
               : 'Lỗi cập nhật trạng thái: $error',
         ),
-        backgroundColor: AppColors.error,
+        backgroundColor: DriverColors.error,
         behavior: SnackBarBehavior.floating,
       ),
     );
@@ -307,7 +307,7 @@ extension _DriverNavigationDeliveryActions on _DriverNavigationScreenState {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(message),
-        backgroundColor: AppColors.primary,
+        backgroundColor: DriverColors.primary,
         behavior: SnackBarBehavior.floating,
       ),
     );

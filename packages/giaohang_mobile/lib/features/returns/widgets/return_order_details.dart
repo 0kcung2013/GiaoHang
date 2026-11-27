@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../core/theme/mobile_ui_style.dart';
 import 'package:giaohang_design/giaohang_design.dart';
 import 'package:giaohang_domain/giaohang_domain.dart';
 
@@ -24,15 +25,17 @@ class ReturnOrderDetails extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = showPickup ? AppColors.markerPickup : AppColors.markerDrop;
+    final color = showPickup
+        ? MobileUiStyle.of(context).markerPickup
+        : MobileUiStyle.of(context).markerDrop;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Container(
           padding: const EdgeInsets.all(AppSpacing.xs),
-          decoration: const BoxDecoration(
-            color: AppColors.bgCard,
-            borderRadius: AppRadius.lg,
+          decoration: BoxDecoration(
+            color: MobileUiStyle.of(context).bgCard,
+            borderRadius: MobileUiStyle.of(context).radius.lg,
           ),
           child: Row(
             children: [
@@ -46,9 +49,9 @@ class ReturnOrderDetails extends StatelessWidget {
         Container(
           padding: const EdgeInsets.all(AppSpacing.lg),
           decoration: BoxDecoration(
-            color: AppColors.bgCard,
-            borderRadius: AppRadius.xl,
-            border: Border.all(color: AppColors.border),
+            color: MobileUiStyle.of(context).bgCard,
+            borderRadius: MobileUiStyle.of(context).radius.xl,
+            border: Border.all(color: MobileUiStyle.of(context).border),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -116,10 +119,10 @@ class ReturnOrderDetails extends StatelessWidget {
         ],
         if (!showPickup) ...[
           const SizedBox(height: AppSpacing.xl),
-          const DriverSwipeAction(
+          DriverSwipeAction(
             key: Key('return-delivery-disabled'),
             label: ReturnNavigationStrings.swipeDelivered,
-            accent: AppColors.accent,
+            accent: MobileUiStyle.of(context).accent,
             icon: Icons.check_circle_rounded,
             onCompleted: null,
           ),
@@ -127,7 +130,7 @@ class ReturnOrderDetails extends StatelessWidget {
           Text(
             ReturnNavigationStrings.deliveryLocked,
             style: AppTextStyles.bodySmall.copyWith(
-              color: AppColors.textSecondary,
+              color: MobileUiStyle.of(context).textSecondary,
             ),
           ),
         ],

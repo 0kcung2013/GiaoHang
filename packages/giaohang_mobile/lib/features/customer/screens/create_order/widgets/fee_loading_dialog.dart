@@ -30,16 +30,16 @@ class FeeLoadingDialog extends StatelessWidget {
               width: 44,
               height: 44,
               decoration: const BoxDecoration(
-                color: AppColors.accentLight,
+                color: SoftMinimalismColors.accentTint,
                 borderRadius: AppRadius.md,
               ),
-              child: Icon(icon, color: AppColors.accent),
+              child: Icon(icon, color: SoftMinimalismColors.accent),
             ),
             const SizedBox(height: AppSpacing.lg),
             Text(
               title,
               style: AppTextStyles.headingSmall.copyWith(
-                color: AppColors.textPrimary,
+                color: SoftMinimalismColors.ink,
                 fontWeight: FontWeight.w700,
               ),
             ),
@@ -47,7 +47,7 @@ class FeeLoadingDialog extends StatelessWidget {
             Text(
               message,
               style: AppTextStyles.bodySmall.copyWith(
-                color: AppColors.textSecondary,
+                color: SoftMinimalismColors.muted,
                 height: 1.45,
               ),
             ),
@@ -56,8 +56,8 @@ class FeeLoadingDialog extends StatelessWidget {
               borderRadius: AppRadius.full,
               child: const LinearProgressIndicator(
                 minHeight: 5,
-                color: AppColors.accent,
-                backgroundColor: AppColors.accentLight,
+                color: SoftMinimalismColors.accent,
+                backgroundColor: SoftMinimalismColors.accentTint,
               ),
             ),
           ],

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../screens/widgets/driver_ui_tokens.dart';
 import 'package:giaohang_design/giaohang_design.dart';
 
 import '../driver_offer_transfer_strings.dart';
@@ -12,9 +13,9 @@ Future<bool> showConfirmOrderTransferSheet(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
-      backgroundColor: AppColors.bgCard,
+      backgroundColor: DriverColors.bgCard,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
       ),
       builder: (context) => _TransferSheet(transfers: transfers),
     ) ??
@@ -41,15 +42,15 @@ class _TransferSheet extends StatelessWidget {
                 width: 40,
                 height: 4,
                 decoration: BoxDecoration(
-                  color: AppColors.border,
-                  borderRadius: AppRadius.full,
+                  color: DriverColors.border,
+                  borderRadius: DriverRadius.full,
                 ),
               ),
             ),
             const SizedBox(height: AppSpacing.xl2),
             Icon(
               last ? Icons.lock_clock_rounded : Icons.swap_horiz_rounded,
-              color: AppColors.accent,
+              color: DriverColors.accent,
               size: 32,
             ),
             const SizedBox(height: AppSpacing.lg),
@@ -67,7 +68,7 @@ class _TransferSheet extends StatelessWidget {
                   : DriverOfferTransferStrings.confirmDescription,
               textAlign: TextAlign.center,
               style: AppTextStyles.bodyMedium.copyWith(
-                color: AppColors.textSecondary,
+                color: DriverColors.textSecondary,
               ),
             ),
             if (!last && transfers != null) ...[
@@ -76,7 +77,7 @@ class _TransferSheet extends StatelessWidget {
                 DriverOfferTransferStrings.remaining(transfers!.remaining),
                 textAlign: TextAlign.center,
                 style: AppTextStyles.bodySmall.copyWith(
-                  color: AppColors.textSecondary,
+                  color: DriverColors.textSecondary,
                 ),
               ),
             ],
@@ -85,11 +86,11 @@ class _TransferSheet extends StatelessWidget {
               key: const Key('confirm-driver-offer-transfer'),
               onPressed: () => Navigator.of(context).pop(true),
               style: FilledButton.styleFrom(
-                backgroundColor: AppColors.accent,
-                foregroundColor: AppColors.textOnAccent,
+                backgroundColor: DriverColors.accent,
+                foregroundColor: DriverColors.textOnAccent,
                 minimumSize: const Size.fromHeight(48),
                 padding: const EdgeInsets.all(AppSpacing.md),
-                shape: RoundedRectangleBorder(borderRadius: AppRadius.lg),
+                shape: RoundedRectangleBorder(borderRadius: DriverRadius.lg),
                 textStyle: AppTextStyles.labelLarge,
               ),
               child: Text(
@@ -103,7 +104,7 @@ class _TransferSheet extends StatelessWidget {
             TextButton(
               onPressed: () => Navigator.of(context).pop(false),
               style: TextButton.styleFrom(
-                foregroundColor: AppColors.textSecondary,
+                foregroundColor: DriverColors.textSecondary,
                 minimumSize: const Size.fromHeight(48),
                 textStyle: AppTextStyles.labelLarge,
               ),

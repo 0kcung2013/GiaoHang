@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../core/theme/mobile_ui_style.dart';
 import 'package:flutter/services.dart';
 import 'package:giaohang_design/giaohang_design.dart';
 
@@ -35,22 +36,25 @@ class PickupCodeField extends StatelessWidget {
             helperText: PickupHandoffStrings.driverCodeHint,
             helperMaxLines: 2,
             helperStyle: AppTextStyles.bodySmall.copyWith(
-              color: AppColors.textSecondary,
+              color: MobileUiStyle.of(context).textSecondary,
             ),
             filled: true,
-            fillColor: AppColors.bgLight,
+            fillColor: MobileUiStyle.of(context).bgLight,
             counterText: '',
-            enabledBorder: const OutlineInputBorder(
-              borderRadius: AppRadius.md,
-              borderSide: BorderSide(color: AppColors.border),
+            enabledBorder: OutlineInputBorder(
+              borderRadius: MobileUiStyle.of(context).radius.md,
+              borderSide: BorderSide(color: MobileUiStyle.of(context).border),
             ),
-            border: const OutlineInputBorder(
-              borderRadius: AppRadius.md,
-              borderSide: BorderSide(color: AppColors.border),
+            border: OutlineInputBorder(
+              borderRadius: MobileUiStyle.of(context).radius.md,
+              borderSide: BorderSide(color: MobileUiStyle.of(context).border),
             ),
-            focusedBorder: const OutlineInputBorder(
-              borderRadius: AppRadius.md,
-              borderSide: BorderSide(color: AppColors.borderFocus, width: 2),
+            focusedBorder: OutlineInputBorder(
+              borderRadius: MobileUiStyle.of(context).radius.md,
+              borderSide: BorderSide(
+                color: MobileUiStyle.of(context).borderFocus,
+                width: 2,
+              ),
             ),
           ),
         ),

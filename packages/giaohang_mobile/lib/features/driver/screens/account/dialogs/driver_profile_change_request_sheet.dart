@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../widgets/driver_ui_tokens.dart';
 import 'package:giaohang_design/giaohang_design.dart';
 import 'package:giaohang_domain/giaohang_domain.dart';
 import 'package:image_picker/image_picker.dart';
@@ -22,9 +23,9 @@ Future<void> showDriverProfileChangeRequestSheet(
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
-    backgroundColor: AppColors.bgLight,
+    backgroundColor: DriverColors.bgLight,
     shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
     ),
     builder: (_) => FractionallySizedBox(
       heightFactor: 0.94,
@@ -115,14 +116,14 @@ class _DriverProfileChangeRequestSheetState
                         Text(
                           'Chọn thông tin cần thay đổi',
                           style: AppTextStyles.headingSmall.copyWith(
-                            color: AppColors.textPrimary,
+                            color: DriverColors.textPrimary,
                           ),
                         ),
                         const SizedBox(height: AppSpacing.xs),
                         Text(
                           'Các mục đã chọn sẽ được gửi chung trong một yêu cầu.',
                           style: AppTextStyles.bodySmall.copyWith(
-                            color: AppColors.textSecondary,
+                            color: DriverColors.textSecondary,
                           ),
                         ),
                         const SizedBox(height: AppSpacing.lg),
@@ -194,7 +195,7 @@ class _DriverProfileChangeRequestSheetState
                   height: 18,
                   child: CircularProgressIndicator(
                     strokeWidth: 2,
-                    color: AppColors.textOnAccent,
+                    color: DriverColors.textOnAccent,
                   ),
                 )
               : const Icon(Icons.send_rounded),
@@ -217,22 +218,22 @@ class _DriverProfileChangeRequestSheetState
             maxLines: 2,
             minLines: 1,
             style: AppTextStyles.bodyMedium.copyWith(
-              color: AppColors.textPrimary,
+              color: DriverColors.textPrimary,
             ),
             decoration: const InputDecoration(
               labelText: 'Lý do thay đổi',
               hintText: 'Ví dụ: Đổi số điện thoại đang sử dụng',
               filled: true,
-              fillColor: AppColors.bgCard,
-              border: OutlineInputBorder(borderRadius: AppRadius.md),
+              fillColor: DriverColors.bgCard,
+              border: OutlineInputBorder(borderRadius: DriverRadius.md),
               enabledBorder: OutlineInputBorder(
-                borderRadius: AppRadius.md,
-                borderSide: BorderSide(color: AppColors.border),
+                borderRadius: DriverRadius.md,
+                borderSide: BorderSide(color: DriverColors.border),
               ),
               focusedBorder: OutlineInputBorder(
-                borderRadius: AppRadius.md,
+                borderRadius: DriverRadius.md,
                 borderSide: BorderSide(
-                  color: AppColors.borderFocus,
+                  color: DriverColors.borderFocus,
                   width: 1.5,
                 ),
               ),
@@ -365,16 +366,16 @@ class _DriverProfileChangeRequestSheetState
       : 'image/jpeg';
 
   ButtonStyle get _primaryButtonStyle => FilledButton.styleFrom(
-    backgroundColor: AppColors.accent,
-    foregroundColor: AppColors.textOnAccent,
+    backgroundColor: DriverColors.accent,
+    foregroundColor: DriverColors.textOnAccent,
     minimumSize: const Size(48, 54),
-    shape: const RoundedRectangleBorder(borderRadius: AppRadius.full),
+    shape: const RoundedRectangleBorder(borderRadius: DriverRadius.full),
   );
 
   ButtonStyle get _secondaryButtonStyle => OutlinedButton.styleFrom(
-    foregroundColor: AppColors.error,
+    foregroundColor: DriverColors.error,
     minimumSize: const Size(48, 54),
-    side: const BorderSide(color: AppColors.error),
-    shape: const RoundedRectangleBorder(borderRadius: AppRadius.full),
+    side: const BorderSide(color: DriverColors.error),
+    shape: const RoundedRectangleBorder(borderRadius: DriverRadius.full),
   );
 }

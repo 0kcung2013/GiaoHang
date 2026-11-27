@@ -17,7 +17,6 @@ class OrderPaymentMethodSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return CreateOrderSection(
-      step: '04',
       icon: Icons.account_balance_wallet_outlined,
       title: 'Phương thức thanh toán',
       accentColor: AppColors.accent,

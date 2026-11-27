@@ -1,4 +1,5 @@
 import 'dart:async';
+import '../../screens/widgets/driver_ui_tokens.dart';
 
 import 'package:flutter/material.dart';
 import 'package:giaohang_design/giaohang_design.dart';
@@ -117,8 +118,8 @@ class _CountdownState extends State<DriverDeadlineCountdown>
                   value: progress,
                   strokeWidth: 6,
                   strokeCap: StrokeCap.round,
-                  color: AppColors.warning,
-                  backgroundColor: AppColors.warning.withValues(alpha: 0.15),
+                  color: DriverColors.warning,
+                  backgroundColor: DriverColors.warning.withValues(alpha: 0.15),
                 ),
               ),
               Padding(
@@ -128,7 +129,7 @@ class _CountdownState extends State<DriverDeadlineCountdown>
                     label,
                     style: AppTextStyles.mono.copyWith(
                       fontSize: 22,
-                      color: AppColors.textOnDark,
+                      color: DriverColors.textOnDark,
                     ),
                   ),
                 ),

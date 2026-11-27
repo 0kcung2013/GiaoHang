@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:giaohang_design/giaohang_design.dart';
 import 'package:giaohang_domain/giaohang_domain.dart' show SupportIssue;
+import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../data/support_ticket_repository.dart';
@@ -11,6 +12,7 @@ import '../models/support_completion_context.dart';
 import '../models/support_ticket.dart';
 import '../widgets/support_ticket_actions.dart';
 import '../widgets/support_ticket_workspace.dart';
+import '../widgets/support_work_case_header.dart';
 import '../utils/support_ticket_ui.dart';
 import '../widgets/support_live_conversation.dart';
 import '../widgets/support_ticket_chat_sidebar.dart';
@@ -76,6 +78,13 @@ class _SupportTicketDetailDialogState extends State<SupportTicketDetailDialog> {
           : null);
 
   bool get _assignedToMe => _ticket.assignedTo == widget.currentUserId;
+
+  bool get _canClaimOnReply =>
+      widget.workQueue &&
+      _ticket.status == SupportTicketStatus.open &&
+      _ticket.assignedTo == null &&
+      widget.repository is SupportTicketCommandRepository &&
+      widget.repository is SupportTicketConversationRepository;
 
   bool get _automaticMonitoring =>
       _ticket.isAutomaticMonitoringNotice &&
@@ -315,18 +324,60 @@ class _SupportTicketDetailDialogState extends State<SupportTicketDetailDialog> {
     CaseMessageVisibility visibility,
   ) async {
     final repository = widget.repository;
-    if (repository is! SupportTicketConversationRepository) return;
-    final conversations = repository as SupportTicketConversationRepository;
-    await conversations.postMessage(
-      widget.ticket.id,
-      body,
-      visibility: visibility,
-    );
-    await _loadMessages();
-    if (widget.workQueue && visibility == CaseMessageVisibility.public) {
-      await _refreshTicket();
+    if (repository is! SupportTicketConversationRepository || _busy) {
+      throw StateError('Reply is unavailable');
     }
-    if (mounted) widget.onChanged?.call();
+    final conversations = repository as SupportTicketConversationRepository;
+    final ticketId = widget.ticket.id;
+    final claim =
+        _canClaimOnReply && visibility == CaseMessageVisibility.public;
+    if (!claim && (!_assignedToMe || _ticket.status.isClosed)) {
+      throw StateError('Reply is unavailable');
+    }
+    if (claim) setState(() => _busy = true);
+    try {
+      if (claim) {
+        await (repository as SupportTicketCommandRepository).acceptTicket(
+          ticketId,
+        );
+      }
+      await conversations.postMessage(ticketId, body, visibility: visibility);
+      if (mounted) await _loadMessages();
+    } finally {
+      if (mounted) {
+        // Receiving and sending are separate commands. Refresh even when
+        // sending fails so a retry uses the ownership already acquired.
+        if (widget.workQueue && visibility == CaseMessageVisibility.public) {
+          await _refreshTicket();
+        }
+        if (mounted) {
+          if (claim) setState(() => _busy = false);
+          widget.onChanged?.call();
+        }
+      }
+    }
+  }
+
+  List<CaseMessage>? get _chatMessages {
+    final messages = _messages;
+    if (!widget.workQueue ||
+        messages == null ||
+        messages.isNotEmpty ||
+        _ticket.message.trim().isEmpty) {
+      return messages;
+    }
+    return [
+      CaseMessage(
+        id: 'initial-${_ticket.id}',
+        caseId: _ticket.id,
+        senderId: _ticket.requesterId,
+        senderRole: _ticket.requesterRole,
+        senderName: _ticket.requesterName,
+        visibility: CaseMessageVisibility.public,
+        body: _ticket.message,
+        createdAt: _ticket.createdAt,
+      ),
+    ];
   }
 
   Future<void> _convertToRisk() async {
@@ -355,6 +406,42 @@ class _SupportTicketDetailDialogState extends State<SupportTicketDetailDialog> {
   Widget build(BuildContext context) {
     final ticket = _ticket;
     final automatic = _automaticMonitoring;
+    final claimOnReply = _canClaimOnReply;
+    void showContext(bool value) {
+      FocusScope.of(context).unfocus();
+      setState(() => _showContext = value);
+    }
+
+    final actions = SupportTicketActions(
+      ticket: ticket,
+      workQueue: widget.workQueue,
+      assignedToMe: _assignedToMe,
+      isAdmin: widget.isAdmin,
+      busy: _busy || _checkingCompletion,
+      completionBlocked:
+          _completionError != null ||
+          (_completion?.blockers.isNotEmpty ?? false),
+      onShowContext: () {
+        showContext(true);
+        if (_contextScrollController.hasClients) {
+          _contextScrollController.jumpTo(0);
+        }
+      },
+      onAccept: _accept,
+      onTakeOver: _takeOver,
+      onTransition: _transition,
+      onConvert: _convertToRisk,
+      onRefresh: _busy || _retrying ? null : _retry,
+      onClose:
+          widget.onClose ??
+          () {
+            if (Navigator.of(context).canPop()) {
+              Navigator.of(context).pop();
+            } else {
+              context.go('/support-home');
+            }
+          },
+    );
     final screen = MediaQuery.sizeOf(context);
     final content = ConstrainedBox(
       constraints: BoxConstraints(
@@ -369,20 +456,19 @@ class _SupportTicketDetailDialogState extends State<SupportTicketDetailDialog> {
         elevation: 0,
         clipBehavior: Clip.antiAlias,
         child: SupportTicketWorkspace(
-          header: SupportTicketDetailHeader(
-            ticket: ticket,
-            onRefresh: _busy || _retrying ? null : _retry,
-            onClose: widget.onClose,
-            statusLabel: widget.workQueue
-                ? switch (ticket.status) {
-                    SupportTicketStatus.waitingCustomer =>
-                      SupportTicketStrings.waitingForRequester,
-                    SupportTicketStatus.waitingAdmin =>
-                      SupportTicketStrings.waitingForAdmin,
-                    _ => null,
-                  }
-                : null,
-          ),
+          workQueue: widget.workQueue,
+          header: widget.workQueue
+              ? SupportWorkCaseHeader(
+                  ticket: ticket,
+                  showContext: _showContext,
+                  onToggleContext: () => showContext(!_showContext),
+                  actions: actions,
+                )
+              : SupportTicketDetailHeader(
+                  ticket: ticket,
+                  onRefresh: _busy || _retrying ? null : _retry,
+                  onClose: widget.onClose,
+                ),
           alerts: [
             if (_retrying)
               const LinearProgressIndicator(color: AppColors.accent),
@@ -396,7 +482,7 @@ class _SupportTicketDetailDialogState extends State<SupportTicketDetailDialog> {
               ),
           ],
           showContext: _showContext,
-          onContextChanged: (value) => setState(() => _showContext = value),
+          onContextChanged: showContext,
           chat: automatic
               ? SupportAutomaticMonitoringLog(
                   ticket: ticket,
@@ -407,18 +493,26 @@ class _SupportTicketDetailDialogState extends State<SupportTicketDetailDialog> {
                   replyTemplate: SupportIssue.fromSubject(
                     ticket.subject,
                   ).replyTemplate(forDriver: ticket.isDriverRequester),
-                  messages: _messages,
+                  messages: _chatMessages,
                   currentUserId: widget.currentUserId,
-                  canReply: _assignedToMe && !ticket.status.isClosed,
+                  workQueue: widget.workQueue,
+                  claimOnReply: claimOnReply,
+                  busy: widget.workQueue && _busy,
+                  canReply:
+                      claimOnReply ||
+                      (_assignedToMe && !ticket.status.isClosed),
                   recipientLabel:
                       '${SupportTicketUi.requesterRoleLabel(ticket.requesterRole)} — ${ticket.requesterName ?? SupportTicketUi.shortId(ticket.requesterId)}',
                   lockedMessage: ticket.status.isClosed
                       ? 'Hồ sơ đã kết thúc. Mở lại để tiếp tục trao đổi.'
+                      : widget.workQueue && ticket.assignedTo != null
+                      ? SupportTicketStrings.assigned
                       : 'Nhận xử lý hồ sơ để bắt đầu phản hồi',
                   onSend: _sendMessage,
                 ),
           contextPanel: SupportTicketChatSidebar(
             ticket: ticket,
+            workQueue: widget.workQueue,
             automaticMonitoring: automatic,
             scrollController: _contextScrollController,
             completion: _completion,
@@ -485,27 +579,9 @@ class _SupportTicketDetailDialogState extends State<SupportTicketDetailDialog> {
                     ],
                   ),
                 )
-              : SupportTicketActions(
-                  ticket: ticket,
-                  workQueue: widget.workQueue,
-                  assignedToMe: _assignedToMe,
-                  isAdmin: widget.isAdmin,
-                  busy: _busy || _checkingCompletion,
-                  completionBlocked:
-                      _completionError != null ||
-                      (_completion?.blockers.isNotEmpty ?? false),
-                  onShowContext: () {
-                    FocusScope.of(context).unfocus();
-                    setState(() => _showContext = true);
-                    if (_contextScrollController.hasClients) {
-                      _contextScrollController.jumpTo(0);
-                    }
-                  },
-                  onAccept: _accept,
-                  onTakeOver: _takeOver,
-                  onTransition: _transition,
-                  onConvert: _convertToRisk,
-                ),
+              : widget.workQueue
+              ? const SizedBox.shrink()
+              : actions,
         ),
       ),
     );

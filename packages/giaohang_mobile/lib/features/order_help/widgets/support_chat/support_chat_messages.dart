@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../core/theme/mobile_ui_style.dart';
 import 'package:giaohang_design/giaohang_design.dart';
 import 'package:giaohang_domain/giaohang_domain.dart';
 import '../../../../core/widgets/stored_media_image.dart';
@@ -108,21 +109,21 @@ class _WelcomeMessage extends StatelessWidget {
             child: Container(
               padding: const EdgeInsets.all(AppSpacing.md),
               decoration: BoxDecoration(
-                color: AppColors.bgCard,
+                color: MobileUiStyle.of(context).bgCard,
                 borderRadius: const BorderRadius.only(
                   topLeft: Radius.circular(16),
                   topRight: Radius.circular(16),
                   bottomRight: Radius.circular(16),
                   bottomLeft: Radius.circular(5),
                 ),
-                border: Border.all(color: AppColors.border),
+                border: Border.all(color: MobileUiStyle.of(context).border),
               ),
               child: Text(
                 text ??
                     'GiaoHang đang ở đây để hỗ trợ. Bạn hãy mô tả vấn đề, '
                         'CSKH sẽ phản hồi ngay trong cuộc trò chuyện.',
                 style: AppTextStyles.bodyMedium.copyWith(
-                  color: AppColors.textPrimary,
+                  color: MobileUiStyle.of(context).textPrimary,
                 ),
               ),
             ),
@@ -175,7 +176,7 @@ class _MessageBubble extends StatelessWidget {
                   child: Text(
                     label,
                     style: AppTextStyles.labelSmall.copyWith(
-                      color: AppColors.textMuted,
+                      color: MobileUiStyle.of(context).textMuted,
                     ),
                   ),
                 ),
@@ -186,22 +187,26 @@ class _MessageBubble extends StatelessWidget {
                     vertical: AppSpacing.sm,
                   ),
                   decoration: BoxDecoration(
-                    color: mine ? AppColors.accent : AppColors.bgCard,
+                    color: mine
+                        ? MobileUiStyle.of(context).accent
+                        : MobileUiStyle.of(context).bgCard,
                     borderRadius: BorderRadius.only(
                       topLeft: const Radius.circular(16),
                       topRight: const Radius.circular(16),
                       bottomLeft: Radius.circular(mine ? 16 : 5),
                       bottomRight: Radius.circular(mine ? 5 : 16),
                     ),
-                    border: mine ? null : Border.all(color: AppColors.border),
+                    border: mine
+                        ? null
+                        : Border.all(color: MobileUiStyle.of(context).border),
                     boxShadow: mine ? null : AppShadow.subtle,
                   ),
                   child: _messageContent(
                     message.body,
                     AppTextStyles.bodyMedium.copyWith(
                       color: mine
-                          ? AppColors.textOnAccent
-                          : AppColors.textPrimary,
+                          ? MobileUiStyle.of(context).textOnAccent
+                          : MobileUiStyle.of(context).textPrimary,
                     ),
                   ),
                 ),
@@ -213,7 +218,7 @@ class _MessageBubble extends StatelessWidget {
                   child: Text(
                     _timeLabel(message.createdAt),
                     style: AppTextStyles.labelSmall.copyWith(
-                      color: AppColors.textMuted,
+                      color: MobileUiStyle.of(context).textMuted,
                     ),
                   ),
                 ),
@@ -249,7 +254,7 @@ class _PendingMessageBubble extends StatelessWidget {
               vertical: AppSpacing.sm,
             ),
             decoration: BoxDecoration(
-              color: AppColors.accent.withValues(alpha: 0.72),
+              color: MobileUiStyle.of(context).accent.withValues(alpha: 0.72),
               borderRadius: const BorderRadius.only(
                 topLeft: Radius.circular(16),
                 topRight: Radius.circular(16),
@@ -259,14 +264,16 @@ class _PendingMessageBubble extends StatelessWidget {
             ),
             child: _messageContent(
               body,
-              AppTextStyles.bodyMedium.copyWith(color: AppColors.textOnAccent),
+              AppTextStyles.bodyMedium.copyWith(
+                color: MobileUiStyle.of(context).textOnAccent,
+              ),
             ),
           ),
           const SizedBox(height: AppSpacing.xs),
           Text(
             'Đang gửi...',
             style: AppTextStyles.labelSmall.copyWith(
-              color: AppColors.textMuted,
+              color: MobileUiStyle.of(context).textMuted,
             ),
           ),
         ],
@@ -301,13 +308,13 @@ class _SupportAvatar extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     width: AppSpacing.xl3,
     height: AppSpacing.xl3,
-    decoration: const BoxDecoration(
-      color: AppColors.accentLight,
+    decoration: BoxDecoration(
+      color: MobileUiStyle.of(context).accentLight,
       shape: BoxShape.circle,
     ),
-    child: const Icon(
+    child: Icon(
       Icons.support_agent_rounded,
-      color: AppColors.accent,
+      color: MobileUiStyle.of(context).accent,
       size: 18,
     ),
   );
@@ -323,17 +330,17 @@ class _DateDivider extends StatelessWidget {
     padding: const EdgeInsets.only(top: AppSpacing.sm, bottom: AppSpacing.md),
     child: Row(
       children: [
-        const Expanded(child: Divider(color: AppColors.border)),
+        Expanded(child: Divider(color: MobileUiStyle.of(context).border)),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
           child: Text(
             _dateLabel(date),
             style: AppTextStyles.labelSmall.copyWith(
-              color: AppColors.textMuted,
+              color: MobileUiStyle.of(context).textMuted,
             ),
           ),
         ),
-        const Expanded(child: Divider(color: AppColors.border)),
+        Expanded(child: Divider(color: MobileUiStyle.of(context).border)),
       ],
     ),
   );
@@ -351,9 +358,9 @@ class _ChatSkeleton extends StatelessWidget {
     child: Container(
       width: width,
       height: 58,
-      decoration: const BoxDecoration(
-        color: AppColors.border,
-        borderRadius: AppRadius.lg,
+      decoration: BoxDecoration(
+        color: MobileUiStyle.of(context).border,
+        borderRadius: MobileUiStyle.of(context).radius.lg,
       ),
     ),
   );

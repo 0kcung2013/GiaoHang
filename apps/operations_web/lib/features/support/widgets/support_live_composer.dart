@@ -14,6 +14,8 @@ class SupportLiveComposer extends StatelessWidget {
     this.error,
     this.recipientLabel = 'người yêu cầu',
     this.replyTemplate,
+    this.workQueue = false,
+    this.claimOnReply = false,
     super.key,
   });
 
@@ -23,135 +25,243 @@ class SupportLiveComposer extends StatelessWidget {
   final String? error;
   final String recipientLabel;
   final String? replyTemplate;
+  final bool workQueue;
+  final bool claimOnReply;
   final ValueChanged<CaseMessageVisibility> onVisibilityChanged;
   final VoidCallback onSend;
 
+  bool get _internal => visibility == CaseMessageVisibility.internal;
+
   @override
   Widget build(BuildContext context) => Container(
-    decoration: BoxDecoration(
-      color: visibility == CaseMessageVisibility.internal
-          ? AppColors.warning.withValues(alpha: .06)
-          : AppColors.bgCard,
-    ),
+    color: _internal
+        ? AppColors.warning.withValues(alpha: .06)
+        : SoftMinimalismColors.surface,
     padding: const EdgeInsets.fromLTRB(
-      AppSpacing.xl2,
-      AppSpacing.md,
-      AppSpacing.xl2,
       AppSpacing.lg,
+      AppSpacing.sm,
+      AppSpacing.lg,
+      AppSpacing.md,
     ),
     child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Wrap(
-          spacing: AppSpacing.sm,
-          runSpacing: AppSpacing.sm,
-          children: [
-            _VisibilityChip(
-              icon: Icons.person_outline_rounded,
-              label: SupportTicketStrings.replyTo(recipientLabel),
-              selected: visibility == CaseMessageVisibility.public,
-              onTap: () => onVisibilityChanged(CaseMessageVisibility.public),
-            ),
-            _VisibilityChip(
-              icon: Icons.lock_outline_rounded,
-              label: SupportTicketStrings.internalNote,
-              tone: AppColors.warning,
-              selected: visibility == CaseMessageVisibility.internal,
-              onTap: () => onVisibilityChanged(CaseMessageVisibility.internal),
-            ),
-          ],
-        ),
+        if (workQueue)
+          _workMode()
+        else ...[
+          _modeChoices(),
+          if (replyTemplate != null && !_internal)
+            _replyTemplateButton(compact: false),
+        ],
         const SizedBox(height: AppSpacing.sm),
-        if (replyTemplate != null && visibility == CaseMessageVisibility.public)
-          ValueListenableBuilder<TextEditingValue>(
-            valueListenable: controller,
-            builder: (context, value, _) => TextButton.icon(
-              onPressed: sending || value.text.isNotEmpty
-                  ? null
-                  : () {
-                      controller.text = replyTemplate!;
-                      controller.selection = TextSelection.collapsed(
-                        offset: controller.text.length,
-                      );
-                    },
-              icon: const Icon(Icons.edit_note_rounded),
-              label: const Text(SupportTicketStrings.useReplyTemplate),
-            ),
-          ),
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.end,
-          children: [
-            Expanded(
-              child: TextField(
-                key: const Key('support-case-message-field'),
-                controller: controller,
-                enabled: !sending,
-                minLines: 1,
-                maxLines: 3,
-                maxLength: 4000,
-                style: AppTextStyles.bodyMedium,
-                decoration: InputDecoration(
-                  hintText: visibility == CaseMessageVisibility.internal
-                      ? SupportTicketStrings.internalHint
-                      : SupportTicketStrings.replyHint,
-                  counterText: '',
-                  errorText: error,
-                  filled: true,
-                  fillColor: AppColors.bgLight,
-                  border: const OutlineInputBorder(
-                    borderRadius: AppRadius.md,
-                    borderSide: BorderSide(color: AppColors.border),
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final field = _messageField(context);
+            final action = _sendButton();
+            final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
+            if (workQueue && constraints.maxWidth < 380 * scale) {
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  field,
+                  const SizedBox(height: AppSpacing.sm),
+                  Align(
+                    alignment: AlignmentDirectional.centerEnd,
+                    child: action,
                   ),
-                  enabledBorder: const OutlineInputBorder(
-                    borderRadius: AppRadius.md,
-                    borderSide: BorderSide(color: AppColors.border),
-                  ),
-                  focusedBorder: const OutlineInputBorder(
-                    borderRadius: AppRadius.md,
-                    borderSide: BorderSide(
-                      color: AppColors.borderFocus,
-                      width: 1.5,
-                    ),
-                  ),
-                  contentPadding: const EdgeInsets.symmetric(
-                    horizontal: AppSpacing.lg,
-                    vertical: AppSpacing.md,
-                  ),
-                ),
-              ),
-            ),
-            const SizedBox(width: AppSpacing.sm),
-            IconButton.filled(
-              key: const Key('send-support-case-message'),
-              tooltip: visibility == CaseMessageVisibility.internal
-                  ? SupportTicketStrings.saveInternalNote
-                  : SupportTicketStrings.sendReply,
-              onPressed: sending ? null : onSend,
-              style: IconButton.styleFrom(
-                minimumSize: const Size(AppSpacing.xl5, AppSpacing.xl5),
-                backgroundColor: AppColors.primary,
-                foregroundColor: AppColors.textOnAccent,
-                shape: const RoundedRectangleBorder(borderRadius: AppRadius.md),
-              ),
-              icon: sending
-                  ? const SizedBox.square(
-                      dimension: 18,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        color: AppColors.textOnAccent,
-                      ),
-                    )
-                  : Icon(
-                      visibility == CaseMessageVisibility.internal
-                          ? Icons.note_add_rounded
-                          : Icons.arrow_upward_rounded,
-                    ),
-            ),
-          ],
+                ],
+              );
+            }
+            return Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Expanded(child: field),
+                const SizedBox(width: AppSpacing.sm),
+                action,
+              ],
+            );
+          },
         ),
       ],
     ),
   );
+
+  Widget _workMode() => Row(
+    children: [
+      Expanded(
+        child: Tooltip(
+          message: _internal
+              ? SupportTicketStrings.internalHint
+              : SupportTicketStrings.replyTo(recipientLabel),
+          child: Text(
+            _internal
+                ? SupportTicketStrings.internalNote
+                : SupportTicketStrings.replyTo(recipientLabel),
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: AppTextStyles.labelSmall.copyWith(
+              color: SoftMinimalismColors.muted,
+            ),
+          ),
+        ),
+      ),
+      if (replyTemplate != null && !_internal)
+        _replyTemplateButton(compact: true),
+      if (!claimOnReply)
+        IconButton(
+          isSelected: _internal,
+          tooltip: _internal
+              ? SupportTicketStrings.sendReply
+              : SupportTicketStrings.internalNote,
+          icon: const Icon(Icons.lock_outline_rounded, size: 20),
+          selectedIcon: const Icon(Icons.lock_rounded, size: 20),
+          onPressed: sending
+              ? null
+              : () => onVisibilityChanged(
+                  _internal
+                      ? CaseMessageVisibility.public
+                      : CaseMessageVisibility.internal,
+                ),
+        ),
+    ],
+  );
+
+  Widget _modeChoices() => Wrap(
+    spacing: AppSpacing.sm,
+    runSpacing: AppSpacing.sm,
+    children: [
+      _VisibilityChip(
+        icon: Icons.person_outline_rounded,
+        label: SupportTicketStrings.replyTo(recipientLabel),
+        selected: !_internal,
+        onTap: () => onVisibilityChanged(CaseMessageVisibility.public),
+      ),
+      _VisibilityChip(
+        icon: Icons.lock_outline_rounded,
+        label: SupportTicketStrings.internalNote,
+        tone: AppColors.warning,
+        selected: _internal,
+        onTap: () => onVisibilityChanged(CaseMessageVisibility.internal),
+      ),
+    ],
+  );
+
+  Widget _replyTemplateButton({required bool compact}) =>
+      ValueListenableBuilder<TextEditingValue>(
+        valueListenable: controller,
+        builder: (context, value, _) {
+          void fillTemplate() {
+            controller.text = replyTemplate!;
+            controller.selection = TextSelection.collapsed(
+              offset: controller.text.length,
+            );
+          }
+
+          final useTemplate = sending || value.text.isNotEmpty
+              ? null
+              : fillTemplate;
+          return compact
+              ? IconButton(
+                  tooltip: SupportTicketStrings.shortReplyTemplate,
+                  onPressed: useTemplate,
+                  icon: const Icon(Icons.edit_note_rounded, size: 20),
+                )
+              : TextButton.icon(
+                  onPressed: useTemplate,
+                  icon: const Icon(Icons.edit_note_rounded),
+                  label: const Text(SupportTicketStrings.useReplyTemplate),
+                );
+        },
+      );
+
+  Widget _messageField(BuildContext context) => TextField(
+    key: const Key('support-case-message-field'),
+    controller: controller,
+    autofocus: workQueue && MediaQuery.sizeOf(context).width >= 960,
+    enabled: !sending,
+    minLines: 1,
+    maxLines: 3,
+    maxLength: 4000,
+    style: AppTextStyles.bodyMedium,
+    decoration: InputDecoration(
+      hintText: _internal
+          ? SupportTicketStrings.internalHint
+          : workQueue
+          ? SupportTicketStrings.shortReplyHint
+          : SupportTicketStrings.replyHint,
+      counterText: '',
+      errorText: error,
+      errorMaxLines: 2,
+      filled: true,
+      fillColor: workQueue
+          ? SoftMinimalismColors.background
+          : AppColors.bgLight,
+      border: const OutlineInputBorder(
+        borderRadius: AppRadius.md,
+        borderSide: BorderSide(color: AppColors.border),
+      ),
+      enabledBorder: const OutlineInputBorder(
+        borderRadius: AppRadius.md,
+        borderSide: BorderSide(color: AppColors.border),
+      ),
+      focusedBorder: const OutlineInputBorder(
+        borderRadius: AppRadius.md,
+        borderSide: BorderSide(color: AppColors.borderFocus, width: 1.5),
+      ),
+      contentPadding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.lg,
+        vertical: AppSpacing.md,
+      ),
+    ),
+  );
+
+  Widget _sendButton() {
+    const key = Key('send-support-case-message');
+    if (workQueue) {
+      final label = claimOnReply
+          ? SupportTicketStrings.claimAndReply
+          : _internal
+          ? SupportTicketStrings.workSaveNote
+          : SupportTicketStrings.workReplyLabel;
+      return FilledButton(
+        key: key,
+        onPressed: sending ? null : onSend,
+        style: FilledButton.styleFrom(
+          minimumSize: const Size(48, 48),
+          backgroundColor: _internal
+              ? SoftMinimalismColors.tint
+              : SoftMinimalismColors.accent,
+          foregroundColor: SoftMinimalismColors.ink,
+        ),
+        child: Text(label, textAlign: TextAlign.center),
+      );
+    }
+
+    return IconButton.filled(
+      key: key,
+      tooltip: _internal
+          ? SupportTicketStrings.saveInternalNote
+          : SupportTicketStrings.sendReply,
+      onPressed: sending ? null : onSend,
+      style: IconButton.styleFrom(
+        minimumSize: const Size(AppSpacing.xl5, AppSpacing.xl5),
+        backgroundColor: AppColors.primary,
+        foregroundColor: AppColors.textOnAccent,
+        shape: const RoundedRectangleBorder(borderRadius: AppRadius.md),
+      ),
+      icon: sending
+          ? const SizedBox.square(
+              dimension: 18,
+              child: CircularProgressIndicator(
+                strokeWidth: 2,
+                color: AppColors.textOnAccent,
+              ),
+            )
+          : Icon(
+              _internal ? Icons.note_add_rounded : Icons.arrow_upward_rounded,
+            ),
+    );
+  }
 }
 
 class SupportReplyLocked extends StatelessWidget {

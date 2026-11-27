@@ -1,4 +1,5 @@
 import 'dart:async';
+import '../../../core/theme/mobile_ui_style.dart';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -123,9 +124,9 @@ class _CustomerPickupCodeCardState extends ConsumerState<CustomerPickupCodeCard>
     return Container(
       padding: const EdgeInsets.all(AppSpacing.lg),
       decoration: BoxDecoration(
-        color: AppColors.bgCard,
-        borderRadius: AppRadius.lg,
-        border: Border.all(color: AppColors.border),
+        color: MobileUiStyle.of(context).bgCard,
+        borderRadius: MobileUiStyle.of(context).radius.lg,
+        border: Border.all(color: MobileUiStyle.of(context).border),
         boxShadow: AppShadow.subtle,
       ),
       child: Column(
@@ -135,7 +136,9 @@ class _CustomerPickupCodeCardState extends ConsumerState<CustomerPickupCodeCard>
             children: [
               Icon(
                 confirmed ? Icons.verified_rounded : Icons.lock_outline_rounded,
-                color: confirmed ? AppColors.success : AppColors.accent,
+                color: confirmed
+                    ? MobileUiStyle.of(context).success
+                    : MobileUiStyle.of(context).accent,
               ),
               const SizedBox(width: AppSpacing.sm),
               Expanded(
@@ -154,7 +157,7 @@ class _CustomerPickupCodeCardState extends ConsumerState<CustomerPickupCodeCard>
                 ? PickupHandoffStrings.receipt
                 : PickupHandoffStrings.notice,
             style: AppTextStyles.bodySmall.copyWith(
-              color: AppColors.textPrimary,
+              color: MobileUiStyle.of(context).textPrimary,
             ),
           ),
           if (confirmedAt != null) ...[
@@ -194,7 +197,7 @@ class _CustomerPickupCodeCardState extends ConsumerState<CustomerPickupCodeCard>
                 child: Text(
                   _error!,
                   style: AppTextStyles.bodySmall.copyWith(
-                    color: AppColors.error,
+                    color: MobileUiStyle.of(context).error,
                   ),
                 ),
               ),
@@ -219,11 +222,13 @@ class _CustomerPickupCodeCardState extends ConsumerState<CustomerPickupCodeCard>
                     : PickupHandoffStrings.hide,
               ),
               style: FilledButton.styleFrom(
-                backgroundColor: AppColors.accent,
-                foregroundColor: AppColors.textOnAccent,
+                backgroundColor: MobileUiStyle.of(context).accent,
+                foregroundColor: MobileUiStyle.of(context).textOnAccent,
                 minimumSize: const Size.fromHeight(52),
                 textStyle: AppTextStyles.labelMedium,
-                shape: const RoundedRectangleBorder(borderRadius: AppRadius.md),
+                shape: RoundedRectangleBorder(
+                  borderRadius: MobileUiStyle.of(context).radius.md,
+                ),
               ),
             ),
           ],

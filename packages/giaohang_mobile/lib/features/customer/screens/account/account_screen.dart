@@ -68,7 +68,9 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
   Widget build(BuildContext context) {
     final userId = ref.watch(customerAccountUserIdProvider);
     final profile = ref.watch(customerAccountProfileProvider);
-    return Center(
+    return Container(
+      color: SoftMinimalismColors.background,
+      alignment: Alignment.center,
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 640),
         child: RefreshIndicator(
@@ -88,12 +90,15 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
             children: [
               Text(
                 CustomerAccountStrings.title,
-                style: AppTextStyles.headingLarge,
+                style: AppTextStyles.headingLarge.copyWith(
+                  color: SoftMinimalismColors.ink,
+                ),
               ),
               const SizedBox(height: AppSpacing.xl),
               profile.when(
-                loading: () =>
-                    const LinearProgressIndicator(color: AppColors.accent),
+                loading: () => const LinearProgressIndicator(
+                  color: SoftMinimalismColors.accent,
+                ),
                 error: (_, _) => CustomerAccountState(
                   message: CustomerAccountStrings.loadError,
                   onRetry: () {
@@ -223,7 +228,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
                       ? profile.phone!
                       : CustomerAccountStrings.missing,
                   style: AppTextStyles.bodyMedium.copyWith(
-                    color: AppColors.textSecondary,
+                    color: SoftMinimalismColors.muted,
                   ),
                 );
                 return Column(
@@ -257,10 +262,12 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
                           tooltip: CustomerAccountStrings.edit,
                           onPressed: () =>
                               _open(CustomerProfileScreen(profile: profile)),
-                          icon: const Icon(
-                            Icons.edit_outlined,
-                            color: AppColors.accent,
+                          style: IconButton.styleFrom(
+                            backgroundColor: SoftMinimalismColors.tint,
+                            foregroundColor: SoftMinimalismColors.ink,
+                            minimumSize: const Size.square(48),
                           ),
+                          icon: const Icon(Icons.edit_outlined),
                         ),
                       ],
                     ),
@@ -274,12 +281,24 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
             ),
             if (profile.hasCustomerClassification) ...[
               const SizedBox(height: AppSpacing.md),
-              Text(
-                profile.customerType == 'business'
-                    ? '${CustomerClassificationStrings.business} · ${profile.businessName}'
-                    : CustomerClassificationStrings.individual,
-                style: AppTextStyles.labelMedium.copyWith(
-                  color: AppColors.textSecondary,
+              DecoratedBox(
+                decoration: const BoxDecoration(
+                  color: SoftMinimalismColors.tint,
+                  borderRadius: AppRadius.lg,
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.md,
+                    vertical: AppSpacing.xs,
+                  ),
+                  child: Text(
+                    profile.customerType == 'business'
+                        ? '${CustomerClassificationStrings.business} · ${profile.businessName}'
+                        : CustomerClassificationStrings.individual,
+                    style: AppTextStyles.labelMedium.copyWith(
+                      color: SoftMinimalismColors.ink,
+                    ),
+                  ),
                 ),
               ),
             ],
@@ -293,7 +312,9 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
                 ),
                 icon: const Icon(Icons.info_outline_rounded),
                 label: const Text(CustomerAccountStrings.completeProfile),
-                style: TextButton.styleFrom(foregroundColor: AppColors.accent),
+                style: TextButton.styleFrom(
+                  foregroundColor: SoftMinimalismColors.accentInk,
+                ),
               ),
             ],
           ],
@@ -310,7 +331,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
         Text(
           title,
           style: AppTextStyles.labelMedium.copyWith(
-            color: AppColors.textSecondary,
+            color: SoftMinimalismColors.muted,
           ),
         ),
         const SizedBox(height: AppSpacing.sm),
@@ -319,7 +340,11 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
             children: [
               for (var i = 0; i < actions.length; i++) ...[
                 if (i > 0)
-                  const Divider(height: 1, indent: 56, color: AppColors.border),
+                  const Divider(
+                    height: 1,
+                    indent: 72,
+                    color: SoftMinimalismColors.outline,
+                  ),
                 actions[i],
               ],
             ],

@@ -81,7 +81,7 @@ final driverActiveGpsProvider = Provider.autoDispose.family<void, String>((
   });
   location.startTracking(
     onPosition: (p) => unawaited(accept(p)),
-    distanceFilterMeters: 5,
+    distanceFilterMeters: 0,
     onError: (e) => debugPrint('[DriverGPS] $e'),
   );
   unawaited(sample());

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../core/theme/mobile_ui_style.dart';
 import 'package:giaohang_design/giaohang_design.dart';
 import 'package:giaohang_domain/giaohang_domain.dart';
 
@@ -43,7 +44,9 @@ class DriverIncidentForm extends StatelessWidget {
         children: [
           Text(
             order.trackingCode,
-            style: AppTextStyles.mono.copyWith(color: AppColors.textSecondary),
+            style: AppTextStyles.mono.copyWith(
+              color: MobileUiStyle.of(context).textSecondary,
+            ),
           ),
           const SizedBox(height: AppSpacing.lg),
           RiskReasonStep(
@@ -59,7 +62,7 @@ class DriverIncidentForm extends StatelessWidget {
             Text(
               option.description,
               style: AppTextStyles.bodySmall.copyWith(
-                color: AppColors.textSecondary,
+                color: MobileUiStyle.of(context).textSecondary,
               ),
             ),
           ],
@@ -73,7 +76,7 @@ class DriverIncidentForm extends StatelessWidget {
             Text(
               RiskReportStrings.cargoRequestHint,
               style: AppTextStyles.bodySmall.copyWith(
-                color: AppColors.textPrimary,
+                color: MobileUiStyle.of(context).textPrimary,
               ),
             ),
           ],
@@ -108,7 +111,7 @@ class DriverIncidentForm extends StatelessWidget {
           Text(
             RiskReportStrings.reviewHint,
             style: AppTextStyles.bodySmall.copyWith(
-              color: AppColors.textSecondary,
+              color: MobileUiStyle.of(context).textSecondary,
             ),
           ),
         ],

@@ -1,21 +1,36 @@
 class DriverAccountStrings {
   const DriverAccountStrings._();
 
-  static const verified = 'ĐÃ XÁC MINH';
-  static const pending = 'ĐANG XÉT DUYỆT';
-  static const rejected = 'CẦN BỔ SUNG';
+  static const title = 'Tài khoản';
+  static const brand = 'GIAOHANG TÀI XẾ';
+  static const verified = 'Đã xác minh';
+  static const pending = 'Đang xét duyệt';
+  static const rejected = 'Cần bổ sung';
   static const deliveries = 'Chuyến giao';
+  static const totalDeliveries = 'Tổng số chuyến giao';
   static const availabilityEnabled = 'Đang nhận đơn';
   static const availabilityDisabled = 'Tạm ngưng nhận đơn';
   static const verificationSummary = 'giấy tờ đã cập nhật';
   static const profileProtectionNote =
       'Thay đổi thông tin sẽ được Admin phê duyệt.';
+  static const profileProtectionSummary =
+      'Thông tin cá nhân, phương tiện và giấy tờ là dữ liệu chỉ đọc. '
+      'Thay đổi thông tin sẽ được Admin phê duyệt.';
+  static const readOnly = 'Chỉ đọc';
+  static const adminApproval = 'Chỉ Admin có thể phê duyệt thay đổi';
+  static const copyProfileCode = 'Sao chép mã hồ sơ';
+  static const avatarLabel = 'Ảnh đại diện của';
+  static const support = 'Hỗ trợ & Trợ giúp';
+  static const menu = 'Menu ứng dụng';
+  static const notifications = 'Thông báo hệ thống';
+  static const platformFee = 'Phí sàn tài xế';
 
-  static const vehicleTitle = 'Phương tiện';
+  static const vehicleTitle = 'Thông tin phương tiện';
+  static const vehicleName = 'Phương tiện';
   static const vehicleFallback = 'Chưa cập nhật phương tiện';
-  static const licensePlate = 'Biển số';
-  static const vehicleType = 'Loại xe';
-  static const vehicleColor = 'Màu xe';
+  static const licensePlate = 'Biển số xe';
+  static const vehicleType = 'Loại phương tiện';
+  static const vehicleColor = 'Màu sắc';
   static const notUpdated = 'Chưa cập nhật';
 
   static const verificationTitle = 'Hồ sơ xác minh';

@@ -48,6 +48,7 @@ class RiskReportDetailBody extends StatelessWidget {
     required this.onResumeOrder,
     required this.onAddNote,
     this.showOrderContext = false,
+    this.compactWorkspace = false,
     super.key,
   });
 
@@ -73,6 +74,7 @@ class RiskReportDetailBody extends StatelessWidget {
   final Future<void> Function() onResumeOrder;
   final Future<void> Function(String body) onAddNote;
   final bool showOrderContext;
+  final bool compactWorkspace;
 
   @override
   Widget build(BuildContext context) {
@@ -90,15 +92,17 @@ class RiskReportDetailBody extends StatelessWidget {
                 color: RiskReportUi.statusColor(report.status),
                 icon: RiskReportUi.statusIcon(report.status),
               ),
-              RiskBadge(
-                label: RiskReportUi.categoryLabel(report.category),
-                color: AppColors.accent,
-                icon: RiskReportUi.categoryIcon(report.category),
-              ),
+              if (!compactWorkspace)
+                RiskBadge(
+                  label: RiskReportUi.categoryLabel(report.category),
+                  color: AppColors.accent,
+                  icon: RiskReportUi.categoryIcon(report.category),
+                ),
             ],
           ),
           const SizedBox(height: AppSpacing.xl),
           SupportRiskWorkspace(
+            compact: compactWorkspace,
             summary: Wrap(
               spacing: AppSpacing.lg,
               runSpacing: AppSpacing.sm,
@@ -123,6 +127,7 @@ class RiskReportDetailBody extends StatelessWidget {
             evidence: _EvidenceOverview(
               report: report,
               attachments: attachments,
+              compact: compactWorkspace,
             ),
             verification: report.isSystemIncident
                 ? null
@@ -230,10 +235,15 @@ class RiskReportDetailBody extends StatelessWidget {
 }
 
 class _EvidenceOverview extends StatelessWidget {
-  const _EvidenceOverview({required this.report, required this.attachments});
+  const _EvidenceOverview({
+    required this.report,
+    required this.attachments,
+    required this.compact,
+  });
 
   final RiskReport report;
   final List<RiskReportAttachmentView>? attachments;
+  final bool compact;
 
   @override
   Widget build(BuildContext context) {
@@ -247,11 +257,14 @@ class _EvidenceOverview extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            RiskReportStrings.submittedContent,
-            style: AppTextStyles.labelMedium,
-          ),
-          if (!report.isSystemIncident && report.orderId.isNotEmpty) ...[
+          if (!compact)
+            Text(
+              RiskReportStrings.submittedContent,
+              style: AppTextStyles.labelMedium,
+            ),
+          if (!compact &&
+              !report.isSystemIncident &&
+              report.orderId.isNotEmpty) ...[
             const SizedBox(height: AppSpacing.sm),
             OutlinedButton.icon(
               onPressed: () => showDialog<void>(
@@ -267,14 +280,35 @@ class _EvidenceOverview extends StatelessWidget {
               ),
             ),
           ],
-          const SizedBox(height: AppSpacing.sm),
+          if (!compact) const SizedBox(height: AppSpacing.sm),
           Text(
             report.description,
             style: AppTextStyles.bodyMedium.copyWith(
               color: AppColors.textSecondary,
             ),
           ),
-          if (!report.isSystemIncident) ...[
+          if (compact && !report.isSystemIncident) ...[
+            const SizedBox(height: AppSpacing.sm),
+            SupportRiskDetailsSection(
+              title: 'Bằng chứng',
+              icon: Icons.attach_file_rounded,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  RiskAttachmentSection(items: attachments),
+                  if (report.orderId.isNotEmpty)
+                    TextButton.icon(
+                      onPressed: () => showDialog<void>(
+                        context: context,
+                        builder: (_) => RiskJourneyDialog(report: report),
+                      ),
+                      icon: const Icon(Icons.route_rounded),
+                      label: const Text(RiskJourneyStrings.open),
+                    ),
+                ],
+              ),
+            ),
+          ] else if (!report.isSystemIncident) ...[
             const SizedBox(height: AppSpacing.lg),
             RiskAttachmentSection(items: attachments),
           ],

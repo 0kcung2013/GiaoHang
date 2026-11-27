@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../widgets/driver_ui_tokens.dart';
 import 'package:giaohang_design/giaohang_design.dart';
 
 import '../../../../../core/models/order_model.dart';
@@ -149,7 +150,7 @@ class _DriverDeliveryConfirmationSheetState
   Widget _photoGallery() => DriverProofPhotoField.gallery(
     galleryTitle: _isPickup ? _pickupPhotoTitle : _deliveryPhotoTitle,
     guidance: _isPickup ? _pickupPhotoGuidance : _deliveryPhotoGuidance,
-    accent: _isPickup ? AppColors.markerPickup : AppColors.success,
+    accent: _isPickup ? DriverColors.markerPickup : DriverColors.success,
     enabled: !_submitting,
     locationProvider: widget.locationProvider,
     capturePhoto: widget.capturePhoto,
@@ -191,8 +192,8 @@ class _DriverDeliveryConfirmationSheetState
       canPop: !_submitting,
       child: Container(
         decoration: const BoxDecoration(
-          color: AppColors.bgCard,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+          color: DriverColors.bgCard,
+          borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
           boxShadow: AppShadow.elevated,
         ),
         padding: EdgeInsets.fromLTRB(
@@ -219,7 +220,7 @@ class _DriverDeliveryConfirmationSheetState
                         height: 52,
                         decoration: BoxDecoration(
                           color: config.accent.withValues(alpha: 0.12),
-                          borderRadius: AppRadius.lg,
+                          borderRadius: DriverRadius.lg,
                         ),
                         child: Icon(
                           config.icon,
@@ -231,7 +232,7 @@ class _DriverDeliveryConfirmationSheetState
                       Text(
                         config.title,
                         style: AppTextStyles.headingMedium.copyWith(
-                          color: AppColors.textPrimary,
+                          color: DriverColors.textPrimary,
                           fontWeight: FontWeight.w800,
                         ),
                       ),
@@ -240,7 +241,7 @@ class _DriverDeliveryConfirmationSheetState
                         Text(
                           description,
                           style: AppTextStyles.bodyMedium.copyWith(
-                            color: AppColors.textSecondary,
+                            color: DriverColors.textSecondary,
                           ),
                         ),
                       ],
@@ -250,13 +251,13 @@ class _DriverDeliveryConfirmationSheetState
                           width: double.infinity,
                           padding: const EdgeInsets.all(AppSpacing.md),
                           decoration: const BoxDecoration(
-                            color: AppColors.accentLight,
-                            borderRadius: AppRadius.md,
+                            color: DriverColors.accentLight,
+                            borderRadius: DriverRadius.md,
                           ),
                           child: Text(
                             '$_receiverCollectionLabel: ${formatVnd(collectionAmount)}',
                             style: AppTextStyles.labelMedium.copyWith(
-                              color: AppColors.textPrimary,
+                              color: DriverColors.textPrimary,
                             ),
                           ),
                         ),
@@ -273,7 +274,7 @@ class _DriverDeliveryConfirmationSheetState
                           child: Text(
                             _error!,
                             style: AppTextStyles.bodySmall.copyWith(
-                              color: AppColors.error,
+                              color: DriverColors.error,
                             ),
                           ),
                         ),
@@ -291,8 +292,8 @@ class _DriverDeliveryConfirmationSheetState
                           ? null
                           : () => Navigator.of(context).pop(),
                       style: OutlinedButton.styleFrom(
-                        foregroundColor: AppColors.textSecondary,
-                        side: const BorderSide(color: AppColors.border),
+                        foregroundColor: DriverColors.textSecondary,
+                        side: const BorderSide(color: DriverColors.border),
                         minimumSize: const Size.fromHeight(52),
                         padding: const EdgeInsets.symmetric(
                           horizontal: AppSpacing.sm,
@@ -302,7 +303,7 @@ class _DriverDeliveryConfirmationSheetState
                           fontWeight: FontWeight.w700,
                         ),
                         shape: RoundedRectangleBorder(
-                          borderRadius: AppRadius.full,
+                          borderRadius: DriverRadius.full,
                         ),
                       ),
                       child: const Text('Quay lại'),
@@ -321,10 +322,10 @@ class _DriverDeliveryConfirmationSheetState
                       ),
                       style: FilledButton.styleFrom(
                         backgroundColor: config.accent,
-                        disabledBackgroundColor: AppColors.border,
+                        disabledBackgroundColor: DriverColors.border,
                         foregroundColor: _isDelivery
-                            ? AppColors.primary
-                            : AppColors.textOnAccent,
+                            ? DriverColors.primary
+                            : DriverColors.textOnAccent,
                         minimumSize: const Size.fromHeight(52),
                         padding: const EdgeInsets.symmetric(
                           horizontal: AppSpacing.md,
@@ -334,7 +335,7 @@ class _DriverDeliveryConfirmationSheetState
                           fontWeight: FontWeight.w700,
                         ),
                         shape: RoundedRectangleBorder(
-                          borderRadius: AppRadius.full,
+                          borderRadius: DriverRadius.full,
                         ),
                       ),
                     ),
@@ -358,8 +359,8 @@ class _SheetHandle extends StatelessWidget {
       width: 42,
       height: 4,
       decoration: BoxDecoration(
-        color: AppColors.border,
-        borderRadius: AppRadius.full,
+        color: DriverColors.border,
+        borderRadius: DriverRadius.full,
       ),
     );
   }
@@ -380,7 +381,7 @@ _config(DriverDeliveryAction action) {
           'Ghi nhận đã đến điểm lấy hàng và bắt đầu thời gian chờ người gửi.',
       confirmLabel: 'Đã đến điểm lấy hàng',
       icon: Icons.location_on_rounded,
-      accent: AppColors.accent,
+      accent: DriverColors.accent,
     ),
     DriverDeliveryAction.confirmPickup => throw StateError(
       'Pickup uses its own form',
@@ -390,21 +391,21 @@ _config(DriverDeliveryAction action) {
       description: 'Đồng bộ trạng thái đơn và chuyển lộ trình sang người nhận.',
       confirmLabel: 'Đã lấy hàng',
       icon: Icons.local_shipping_rounded,
-      accent: AppColors.accent,
+      accent: DriverColors.accent,
     ),
     DriverDeliveryAction.confirmDelivery => (
       title: 'Hoàn tất đơn hàng?',
       description: null,
       confirmLabel: 'Hoàn tất giao hàng',
       icon: Icons.check_circle_rounded,
-      accent: AppColors.success,
+      accent: DriverColors.success,
     ),
     DriverDeliveryAction.none => (
       title: 'Không có thao tác',
       description: 'Đơn hàng không có bước tiếp theo.',
       confirmLabel: 'Đóng',
       icon: Icons.info_outline_rounded,
-      accent: AppColors.textMuted,
+      accent: DriverColors.textMuted,
     ),
   };
 }

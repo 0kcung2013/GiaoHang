@@ -1,93 +1,100 @@
 import 'package:flutter/material.dart';
 import 'package:giaohang_design/giaohang_design.dart';
 
+import 'support_ops_style.dart';
+
 ThemeData supportWorkspaceTheme(BuildContext context) {
   final base = Theme.of(context);
   final scheme = base.colorScheme.copyWith(
-    primary: AppColors.primary,
-    onPrimary: AppColors.textOnAccent,
-    secondary: AppColors.primary,
-    surface: AppColors.bgCard,
-    onSurface: AppColors.textPrimary,
-    outline: AppColors.border,
+    primary: SupportOpsColors.accent,
+    onPrimary: Colors.white,
+    secondary: SupportOpsColors.ink,
+    surface: SupportOpsColors.cardBg,
+    onSurface: SupportOpsColors.ink,
+    outline: SupportOpsColors.cardBorder,
   );
   return base.copyWith(
     colorScheme: scheme,
     textTheme: base.textTheme.apply(
       fontFamily: AppTextStyles.bodyMedium.fontFamily,
-      bodyColor: AppColors.textPrimary,
-      displayColor: AppColors.primary,
+      bodyColor: SupportOpsColors.ink,
+      displayColor: SupportOpsColors.ink,
     ),
-    scaffoldBackgroundColor: AppColors.bgLight,
-    canvasColor: AppColors.bgCard,
-    dividerColor: AppColors.border,
-    focusColor: AppColors.accentLight,
-    hoverColor: AppColors.accentLight.withValues(alpha: 0.55),
-    splashColor: AppColors.accent.withValues(alpha: 0.08),
+    scaffoldBackgroundColor: SupportOpsColors.workspaceBg,
+    canvasColor: SupportOpsColors.cardBg,
+    dividerColor: SupportOpsColors.cardBorder,
+    focusColor: SupportOpsColors.accentSoft,
+    hoverColor: SupportOpsColors.cardHover,
+    splashColor: SupportOpsColors.accent.withValues(alpha: 0.08),
     textSelectionTheme: const TextSelectionThemeData(
-      cursorColor: AppColors.accent,
-      selectionColor: AppColors.accentLight,
+      cursorColor: SupportOpsColors.accent,
+      selectionColor: SupportOpsColors.accentSoft,
     ),
     inputDecorationTheme: InputDecorationTheme(
+      isDense: true,
       labelStyle: AppTextStyles.bodySmall.copyWith(
-        color: AppColors.textSecondary,
+        color: SupportOpsColors.inkSecondary,
       ),
-      hintStyle: AppTextStyles.bodyMedium.copyWith(
-        color: AppColors.textSecondary,
+      hintStyle: AppTextStyles.bodySmall.copyWith(
+        color: SupportOpsColors.inkMuted,
       ),
       filled: true,
-      fillColor: AppColors.bgCard,
-      contentPadding: EdgeInsets.symmetric(
-        horizontal: AppSpacing.lg,
+      fillColor: SupportOpsColors.cardBg,
+      contentPadding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.md,
         vertical: AppSpacing.md,
       ),
-      border: OutlineInputBorder(
-        borderRadius: AppRadius.md,
-        borderSide: BorderSide(color: AppColors.border),
+      border: const OutlineInputBorder(
+        borderRadius: AppRadius.sm,
+        borderSide: BorderSide(color: SupportOpsColors.cardBorder),
       ),
-      enabledBorder: OutlineInputBorder(
-        borderRadius: AppRadius.md,
-        borderSide: BorderSide(color: AppColors.border),
+      enabledBorder: const OutlineInputBorder(
+        borderRadius: AppRadius.sm,
+        borderSide: BorderSide(color: SupportOpsColors.cardBorder),
       ),
-      focusedBorder: OutlineInputBorder(
-        borderRadius: AppRadius.md,
-        borderSide: BorderSide(color: AppColors.borderFocus, width: 1.5),
+      focusedBorder: const OutlineInputBorder(
+        borderRadius: AppRadius.sm,
+        borderSide: BorderSide(color: SupportOpsColors.accent, width: 1.5),
       ),
     ),
     dialogTheme: const DialogThemeData(
-      backgroundColor: AppColors.bgCard,
+      backgroundColor: SupportOpsColors.cardBg,
       surfaceTintColor: Colors.transparent,
-      shape: RoundedRectangleBorder(borderRadius: AppRadius.xl2),
+      shape: RoundedRectangleBorder(borderRadius: AppRadius.lg),
       elevation: 16,
     ),
     popupMenuTheme: const PopupMenuThemeData(
-      color: AppColors.bgCard,
+      color: SupportOpsColors.cardBg,
       surfaceTintColor: Colors.transparent,
       elevation: 8,
-      shape: RoundedRectangleBorder(borderRadius: AppRadius.md),
+      shape: RoundedRectangleBorder(
+        borderRadius: AppRadius.md,
+        side: BorderSide(color: SupportOpsColors.cardBorder),
+      ),
     ),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
-        backgroundColor: AppColors.accent,
-        foregroundColor: AppColors.textOnAccent,
-        minimumSize: const Size(48, 48),
-        shape: const RoundedRectangleBorder(borderRadius: AppRadius.md),
-        textStyle: AppTextStyles.labelLarge,
+        backgroundColor: SupportOpsColors.accent,
+        foregroundColor: Colors.white,
+        minimumSize: const Size(48, 44),
+        shape: const RoundedRectangleBorder(borderRadius: AppRadius.sm),
+        textStyle: AppTextStyles.labelMedium,
       ),
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
-        foregroundColor: AppColors.primary,
-        minimumSize: const Size(48, 48),
-        side: const BorderSide(color: AppColors.border),
-        shape: const RoundedRectangleBorder(borderRadius: AppRadius.md),
+        foregroundColor: SupportOpsColors.ink,
+        backgroundColor: SupportOpsColors.cardBg,
+        minimumSize: const Size(48, 44),
+        side: const BorderSide(color: SupportOpsColors.cardBorder),
+        shape: const RoundedRectangleBorder(borderRadius: AppRadius.sm),
         textStyle: AppTextStyles.labelMedium,
       ),
     ),
     textButtonTheme: TextButtonThemeData(
       style: TextButton.styleFrom(
-        foregroundColor: AppColors.primary,
-        minimumSize: const Size(48, 48),
+        foregroundColor: SupportOpsColors.inkSecondary,
+        minimumSize: const Size(44, 42),
         textStyle: AppTextStyles.labelMedium,
       ),
     ),

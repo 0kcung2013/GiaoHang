@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../core/theme/mobile_ui_style.dart';
 import 'package:giaohang_design/giaohang_design.dart';
 import 'package:giaohang_domain/giaohang_domain.dart';
 
@@ -46,7 +47,9 @@ class RiskReasonStep extends StatelessWidget {
           const SizedBox(height: AppSpacing.xs),
           Text(
             errorText!,
-            style: AppTextStyles.bodySmall.copyWith(color: AppColors.error),
+            style: AppTextStyles.bodySmall.copyWith(
+              color: MobileUiStyle.of(context).error,
+            ),
           ),
         ],
       ],
@@ -72,19 +75,23 @@ class _ReasonTile extends StatelessWidget {
       button: true,
       selected: selected,
       child: Material(
-        color: selected ? AppColors.accentLight : AppColors.bgCard,
-        borderRadius: AppRadius.md,
+        color: selected
+            ? MobileUiStyle.of(context).accentLight
+            : MobileUiStyle.of(context).bgCard,
+        borderRadius: MobileUiStyle.of(context).radius.md,
         child: InkWell(
           onTap: onTap,
-          borderRadius: AppRadius.md,
+          borderRadius: MobileUiStyle.of(context).radius.md,
           child: AnimatedContainer(
             duration: AppDuration.fast,
             constraints: const BoxConstraints(minHeight: 56),
             padding: const EdgeInsets.all(AppSpacing.lg),
             decoration: BoxDecoration(
-              borderRadius: AppRadius.md,
+              borderRadius: MobileUiStyle.of(context).radius.md,
               border: Border.all(
-                color: selected ? AppColors.accent : AppColors.border,
+                color: selected
+                    ? MobileUiStyle.of(context).accent
+                    : MobileUiStyle.of(context).border,
                 width: selected ? 1.5 : 1,
               ),
             ),
@@ -101,9 +108,9 @@ class _ReasonTile extends StatelessWidget {
                 ),
                 if (selected) ...[
                   const SizedBox(width: AppSpacing.sm),
-                  const Icon(
+                  Icon(
                     Icons.check_circle_rounded,
-                    color: AppColors.accent,
+                    color: MobileUiStyle.of(context).accent,
                     size: 20,
                   ),
                 ],

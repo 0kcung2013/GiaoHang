@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../core/theme/mobile_ui_style.dart';
 import 'package:giaohang_design/giaohang_design.dart';
 import 'package:giaohang_domain/giaohang_domain.dart';
 
@@ -22,9 +23,12 @@ class DriverReturnMissionCard extends StatelessWidget {
         width: double.infinity,
         padding: const EdgeInsets.all(AppSpacing.lg),
         decoration: BoxDecoration(
-          color: AppColors.primary,
-          borderRadius: AppRadius.lg,
-          border: Border.all(color: AppColors.warning, width: 2),
+          color: MobileUiStyle.of(context).primary,
+          borderRadius: MobileUiStyle.of(context).radius.lg,
+          border: Border.all(
+            color: MobileUiStyle.of(context).warning,
+            width: 2,
+          ),
           boxShadow: AppShadow.elevated,
         ),
         child: Column(
@@ -32,9 +36,9 @@ class DriverReturnMissionCard extends StatelessWidget {
           children: [
             Row(
               children: [
-                const Icon(
+                Icon(
                   Icons.keyboard_return_rounded,
-                  color: AppColors.warning,
+                  color: MobileUiStyle.of(context).warning,
                 ),
                 const SizedBox(width: AppSpacing.sm),
                 Expanded(
@@ -43,7 +47,7 @@ class DriverReturnMissionCard extends StatelessWidget {
                         ? 'Đang nhận lệnh hoàn đơn'
                         : 'Hoàn hàng về điểm chỉ định',
                     style: AppTextStyles.headingSmall.copyWith(
-                      color: AppColors.textOnDark,
+                      color: MobileUiStyle.of(context).textOnDark,
                     ),
                   ),
                 ),
@@ -56,7 +60,9 @@ class DriverReturnMissionCard extends StatelessWidget {
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
               style: AppTextStyles.bodySmall.copyWith(
-                color: AppColors.textOnDark.withValues(alpha: .82),
+                color: MobileUiStyle.of(
+                  context,
+                ).textOnDark.withValues(alpha: .82),
               ),
             ),
             if (item != null) ...[
@@ -72,11 +78,11 @@ class DriverReturnMissionCard extends StatelessWidget {
                         : 'Tiếp tục lộ trình',
                   ),
                   style: FilledButton.styleFrom(
-                    backgroundColor: AppColors.warning,
-                    foregroundColor: AppColors.textOnAccent,
+                    backgroundColor: MobileUiStyle.of(context).warning,
+                    foregroundColor: MobileUiStyle.of(context).textOnAccent,
                     minimumSize: const Size.fromHeight(48),
-                    shape: const RoundedRectangleBorder(
-                      borderRadius: AppRadius.md,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: MobileUiStyle.of(context).radius.md,
                     ),
                   ),
                 ),

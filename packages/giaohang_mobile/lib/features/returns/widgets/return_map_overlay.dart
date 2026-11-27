@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../core/theme/mobile_ui_style.dart';
 import 'package:giaohang_design/giaohang_design.dart';
 
 import '../../../core/utils/delivery_map_utils.dart';
@@ -58,9 +59,9 @@ class ReturnMapOverlay extends StatelessWidget {
                 Expanded(
                   child: Container(
                     padding: const EdgeInsets.all(AppSpacing.md),
-                    decoration: const BoxDecoration(
-                      color: AppColors.bgCard,
-                      borderRadius: AppRadius.lg,
+                    decoration: BoxDecoration(
+                      color: MobileUiStyle.of(context).bgCard,
+                      borderRadius: MobileUiStyle.of(context).radius.lg,
                       boxShadow: AppShadow.subtle,
                     ),
                     child: Column(
@@ -81,7 +82,7 @@ class ReturnMapOverlay extends StatelessWidget {
                           Text(
                             '${DeliveryMapUtils.formatDistance(distance!)}${duration == null ? '' : ' · ${DeliveryMapUtils.formatDuration(duration!)}'}',
                             style: AppTextStyles.bodySmall.copyWith(
-                              color: AppColors.textSecondary,
+                              color: MobileUiStyle.of(context).textSecondary,
                             ),
                           ),
                       ],
@@ -107,9 +108,9 @@ class ReturnMapOverlay extends StatelessWidget {
                 if (previewFailed || (isReturnRoute && state.error != null))
                   Container(
                     padding: const EdgeInsets.all(AppSpacing.sm),
-                    decoration: const BoxDecoration(
-                      color: AppColors.bgCard,
-                      borderRadius: AppRadius.md,
+                    decoration: BoxDecoration(
+                      color: MobileUiStyle.of(context).bgCard,
+                      borderRadius: MobileUiStyle.of(context).radius.md,
                     ),
                     child: Text(
                       previewFailed
@@ -155,14 +156,23 @@ class ReturnMapOverlay extends StatelessWidget {
                                   ),
                                   style: FilledButton.styleFrom(
                                     textStyle: AppTextStyles.labelMedium,
-                                    backgroundColor: AppColors.primary,
-                                    foregroundColor: AppColors.textOnDark,
-                                    disabledBackgroundColor: AppColors.bgCard,
-                                    disabledForegroundColor:
-                                        AppColors.textSecondary,
+                                    backgroundColor: MobileUiStyle.of(
+                                      context,
+                                    ).primary,
+                                    foregroundColor: MobileUiStyle.of(
+                                      context,
+                                    ).textOnDark,
+                                    disabledBackgroundColor: MobileUiStyle.of(
+                                      context,
+                                    ).bgCard,
+                                    disabledForegroundColor: MobileUiStyle.of(
+                                      context,
+                                    ).textSecondary,
                                     minimumSize: const Size(88, 48),
-                                    shape: const RoundedRectangleBorder(
-                                      borderRadius: AppRadius.full,
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: MobileUiStyle.of(
+                                        context,
+                                      ).radius.full,
                                     ),
                                   ),
                                 ),
@@ -189,7 +199,7 @@ class ReturnMapOverlay extends StatelessWidget {
                 Text(
                   ReturnNavigationStrings.osmAttribution,
                   style: AppTextStyles.labelSmall.copyWith(
-                    color: AppColors.textPrimary,
+                    color: MobileUiStyle.of(context).textPrimary,
                   ),
                 ),
               ],

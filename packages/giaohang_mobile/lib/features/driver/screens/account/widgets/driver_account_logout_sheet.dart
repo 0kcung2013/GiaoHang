@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../widgets/driver_ui_tokens.dart';
 
 import 'package:giaohang_design/giaohang_design.dart';
 
@@ -29,8 +30,8 @@ class _DriverAccountLogoutSheet extends StatelessWidget {
         AppSpacing.xl2,
       ),
       decoration: const BoxDecoration(
-        color: AppColors.bgCard,
-        borderRadius: AppRadius.xl2,
+        color: DriverColors.bgCard,
+        borderRadius: DriverRadius.xl2,
         boxShadow: AppShadow.elevated,
       ),
       child: Column(
@@ -40,8 +41,8 @@ class _DriverAccountLogoutSheet extends StatelessWidget {
             width: 40,
             height: 4,
             decoration: BoxDecoration(
-              color: AppColors.border,
-              borderRadius: AppRadius.full,
+              color: DriverColors.border,
+              borderRadius: DriverRadius.full,
             ),
           ),
           const SizedBox(height: AppSpacing.xl),
@@ -49,12 +50,12 @@ class _DriverAccountLogoutSheet extends StatelessWidget {
             width: 56,
             height: 56,
             decoration: BoxDecoration(
-              color: AppColors.error.withValues(alpha: 0.1),
-              borderRadius: AppRadius.lg,
+              color: DriverColors.error.withValues(alpha: 0.1),
+              borderRadius: DriverRadius.lg,
             ),
             child: const Icon(
               Icons.logout_rounded,
-              color: AppColors.error,
+              color: DriverColors.error,
               size: 28,
             ),
           ),
@@ -63,7 +64,7 @@ class _DriverAccountLogoutSheet extends StatelessWidget {
             DriverAccountStrings.signOutTitle,
             textAlign: TextAlign.center,
             style: AppTextStyles.headingMedium.copyWith(
-              color: AppColors.textPrimary,
+              color: DriverColors.textPrimary,
             ),
           ),
           const SizedBox(height: AppSpacing.sm),
@@ -71,7 +72,7 @@ class _DriverAccountLogoutSheet extends StatelessWidget {
             DriverAccountStrings.signOutMessage,
             textAlign: TextAlign.center,
             style: AppTextStyles.bodyMedium.copyWith(
-              color: AppColors.textSecondary,
+              color: DriverColors.textSecondary,
             ),
           ),
           const SizedBox(height: AppSpacing.xl2),
@@ -80,8 +81,8 @@ class _DriverAccountLogoutSheet extends StatelessWidget {
               Expanded(
                 child: _SheetButton(
                   label: DriverAccountStrings.cancel,
-                  foregroundColor: AppColors.textPrimary,
-                  backgroundColor: AppColors.bgLight,
+                  foregroundColor: DriverColors.textPrimary,
+                  backgroundColor: DriverColors.bgLight,
                   onTap: () => Navigator.of(context).pop(false),
                 ),
               ),
@@ -89,8 +90,8 @@ class _DriverAccountLogoutSheet extends StatelessWidget {
               Expanded(
                 child: _SheetButton(
                   label: DriverAccountStrings.signOut,
-                  foregroundColor: AppColors.textOnAccent,
-                  backgroundColor: AppColors.error,
+                  foregroundColor: DriverColors.textOnAccent,
+                  backgroundColor: DriverColors.error,
                   onTap: () => Navigator.of(context).pop(true),
                 ),
               ),
@@ -121,10 +122,10 @@ class _SheetButton extends StatelessWidget {
       height: 52,
       child: Material(
         color: backgroundColor,
-        borderRadius: AppRadius.full,
+        borderRadius: DriverRadius.full,
         child: InkWell(
           onTap: onTap,
-          borderRadius: AppRadius.full,
+          borderRadius: DriverRadius.full,
           child: Center(
             child: Text(
               label,

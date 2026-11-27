@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../widgets/driver_ui_tokens.dart';
 import 'package:giaohang_design/giaohang_design.dart';
 
 import '../../../offer_transfer/models/driver_offer_transfer_state.dart';
@@ -40,12 +41,12 @@ class DriverIncomingOfferActions extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         ClipRRect(
-          borderRadius: AppRadius.full,
+          borderRadius: DriverRadius.full,
           child: LinearProgressIndicator(
             value: expired ? 0 : (seconds / 45).clamp(0.0, 1.0),
             minHeight: AppSpacing.xs,
-            color: AppColors.accent,
-            backgroundColor: AppColors.accentLight,
+            color: DriverColors.accent,
+            backgroundColor: DriverColors.accentLight,
           ),
         ),
         const SizedBox(height: AppSpacing.md),
@@ -80,7 +81,7 @@ class DriverIncomingOfferActions extends StatelessWidget {
             DriverHomeStrings.offerExpiredLabel,
             textAlign: TextAlign.center,
             style: AppTextStyles.bodySmall.copyWith(
-              color: AppColors.textSecondary,
+              color: DriverColors.textSecondary,
             ),
           )
         else
@@ -88,7 +89,7 @@ class DriverIncomingOfferActions extends StatelessWidget {
             DriverHomeStrings.offerAutoTransferHint,
             textAlign: TextAlign.center,
             style: AppTextStyles.labelSmall.copyWith(
-              color: AppColors.textSecondary,
+              color: DriverColors.textSecondary,
             ),
           ),
         if (transfers != null) DriverTransferLimitHint(state: transfers!),

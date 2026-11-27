@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../widgets/driver_ui_tokens.dart';
 
 import 'package:giaohang_design/giaohang_design.dart';
 import '../../../../../core/models/order_model.dart';
@@ -116,7 +117,7 @@ class DriverNavigationView extends StatelessWidget {
       pickupConfirmed: pickupConfirmed,
     );
     Widget buildMap(VoidCallback back, {bool includeFooter = true}) => Scaffold(
-      backgroundColor: AppColors.bgLight,
+      backgroundColor: DriverColors.bgLight,
       body: Stack(
         fit: StackFit.expand,
         children: [
@@ -271,7 +272,7 @@ class DriverNavigationView extends StatelessWidget {
                 ? Text(
                     DriverDeliveryArrivalStrings.simulationStopped,
                     style: AppTextStyles.bodySmall.copyWith(
-                      color: AppColors.textSecondary,
+                      color: DriverColors.textSecondary,
                     ),
                   )
                 : null,
@@ -366,7 +367,7 @@ class DriverNavigationView extends StatelessWidget {
           TextButton.icon(
             onPressed: isUpdatingStatus || arrivalLoading ? null : onHoldOrder,
             style: TextButton.styleFrom(
-              foregroundColor: AppColors.info,
+              foregroundColor: DriverColors.info,
               minimumSize: const Size(48, 48),
               textStyle: AppTextStyles.labelMedium,
             ),
@@ -439,9 +440,9 @@ class _NavigationInstructionCard extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.all(AppSpacing.sm),
       decoration: BoxDecoration(
-        color: AppColors.bgCard,
-        borderRadius: AppRadius.lg,
-        border: Border.all(color: AppColors.border),
+        color: DriverColors.bgCard,
+        borderRadius: DriverRadius.lg,
+        border: Border.all(color: DriverColors.border),
         boxShadow: AppShadow.card,
       ),
       child: Row(
@@ -450,14 +451,14 @@ class _NavigationInstructionCard extends StatelessWidget {
             width: 36,
             height: 36,
             decoration: BoxDecoration(
-              color: AppColors.accent,
-              borderRadius: AppRadius.md,
+              color: DriverColors.accent,
+              borderRadius: DriverRadius.md,
             ),
             child: Icon(
               arrivedAtTarget
                   ? Icons.location_on_rounded
                   : _maneuverIcon(step?.modifier),
-              color: AppColors.textOnAccent,
+              color: DriverColors.textOnAccent,
               size: 24,
             ),
           ),
@@ -471,7 +472,7 @@ class _NavigationInstructionCard extends StatelessWidget {
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: AppTextStyles.labelLarge.copyWith(
-                    color: AppColors.textPrimary,
+                    color: DriverColors.textPrimary,
                     fontWeight: FontWeight.w800,
                   ),
                 ),
@@ -488,7 +489,7 @@ class _NavigationInstructionCard extends StatelessWidget {
                           ? 'Đang tải lộ trình...'
                           : 'Còn ${DeliveryMapUtils.formatDistance(displayedDistance)}',
                       style: AppTextStyles.labelMedium.copyWith(
-                        color: AppColors.textSecondary,
+                        color: DriverColors.textSecondary,
                       ),
                     ),
                     if (!routeCompleted &&
@@ -501,14 +502,14 @@ class _NavigationInstructionCard extends StatelessWidget {
                           horizontal: AppSpacing.sm,
                         ),
                         decoration: const BoxDecoration(
-                          color: AppColors.accent,
+                          color: DriverColors.accent,
                           shape: BoxShape.circle,
                         ),
                       ),
                       Text(
                         DeliveryMapUtils.formatDuration(duration!),
                         style: AppTextStyles.labelMedium.copyWith(
-                          color: AppColors.textSecondary,
+                          color: DriverColors.textSecondary,
                         ),
                       ),
                     ],
@@ -546,15 +547,15 @@ class _MapControlButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: AppColors.bgCard,
-      borderRadius: AppRadius.full,
+      color: DriverColors.bgCard,
+      borderRadius: DriverRadius.full,
       elevation: 3,
-      shadowColor: AppColors.primary.withValues(alpha: 0.2),
+      shadowColor: DriverColors.primary.withValues(alpha: 0.2),
       child: IconButton(
         constraints: const BoxConstraints.tightFor(width: 48, height: 48),
         onPressed: onPressed,
         tooltip: tooltip,
-        icon: Icon(icon, color: AppColors.primary, size: 22),
+        icon: Icon(icon, color: DriverColors.primary, size: 22),
       ),
     );
   }
@@ -584,14 +585,14 @@ class _StatusPill extends StatelessWidget {
         vertical: AppSpacing.sm,
       ),
       decoration: BoxDecoration(
-        color: AppColors.bgCard,
-        borderRadius: AppRadius.full,
+        color: DriverColors.bgCard,
+        borderRadius: DriverRadius.full,
         boxShadow: AppShadow.card,
       ),
       child: Text(
         label,
         style: AppTextStyles.labelSmall.copyWith(
-          color: AppColors.accent,
+          color: DriverColors.accentInk,
           fontWeight: FontWeight.w800,
         ),
       ),

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../widgets/driver_ui_tokens.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 
@@ -30,7 +31,7 @@ class DriverNavigationMap extends StatelessWidget {
   final TileProvider? tileProvider;
 
   static Polyline activeRoutePolyline(List<LatLng> points) =>
-      Polyline(points: points, color: AppColors.routeLine, strokeWidth: 7);
+      Polyline(points: points, color: DriverColors.routeLine, strokeWidth: 7);
 
   static List<LatLng>? remainingRouteFor({
     required List<LatLng>? routePoints,
@@ -106,7 +107,7 @@ class DriverNavigationMap extends StatelessWidget {
                     height: 32,
                     child: const Icon(
                       Icons.location_on_rounded,
-                      color: AppColors.textMuted,
+                      color: DriverColors.textMuted,
                       size: 28,
                     ),
                   ),
@@ -127,8 +128,8 @@ class DriverNavigationMap extends StatelessWidget {
                 vertical: AppSpacing.md,
               ),
               decoration: BoxDecoration(
-                color: AppColors.bgCard,
-                borderRadius: AppRadius.lg,
+                color: DriverColors.bgCard,
+                borderRadius: DriverRadius.lg,
                 boxShadow: AppShadow.subtle,
               ),
               child: Text(status!, style: AppTextStyles.labelMedium),

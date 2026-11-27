@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../core/theme/mobile_ui_style.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -22,7 +23,7 @@ class NotificationBellButton extends ConsumerWidget {
         onPressed: null,
         icon: Icon(
           Icons.notifications_none_rounded,
-          color: AppColors.textMuted,
+          color: MobileUiStyle.of(context).textMuted,
         ),
       );
     }
@@ -47,11 +48,11 @@ class NotificationBellButton extends ConsumerWidget {
       },
       icon: Badge(
         isLabelVisible: unread > 0,
-        backgroundColor: AppColors.accent,
+        backgroundColor: MobileUiStyle.of(context).accent,
         label: Text(
           unread > 9 ? '9+' : '$unread',
           style: AppTextStyles.labelSmall.copyWith(
-            color: AppColors.textOnAccent,
+            color: MobileUiStyle.of(context).textOnAccent,
             fontSize: 10,
             fontWeight: FontWeight.w700,
             letterSpacing: 0,
@@ -61,7 +62,7 @@ class NotificationBellButton extends ConsumerWidget {
           unread > 0
               ? Icons.notifications_active_rounded
               : Icons.notifications_none_rounded,
-          color: AppColors.textPrimary,
+          color: MobileUiStyle.of(context).textPrimary,
         ),
       ),
     );

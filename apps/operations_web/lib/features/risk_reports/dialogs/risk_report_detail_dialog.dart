@@ -22,6 +22,9 @@ class RiskReportDetailDialog extends StatefulWidget {
     required this.isAdmin,
     required this.repository,
     this.embedded = false,
+    this.compactWorkspace = false,
+    this.onClose,
+    this.onChanged,
     super.key,
   });
 
@@ -30,6 +33,9 @@ class RiskReportDetailDialog extends StatefulWidget {
   final bool isAdmin;
   final RiskReportRepository repository;
   final bool embedded;
+  final bool compactWorkspace;
+  final VoidCallback? onClose;
+  final VoidCallback? onChanged;
 
   @override
   State<RiskReportDetailDialog> createState() => _RiskReportDetailDialogState();
@@ -245,6 +251,7 @@ class _RiskReportDetailDialogState extends State<RiskReportDetailDialog> {
     try {
       await ownership.takeOverReport(widget.report.id);
       await _refreshReport();
+      if (mounted) widget.onChanged?.call();
     } on PostgrestException catch (error) {
       if (mounted) setState(() => _error = error.message);
     } finally {
@@ -289,6 +296,7 @@ class _RiskReportDetailDialogState extends State<RiskReportDetailDialog> {
         );
       }
       await _refreshReport();
+      if (mounted) widget.onChanged?.call();
     } on PostgrestException catch (error) {
       if (mounted) setState(() => _error = error.message);
     } catch (_) {
@@ -316,6 +324,7 @@ class _RiskReportDetailDialogState extends State<RiskReportDetailDialog> {
       } else {
         await _loadIntervention();
       }
+      if (mounted) widget.onChanged?.call();
     } on PostgrestException catch (error) {
       if (mounted) setState(() => _error = error.message);
     } catch (_) {
@@ -351,6 +360,7 @@ class _RiskReportDetailDialogState extends State<RiskReportDetailDialog> {
       ).approve(draft);
       if (!mounted) return;
       await _refreshReport();
+      if (mounted) widget.onChanged?.call();
     } on PostgrestException catch (error) {
       if (mounted) setState(() => _error = error.message);
     } catch (_) {
@@ -378,7 +388,11 @@ class _RiskReportDetailDialogState extends State<RiskReportDetailDialog> {
     final screen = MediaQuery.sizeOf(context);
 
     final content = Material(
-      color: widget.isAdmin ? AppColors.bgWarm : AppColors.bgLight,
+      color: widget.compactWorkspace
+          ? SoftMinimalismColors.background
+          : widget.isAdmin
+          ? AppColors.bgWarm
+          : AppColors.bgLight,
       borderRadius: widget.embedded ? BorderRadius.zero : AppRadius.xl,
       elevation: 0,
       clipBehavior: Clip.antiAlias,
@@ -390,17 +404,20 @@ class _RiskReportDetailDialogState extends State<RiskReportDetailDialog> {
               await _refreshReport();
               await _loadCaseMessages();
             },
-            onClose: () {
-              if (Navigator.of(context).canPop()) {
-                Navigator.pop(context);
-              } else {
-                context.go('/support-risk');
-              }
-            },
+            onClose:
+                widget.onClose ??
+                () {
+                  if (Navigator.of(context).canPop()) {
+                    Navigator.pop(context);
+                  } else {
+                    context.go('/support-risk');
+                  }
+                },
           ),
           Expanded(
             child: RiskReportDetailBody(
               report: report,
+              compactWorkspace: widget.compactWorkspace,
               currentUserId: widget.currentUserId,
               intervention: _intervention,
               notes: _notes,

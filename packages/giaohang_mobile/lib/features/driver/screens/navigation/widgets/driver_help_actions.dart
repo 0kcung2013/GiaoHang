@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../widgets/driver_ui_tokens.dart';
 import 'package:giaohang_design/giaohang_design.dart';
 import 'package:giaohang_domain/giaohang_domain.dart';
 
@@ -77,8 +78,8 @@ class _CollapsedDriverHelpActions extends StatelessWidget {
   Future<void> _openActions(BuildContext context) async {
     final choice = await showModalBottomSheet<_DriverHelpChoice>(
       context: context,
-      backgroundColor: AppColors.bgCard,
-      shape: const RoundedRectangleBorder(borderRadius: AppRadius.xl2),
+      backgroundColor: DriverColors.bgCard,
+      shape: const RoundedRectangleBorder(borderRadius: DriverRadius.xl2),
       builder: (sheetContext) => _DriverHelpActionSheet(
         canContactSupport: order.driverId != null,
         canReportRisk:
@@ -113,17 +114,17 @@ class _CollapsedDriverHelpActions extends StatelessWidget {
       button: true,
       label: 'Hỗ trợ và báo cáo sự cố',
       child: Material(
-        color: AppColors.bgCard,
-        borderRadius: AppRadius.full,
+        color: DriverColors.bgCard,
+        borderRadius: DriverRadius.full,
         elevation: 3,
-        shadowColor: AppColors.primary.withValues(alpha: 0.2),
+        shadowColor: DriverColors.primary.withValues(alpha: 0.2),
         child: IconButton(
           key: const Key('driver-help-menu-button'),
           onPressed: () => _openActions(context),
           tooltip: 'Hỗ trợ và sự cố',
           icon: const Icon(
             Icons.headset_mic_rounded,
-            color: AppColors.info,
+            color: DriverColors.info,
             size: 22,
           ),
         ),
@@ -161,8 +162,8 @@ class _DriverHelpActionSheet extends StatelessWidget {
                 width: AppSpacing.xl4,
                 height: AppSpacing.xs,
                 decoration: BoxDecoration(
-                  color: AppColors.border,
-                  borderRadius: AppRadius.full,
+                  color: DriverColors.border,
+                  borderRadius: DriverRadius.full,
                 ),
               ),
             ),
@@ -172,7 +173,7 @@ class _DriverHelpActionSheet extends StatelessWidget {
             _DriverHelpActionTile(
               key: const Key('driver-help-support-option'),
               icon: Icons.support_agent_rounded,
-              iconColor: AppColors.info,
+              iconColor: DriverColors.info,
               title: 'Trao đổi với CSKH',
               subtitle: 'Hỏi về đơn hoặc xử lý phát sinh',
               onTap: canContactSupport
@@ -184,7 +185,7 @@ class _DriverHelpActionSheet extends StatelessWidget {
               _DriverHelpActionTile(
                 key: const Key('driver-help-risk-option'),
                 icon: Icons.report_problem_outlined,
-                iconColor: AppColors.warning,
+                iconColor: DriverColors.warning,
                 title: RiskReportStrings.driverIncidentTitle,
                 subtitle: 'Hàng hóa, nhận hàng hoặc giao hàng',
                 onTap: () => Navigator.pop(context, _DriverHelpChoice.risk),
@@ -216,17 +217,17 @@ class _DriverHelpActionTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: AppColors.bgLight,
-      borderRadius: AppRadius.lg,
+      color: DriverColors.bgLight,
+      borderRadius: DriverRadius.lg,
       child: InkWell(
         onTap: onTap,
-        borderRadius: AppRadius.lg,
+        borderRadius: DriverRadius.lg,
         child: Container(
           constraints: const BoxConstraints(minHeight: 72),
           padding: const EdgeInsets.all(AppSpacing.md),
           decoration: BoxDecoration(
-            border: Border.all(color: AppColors.border),
-            borderRadius: AppRadius.lg,
+            border: Border.all(color: DriverColors.border),
+            borderRadius: DriverRadius.lg,
           ),
           child: Row(
             children: [
@@ -235,7 +236,7 @@ class _DriverHelpActionTile extends StatelessWidget {
                 height: AppSpacing.xl5,
                 decoration: BoxDecoration(
                   color: iconColor.withValues(alpha: 0.1),
-                  borderRadius: AppRadius.md,
+                  borderRadius: DriverRadius.md,
                 ),
                 child: Icon(icon, color: iconColor, size: 24),
               ),
@@ -249,7 +250,7 @@ class _DriverHelpActionTile extends StatelessWidget {
                     Text(
                       subtitle,
                       style: AppTextStyles.bodySmall.copyWith(
-                        color: AppColors.textSecondary,
+                        color: DriverColors.textSecondary,
                       ),
                     ),
                   ],
@@ -257,7 +258,7 @@ class _DriverHelpActionTile extends StatelessWidget {
               ),
               const Icon(
                 Icons.chevron_right_rounded,
-                color: AppColors.textMuted,
+                color: DriverColors.textMuted,
               ),
             ],
           ),

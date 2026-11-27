@@ -49,8 +49,10 @@ class OrderPrintLabelHeader extends StatelessWidget {
   }
 }
 
-class OrderPrintLabelDemoNotice extends StatelessWidget {
-  const OrderPrintLabelDemoNotice({super.key});
+class OrderPrintLabelNotice extends StatelessWidget {
+  const OrderPrintLabelNotice({super.key, required this.message});
+
+  final String message;
 
   @override
   Widget build(BuildContext context) {
@@ -63,25 +65,15 @@ class OrderPrintLabelDemoNotice extends StatelessWidget {
       ),
       child: Row(
         children: [
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
-            decoration: const BoxDecoration(
-              color: AppColors.accent,
-              borderRadius: AppRadius.full,
-            ),
-            child: Text(
-              OrderPrintLabelStrings.demoBadge,
-              style: AppTextStyles.labelSmall.copyWith(
-                color: AppColors.textOnAccent,
-                fontWeight: FontWeight.w900,
-                letterSpacing: 0.6,
-              ),
-            ),
+          const Icon(
+            Icons.info_outline_rounded,
+            color: SoftMinimalismColors.accentInk,
+            size: 20,
           ),
           const SizedBox(width: AppSpacing.sm),
           Expanded(
             child: Text(
-              OrderPrintLabelStrings.demoNotice,
+              message,
               style: AppTextStyles.bodySmall.copyWith(
                 color: AppColors.textPrimary,
                 fontWeight: FontWeight.w600,
@@ -290,23 +282,19 @@ class OrderPrintLabelActionBar extends StatelessWidget {
     super.key,
     required this.copies,
     required this.isPrinting,
-    required this.hasPrinted,
     required this.onPrint,
   });
 
   final int copies;
   final bool isPrinting;
-  final bool hasPrinted;
-  final VoidCallback onPrint;
+  final VoidCallback? onPrint;
 
   @override
   Widget build(BuildContext context) {
     final label = isPrinting
         ? OrderPrintLabelStrings.printingAction
-        : hasPrinted
-        ? OrderPrintLabelStrings.printedAction
         : '${OrderPrintLabelStrings.printAction} · $copies bản';
-    final icon = hasPrinted ? Icons.check_circle_rounded : Icons.print_rounded;
+    final enabled = !isPrinting && onPrint != null;
 
     return SafeArea(
       top: false,
@@ -322,26 +310,32 @@ class OrderPrintLabelActionBar extends StatelessWidget {
           border: Border(top: BorderSide(color: AppColors.border)),
         ),
         child: Semantics(
+          enabled: enabled,
           button: true,
           label: label,
           child: Container(
             key: orderPrintLabelButtonKey,
             height: 54,
             decoration: BoxDecoration(
-              color: hasPrinted ? AppColors.success : AppColors.accent,
+              color: enabled
+                  ? SoftMinimalismColors.accent
+                  : SoftMinimalismColors.tint,
               borderRadius: AppRadius.full,
-              boxShadow: hasPrinted ? AppShadow.subtle : AppShadow.accentGlow,
             ),
             child: Material(
               color: Colors.transparent,
               borderRadius: AppRadius.full,
               child: InkWell(
-                onTap: isPrinting ? null : onPrint,
+                onTap: enabled ? onPrint : null,
                 borderRadius: AppRadius.full,
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Icon(icon, color: AppColors.textOnAccent, size: 21),
+                    const Icon(
+                      Icons.print_rounded,
+                      color: SoftMinimalismColors.ink,
+                      size: 21,
+                    ),
                     const SizedBox(width: AppSpacing.sm),
                     Flexible(
                       child: Text(
@@ -349,7 +343,7 @@ class OrderPrintLabelActionBar extends StatelessWidget {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: AppTextStyles.labelLarge.copyWith(
-                          color: AppColors.textOnAccent,
+                          color: SoftMinimalismColors.ink,
                           fontWeight: FontWeight.w800,
                         ),
                       ),

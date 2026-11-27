@@ -10,6 +10,7 @@ class DriverContactActionButton extends StatelessWidget {
     required this.label,
     required this.filled,
     required this.enabled,
+    this.toned = false,
     this.onTap,
   });
 
@@ -17,10 +18,31 @@ class DriverContactActionButton extends StatelessWidget {
   final String label;
   final bool filled;
   final bool enabled;
+  final bool toned;
   final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
+    if (toned) {
+      return FilledButton.tonalIcon(
+        onPressed: enabled ? onTap : null,
+        icon: Icon(icon, size: 18),
+        label: Text(label, textAlign: TextAlign.center),
+        style: FilledButton.styleFrom(
+          backgroundColor: SoftMinimalismColors.tint,
+          foregroundColor: SoftMinimalismColors.ink,
+          disabledBackgroundColor: SoftMinimalismColors.background,
+          disabledForegroundColor: SoftMinimalismColors.muted,
+          minimumSize: const Size(48, 48),
+          textStyle: AppTextStyles.labelMedium,
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.sm,
+            vertical: AppSpacing.md,
+          ),
+          shape: const StadiumBorder(),
+        ),
+      );
+    }
     final bg = !enabled
         ? AppColors.border.withValues(alpha: 0.5)
         : filled

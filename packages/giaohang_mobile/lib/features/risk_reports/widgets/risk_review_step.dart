@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../core/theme/mobile_ui_style.dart';
 import 'package:giaohang_design/giaohang_design.dart';
 
 import '../utils/risk_report_options.dart';
@@ -40,32 +41,41 @@ class RiskReviewStep extends StatelessWidget {
           width: double.infinity,
           padding: const EdgeInsets.all(AppSpacing.lg),
           decoration: BoxDecoration(
-            color: AppColors.bgLight,
-            borderRadius: AppRadius.lg,
-            border: Border.all(color: AppColors.border),
+            color: MobileUiStyle.of(context).bgLight,
+            borderRadius: MobileUiStyle.of(context).radius.lg,
+            border: Border.all(color: MobileUiStyle.of(context).border),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               _SummaryRow(label: 'Mã đơn', value: trackingCode),
-              const Divider(height: AppSpacing.xl2, color: AppColors.border),
+              Divider(
+                height: AppSpacing.xl2,
+                color: MobileUiStyle.of(context).border,
+              ),
               _SummaryRow(label: 'Vấn đề', value: option?.label ?? ''),
               const SizedBox(height: AppSpacing.md),
               Text('Mô tả', style: AppTextStyles.labelMedium),
               const SizedBox(height: AppSpacing.xs),
               Text(description, style: AppTextStyles.bodyMedium),
               if (hasLocation) ...[
-                const Divider(height: AppSpacing.xl2, color: AppColors.border),
+                Divider(
+                  height: AppSpacing.xl2,
+                  color: MobileUiStyle.of(context).border,
+                ),
                 _SummaryRow(
                   label: RiskReportStrings.locationSummaryLabel,
                   value: locationAddress ?? RiskReportStrings.locationResolving,
                 ),
               ],
-              const Divider(height: AppSpacing.xl2, color: AppColors.border),
+              Divider(
+                height: AppSpacing.xl2,
+                color: MobileUiStyle.of(context).border,
+              ),
               Text(
                 '$photoCount ảnh${hasLocation ? '' : ' · Không có vị trí'}',
                 style: AppTextStyles.bodySmall.copyWith(
-                  color: AppColors.textSecondary,
+                  color: MobileUiStyle.of(context).textSecondary,
                 ),
               ),
             ],
@@ -77,7 +87,7 @@ class RiskReviewStep extends StatelessWidget {
               ? RiskReportStrings.recipientReturnHint
               : RiskReportStrings.reviewHint,
           style: AppTextStyles.bodySmall.copyWith(
-            color: AppColors.textSecondary,
+            color: MobileUiStyle.of(context).textSecondary,
           ),
         ),
       ],
@@ -100,7 +110,7 @@ class _SummaryRow extends StatelessWidget {
           child: Text(
             label,
             style: AppTextStyles.bodySmall.copyWith(
-              color: AppColors.textSecondary,
+              color: MobileUiStyle.of(context).textSecondary,
             ),
           ),
         ),

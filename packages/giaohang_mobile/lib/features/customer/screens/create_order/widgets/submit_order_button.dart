@@ -18,7 +18,7 @@ class SubmitOrderButton extends StatelessWidget {
     return DecoratedBox(
       decoration: const BoxDecoration(
         color: AppColors.bgCard,
-        border: Border(top: BorderSide(color: AppColors.border)),
+        border: Border(top: BorderSide(color: SoftMinimalismColors.outline)),
       ),
       child: SafeArea(
         top: false,
@@ -31,31 +31,32 @@ class SubmitOrderButton extends StatelessWidget {
         child: FilledButton(
           onPressed: onPressed,
           style: FilledButton.styleFrom(
-            backgroundColor: AppColors.accent,
-            foregroundColor: AppColors.primary,
+            backgroundColor: SoftMinimalismColors.accent,
+            foregroundColor: SoftMinimalismColors.ink,
             minimumSize: const Size(48, 52),
             padding: const EdgeInsets.all(AppSpacing.md),
-            shape: const RoundedRectangleBorder(borderRadius: AppRadius.md),
+            shape: const StadiumBorder(),
           ),
           child: Row(
             children: [
               Expanded(
                 child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Text(
                       label,
+                      textAlign: TextAlign.center,
                       style: AppTextStyles.labelLarge.copyWith(
-                        color: AppColors.primary,
+                        color: SoftMinimalismColors.ink,
                         fontWeight: FontWeight.w800,
                       ),
                     ),
                     if (subtitle.isNotEmpty)
                       Text(
                         subtitle,
+                        textAlign: TextAlign.center,
                         style: AppTextStyles.bodySmall.copyWith(
-                          color: AppColors.primary,
+                          color: SoftMinimalismColors.ink,
                         ),
                       ),
                   ],

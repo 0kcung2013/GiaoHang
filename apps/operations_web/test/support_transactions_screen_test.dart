@@ -21,6 +21,8 @@ void main() {
       await tester.pump(const Duration(milliseconds: 200));
       await tester.pumpAndSettle();
       expect(repo.calls.last.search, 'VNPAY-old');
+      await tester.tap(find.byKey(const Key('transaction-group-filter')));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Thanh toán đơn'));
       await tester.pumpAndSettle();
       expect(repo.calls.last.group, TransactionGroup.payments);

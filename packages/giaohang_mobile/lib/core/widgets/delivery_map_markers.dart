@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import '../theme/mobile_ui_style.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:latlong2/latlong.dart';
@@ -167,7 +168,7 @@ class DriverSpeedLabel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final color = speedKmh <= 0
-        ? AppColors.textSecondary
+        ? MobileUiStyle.of(context).textSecondary
         : deliveryTrafficColor(
             level ??
                 DeliveryTrafficRouteAnalyzer.classifyMultiplier(50 / speedKmh),
@@ -177,8 +178,8 @@ class DriverSpeedLabel extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
         decoration: BoxDecoration(
-          color: AppColors.bgCard,
-          borderRadius: AppRadius.full,
+          color: MobileUiStyle.of(context).bgCard,
+          borderRadius: MobileUiStyle.of(context).radius.full,
           border: Border.all(color: color.withValues(alpha: 0.3)),
           boxShadow: AppShadow.subtle,
         ),

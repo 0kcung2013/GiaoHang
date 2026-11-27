@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../driver/screens/widgets/driver_ui_tokens.dart';
 import 'package:giaohang_design/giaohang_design.dart';
 import '../driver_auth_strings.dart';
 
@@ -13,7 +14,7 @@ class DriverAuthBrand extends StatelessWidget {
         children: [
           const Icon(
             Icons.local_shipping_rounded,
-            color: AppColors.accent,
+            color: DriverColors.accent,
             size: 28,
           ),
           const SizedBox(width: AppSpacing.sm),
@@ -21,7 +22,7 @@ class DriverAuthBrand extends StatelessWidget {
             child: Text(
               DriverAuthStrings.brand,
               style: AppTextStyles.labelLarge.copyWith(
-                color: AppColors.primary,
+                color: DriverColors.primary,
               ),
             ),
           ),

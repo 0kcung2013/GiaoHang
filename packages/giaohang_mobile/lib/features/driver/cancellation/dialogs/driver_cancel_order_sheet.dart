@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../screens/widgets/driver_ui_tokens.dart';
 import 'package:giaohang_design/giaohang_design.dart';
 
 import '../data/driver_cancellation_repository.dart';
@@ -17,10 +18,10 @@ Future<bool?> showDriverCancelOrderSheet({
   isScrollControlled: true,
   isDismissible: false,
   enableDrag: false,
-  backgroundColor: AppColors.bgCard,
+  backgroundColor: DriverColors.bgCard,
   constraints: const BoxConstraints(maxWidth: 560),
   shape: const RoundedRectangleBorder(
-    borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+    borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
   ),
   clipBehavior: Clip.antiAlias,
   builder: (_) =>
@@ -127,8 +128,8 @@ class _SheetState extends State<DriverCancelOrderSheet> {
                           width: AppSpacing.xl4,
                           height: AppSpacing.xs,
                           decoration: const BoxDecoration(
-                            color: AppColors.border,
-                            borderRadius: AppRadius.full,
+                            color: DriverColors.border,
+                            borderRadius: DriverRadius.full,
                           ),
                         ),
                       ),
@@ -139,12 +140,12 @@ class _SheetState extends State<DriverCancelOrderSheet> {
                             width: AppSpacing.xl5,
                             height: AppSpacing.xl5,
                             decoration: const BoxDecoration(
-                              color: AppColors.accentLight,
-                              borderRadius: AppRadius.lg,
+                              color: DriverColors.accentLight,
+                              borderRadius: DriverRadius.lg,
                             ),
                             child: const Icon(
                               Icons.receipt_long_rounded,
-                              color: AppColors.accent,
+                              color: DriverColors.accent,
                               size: 24,
                             ),
                           ),
@@ -156,14 +157,14 @@ class _SheetState extends State<DriverCancelOrderSheet> {
                                 Text(
                                   DriverCancellationStrings.title,
                                   style: AppTextStyles.headingLarge.copyWith(
-                                    color: AppColors.textPrimary,
+                                    color: DriverColors.textPrimary,
                                   ),
                                 ),
                                 const SizedBox(height: AppSpacing.xs),
                                 Text(
                                   DriverCancellationStrings.chooseReason,
                                   style: AppTextStyles.bodySmall.copyWith(
-                                    color: AppColors.textSecondary,
+                                    color: DriverColors.textSecondary,
                                   ),
                                 ),
                               ],
@@ -221,8 +222,8 @@ class _SheetState extends State<DriverCancelOrderSheet> {
 
   Widget _actions(bool enabled) => DecoratedBox(
     decoration: const BoxDecoration(
-      color: AppColors.bgCard,
-      border: Border(top: BorderSide(color: AppColors.border)),
+      color: DriverColors.bgCard,
+      border: Border(top: BorderSide(color: DriverColors.border)),
     ),
     child: Padding(
       padding: const EdgeInsets.fromLTRB(
@@ -240,12 +241,14 @@ class _SheetState extends State<DriverCancelOrderSheet> {
             style: FilledButton.styleFrom(
               minimumSize: const Size.fromHeight(52),
               padding: const EdgeInsets.all(AppSpacing.lg),
-              backgroundColor: AppColors.error,
-              foregroundColor: AppColors.textOnAccent,
-              disabledBackgroundColor: AppColors.bgLight,
-              disabledForegroundColor: AppColors.textSecondary,
+              backgroundColor: DriverColors.error,
+              foregroundColor: DriverColors.textOnAccent,
+              disabledBackgroundColor: DriverColors.bgLight,
+              disabledForegroundColor: DriverColors.textSecondary,
               textStyle: AppTextStyles.labelLarge,
-              shape: const RoundedRectangleBorder(borderRadius: AppRadius.lg),
+              shape: const RoundedRectangleBorder(
+                borderRadius: DriverRadius.full,
+              ),
             ),
             child: Text(
               _submitting
@@ -260,7 +263,7 @@ class _SheetState extends State<DriverCancelOrderSheet> {
                 : () => Navigator.of(context).pop(false),
             style: TextButton.styleFrom(
               minimumSize: const Size.fromHeight(48),
-              foregroundColor: AppColors.textPrimary,
+              foregroundColor: DriverColors.textPrimary,
               textStyle: AppTextStyles.labelLarge,
             ),
             child: const Text(DriverCancellationStrings.keepOrder),
@@ -309,15 +312,15 @@ class _SheetState extends State<DriverCancelOrderSheet> {
                 vertical: AppSpacing.sm,
               ),
               decoration: BoxDecoration(
-                color: AppColors.border.withValues(alpha: 0.5),
-                borderRadius: AppRadius.sm,
+                color: DriverColors.border.withValues(alpha: 0.5),
+                borderRadius: DriverRadius.sm,
               ),
               child: Row(
                 children: [
                   const Icon(
                     Icons.access_time_rounded,
                     size: 18,
-                    color: AppColors.textSecondary,
+                    color: DriverColors.textSecondary,
                   ),
                   const SizedBox(width: AppSpacing.sm),
                   Expanded(
@@ -326,7 +329,7 @@ class _SheetState extends State<DriverCancelOrderSheet> {
                         DriverCancellationPolicy.formatRemaining(remaining),
                       ),
                       style: AppTextStyles.labelMedium.copyWith(
-                        color: AppColors.textSecondary,
+                        color: DriverColors.textSecondary,
                       ),
                     ),
                   ),
@@ -345,10 +348,10 @@ class _SheetState extends State<DriverCancelOrderSheet> {
   }) => Container(
     padding: const EdgeInsets.all(AppSpacing.lg),
     decoration: BoxDecoration(
-      color: (error ? AppColors.error : AppColors.warning).withValues(
+      color: (error ? DriverColors.error : DriverColors.warning).withValues(
         alpha: 0.08,
       ),
-      borderRadius: AppRadius.md,
+      borderRadius: DriverRadius.md,
     ),
     child: Row(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -356,7 +359,7 @@ class _SheetState extends State<DriverCancelOrderSheet> {
         Icon(
           error ? Icons.error_outline_rounded : icon,
           size: 22,
-          color: error ? AppColors.error : AppColors.textPrimary,
+          color: error ? DriverColors.error : DriverColors.textPrimary,
         ),
         const SizedBox(width: AppSpacing.md),
         Expanded(
@@ -366,7 +369,7 @@ class _SheetState extends State<DriverCancelOrderSheet> {
               Text(
                 message,
                 style: AppTextStyles.bodySmall.copyWith(
-                  color: AppColors.textPrimary,
+                  color: DriverColors.textPrimary,
                   fontWeight: FontWeight.w600,
                 ),
               ),
@@ -375,7 +378,7 @@ class _SheetState extends State<DriverCancelOrderSheet> {
                 Text(
                   detail,
                   style: AppTextStyles.bodySmall.copyWith(
-                    color: AppColors.textSecondary,
+                    color: DriverColors.textSecondary,
                   ),
                 ),
               ],

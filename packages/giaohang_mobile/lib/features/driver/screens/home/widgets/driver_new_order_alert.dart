@@ -1,4 +1,5 @@
 import 'dart:async';
+import '../../widgets/driver_ui_tokens.dart';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -134,14 +135,14 @@ class _DriverNewOrderAlertState extends State<DriverNewOrderAlert>
             padding: const EdgeInsets.all(AppSpacing.lg),
             decoration: BoxDecoration(
               gradient: const LinearGradient(
-                colors: [AppColors.accent, Color(0xFFFF8A4C)],
+                colors: [DriverColors.accent, Color(0xFFFF8A4C)],
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
               ),
-              borderRadius: AppRadius.xl,
+              borderRadius: DriverRadius.xl,
               boxShadow: [
                 BoxShadow(
-                  color: AppColors.accent.withValues(alpha: 0.3),
+                  color: DriverColors.accent.withValues(alpha: 0.3),
                   blurRadius: 24,
                   offset: const Offset(0, 8),
                 ),
@@ -159,11 +160,11 @@ class _DriverNewOrderAlertState extends State<DriverNewOrderAlert>
                         width: 52,
                         height: 52,
                         decoration: BoxDecoration(
-                          color: AppColors.bgCard,
+                          color: DriverColors.bgCard,
                           shape: BoxShape.circle,
                           boxShadow: [
                             BoxShadow(
-                              color: AppColors.bgCard.withValues(
+                              color: DriverColors.bgCard.withValues(
                                 alpha: 0.22 + pulse * 0.28,
                               ),
                               blurRadius: 12 + pulse * 12,
@@ -177,7 +178,7 @@ class _DriverNewOrderAlertState extends State<DriverNewOrderAlert>
                   },
                   child: const Icon(
                     Icons.notifications_active_rounded,
-                    color: AppColors.accent,
+                    color: DriverColors.accent,
                     size: 26,
                   ),
                 ),
@@ -191,7 +192,7 @@ class _DriverNewOrderAlertState extends State<DriverNewOrderAlert>
                             ? 'Có đơn mới đang chờ'
                             : 'Có $count đơn đang chờ',
                         style: AppTextStyles.headingSmall.copyWith(
-                          color: AppColors.textOnDark,
+                          color: DriverColors.textOnDark,
                           fontWeight: FontWeight.w800,
                         ),
                       ),
@@ -203,7 +204,9 @@ class _DriverNewOrderAlertState extends State<DriverNewOrderAlert>
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: AppTextStyles.bodySmall.copyWith(
-                          color: AppColors.textOnDark.withValues(alpha: 0.78),
+                          color: DriverColors.textOnDark.withValues(
+                            alpha: 0.78,
+                          ),
                         ),
                       ),
                     ],
@@ -216,16 +219,16 @@ class _DriverNewOrderAlertState extends State<DriverNewOrderAlert>
                     vertical: AppSpacing.xs,
                   ),
                   decoration: BoxDecoration(
-                    color: AppColors.textOnDark.withValues(alpha: 0.12),
-                    borderRadius: AppRadius.full,
+                    color: DriverColors.textOnDark.withValues(alpha: 0.12),
+                    borderRadius: DriverRadius.full,
                     border: Border.all(
-                      color: AppColors.textOnDark.withValues(alpha: 0.16),
+                      color: DriverColors.textOnDark.withValues(alpha: 0.16),
                     ),
                   ),
                   child: Text(
                     count.toString(),
                     style: AppTextStyles.labelMedium.copyWith(
-                      color: AppColors.textOnAccent,
+                      color: DriverColors.textOnAccent,
                       fontWeight: FontWeight.w800,
                     ),
                   ),

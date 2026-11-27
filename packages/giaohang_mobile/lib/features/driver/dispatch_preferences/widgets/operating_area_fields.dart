@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../screens/widgets/driver_ui_tokens.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:giaohang_design/giaohang_design.dart';
 
@@ -136,12 +137,12 @@ class _AreaSelectorsState extends State<_AreaSelectors> {
         ),
         const SizedBox(height: AppSpacing.md),
         InkWell(
-          borderRadius: AppRadius.sm,
+          borderRadius: DriverRadius.sm,
           onTap: () => showModalBottomSheet<void>(
             context: context,
             showDragHandle: true,
             useSafeArea: true,
-            backgroundColor: AppColors.bgCard,
+            backgroundColor: DriverColors.bgCard,
             builder: (_) => Padding(
               padding: const EdgeInsets.fromLTRB(
                 AppSpacing.xl2,
@@ -178,14 +179,14 @@ class _AreaSelectorsState extends State<_AreaSelectors> {
                 const Icon(
                   Icons.info_outline_rounded,
                   size: 18,
-                  color: AppColors.textSecondary,
+                  color: DriverColors.textSecondary,
                 ),
                 const SizedBox(width: AppSpacing.sm),
                 Expanded(
                   child: Text(
                     DispatchPreferencesStrings.legacyLabel,
                     style: AppTextStyles.bodySmall.copyWith(
-                      color: AppColors.textSecondary,
+                      color: DriverColors.textSecondary,
                     ),
                   ),
                 ),

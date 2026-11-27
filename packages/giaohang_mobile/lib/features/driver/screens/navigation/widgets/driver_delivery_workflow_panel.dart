@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../widgets/driver_ui_tokens.dart';
 
 import 'package:giaohang_design/giaohang_design.dart';
 import '../../../../../core/models/order_model.dart';
@@ -50,9 +51,9 @@ class DriverDeliveryWorkflowPanel extends StatelessWidget {
     return Container(
       width: double.infinity,
       decoration: const BoxDecoration(
-        color: AppColors.bgCard,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-        border: Border(top: BorderSide(color: AppColors.border)),
+        color: DriverColors.bgCard,
+        borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
+        border: Border(top: BorderSide(color: DriverColors.border)),
         boxShadow: AppShadow.elevated,
       ),
       child: SafeArea(
@@ -71,8 +72,8 @@ class DriverDeliveryWorkflowPanel extends StatelessWidget {
                 width: 42,
                 height: 4,
                 decoration: BoxDecoration(
-                  color: AppColors.border,
-                  borderRadius: AppRadius.full,
+                  color: DriverColors.border,
+                  borderRadius: DriverRadius.full,
                 ),
               ),
             ),
@@ -90,7 +91,7 @@ class DriverDeliveryWorkflowPanel extends StatelessWidget {
                   height: 44,
                   decoration: BoxDecoration(
                     color: workflow.accent.withValues(alpha: 0.12),
-                    borderRadius: AppRadius.md,
+                    borderRadius: DriverRadius.md,
                   ),
                   child: Icon(
                     workflow.primaryIcon,
@@ -115,7 +116,7 @@ class DriverDeliveryWorkflowPanel extends StatelessWidget {
                       Text(
                         workflow.title,
                         style: AppTextStyles.headingSmall.copyWith(
-                          color: AppColors.textPrimary,
+                          color: DriverColors.textPrimary,
                           fontWeight: FontWeight.w800,
                         ),
                       ),
@@ -171,10 +172,10 @@ class _DeliveryProgress extends StatelessWidget {
         final completed = index < currentStep;
         final active = index == currentStep;
         final color = completed
-            ? AppColors.success
+            ? DriverColors.success
             : active
             ? accent
-            : AppColors.border;
+            : DriverColors.border;
 
         return Expanded(
           child: Row(
@@ -187,7 +188,9 @@ class _DeliveryProgress extends StatelessWidget {
                       width: active ? 24 : 20,
                       height: active ? 24 : 20,
                       decoration: BoxDecoration(
-                        color: completed || active ? color : AppColors.bgCard,
+                        color: completed || active
+                            ? color
+                            : DriverColors.bgCard,
                         shape: BoxShape.circle,
                         border: Border.all(color: color, width: 2),
                       ),
@@ -195,13 +198,13 @@ class _DeliveryProgress extends StatelessWidget {
                           ? const Icon(
                               Icons.check_rounded,
                               size: 14,
-                              color: AppColors.textOnAccent,
+                              color: DriverColors.textOnAccent,
                             )
                           : active
                           ? Container(
                               margin: const EdgeInsets.all(6),
                               decoration: const BoxDecoration(
-                                color: AppColors.textOnAccent,
+                                color: DriverColors.textOnAccent,
                                 shape: BoxShape.circle,
                               ),
                             )
@@ -213,8 +216,8 @@ class _DeliveryProgress extends StatelessWidget {
                       maxLines: 1,
                       style: AppTextStyles.labelSmall.copyWith(
                         color: completed || active
-                            ? AppColors.textPrimary
-                            : AppColors.textMuted,
+                            ? DriverColors.textPrimary
+                            : DriverColors.textMuted,
                         fontWeight: active ? FontWeight.w800 : FontWeight.w600,
                         letterSpacing: 0,
                         fontSize: 10,
@@ -229,8 +232,8 @@ class _DeliveryProgress extends StatelessWidget {
                   height: 2,
                   margin: const EdgeInsets.only(bottom: 20),
                   color: index < currentStep
-                      ? AppColors.success
-                      : AppColors.border,
+                      ? DriverColors.success
+                      : DriverColors.border,
                 ),
             ],
           ),
@@ -263,13 +266,15 @@ class _DestinationCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final accent = isDelivery ? AppColors.markerDrop : AppColors.markerPickup;
+    final accent = isDelivery
+        ? DriverColors.markerDrop
+        : DriverColors.markerPickup;
     return Container(
       padding: const EdgeInsets.all(AppSpacing.md),
       decoration: BoxDecoration(
-        color: AppColors.bgLight,
-        borderRadius: AppRadius.lg,
-        border: Border.all(color: AppColors.border),
+        color: DriverColors.bgLight,
+        borderRadius: DriverRadius.lg,
+        border: Border.all(color: DriverColors.border),
       ),
       child: Row(
         children: [
@@ -298,7 +303,7 @@ class _DestinationCard extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: AppTextStyles.labelMedium.copyWith(
-                      color: AppColors.textPrimary,
+                      color: DriverColors.textPrimary,
                       fontWeight: FontWeight.w800,
                     ),
                   ),
@@ -307,7 +312,7 @@ class _DestinationCard extends StatelessWidget {
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: AppTextStyles.bodySmall.copyWith(
-                    color: AppColors.textSecondary,
+                    color: DriverColors.textSecondary,
                   ),
                 ),
                 if (remainingDistanceMeters != null) ...[
@@ -330,8 +335,8 @@ class _DestinationCard extends StatelessWidget {
               onPressed: onCallRecipient,
               tooltip: 'Gọi người nhận',
               style: IconButton.styleFrom(
-                backgroundColor: AppColors.success.withValues(alpha: 0.12),
-                foregroundColor: AppColors.success,
+                backgroundColor: DriverColors.success.withValues(alpha: 0.12),
+                foregroundColor: DriverColors.success,
               ),
               icon: const Icon(Icons.call_rounded, size: 20),
             ),
@@ -351,14 +356,14 @@ class _ProofLocationHint extends StatelessWidget {
         const Icon(
           Icons.location_searching_rounded,
           size: 17,
-          color: AppColors.warning,
+          color: DriverColors.warning,
         ),
         const SizedBox(width: AppSpacing.sm),
         Expanded(
           child: Text(
             DriverNavigationStrings.swipeProofHint,
             style: AppTextStyles.labelSmall.copyWith(
-              color: AppColors.textSecondary,
+              color: DriverColors.textSecondary,
               fontWeight: FontWeight.w600,
             ),
           ),
@@ -379,13 +384,13 @@ class _ArrivalBadge extends StatelessWidget {
         vertical: AppSpacing.xs,
       ),
       decoration: BoxDecoration(
-        color: AppColors.success.withValues(alpha: 0.12),
-        borderRadius: AppRadius.full,
+        color: DriverColors.success.withValues(alpha: 0.12),
+        borderRadius: DriverRadius.full,
       ),
       child: Text(
         'Đã đến',
         style: AppTextStyles.labelSmall.copyWith(
-          color: AppColors.success,
+          color: DriverColors.success,
           fontWeight: FontWeight.w800,
         ),
       ),

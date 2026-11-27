@@ -18,8 +18,9 @@ void main() {
     final balancePanel = tester.widget<Container>(
       find.byKey(const ValueKey('customer_wallet_balance_panel')),
     );
-    final gradient = (balancePanel.decoration! as BoxDecoration).gradient!;
-    expect(gradient.colors, [AppColors.bgCard, AppColors.accentLight]);
+    final decoration = balancePanel.decoration! as BoxDecoration;
+    expect(decoration.color, SoftMinimalismColors.surface);
+    expect(decoration.gradient, isNull);
 
     await tester.tap(find.text('Rút tiền'));
     await tester.pumpAndSettle();

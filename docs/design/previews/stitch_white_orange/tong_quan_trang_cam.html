@@ -1,0 +1,663 @@
+<!DOCTYPE html>
+
+<html lang="vi">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Tổng quan · Trắng &amp; Cam</title>
+<!-- Google Fonts: Plus Jakarta Sans & JetBrains Mono -->
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&amp;family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<!-- Tailwind CSS CDN -->
+<script src="https://cdn.tailwindcss.com"></script>
+<!-- Material Symbols Outlined -->
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/>
+<script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace'],
+          },
+          colors: {
+            page: '#FAFAFA',
+            surface: '#FFFFFF',
+            dark: '#111827',
+            navy: '#0F1B2D',
+            secondary: '#6B7280',
+            borderline: '#E5E7EB',
+            brand: '#FF6B35',
+            'brand-subtle': '#FFF3ED',
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      background-color: #FAFAFA;
+      color: #111827;
+      -webkit-font-smoothing: antialiased;
+    }
+    .material-symbols-rounded {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 20;
+      font-size: 20px;
+      line-height: 1;
+      display: inline-block;
+      vertical-align: middle;
+    }
+    .num-tabular {
+      font-variant-numeric: tabular-nums;
+    }
+    /* Scrollbar styling for table overflow */
+    .table-scroll::-webkit-scrollbar {
+      height: 6px;
+      width: 6px;
+    }
+    .table-scroll::-webkit-scrollbar-thumb {
+      background-color: #E5E7EB;
+      border-radius: 9999px;
+    }
+    .table-scroll::-webkit-scrollbar-track {
+      background: transparent;
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-page flex text-dark antialiased">
+<!-- SIDEBAR (216px, hairline right border, White) -->
+<aside class="w-[216px] flex-shrink-0 bg-surface border-r border-borderline flex flex-col justify-between min-h-screen sticky top-0 h-screen select-none">
+<div>
+<!-- Brand Logo / Wordmark -->
+<div class="h-16 px-5 flex items-center border-b border-borderline gap-2.5">
+<!-- Tiny logo mark with brand orange -->
+<div class="w-6 h-6 rounded bg-brand flex items-center justify-center flex-shrink-0">
+<svg class="w-3.5 h-3.5 text-navy" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" viewbox="0 0 24 24">
+<polyline points="16 18 22 12 16 6"></polyline>
+<polyline points="8 6 2 12 8 18"></polyline>
+</svg>
+</div>
+<div class="flex items-baseline">
+<span class="text-[17px] font-bold tracking-tight text-navy">GiaoHang</span>
+<span class="ml-1 text-[10px] font-semibold tracking-wider text-secondary uppercase">Ops</span>
+</div>
+</div>
+<!-- Navigation groups -->
+<div class="py-4">
+<!-- Primary Group -->
+<div class="px-5 mb-2">
+<span class="text-[11px] font-semibold text-secondary uppercase tracking-wider">Hệ thống</span>
+</div>
+<nav class="space-y-0.5 px-2">
+<!-- Selected: Tổng quan (with 2px active-navigation indicator, subtle tint) -->
+<a class="relative flex items-center gap-3 px-3 py-2 text-[14px] font-medium text-navy bg-brand-subtle rounded-md group" href="#">
+<span class="absolute left-0 top-1.5 bottom-1.5 w-[2.5px] bg-brand rounded-r"></span>
+<span class="material-symbols-rounded text-brand">dashboard</span>
+<span>Tổng quan</span>
+</a>
+<!-- Other items -->
+<a class="flex items-center justify-between px-3 py-2 text-[14px] font-medium text-secondary hover:text-dark hover:bg-gray-50 rounded-md transition-colors" href="#">
+<div class="flex items-center gap-3">
+<span class="material-symbols-rounded text-gray-400">verified_user</span>
+<span>Phê duyệt tài xế</span>
+</div>
+<span class="text-[11px] font-medium text-secondary bg-gray-100 px-1.5 py-0.5 rounded">12</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 text-[14px] font-medium text-secondary hover:text-dark hover:bg-gray-50 rounded-md transition-colors" href="#">
+<span class="material-symbols-rounded text-gray-400">group</span>
+<span>Người dùng</span>
+</a>
+</nav>
+<!-- Secondary Group: Tra cứu -->
+<div class="px-5 mt-6 mb-2">
+<span class="text-[11px] font-semibold text-secondary uppercase tracking-wider">Tra cứu</span>
+</div>
+<nav class="space-y-0.5 px-2">
+<a class="flex items-center gap-3 px-3 py-2 text-[14px] font-medium text-secondary hover:text-dark hover:bg-gray-50 rounded-md transition-colors" href="#">
+<span class="material-symbols-rounded text-gray-400">package_2</span>
+<span>Đơn hàng</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 text-[14px] font-medium text-secondary hover:text-dark hover:bg-gray-50 rounded-md transition-colors" href="#">
+<span class="material-symbols-rounded text-gray-400">receipt_long</span>
+<span>Giao dịch</span>
+</a>
+</nav>
+</div>
+</div>
+<!-- Small account entry at bottom -->
+<div class="p-3 border-t border-borderline">
+<div class="flex items-center justify-between px-2 py-2 rounded-lg hover:bg-gray-50 transition-colors">
+<div class="flex items-center gap-2.5 min-w-0">
+<div class="w-8 h-8 rounded-full bg-gray-100 border border-borderline flex items-center justify-center text-[12px] font-semibold text-dark flex-shrink-0">
+            AN
+          </div>
+<div class="truncate">
+<div class="text-[13px] font-medium text-navy truncate">Nguyễn An</div>
+<div class="text-[11px] text-secondary truncate">Quản trị viên</div>
+</div>
+</div>
+<button class="text-gray-400 hover:text-dark p-1" title="Đăng xuất">
+<span class="material-symbols-rounded text-[18px]">logout</span>
+</button>
+</div>
+</div>
+</aside>
+<!-- MAIN WORKSPACE -->
+<div class="flex-1 flex flex-col min-w-0">
+<!-- TOP BAR (white, compact, neutral controls) -->
+<header class="h-16 bg-surface border-b border-borderline px-8 flex items-center justify-between sticky top-0 z-20">
+<!-- Breadcrumb -->
+<nav aria-label="Breadcrumb" class="flex items-center gap-2 text-[13px] text-secondary">
+<span class="hover:text-dark transition-colors cursor-pointer">Quản trị</span>
+<span class="text-gray-300">/</span>
+<span class="font-medium text-navy">Tổng quan</span>
+</nav>
+<!-- Center / Right neutral search & tools -->
+<div class="flex items-center gap-4">
+<!-- Search bar -->
+<div class="relative w-64">
+<span class="material-symbols-rounded absolute left-3 top-2.5 text-gray-400 text-[18px]">search</span>
+<input class="w-full bg-page border border-borderline rounded-md pl-9 pr-3 py-1.5 text-[13px] text-dark placeholder:text-gray-400 focus:outline-none focus:border-gray-400 transition-colors" placeholder="Tìm mã đơn, tài xế, SĐT..." type="text"/>
+</div>
+<!-- Notification bell -->
+<button class="relative p-2 text-gray-500 hover:text-navy hover:bg-gray-50 rounded-md border border-borderline transition-colors" title="Thông báo">
+<span class="material-symbols-rounded text-[18px]">notifications</span>
+<span class="absolute top-1.5 right-1.5 w-1.5 h-1.5 bg-brand rounded-full"></span>
+</button>
+<div class="h-4 w-px bg-borderline"></div>
+<!-- System state indicator -->
+<div class="flex items-center gap-2 text-[12px] text-secondary">
+<span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+<span>Hệ thống bình thường</span>
+</div>
+</div>
+</header>
+<!-- MAIN SCROLLABLE CONTENT (1440px target, disciplined grid) -->
+<main class="flex-1 p-8 space-y-6 max-w-[1360px] w-full mx-auto">
+<!-- HEADER ROW: Title, Date, Neutral Range Selector, Single Orange CTA -->
+<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-borderline/60">
+<div>
+<div class="flex items-baseline gap-3">
+<h1 class="text-[24px] font-semibold text-navy tracking-tight">Tổng quan</h1>
+<span class="text-[13px] text-secondary font-medium">Hôm nay, 21/11/2026</span>
+<span class="text-[12px] text-gray-400">· Cập nhật 10:42</span>
+</div>
+</div>
+<div class="flex items-center gap-3">
+<!-- Neutral Date Range Selector -->
+<button class="flex items-center gap-2 px-3 py-2 bg-surface border border-borderline rounded-md text-[13px] font-medium text-dark hover:bg-gray-50 transition-colors">
+<span class="material-symbols-rounded text-gray-400 text-[18px]">calendar_today</span>
+<span>21/11/2026 (Hôm nay)</span>
+<span class="material-symbols-rounded text-gray-400 text-[18px]">expand_more</span>
+</button>
+<!-- ONE COMPACT PRIMARY ORANGE ACTION (dark navy text for high contrast) -->
+<button class="flex items-center gap-1.5 px-3.5 py-2 bg-brand text-navy font-semibold text-[13px] rounded-md shadow-sm hover:brightness-95 active:scale-[0.99] transition-all">
+<span class="material-symbols-rounded text-[18px]">file_download</span>
+<span>Xuất báo cáo</span>
+</button>
+</div>
+</div>
+<!-- LOW-PROFILE STRIP OF THREE UNBOXED KEY TOTALS -->
+<div class="grid grid-cols-1 md:grid-cols-3 gap-6 py-2"><div class="flex items-baseline gap-2.5">
+<span class="text-[28px] font-semibold text-navy num-tabular">12</span>
+<span class="text-[14px] text-secondary font-medium">Chờ phê duyệt</span>
+<span class="text-[12px] text-gray-700 bg-gray-100 px-2 py-0.5 rounded font-normal">Cần xử lý</span>
+</div>
+<div class="flex items-baseline gap-2.5">
+<span class="text-[28px] font-semibold text-navy num-tabular">248</span>
+<span class="text-[14px] text-secondary font-medium">Đơn hôm nay</span>
+</div>
+<div class="flex items-baseline gap-2.5">
+<span class="text-[28px] font-semibold text-navy num-tabular">86</span>
+<span class="text-[14px] text-secondary font-medium">Tài xế hoạt động</span>
+</div></div>
+<!-- ========================================================================= -->
+<!-- TABLE 1 (FULL WIDTH): Phê duyệt tài xế (Comfortable airy table, 60px row) -->
+<!-- ========================================================================= -->
+<section class="bg-surface border border-borderline rounded-xl overflow-hidden shadow-none">
+<!-- Panel Header Toolbar -->
+<div class="px-6 py-4 border-b border-borderline flex flex-col md:flex-row md:items-center justify-between gap-4">
+<div class="flex items-center gap-6">
+<div class="flex items-center gap-2">
+<h2 class="text-[16px] font-semibold text-navy">Phê duyệt tài xế</h2>
+<span class="text-[12px] font-medium text-secondary bg-gray-100 px-2 py-0.5 rounded-full num-tabular">12</span>
+</div>
+<!-- Tabs: "Đăng ký mới" active with thin orange underline / "Thay đổi hồ sơ" -->
+<div class="flex items-center space-x-6 border-b border-transparent text-[13px] font-medium">
+<button class="relative pb-1 text-navy font-semibold">
+                Đăng ký mới
+                <!-- Thin 2px orange underline for active tab -->
+<span class="absolute bottom-[-17px] left-0 right-0 h-[2px] bg-brand rounded"></span>
+</button>
+<button class="pb-1 text-secondary hover:text-dark transition-colors">
+                Thay đổi hồ sơ
+                <span class="ml-1 text-[11px] text-gray-400 bg-gray-100 px-1.5 py-0.2 rounded">3</span>
+</button>
+</div>
+</div>
+<!-- Neutral Search Filter -->
+<div class="relative w-64">
+<span class="material-symbols-rounded absolute left-3 top-2.5 text-gray-400 text-[18px]">search</span>
+<input class="w-full bg-page border border-borderline rounded-md pl-9 pr-3 py-1.5 text-[13px] text-dark placeholder:text-gray-400 focus:outline-none focus:border-gray-400 transition-colors" placeholder="Tìm tài xế, SĐT, biển số..." type="text"/>
+</div>
+</div>
+<!-- Table Container (Horizontal Scroll if narrow) -->
+<div class="overflow-x-auto table-scroll">
+<table class="w-full text-left border-collapse">
+<thead>
+<tr class="bg-page/50 border-b border-borderline text-[12px] font-semibold text-secondary uppercase tracking-wider">
+<th class="py-3 px-6">Tài xế</th>
+<th class="py-3 px-6">Phương tiện</th>
+<th class="py-3 px-6 font-mono text-[11px]">Biển số</th>
+<th class="py-3 px-6">Gửi lúc</th>
+<th class="py-3 px-6">Trạng thái</th>
+<th class="py-3 px-6 text-right">Thao tác</th>
+</tr>
+</thead>
+<tbody class="divide-y divide-borderline text-[14px]">
+<!-- Row 1 (60px comfortable height) -->
+<tr class="h-[60px] hover:bg-gray-50/70 transition-colors">
+<td class="py-2.5 px-6">
+<div class="flex items-center gap-3">
+<div class="w-8 h-8 rounded-full bg-gray-100 border border-borderline flex items-center justify-center text-[12px] font-semibold text-navy">
+                      NA
+                    </div>
+<div>
+<div class="font-medium text-navy">Nguyễn Minh An</div>
+<div class="text-[12px] text-secondary font-mono">0912 345 678</div>
+</div>
+</div>
+</td>
+<td class="py-2.5 px-6 text-dark font-normal">Honda Wave Alpha 110</td>
+<td class="py-2.5 px-6 font-mono text-[13px] text-navy">29-B1 482.19</td>
+<td class="py-2.5 px-6 text-[13px] text-secondary num-tabular">10:28 · Hôm nay</td>
+<td class="py-2.5 px-6">
+<span class="inline-flex items-center gap-1.5 text-[12px] font-medium text-dark bg-gray-100 px-2.5 py-1 rounded">
+<span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
+                    Chờ xác minh
+                  </span>
+</td>
+<td class="py-2.5 px-6 text-right">
+<button class="px-3 py-1.5 bg-surface border border-borderline hover:bg-gray-50 text-[13px] font-medium text-navy rounded-md transition-colors">
+                    Xem hồ sơ
+                  </button>
+</td>
+</tr>
+<!-- Row 2 -->
+<tr class="h-[60px] hover:bg-gray-50/70 transition-colors">
+<td class="py-2.5 px-6">
+<div class="flex items-center gap-3">
+<div class="w-8 h-8 rounded-full bg-gray-100 border border-borderline flex items-center justify-center text-[12px] font-semibold text-navy">
+                      TN
+                    </div>
+<div>
+<div class="font-medium text-navy">Trần Hoàng Nam</div>
+<div class="text-[12px] text-secondary font-mono">0988 765 432</div>
+</div>
+</div>
+</td>
+<td class="py-2.5 px-6 text-dark font-normal">Yamaha Sirius Fi</td>
+<td class="py-2.5 px-6 font-mono text-[13px] text-navy">59-X3 719.45</td>
+<td class="py-2.5 px-6 text-[13px] text-secondary num-tabular">09:54 · Hôm nay</td>
+<td class="py-2.5 px-6">
+<span class="inline-flex items-center gap-1.5 text-[12px] font-medium text-dark bg-gray-100 px-2.5 py-1 rounded">
+<span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
+                    Chờ xác minh
+                  </span>
+</td>
+<td class="py-2.5 px-6 text-right">
+<button class="px-3 py-1.5 bg-surface border border-borderline hover:bg-gray-50 text-[13px] font-medium text-navy rounded-md transition-colors">
+                    Xem hồ sơ
+                  </button>
+</td>
+</tr>
+<!-- Row 3 -->
+<tr class="h-[60px] hover:bg-gray-50/70 transition-colors">
+<td class="py-2.5 px-6">
+<div class="flex items-center gap-3">
+<div class="w-8 h-8 rounded-full bg-gray-100 border border-borderline flex items-center justify-center text-[12px] font-semibold text-navy">
+                      TM
+                    </div>
+<div>
+<div class="font-medium text-navy">Lê Thanh Mai</div>
+<div class="text-[12px] text-secondary font-mono">0903 112 233</div>
+</div>
+</div>
+</td>
+<td class="py-2.5 px-6 text-dark font-normal">VinFast Feliz S (Điện)</td>
+<td class="py-2.5 px-6 font-mono text-[13px] text-navy">50-MD1 092.38</td>
+<td class="py-2.5 px-6 text-[13px] text-secondary num-tabular">08:15 · Hôm nay</td>
+<td class="py-2.5 px-6">
+<span class="inline-flex items-center gap-1.5 text-[12px] font-medium text-dark bg-amber-50 text-amber-900 border border-amber-200/50 px-2.5 py-1 rounded">
+<span class="w-1.5 h-1.5 rounded-full bg-amber-600"></span>
+                    Cần bổ sung
+                  </span>
+</td>
+<td class="py-2.5 px-6 text-right">
+<button class="px-3 py-1.5 bg-surface border border-borderline hover:bg-gray-50 text-[13px] font-medium text-navy rounded-md transition-colors">
+                    Xem hồ sơ
+                  </button>
+</td>
+</tr>
+<!-- Row 4 -->
+<tr class="h-[60px] hover:bg-gray-50/70 transition-colors">
+<td class="py-2.5 px-6">
+<div class="flex items-center gap-3">
+<div class="w-8 h-8 rounded-full bg-gray-100 border border-borderline flex items-center justify-center text-[12px] font-semibold text-navy">
+                      DH
+                    </div>
+<div>
+<div class="font-medium text-navy">Phạm Đức Huy</div>
+<div class="text-[12px] text-secondary font-mono">0971 889 900</div>
+</div>
+</div>
+</td>
+<td class="py-2.5 px-6 text-dark font-normal">Honda Vision 110</td>
+<td class="py-2.5 px-6 font-mono text-[13px] text-navy">43-K1 654.21</td>
+<td class="py-2.5 px-6 text-[13px] text-secondary num-tabular">Hôm qua · 17:30</td>
+<td class="py-2.5 px-6">
+<span class="inline-flex items-center gap-1.5 text-[12px] font-medium text-dark bg-gray-100 px-2.5 py-1 rounded">
+<span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
+                    Chờ xác minh
+                  </span>
+</td>
+<td class="py-2.5 px-6 text-right">
+<button class="px-3 py-1.5 bg-surface border border-borderline hover:bg-gray-50 text-[13px] font-medium text-navy rounded-md transition-colors">
+                    Xem hồ sơ
+                  </button>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+<!-- Table 1 Footer Pagination -->
+<div class="px-6 py-3 bg-page/40 border-t border-borderline flex items-center justify-between text-[12px] text-secondary">
+<span>Hiển thị <span class="font-medium text-navy">1–4</span> trong <span class="font-medium text-navy">12</span> hồ sơ</span>
+<div class="flex items-center gap-1.5">
+<button class="px-2.5 py-1 bg-surface border border-borderline rounded text-gray-400 cursor-not-allowed" disabled="">Trước</button>
+<button class="px-2.5 py-1 bg-surface border border-borderline rounded text-navy hover:bg-gray-50 transition-colors">Sau</button>
+</div>
+</div>
+</section>
+<!-- ========================================================================= -->
+<!-- ROW 2: TWO COLUMNS (58% Left: Tài khoản vô hiệu hóa / 42% Right: Đơn hàng) -->
+<!-- ========================================================================= -->
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+<!-- TABLE 2 (LEFT 58% ~ 7 cols): Tài khoản vô hiệu hóa (Calm flat list-table) -->
+<section class="lg:col-span-7 bg-surface border border-borderline rounded-xl p-5 flex flex-col justify-between">
+<div>
+<div class="flex items-center justify-between pb-3 border-b border-borderline">
+<div class="flex items-center gap-2">
+<h2 class="text-[16px] font-semibold text-navy">Tài khoản vô hiệu hóa</h2>
+<span class="text-[12px] font-medium text-secondary bg-gray-100 px-2 py-0.5 rounded num-tabular">5</span>
+</div>
+<button class="text-[13px] font-medium text-secondary hover:text-dark transition-colors">Xem nhật ký</button>
+</div>
+<!-- Table content: 56px rows, quiet hairline separators -->
+<div class="overflow-x-auto table-scroll">
+<table class="w-full text-left border-collapse">
+<thead>
+<tr class="text-[12px] font-semibold text-secondary uppercase tracking-wider border-b border-borderline">
+<th class="py-2.5 pr-4">Người dùng</th>
+<th class="py-2.5 px-4">Vai trò</th>
+<th class="py-2.5 px-4">Đến ngày</th>
+<th class="py-2.5 pl-4 text-right whitespace-nowrap w-24 min-w-[90px]">Thao tác</th>
+</tr>
+</thead>
+<tbody class="divide-y divide-borderline text-[14px]"><tr class="h-[56px] hover:bg-gray-50/70 transition-colors">
+<td class="py-2 pr-4">
+<div class="font-medium text-navy">Đặng Quốc Tuấn</div>
+<div class="text-[13px] text-secondary font-mono">user_849201</div>
+</td>
+<td class="py-2 px-4 whitespace-nowrap">
+<span class="text-[12px] font-medium text-gray-700 bg-gray-100 px-2 py-0.5 rounded">
+                        Tài xế
+                      </span>
+</td>
+<td class="py-2 px-4 text-[13px] text-secondary num-tabular whitespace-nowrap">
+                      28/11/2026 <span class="text-[13px] text-gray-500 block">Tạm khóa 7 ngày</span>
+</td>
+<td class="py-2 pl-4 text-right whitespace-nowrap w-24 min-w-[90px]">
+<button class="px-2.5 py-1 bg-surface border border-borderline hover:bg-gray-50 text-[12px] font-medium text-navy rounded transition-colors">
+                        Xem
+                      </button>
+</td>
+</tr>
+<tr class="h-[56px] hover:bg-gray-50/70 transition-colors">
+<td class="py-2 pr-4">
+<div class="font-medium text-navy">Công ty TNHH Vận Tải An Phát</div>
+<div class="text-[13px] text-secondary font-mono">b2b_00918</div>
+</td>
+<td class="py-2 px-4 whitespace-nowrap">
+<span class="text-[12px] font-medium text-gray-700 bg-gray-100 px-2 py-0.5 rounded">
+                        Khách hàng
+                      </span>
+</td>
+<td class="py-2 px-4 text-[13px] text-secondary num-tabular whitespace-nowrap">
+                      24/11/2026 <span class="text-[13px] text-gray-500 block">Khóa tạm thời</span>
+</td>
+<td class="py-2 pl-4 text-right whitespace-nowrap w-24 min-w-[90px]">
+<button class="px-2.5 py-1 bg-surface border border-borderline hover:bg-gray-50 text-[12px] font-medium text-navy rounded transition-colors">
+                        Xem
+                      </button>
+</td>
+</tr>
+<tr class="h-[56px] hover:bg-gray-50/70 transition-colors">
+<td class="py-2 pr-4">
+<div class="font-medium text-navy">Vũ Hoàng Yến</div>
+<div class="text-[13px] text-secondary font-mono">user_102934</div>
+</td>
+<td class="py-2 px-4 whitespace-nowrap">
+<span class="text-[12px] font-medium text-gray-700 bg-gray-100 px-2 py-0.5 rounded">
+                        Khách hàng
+                      </span>
+</td>
+<td class="py-2 px-4 text-[13px] text-secondary num-tabular whitespace-nowrap">
+                      24/11/2026 <span class="text-[13px] text-gray-500 block">Chờ xác minh</span>
+</td>
+<td class="py-2 pl-4 text-right whitespace-nowrap w-24 min-w-[90px]">
+<button class="px-2.5 py-1 bg-surface border border-borderline hover:bg-gray-50 text-[12px] font-medium text-navy rounded transition-colors">
+                        Xem
+                      </button>
+</td>
+</tr></tbody>
+</table>
+</div>
+</div>
+<div class="pt-3 border-t border-borderline/70 flex items-center justify-between text-[12px] text-secondary mt-1"><div></div>
+<button class="text-navy font-medium text-[13px] hover:underline">Toàn bộ danh sách →</button></div>
+</section>
+<!-- TABLE 3 (RIGHT 42% ~ 5 cols): Đơn hàng gần đây (Compact 3-column table) -->
+<section class="lg:col-span-5 bg-surface border border-borderline rounded-xl p-5 flex flex-col justify-between">
+<div>
+<div class="flex items-center justify-between pb-3 border-b border-borderline">
+<h2 class="text-[16px] font-semibold text-navy">Đơn hàng gần đây</h2>
+<button class="text-[13px] font-medium text-secondary hover:text-dark transition-colors">
+                Xem tất cả
+              </button>
+</div>
+<!-- 3-column compact table: Mã đơn / Trạng thái / Cước phí (right aligned) -->
+<div class="overflow-x-auto table-scroll">
+<table class="w-full text-left border-collapse">
+<thead>
+<tr class="text-[12px] font-semibold text-secondary uppercase tracking-wider border-b border-borderline">
+<th class="py-2.5 pr-2">Mã đơn</th>
+<th class="py-2.5 px-3">Trạng thái</th>
+<th class="py-2.5 pl-2 text-right">Cước phí</th>
+</tr>
+</thead>
+<tbody class="divide-y divide-borderline text-[14px]">
+<!-- Row 1 -->
+<tr class="h-[52px] hover:bg-gray-50/70 transition-colors">
+<td class="py-2 pr-2">
+<span class="font-mono text-[13px] font-medium text-navy hover:underline cursor-pointer">GH-261121-0821</span>
+<div class="text-[11px] text-secondary">Q.1 → Q.Bình Thạnh</div>
+</td>
+<td class="py-2 px-3">
+<span class="inline-flex items-center gap-1.5 text-[12px] text-dark font-medium">
+<span class="w-1.5 h-1.5 rounded-full bg-blue-500"></span>
+                        Đang giao
+                      </span>
+</td>
+<td class="py-2 pl-2 text-right font-medium text-navy num-tabular">
+                      42.000 ₫
+                    </td>
+</tr>
+<!-- Row 2 -->
+<tr class="h-[52px] hover:bg-gray-50/70 transition-colors">
+<td class="py-2 pr-2">
+<span class="font-mono text-[13px] font-medium text-navy hover:underline cursor-pointer">GH-261121-0820</span>
+<div class="text-[11px] text-secondary">Q.3 → Q.7</div>
+</td>
+<td class="py-2 px-3">
+<span class="inline-flex items-center gap-1.5 text-[12px] text-dark font-medium">
+<span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                        Đã giao
+                      </span>
+</td>
+<td class="py-2 pl-2 text-right font-medium text-navy num-tabular">
+                      68.000 ₫
+                    </td>
+</tr>
+<!-- Row 3 -->
+<tr class="h-[52px] hover:bg-gray-50/70 transition-colors">
+<td class="py-2 pr-2">
+<span class="font-mono text-[13px] font-medium text-navy hover:underline cursor-pointer">GH-261121-0819</span>
+<div class="text-[11px] text-secondary">Q.Phú Nhuận → Q.Tân Bình</div>
+</td>
+<td class="py-2 px-3">
+<span class="inline-flex items-center gap-1.5 text-[12px] text-dark font-medium">
+<span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
+                        Chờ tài xế
+                      </span>
+</td>
+<td class="py-2 pl-2 text-right font-medium text-navy num-tabular">
+                      28.000 ₫
+                    </td>
+</tr>
+<!-- Row 4 -->
+<tr class="h-[52px] hover:bg-gray-50/70 transition-colors">
+<td class="py-2 pr-2">
+<span class="font-mono text-[13px] font-medium text-navy hover:underline cursor-pointer">GH-261121-0818</span>
+<div class="text-[11px] text-secondary">TP.Thủ Đức → Q.1</div>
+</td>
+<td class="py-2 px-3">
+<span class="inline-flex items-center gap-1.5 text-[12px] text-dark font-medium">
+<span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                        Đã giao
+                      </span>
+</td>
+<td class="py-2 pl-2 text-right font-medium text-navy num-tabular">
+                      55.000 ₫
+                    </td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<div class="pt-3 border-t border-borderline/70 flex items-center justify-between text-[12px] text-secondary mt-1"><span class="text-[13px] text-secondary">Cập nhật 10:42</span>
+<span class="text-[13px] text-secondary num-tabular">4 / 248 đơn</span></div>
+</section>
+</div>
+<!-- ========================================================================= -->
+<!-- TABLE 4 (FULL WIDTH): Giao dịch gần đây (Dense, efficient table 44-48px) -->
+<!-- ========================================================================= -->
+<section class="bg-surface border border-borderline rounded-xl overflow-hidden">
+<div class="px-6 py-3.5 border-b border-borderline flex items-center justify-between">
+<div class="flex items-center gap-3">
+<h2 class="text-[16px] font-semibold text-navy">Giao dịch gần đây</h2>
+</div>
+<div class="flex items-center gap-2">
+<span class="text-[12px] text-secondary">Lọc:</span>
+<button class="px-2.5 py-1 bg-page border border-borderline rounded text-[12px] font-medium text-navy hover:bg-gray-100 transition-colors">Tất cả giao dịch</button>
+<button class="px-2.5 py-1 bg-surface hover:bg-page rounded text-[12px] font-medium text-secondary transition-colors">Thu hộ COD</button>
+<button class="px-2.5 py-1 bg-surface hover:bg-page rounded text-[12px] font-medium text-secondary transition-colors">Hoàn tiền</button>
+</div>
+</div>
+<div class="overflow-x-auto table-scroll">
+<table class="w-full text-left border-collapse">
+<thead>
+<tr class="bg-page/70 border-b border-borderline text-[11px] font-semibold text-secondary uppercase tracking-wider">
+<th class="py-2.5 px-6 font-mono">Mã giao dịch</th>
+<th class="py-2.5 px-6">Thời gian</th>
+<th class="py-2.5 px-6">Nội dung</th>
+<th class="py-2.5 px-6 text-right">Số tiền</th>
+<th class="py-2.5 px-6 text-right">Trạng thái</th>
+</tr>
+</thead>
+<tbody class="divide-y divide-borderline text-[13px]"><tr class="h-[46px] hover:bg-gray-50/80 transition-colors">
+<td class="py-2 px-6 font-mono font-medium text-navy text-[13px]">TRX-882910</td>
+<td class="py-2 px-6 text-secondary text-[13px] num-tabular">10:39:12</td>
+<td class="py-2 px-6 text-dark text-[13px]">Thanh toán cước đơn GH-261121-0820 (Ví doanh nghiệp)</td>
+<td class="py-2 px-6 text-right font-medium text-navy text-[13px] num-tabular">+68.000 ₫</td>
+<td class="py-2 px-6 text-right">
+<span class="inline-flex items-center gap-1.5 text-[12px] text-emerald-700 font-medium">
+<span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                    Thành công
+                  </span>
+</td>
+</tr>
+<tr class="h-[46px] hover:bg-gray-50/80 transition-colors">
+<td class="py-2 px-6 font-mono font-medium text-navy text-[13px]">TRX-882909</td>
+<td class="py-2 px-6 text-secondary text-[13px] num-tabular">10:31:05</td>
+<td class="py-2 px-6 text-dark text-[13px]">Thu hộ tiền mặt COD đơn GH-261121-0818 (Tài xế nộp)</td>
+<td class="py-2 px-6 text-right font-medium text-navy text-[13px] num-tabular">+420.000 ₫</td>
+<td class="py-2 px-6 text-right">
+<span class="inline-flex items-center gap-1.5 text-[12px] text-emerald-700 font-medium">
+<span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                    Thành công
+                  </span>
+</td>
+</tr>
+<tr class="h-[46px] hover:bg-gray-50/80 transition-colors">
+<td class="py-2 px-6 font-mono font-medium text-navy text-[13px]">TRX-882908</td>
+<td class="py-2 px-6 text-secondary text-[13px] num-tabular">10:14:48</td>
+<td class="py-2 px-6 text-dark text-[13px]">Hoàn cước đơn đã hủy GH-261121-0790</td>
+<td class="py-2 px-6 text-right font-medium text-rose-600 text-[13px] num-tabular">-32.000 ₫</td>
+<td class="py-2 px-6 text-right">
+<span class="inline-flex items-center gap-1.5 text-[12px] text-secondary font-medium">
+<span class="w-1.5 h-1.5 rounded-full bg-gray-400"></span>
+                    Đã hoàn
+                  </span>
+</td>
+</tr>
+<tr class="h-[46px] hover:bg-gray-50/80 transition-colors">
+<td class="py-2 px-6 font-mono font-medium text-navy text-[13px]">TRX-882907</td>
+<td class="py-2 px-6 text-secondary text-[13px] num-tabular">09:58:22</td>
+<td class="py-2 px-6 text-dark text-[13px]">Thanh toán cước đơn GH-261121-0819</td>
+<td class="py-2 px-6 text-right font-medium text-navy text-[13px] num-tabular">+28.000 ₫</td>
+<td class="py-2 px-6 text-right">
+<span class="inline-flex items-center gap-1.5 text-[12px] text-emerald-700 font-medium">
+<span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                    Thành công
+                  </span>
+</td>
+</tr></tbody>
+</table>
+</div>
+<!-- Table 4 minimal footer -->
+<div class="px-6 py-3 bg-page/40 border-t border-borderline flex items-center justify-between text-[12px] text-secondary">
+<span>Tổng 4 giao dịch trong phiên làm việc</span>
+<div class="flex items-center gap-3">
+<span class="num-tabular">1–4 của 142</span>
+<div class="flex items-center gap-1">
+<button class="p-1 border border-borderline rounded bg-surface text-gray-400 cursor-not-allowed">
+<span class="material-symbols-rounded text-[16px]">chevron_left</span>
+</button>
+<button class="p-1 border border-borderline rounded bg-surface text-navy hover:bg-gray-50 transition-colors">
+<span class="material-symbols-rounded text-[16px]">chevron_right</span>
+</button>
+</div>
+</div>
+</div>
+</section>
+<!-- Low-key prototype notice footer (clean, no promotional copy) -->
+<footer class="pt-4 pb-8 flex items-center justify-center text-[13px] text-gray-500 border-t border-borderline/40">
+<span>Dữ liệu minh họa</span>
+</footer>
+</main>
+</div>
+</body>
+</html>

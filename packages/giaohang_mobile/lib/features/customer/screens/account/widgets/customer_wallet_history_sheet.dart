@@ -17,7 +17,7 @@ Future<void> showCustomerWalletHistorySheet(
     isScrollControlled: true,
     useSafeArea: true,
     backgroundColor: Colors.transparent,
-    barrierColor: AppColors.primary.withValues(alpha: 0.42),
+    barrierColor: SoftMinimalismColors.ink.withValues(alpha: 0.42),
     builder: (context) => FractionallySizedBox(
       heightFactor: 0.82,
       child: _WalletHistorySheet(summary: summary, transactions: transactions),
@@ -57,8 +57,8 @@ class _WalletHistorySheetState extends State<_WalletHistorySheet> {
     final filteredTransactions = _selection.filter(widget.transactions);
     return Container(
       decoration: const BoxDecoration(
-        color: AppColors.bgLight,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+        color: SoftMinimalismColors.background,
+        borderRadius: SoftMinimalismRadius.sheet,
       ),
       clipBehavior: Clip.antiAlias,
       child: Column(
@@ -81,14 +81,14 @@ class _WalletHistorySheetState extends State<_WalletHistorySheet> {
                       Text(
                         'Lịch sử giao dịch',
                         style: AppTextStyles.headingLarge.copyWith(
-                          color: AppColors.textPrimary,
+                          color: SoftMinimalismColors.ink,
                         ),
                       ),
                       const SizedBox(height: AppSpacing.xs),
                       Text(
                         'Khả dụng ${formatVnd(widget.summary.availableBalance)}',
                         style: AppTextStyles.bodySmall.copyWith(
-                          color: AppColors.textSecondary,
+                          color: SoftMinimalismColors.muted,
                         ),
                       ),
                     ],
@@ -99,7 +99,7 @@ class _WalletHistorySheetState extends State<_WalletHistorySheet> {
                   tooltip: 'Đóng',
                   style: IconButton.styleFrom(
                     minimumSize: const Size.square(48),
-                    foregroundColor: AppColors.textSecondary,
+                    foregroundColor: SoftMinimalismColors.muted,
                     backgroundColor: AppColors.bgCard,
                   ),
                   icon: const Icon(Icons.close_rounded),
@@ -171,8 +171,8 @@ class _WalletHistorySheetState extends State<_WalletHistorySheet> {
       builder: (context, child) => Theme(
         data: Theme.of(context).copyWith(
           colorScheme: Theme.of(context).colorScheme.copyWith(
-            primary: AppColors.accent,
-            secondary: AppColors.accent,
+            primary: SoftMinimalismColors.accent,
+            secondary: SoftMinimalismColors.accent,
           ),
         ),
         child: child!,
@@ -198,7 +198,7 @@ class _SheetHandle extends StatelessWidget {
         width: 40,
         height: 4,
         decoration: const BoxDecoration(
-          color: AppColors.border,
+          color: SoftMinimalismColors.outline,
           borderRadius: AppRadius.full,
         ),
       ),

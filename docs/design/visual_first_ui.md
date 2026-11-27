@@ -1,21 +1,21 @@
-# Visual-first UI Rules
+# Hướng dẫn và mẫu UI
 
-Tài liệu này là phần bắt buộc của design system trong `DESIGN.md`. Mọi UI mới
-hoặc UI được thiết kế lại phải đọc cả hai tài liệu.
+Các quy ước bố cục, nội dung và tương tác dưới đây bổ sung cho
+[`DESIGN.md`](../../DESIGN.md) và áp dụng cho Customer và Driver.
+Phần Operations Web ghi lại luồng và mẫu hiện có để tham khảo khi làm
+dashboard CSKH hoặc Admin.
 
 ## Hướng thiết kế
 
-**Visual-first minimal utility**: ưu tiên hình ảnh, icon và khoảng trắng để người
-dùng hiểu thao tác chính trong một giây. Không biến màn hình chức năng thành
-trang marketing có nhiều đoạn mô tả.
+Ưu tiên thông tin giúp người dùng hiểu trạng thái và quyết định bước tiếp theo.
+Dùng hình ảnh, icon và khoảng trắng khi chúng giúp đọc hoặc thao tác nhanh hơn.
 
-## Ngân sách nội dung
+## Phân cấp nội dung
 
-- Mỗi màn hình chỉ có một hành động chính nổi bật.
-- Không dùng lời chào theo thời gian hoặc câu “Xin chào” trong header.
-- Hero dùng tiêu đề tối đa 5 từ, tối đa 2 dòng.
-- Dòng mô tả phụ là tùy chọn; nếu có, tối đa 12 từ và một dòng.
-- Tối đa 3 hành động nhanh trong vùng nhìn đầu tiên.
+- Làm rõ thao tác ưu tiên. Màn nghiệp vụ có thể đặt nhiều thao tác thường dùng
+  cạnh nhau khi mỗi thao tác có mục đích và ngữ cảnh rõ ràng.
+- Viết tiêu đề và mô tả đủ để hiểu tác vụ. Chọn số dòng và lượng nội dung theo
+  chiều rộng, cỡ chữ và mức độ quan trọng của thông tin.
 - Không thêm tiêu đề section nếu icon và nội dung đã tự giải thích.
 - Không lặp lại cùng một ý ở hero, CTA và phần mô tả.
 - Thông tin chi tiết, hướng dẫn và tùy chọn nâng cao dùng progressive disclosure:
@@ -40,13 +40,11 @@ trang marketing có nhiều đoạn mô tả.
 
 ## Bố cục và tương tác
 
-- Mobile-first ở chiều rộng 375px; kiểm tra thêm text scale 1.6 và landscape.
-- Touch target tối thiểu 48×48dp, khoảng cách giữa target tối thiểu 8dp.
-- Dùng `AppColors`, `AppTextStyles`, `AppSpacing`, `AppRadius`; không tạo token
-  màu và spacing cục bộ nếu token hiện có đáp ứng.
-- Chỉ dùng một CTA primary trên màn hình; action phụ dùng icon card hoặc button
-  ít nhấn mạnh hơn.
-- Mỗi tap phải có ripple/highlight hoặc phản hồi trạng thái trong 150–300ms.
+- Kiểm tra trên kích thước màn hình và phương thức nhập phù hợp với vai trò.
+  Với mobile, kiểm tra thêm viewport hẹp, chữ phóng lớn và chiều ngang.
+- Touch target tối thiểu 48×48dp ở giao diện chạm.
+- Ưu tiên token màu, chữ, khoảng cách và bán kính hiện có khi phù hợp.
+- Cho phản hồi khi người dùng thao tác và khi trạng thái thay đổi.
 - Không dùng màu làm tín hiệu duy nhất; kết hợp icon, hình dạng hoặc text ngắn.
 - Hỗ trợ `SafeArea`, Dynamic Type, reduced motion và thứ tự focus hợp lý.
 
@@ -63,11 +61,13 @@ trang marketing có nhiều đoạn mô tả.
   thêm snackbar sau khi đóng. Log kỹ thuật chỉ thuộc console, không đưa lên UI.
 - Tính năng chưa triển khai như rút tiền của tài xế dùng nút disabled, không cho
   bấm chỉ để hiện thông báo “đang hoàn thiện”.
-- Quy tắc này áp dụng cho Customer, Driver và Operations Web. Không cần biến
-  môi trường, dependency hoặc bước triển khai riêng. Khi kiểm tra, xác nhận thao
-  tác vẫn cập nhật dữ liệu, lỗi vẫn đọc được và không còn snackbar thành công dư.
+- Khi kiểm tra trên Customer hoặc Driver, xác nhận thao tác cập nhật dữ liệu,
+  lỗi vẫn đọc được và phản hồi thành công phù hợp với kết quả hiển thị.
 
-## Quy tắc theo màn hình
+## Mẫu theo màn hình
+
+Các mục dưới đây ghi lại bố cục đang dùng và hành vi nghiệp vụ liên quan. Khi
+thiết kế lại, đối chiếu hành vi với code và chọn bố cục theo yêu cầu hiện tại.
 
 ### Customer Home
 
@@ -243,12 +243,20 @@ trang marketing có nhiều đoạn mô tả.
 - Driver marker có icon hoặc pulse; không chỉ phân biệt bằng màu.
 - Bottom sheet ưu tiên ETA, tài xế và trạng thái; chi tiết khác mở theo nhu cầu.
 
+## Operations Web — Luồng và mẫu tham khảo
+
+CSKH và Admin chọn bố cục, thành phần và mật độ theo tác vụ. Các mô tả dưới
+đây ghi lại luồng và giao diện hiện có để đối chiếu khi thiết kế.
+
 ### CSKH — Công việc
 
-- Mở hàng đợi công việc khi đăng nhập. Giữ bốn nhóm xử lý và tìm kiếm cùng một khu vực.
-- Desktop giữ danh sách ở bên trái. Hồ sơ bên phải dùng hai vùng hội thoại và ngữ cảnh nếu đủ chỗ. Ở khung hẹp, mở từng vùng và giữ bản nháp khi đổi bố cục.
-- Mỗi dòng thể hiện vấn đề, người gửi, mã đơn nếu có, việc tiếp theo và hạn phản hồi nếu đã được cấp. Điều kiện chặn kết thúc có đường dẫn đến nghiệp vụ cần xử lý.
-- Trạng thái đồng bộ hiển thị giờ đọc dữ liệu gần nhất và cách thử lại, bên cạnh trạng thái hồ sơ.
+- Khi đăng nhập, mở **Cần xử lý**. Hàng đợi hỗ trợ tra cứu và chuyển giữa các nhóm công việc.
+- Mẫu hiện tại đặt danh sách và hồ sơ cạnh nhau trên desktop. Có thể thêm vùng
+  ngữ cảnh như bản đồ hoặc dòng sự kiện nếu tác vụ cần đối chiếu đồng thời.
+  Giữ bản nháp khi người dùng đổi bố cục hoặc mở vùng ngữ cảnh.
+- Hàng đợi giúp nhận diện vấn đề, đơn và người gửi. Giữ lối **Xem đơn** và các
+  thao tác xử lý hồ sơ trong tầm truy cập.
+- Cho biết tình trạng đồng bộ và cung cấp **Thử lại** khi mất đồng bộ.
 
 ### Admin Dashboard
 
@@ -260,12 +268,10 @@ trang marketing có nhiều đoạn mô tả.
   Admin xem cùng nhật ký, điều chỉnh thời hạn hoặc gỡ với lý do mới.
 - Vô hiệu hóa tài khoản là quyết định độc lập với khóa nhận đơn tự động. Hiển thị
   trạng thái, thời hạn, lý do, người xử lý và lịch sử; không thêm nhãn mức độ.
-- Trang tổng quan đặt KYC, hồ sơ thay đổi và tài khoản vô hiệu hóa trước số liệu.
-- Ưu tiên dữ liệu, cho phép mật độ cao hơn UI khách hàng.
-- Grid metric 2 cột trên mobile và responsive trên web.
-- Chart dùng khi trực quan hóa tốt hơn số đơn lẻ; table có trạng thái rõ ràng.
+- Mẫu tổng quan hiện có đặt KYC, hồ sơ thay đổi và tài khoản vô hiệu hóa trước
+  số liệu. Chọn cách trình bày các nhóm dữ liệu theo tác vụ của dashboard.
 
-## Icon mapping
+## Icon tham khảo cho Customer và Driver
 
 ```dart
 // Navigation
@@ -293,7 +299,7 @@ Icons.inventory_2_rounded
 
 Kích thước chuẩn: 20px inline, 24px standalone, 28px header action.
 
-## Anti-patterns
+## Mẫu cần tránh trên Customer và Driver
 
 | Tránh | Dùng |
 |---|---|

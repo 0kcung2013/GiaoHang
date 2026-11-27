@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
+import '../../widgets/driver_ui_tokens.dart';
 
 import 'package:giaohang_design/giaohang_design.dart';
 import '../../../../../core/models/order_model.dart';
 import '../../home/widgets/driver_order_card.dart';
+import '../../widgets/driver_stitch_style.dart';
 import '../utils/driver_order_filter.dart';
 import '../utils/driver_orders_strings.dart';
 import 'driver_completed_order_card.dart';
@@ -92,6 +94,7 @@ class DriverOrdersList extends StatelessWidget {
                             order: orders[index],
                             acceptDriverId: acceptDriverId,
                             showCancelAction: true,
+                            showOrdersSummary: true,
                           ),
                   ),
                 ),
@@ -122,21 +125,22 @@ class _CompletedRetentionNotice extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(AppSpacing.md),
       decoration: BoxDecoration(
-        color: AppColors.info.withValues(alpha: 0.08),
-        borderRadius: AppRadius.md,
-        border: Border.all(color: AppColors.info.withValues(alpha: 0.18)),
+        color: DriverStitchStyle.tintLow,
+        borderRadius: DriverRadius.xl,
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Icon(Icons.history_rounded, color: AppColors.info, size: 20),
+          const Icon(
+            Icons.history_rounded,
+            color: DriverStitchStyle.secondary,
+            size: 20,
+          ),
           const SizedBox(width: AppSpacing.sm),
           Expanded(
             child: Text(
               DriverOrdersStrings.completedHistoryRetention,
-              style: AppTextStyles.bodySmall.copyWith(
-                color: AppColors.textSecondary,
-              ),
+              style: DriverStitchStyle.small,
             ),
           ),
         ],
@@ -159,9 +163,8 @@ class _EmptyOrdersState extends StatelessWidget {
         vertical: AppSpacing.xl3,
       ),
       decoration: BoxDecoration(
-        color: AppColors.bgCard,
-        borderRadius: AppRadius.xl,
-        border: Border.all(color: AppColors.border),
+        color: DriverColors.bgCard,
+        borderRadius: DriverStitchStyle.cardRadius,
         boxShadow: AppShadow.subtle,
       ),
       child: Column(
@@ -170,26 +173,26 @@ class _EmptyOrdersState extends StatelessWidget {
             width: 64,
             height: 64,
             decoration: BoxDecoration(
-              color: AppColors.info.withValues(alpha: 0.1),
-              borderRadius: AppRadius.xl,
+              color: DriverStitchStyle.tintLow,
+              borderRadius: DriverRadius.xl,
             ),
-            child: Icon(filter.icon, color: AppColors.info, size: 28),
+            child: Icon(
+              filter.icon,
+              color: DriverStitchStyle.accentInk,
+              size: 28,
+            ),
           ),
           const SizedBox(height: AppSpacing.md),
           Text(
             filter.emptyTitle,
             textAlign: TextAlign.center,
-            style: AppTextStyles.labelLarge.copyWith(
-              color: AppColors.textPrimary,
-            ),
+            style: DriverStitchStyle.heading,
           ),
           const SizedBox(height: AppSpacing.xs),
           Text(
             filter.emptyMessage,
             textAlign: TextAlign.center,
-            style: AppTextStyles.bodySmall.copyWith(
-              color: AppColors.textSecondary,
-            ),
+            style: DriverStitchStyle.body,
           ),
         ],
       ),

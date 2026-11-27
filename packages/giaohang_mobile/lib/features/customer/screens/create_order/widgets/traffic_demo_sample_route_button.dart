@@ -40,7 +40,7 @@ class TrafficDemoSampleRouteButton extends StatelessWidget {
                   maxLines: 2,
                   style: AppTextStyles.labelMedium.copyWith(
                     fontWeight: FontWeight.w700,
-                    color: AppColors.textPrimary,
+                    color: SoftMinimalismColors.ink,
                   ),
                 ),
               ),

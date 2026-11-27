@@ -1,4 +1,5 @@
 import 'dart:async';
+import '../../widgets/driver_ui_tokens.dart';
 
 import 'package:flutter/material.dart';
 import 'package:giaohang_design/giaohang_design.dart';
@@ -83,10 +84,10 @@ class _DriverDeliveryCountdownState extends State<DriverDeliveryCountdown>
         ? DriverNavigationStrings.deliveryMinutesOverdue(minutes)
         : DriverNavigationStrings.deliveryMinutesRemaining(minutes);
     final color = overdue
-        ? AppColors.error
+        ? DriverColors.error
         : widget.dark
-        ? AppColors.textOnDark
-        : AppColors.textSecondary;
+        ? DriverColors.textOnDark
+        : DriverColors.textSecondary;
     return Semantics(
       // Chỉ thông báo đổi sang quá hạn, không đọc bộ đếm mỗi giây.
       liveRegion: overdue,

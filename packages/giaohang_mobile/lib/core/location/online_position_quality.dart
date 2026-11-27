@@ -27,10 +27,11 @@ String? onlinePositionRejection(
   if (!position.accuracy.isFinite || position.accuracy < 0) {
     return DriverPresenceStrings.unknownAccuracy;
   }
-  if (position.accuracy > PhysicalGpsPolicy.onlineAccuracyMeters) {
+  final accuracyLimit = PhysicalGpsPolicy.onlineAccuracyLimit(isWeb: isWeb);
+  if (position.accuracy > accuracyLimit) {
     return DriverPresenceStrings.measuredInaccuracy(
       meters: position.accuracy.ceil(),
-      limit: PhysicalGpsPolicy.onlineAccuracyMeters.round(),
+      limit: accuracyLimit.round(),
       isWeb: isWeb,
     );
   }

@@ -46,7 +46,7 @@ class _SenderContactSectionState extends ConsumerState<SenderContactSection> {
             decoration: BoxDecoration(
               color: AppColors.bgCard,
               borderRadius: AppRadius.xl,
-              border: Border.all(color: AppColors.border),
+              border: Border.all(color: SoftMinimalismColors.outline),
               boxShadow: AppShadow.subtle,
             ),
             padding: const EdgeInsets.all(AppSpacing.lg),
@@ -63,12 +63,12 @@ class _SenderContactSectionState extends ConsumerState<SenderContactSection> {
                           width: 42,
                           height: 42,
                           decoration: const BoxDecoration(
-                            color: AppColors.accentLight,
+                            color: SoftMinimalismColors.accentTint,
                             borderRadius: AppRadius.md,
                           ),
                           child: const Icon(
                             Icons.account_circle_outlined,
-                            color: AppColors.accent,
+                            color: SoftMinimalismColors.accent,
                             size: 21,
                           ),
                         ),
@@ -80,7 +80,7 @@ class _SenderContactSectionState extends ConsumerState<SenderContactSection> {
                               Text(
                                 'Người gửi',
                                 style: AppTextStyles.headingSmall.copyWith(
-                                  color: AppColors.textPrimary,
+                                  color: SoftMinimalismColors.ink,
                                   fontWeight: FontWeight.w800,
                                 ),
                               ),
@@ -93,7 +93,7 @@ class _SenderContactSectionState extends ConsumerState<SenderContactSection> {
                                 overflow: TextOverflow.ellipsis,
                                 style: AppTextStyles.bodySmall.copyWith(
                                   color: details.isComplete
-                                      ? AppColors.textSecondary
+                                      ? SoftMinimalismColors.muted
                                       : AppColors.warning,
                                 ),
                               ),
@@ -107,13 +107,13 @@ class _SenderContactSectionState extends ConsumerState<SenderContactSection> {
                             vertical: AppSpacing.xs,
                           ),
                           decoration: const BoxDecoration(
-                            color: AppColors.accentLight,
+                            color: SoftMinimalismColors.accentTint,
                             borderRadius: AppRadius.full,
                           ),
                           child: Text(
                             '05',
                             style: AppTextStyles.labelSmall.copyWith(
-                              color: AppColors.accent,
+                              color: SoftMinimalismColors.accent,
                               fontWeight: FontWeight.w800,
                             ),
                           ),
@@ -123,7 +123,7 @@ class _SenderContactSectionState extends ConsumerState<SenderContactSection> {
                           showDetails
                               ? Icons.expand_less_rounded
                               : Icons.expand_more_rounded,
-                          color: AppColors.textMuted,
+                          color: SoftMinimalismColors.muted,
                         ),
                       ],
                     ),
@@ -204,9 +204,11 @@ class _SenderDetails extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(AppSpacing.lg),
       decoration: const BoxDecoration(
-        color: AppColors.bgLight,
+        color: SoftMinimalismColors.background,
         borderRadius: AppRadius.lg,
-        border: Border.fromBorderSide(BorderSide(color: AppColors.border)),
+        border: Border.fromBorderSide(
+          BorderSide(color: SoftMinimalismColors.outline),
+        ),
       ),
       child: Column(
         children: [
@@ -230,7 +232,7 @@ class _SenderDetails extends StatelessWidget {
                 : SenderContactEditorText.incomplete,
             style: AppTextStyles.bodySmall.copyWith(
               color: details.isComplete
-                  ? AppColors.textSecondary
+                  ? SoftMinimalismColors.muted
                   : AppColors.warning,
             ),
           ),
@@ -238,7 +240,7 @@ class _SenderDetails extends StatelessWidget {
           TextButton.icon(
             onPressed: onEdit,
             style: TextButton.styleFrom(
-              foregroundColor: AppColors.accent,
+              foregroundColor: SoftMinimalismColors.accentInk,
               minimumSize: const Size(48, 48),
             ),
             icon: const Icon(Icons.edit_outlined, size: 18),
@@ -260,7 +262,7 @@ class _DetailLine extends StatelessWidget {
   Widget build(BuildContext context) {
     return Row(
       children: [
-        Icon(icon, size: 18, color: AppColors.textSecondary),
+        Icon(icon, size: 18, color: SoftMinimalismColors.muted),
         const SizedBox(width: AppSpacing.md),
         Expanded(
           child: Text(
@@ -268,7 +270,7 @@ class _DetailLine extends StatelessWidget {
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: AppTextStyles.bodyMedium.copyWith(
-              color: AppColors.textPrimary,
+              color: SoftMinimalismColors.ink,
             ),
           ),
         ),
@@ -294,7 +296,7 @@ class _SenderNotice extends StatelessWidget {
         decoration: BoxDecoration(
           color: AppColors.bgCard,
           borderRadius: AppRadius.xl,
-          border: Border.all(color: AppColors.border),
+          border: Border.all(color: SoftMinimalismColors.outline),
           boxShadow: AppShadow.subtle,
         ),
         child: Row(
@@ -313,7 +315,7 @@ class _SenderNotice extends StatelessWidget {
               child: Text(
                 message,
                 style: AppTextStyles.bodySmall.copyWith(
-                  color: AppColors.textSecondary,
+                  color: SoftMinimalismColors.muted,
                 ),
               ),
             ),

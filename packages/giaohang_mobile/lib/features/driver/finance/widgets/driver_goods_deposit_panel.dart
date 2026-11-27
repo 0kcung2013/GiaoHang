@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../screens/widgets/driver_ui_tokens.dart';
 import 'package:giaohang_design/giaohang_design.dart';
 
 import '../../../../core/utils/money_formatter.dart';
@@ -85,9 +86,9 @@ class DriverGoodsDepositPanel extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.all(AppSpacing.lg),
         decoration: BoxDecoration(
-          color: AppColors.bgCard,
-          borderRadius: AppRadius.lg,
-          border: Border.all(color: AppColors.border),
+          color: DriverColors.bgCard,
+          borderRadius: DriverRadius.lg,
+          border: Border.all(color: DriverColors.border),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -97,14 +98,14 @@ class DriverGoodsDepositPanel extends StatelessWidget {
                 const Icon(
                   Icons.verified_rounded,
                   size: 20,
-                  color: AppColors.primary,
+                  color: DriverColors.primary,
                 ),
                 const SizedBox(width: AppSpacing.sm),
                 Expanded(
                   child: Text(
                     DriverGoodsDepositText.paid,
                     style: AppTextStyles.labelLarge.copyWith(
-                      color: AppColors.primary,
+                      color: DriverColors.primary,
                     ),
                   ),
                 ),
@@ -115,7 +116,7 @@ class DriverGoodsDepositPanel extends StatelessWidget {
               label: DriverGoodsDepositText.collect,
               value: formatVnd(receiverCollectionAmount),
             ),
-            const Divider(height: AppSpacing.xl2, color: AppColors.border),
+            const Divider(height: AppSpacing.xl2, color: DriverColors.border),
             _MoneyRow(
               label: DriverGoodsDepositText.deposit,
               value: '${refunded ? '+' : ''}${formatVnd(deposit.amount)}',
@@ -126,14 +127,14 @@ class DriverGoodsDepositPanel extends StatelessWidget {
               padding: const EdgeInsets.all(AppSpacing.md),
               decoration: BoxDecoration(
                 color: refunded
-                    ? AppColors.success.withValues(alpha: 0.10)
-                    : AppColors.accentLight,
-                borderRadius: AppRadius.md,
+                    ? DriverColors.success.withValues(alpha: 0.10)
+                    : DriverColors.accentLight,
+                borderRadius: DriverRadius.md,
               ),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Icon(icon, size: 20, color: AppColors.primary),
+                  Icon(icon, size: 20, color: DriverColors.primary),
                   const SizedBox(width: AppSpacing.sm),
                   Expanded(
                     child: Column(
@@ -142,14 +143,14 @@ class DriverGoodsDepositPanel extends StatelessWidget {
                         Text(
                           label,
                           style: AppTextStyles.labelMedium.copyWith(
-                            color: AppColors.primary,
+                            color: DriverColors.primary,
                           ),
                         ),
                         const SizedBox(height: AppSpacing.xs),
                         Text(
                           hint,
                           style: AppTextStyles.bodySmall.copyWith(
-                            color: AppColors.textPrimary,
+                            color: DriverColors.textPrimary,
                           ),
                         ),
                       ],
@@ -168,7 +169,7 @@ class DriverGoodsDepositPanel extends StatelessWidget {
               Text(
                 DriverGoodsDepositText.topUp(missing),
                 style: AppTextStyles.bodySmall.copyWith(
-                  color: AppColors.textPrimary,
+                  color: DriverColors.textPrimary,
                   fontWeight: FontWeight.w600,
                 ),
               ),
@@ -205,7 +206,7 @@ class _MoneyRow extends StatelessWidget {
             (prominent
                     ? AppTextStyles.headingLarge
                     : AppTextStyles.headingSmall)
-                .copyWith(color: AppColors.primary),
+                .copyWith(color: DriverColors.primary),
       ),
     ],
   );

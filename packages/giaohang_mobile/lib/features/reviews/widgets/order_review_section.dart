@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../core/theme/mobile_ui_style.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:giaohang_design/giaohang_design.dart';
@@ -44,7 +45,7 @@ class OrderReviewSection extends ConsumerWidget {
             Text(
               'Không tải được trạng thái đánh giá',
               style: AppTextStyles.bodySmall.copyWith(
-                color: AppColors.textSecondary,
+                color: MobileUiStyle.of(context).textSecondary,
               ),
             ),
             TextButton.icon(
@@ -77,9 +78,9 @@ class _ReviewCardShell extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.all(AppSpacing.lg),
       decoration: BoxDecoration(
-        color: AppColors.bgCard,
-        borderRadius: AppRadius.lg,
-        border: Border.all(color: AppColors.border),
+        color: MobileUiStyle.of(context).bgCard,
+        borderRadius: MobileUiStyle.of(context).radius.lg,
+        border: Border.all(color: MobileUiStyle.of(context).border),
         boxShadow: AppShadow.subtle,
       ),
       child: Column(
@@ -91,12 +92,14 @@ class _ReviewCardShell extends StatelessWidget {
                 width: 36,
                 height: 36,
                 decoration: BoxDecoration(
-                  color: AppColors.warning.withValues(alpha: 0.12),
-                  borderRadius: AppRadius.sm,
+                  color: MobileUiStyle.of(
+                    context,
+                  ).warning.withValues(alpha: 0.12),
+                  borderRadius: MobileUiStyle.of(context).radius.sm,
                 ),
-                child: const Icon(
+                child: Icon(
                   Icons.star_rounded,
-                  color: AppColors.warning,
+                  color: MobileUiStyle.of(context).warning,
                   size: 20,
                 ),
               ),
@@ -105,7 +108,7 @@ class _ReviewCardShell extends StatelessWidget {
                 child: Text(
                   'Đánh giá tài xế',
                   style: AppTextStyles.headingSmall.copyWith(
-                    color: AppColors.textPrimary,
+                    color: MobileUiStyle.of(context).textPrimary,
                   ),
                 ),
               ),
@@ -138,11 +141,13 @@ class _PendingReviewButton extends StatelessWidget {
       icon: const Icon(Icons.star_outline_rounded, size: 20),
       label: const Text(ReviewStrings.reviewNow),
       style: ElevatedButton.styleFrom(
-        backgroundColor: AppColors.accent,
-        foregroundColor: AppColors.textOnAccent,
+        backgroundColor: MobileUiStyle.of(context).accent,
+        foregroundColor: MobileUiStyle.of(context).textOnAccent,
         minimumSize: const Size.fromHeight(48),
         elevation: 0,
-        shape: RoundedRectangleBorder(borderRadius: AppRadius.md),
+        shape: RoundedRectangleBorder(
+          borderRadius: MobileUiStyle.of(context).radius.md,
+        ),
       ),
     );
   }
@@ -165,14 +170,16 @@ class _ReviewedCard extends StatelessWidget {
                 return Icon(
                   filled ? Icons.star_rounded : Icons.star_outline_rounded,
                   size: 20,
-                  color: filled ? AppColors.warning : AppColors.textMuted,
+                  color: filled
+                      ? MobileUiStyle.of(context).warning
+                      : MobileUiStyle.of(context).textMuted,
                 );
               }),
               const SizedBox(width: AppSpacing.sm),
               Text(
                 '${review.rating}/5',
                 style: AppTextStyles.labelMedium.copyWith(
-                  color: AppColors.textPrimary,
+                  color: MobileUiStyle.of(context).textPrimary,
                 ),
               ),
             ],
@@ -182,7 +189,7 @@ class _ReviewedCard extends StatelessWidget {
             Text(
               review.comment!.trim(),
               style: AppTextStyles.bodySmall.copyWith(
-                color: AppColors.textSecondary,
+                color: MobileUiStyle.of(context).textSecondary,
                 height: 1.4,
               ),
             ),
@@ -199,8 +206,8 @@ class _ReviewedCard extends StatelessWidget {
                     visualDensity: VisualDensity.compact,
                     materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
                     labelStyle: AppTextStyles.labelSmall,
-                    backgroundColor: AppColors.bgLight,
-                    side: const BorderSide(color: AppColors.border),
+                    backgroundColor: MobileUiStyle.of(context).bgLight,
+                    side: BorderSide(color: MobileUiStyle.of(context).border),
                     padding: EdgeInsets.zero,
                   ),
               ],
@@ -209,7 +216,9 @@ class _ReviewedCard extends StatelessWidget {
           const SizedBox(height: AppSpacing.sm),
           Text(
             'Bạn đã đánh giá đơn này',
-            style: AppTextStyles.labelSmall.copyWith(color: AppColors.success),
+            style: AppTextStyles.labelSmall.copyWith(
+              color: MobileUiStyle.of(context).success,
+            ),
           ),
         ],
       ),

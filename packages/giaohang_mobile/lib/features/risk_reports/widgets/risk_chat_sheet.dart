@@ -1,4 +1,5 @@
 import 'dart:async';
+import '../../../core/theme/mobile_ui_style.dart';
 
 import 'package:flutter/material.dart';
 import 'package:giaohang_design/giaohang_design.dart';
@@ -176,7 +177,7 @@ class _RiskChatSheetState extends State<RiskChatSheet>
         heightFactor: 0.94,
         child: Material(
           key: const Key('risk-chat-sheet'),
-          color: AppColors.bgLight,
+          color: MobileUiStyle.of(context).bgLight,
           borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
           clipBehavior: Clip.antiAlias,
           child: LayoutBuilder(
@@ -195,8 +196,8 @@ class _RiskChatSheetState extends State<RiskChatSheet>
                   subject: 'Báo cáo #${shortId.toUpperCase()}',
                   statusLabel: RiskChatStrings.status(_chat.report.status),
                   statusColor: _chat.report.status.isClosed
-                      ? AppColors.success
-                      : AppColors.warning,
+                      ? MobileUiStyle.of(context).success
+                      : MobileUiStyle.of(context).warning,
                   onClose: () => Navigator.pop(context),
                   onRetry: () => unawaited(_chat.refresh()),
                 ),

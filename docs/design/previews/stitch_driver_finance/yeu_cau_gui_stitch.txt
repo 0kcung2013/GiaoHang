@@ -1,0 +1,38 @@
+Thiết kế hai trạng thái mobile của cùng trang "Ví & Thu nhập" cho tài xế GiaoHang: 1 màn tab "Ví" đang chọn và 1 màn tab "Thu nhập" đang chọn. Dùng cùng ngôn ngữ thị giác với trang Tài khoản tài xế đã có trong project. Gu người dùng: đơn giản mà đẹp, trắng chủ đạo, cam vừa phải. Bạn tự quyết định bố cục, cách nhóm dữ liệu, font, màu phụ, component và kiểu biểu đồ. Tôi chỉ cung cấp nội dung/chức năng; không yêu cầu theo bố cục code cũ. Hãy tạo 2 màn hình thực tế, toàn bộ chữ tiếng Việt.
+
+Dữ liệu dưới đây đều là minh họa. Mốc cập nhật: 15:42, 21/11/2026, giờ Việt Nam.
+
+TRẠNG THÁI 1 — VÍ:
+- Hai tab cùng trang: Ví / Thu nhập.
+- Số dư khả dụng: 1.250.000 ₫.
+- Tiền đang giữ: 300.000 ₫ (tách rõ khỏi số dư khả dụng).
+- Hành động "Nạp tiền" mở nhập số tiền rồi chuyển thanh toán VNPAY.
+- "Rút tiền" chưa được triển khai: hiển thị vô hiệu hóa, không thiết kế như thao tác đang dùng được.
+- "Lịch sử ví": 6 giao dịch, mới nhất trước, phân biệt ngày và trạng thái:
+  Hôm nay 21/11:
+  15:35 · Nạp ví · 200.000 ₫ · Đang xử lý (chưa cộng vào số dư; không dùng dấu + cho khoản chờ).
+  14:32 · Thu nhập COD · +68.000 ₫ · Hoàn tất.
+  14:32 · Phí sàn tài xế · −3.400 ₫ · Hoàn tất.
+  13:05 · Ứng tiền khi nhận hàng · −150.000 ₫ · Hoàn tất.
+  10:15 · Nạp ví · +500.000 ₫ · Hoàn tất.
+  Hôm qua 20/11:
+  18:12 · Thu nhập trả trước · +42.000 ₫ · Hoàn tất.
+
+TRẠNG THÁI 2 — THU NHẬP:
+- Cùng hai tab Ví / Thu nhập, tab Thu nhập đang chọn.
+- Chọn kỳ: Ngày / Tuần / Tháng, ví dụ đang chọn Tuần.
+- Kỳ ví dụ: 16/11–22/11/2026, có thao tác kỳ trước, chọn ngày và kỳ sau (kỳ sau bị vô hiệu hóa vì đang xem tuần hiện tại).
+- Cập nhật 15:42 · 21/11/2026.
+- Tổng thu nhập trong kỳ: 770.000 ₫.
+- Dữ liệu biểu đồ theo ngày trong tuần: T2 125.000; T3 180.000; T4 95.000; T5 160.000; T6 142.000; T7 68.000; CN 0 (đơn vị ₫).
+- "Thu nhập theo giao dịch": 7 khoản, mới nhất trước:
+  21/11 14:32 · Thu nhập COD · +68.000 ₫.
+  20/11 18:12 · Thu nhập trả trước · +42.000 ₫.
+  20/11 09:10 · Thu nhập COD · +100.000 ₫.
+  19/11 17:25 · Thu nhập COD · +160.000 ₫.
+  18/11 16:00 · Thu nhập trả trước · +95.000 ₫.
+  17/11 18:40 · Thu nhập COD · +180.000 ₫.
+  16/11 17:10 · Thu nhập trả trước · +125.000 ₫.
+- Thu nhập chỉ tính khoản thu nhập giao hàng đã hoàn tất, không cộng nạp ví, tiền giữ/hoàn ứng, không gọi tổng này là "thực nhận sau phí".
+
+Điều hướng/chức năng sẵn có: menu ứng dụng, hỗ trợ, thông báo, chuyển hai tab. Không thêm thanh điều hướng toàn app mới, chuyển tiền, ngân hàng liên kết, tăng trưởng %, mục tiêu doanh thu hay chỉ số chưa được cung cấp. Không mô tả kết nối thanh toán thật trong prototype. Hãy tự sáng tạo phần nhìn từ nội dung trên, trả lại 2 màn hình để người dùng xem trước.

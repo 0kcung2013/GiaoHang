@@ -47,7 +47,7 @@ class _CustomerSettingsScreenState extends State<CustomerSettingsScreen> {
     final providers = user?.appMetadata['providers'];
     final google = providers is List && providers.contains('google');
     return Scaffold(
-      backgroundColor: AppColors.bgLight,
+      backgroundColor: SoftMinimalismColors.background,
       appBar: AppBar(
         title: Text(
           CustomerAccountStrings.settings,
@@ -117,11 +117,11 @@ class _CustomerSettingsScreenState extends State<CustomerSettingsScreen> {
                             CustomerAccountStrings.accountSupport,
                           ),
                           style: TextButton.styleFrom(
-                            foregroundColor: AppColors.accent,
+                            foregroundColor: SoftMinimalismColors.accentInk,
                             minimumSize: const Size(48, 48),
                           ),
                         ),
-                        const Divider(color: AppColors.border),
+                        const Divider(color: SoftMinimalismColors.outline),
                         const CustomerWalletPinSettingsTile(),
                       ],
                     ),

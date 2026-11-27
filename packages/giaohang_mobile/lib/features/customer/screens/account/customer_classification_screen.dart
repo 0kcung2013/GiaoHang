@@ -39,10 +39,14 @@ class CustomerClassificationScreen extends ConsumerWidget {
       );
     }
     return Scaffold(
-      backgroundColor: AppColors.bgLight,
+      backgroundColor: onboarding
+          ? AppColors.bgLight
+          : SoftMinimalismColors.background,
       appBar: AppBar(
         automaticallyImplyLeading: !onboarding,
-        backgroundColor: AppColors.bgCard,
+        backgroundColor: onboarding
+            ? AppColors.bgCard
+            : SoftMinimalismColors.background,
         title: Text(
           CustomerClassificationStrings.accountTitle,
           style: AppTextStyles.headingMedium,

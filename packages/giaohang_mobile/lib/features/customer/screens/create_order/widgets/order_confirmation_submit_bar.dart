@@ -30,13 +30,15 @@ class OrderConfirmationSubmitBar extends StatelessWidget {
       decoration: BoxDecoration(
         color: AppColors.bgCard,
         border: Border(
-          top: BorderSide(color: AppColors.border.withValues(alpha: 0.8)),
+          top: BorderSide(
+            color: SoftMinimalismColors.outline.withValues(alpha: 0.8),
+          ),
         ),
       ),
       child: SafeArea(
         top: false,
         child: SizedBox(
-          height: 60,
+          width: double.infinity,
           child: FilledButton.icon(
             onPressed: isSubmitting || !isEnabled ? null : onSubmit,
             icon: isSubmitting
@@ -44,18 +46,20 @@ class OrderConfirmationSubmitBar extends StatelessWidget {
                     dimension: 18,
                     child: CircularProgressIndicator(
                       strokeWidth: 2,
-                      color: AppColors.textOnAccent,
+                      color: SoftMinimalismColors.muted,
                     ),
                   )
                 : const Icon(Icons.check_circle_rounded, size: 20),
             label: Text(isSubmitting ? submittingLabel : idleLabel),
             style: FilledButton.styleFrom(
-              backgroundColor: AppColors.accent,
-              foregroundColor: AppColors.textOnAccent,
-              disabledBackgroundColor: AppColors.accent.withValues(alpha: 0.62),
-              disabledForegroundColor: AppColors.textOnAccent,
+              backgroundColor: SoftMinimalismColors.accent,
+              foregroundColor: SoftMinimalismColors.ink,
+              disabledBackgroundColor: SoftMinimalismColors.outline,
+              disabledForegroundColor: SoftMinimalismColors.muted,
+              minimumSize: const Size.fromHeight(52),
+              padding: const EdgeInsets.all(AppSpacing.md),
               textStyle: AppTextStyles.labelLarge,
-              shape: RoundedRectangleBorder(borderRadius: AppRadius.lg),
+              shape: const StadiumBorder(),
             ),
           ),
         ),

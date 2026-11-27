@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:geolocator/geolocator.dart';
+import '../location/browser_fix_stub.dart'
+    if (dart.library.js_interop) '../location/browser_fix_web.dart';
 import '../location/driver_presence_strings.dart';
 import '../location/location_failure.dart';
 import '../location/online_location_request.dart';
@@ -19,6 +21,7 @@ class LocationService {
   final _updates = StreamController<Position>.broadcast();
   StreamSubscription<Position>? _acquisitionSubscription;
   Future<Position?>? _acquisition;
+  Future<Position>? _browserRead;
   Future<Position>? _onlineAcquisition;
   OnlineLocationRequest? _onlineRequest;
   Position? _latest;
@@ -31,7 +34,20 @@ class LocationService {
   bool _isTracking = false;
   int _trackingGeneration = 0;
 
+  bool get isWeb => _isWeb;
   bool get isTracking => _isTracking;
+
+  bool _transientBrowserError(Object error) =>
+      _isWeb && (error is PositionUpdateException || error is TimeoutException);
+
+  String _describeError(Object error) {
+    if (_isWeb &&
+        error is PositionUpdateException &&
+        (error.message?.isEmpty ?? true)) {
+      return 'Browser geolocation: POSITION_UNAVAILABLE (code 2, no details)';
+    }
+    return error.toString();
+  }
 
   Future<bool> requestPermission() async {
     final permission = await Geolocator.checkPermission();
@@ -63,6 +79,32 @@ class LocationService {
     return request;
   }
 
+  Future<Position>? _directBrowserRead() {
+    if (!_isWeb || _disposed) return null;
+    if (_browserRead != null) return _browserRead;
+    final read = readBrowserFix(acquisitionTimeout);
+    if (read == null) return null;
+    return _browserRead = read.whenComplete(() => _browserRead = null);
+  }
+
+  /// An explicit retry takes its own measurement even if the periodic watch
+  /// is already waiting for the browser to report movement.
+  Future<Position?> getPositionForInspection() async {
+    if (_disposed) return null;
+    final read = _directBrowserRead();
+    if (read == null) return getCurrentPosition();
+    try {
+      final fix = await read;
+      if (_disposed) return null;
+      rememberOnlinePosition(fix);
+      lastFailure = null;
+      return fix;
+    } catch (error) {
+      if (!_disposed) lastFailure = LocationFailure.from(error);
+      return null;
+    }
+  }
+
   Position? get _recentPosition {
     final latest = _latest;
     if (lastFailure != null || latest == null) return null;
@@ -82,8 +124,11 @@ class LocationService {
       lastFailure = null;
       return position;
     } catch (e) {
-      lastFailure = LocationFailure.from(e);
-      debugPrint('[GPS] getCurrentPosition error: $e');
+      final failure = LocationFailure.from(e);
+      if (failure != LocationFailure.timeout || lastFailure != failure) {
+        debugPrint('[GPS] getCurrentPosition error: ${_describeError(e)}');
+      }
+      lastFailure = failure;
       return null;
     } finally {
       if (generation == _acquisitionGeneration) {
@@ -114,16 +159,54 @@ class LocationService {
     }
     // geolocator_web 4.1.4 passes Duration.inMicroseconds to browser milliseconds.
     // Use a cancellable watch with a Dart deadline, also covering permission UI.
-    // Reuse the running watch's next capture; never stack one-shot GPS requests.
-    final source = _isTracking
-        ? _updates.stream
-        : Geolocator.getPositionStream(
-            locationSettings: WebSettings(
-              accuracy: LocationAccuracy.high,
-              maximumAge: cacheLifetime,
-            ),
-          );
-    return _readFromStream(source);
+    // Keep a cold tracking watch alive. Once it has delivered a fix, a
+    // stationary browser may never notify it again until the device moves.
+    if (_isTracking && _latest == null) return _readFromStream(_updates.stream);
+    final previous = _latest;
+    final fresh = Geolocator.getPositionStream(
+      locationSettings: WebSettings(
+        accuracy: LocationAccuracy.high,
+        maximumAge: previous == null ? cacheLifetime : Duration.zero,
+      ),
+    );
+    if (previous == null) return _readFromStream(fresh);
+    // Either source can deliver the next capture. Cancel the temporary watch
+    // and our listener (never the tracking watch) on success, timeout or dispose.
+    final measured = Stream<Position>.multi((controller) {
+      final sources = [fresh, if (_isTracking) _updates.stream];
+      final unavailable = <Stream<Position>>{};
+      final subscriptions = [
+        for (final stream in sources)
+          stream.listen(
+            (p) {
+              unavailable.remove(stream);
+              controller.addSync(p);
+            },
+            onError: (Object error, StackTrace stack) {
+              unavailable.add(stream);
+              if (!_transientBrowserError(error) ||
+                  unavailable.length == sources.length) {
+                controller.addErrorSync(error, stack);
+              }
+            },
+            onDone: () {
+              unavailable.add(stream);
+              if (unavailable.length == sources.length) controller.closeSync();
+            },
+          ),
+      ];
+      controller.onCancel = () async {
+        await Future.wait(subscriptions.map((s) => s.cancel()));
+      };
+    });
+    return _readFromStream(
+      measured.where((position) {
+        final age = _now().difference(position.timestamp);
+        return position.timestamp.isAfter(previous.timestamp) &&
+            !age.isNegative &&
+            age <= cacheLifetime;
+      }),
+    );
   }
 
   Future<Position> _readFromStream(Stream<Position> source) {
@@ -205,6 +288,7 @@ class LocationService {
       final recent = _recentPosition;
       if (recent != null && _acceptsOnlinePosition(recent)) return recent;
       final request = OnlineLocationRequest(
+        directRead: _directBrowserRead,
         watch: (accuracy) => accuracy == LocationAccuracy.high && _isTracking
             ? _updates.stream
             : Geolocator.getPositionStream(
@@ -272,10 +356,17 @@ class LocationService {
     try {
       _positionStream =
           Geolocator.getPositionStream(
-            locationSettings: LocationSettings(
-              accuracy: LocationAccuracy.high,
-              distanceFilter: distanceFilterMeters,
-            ),
+            locationSettings:
+                !_isWeb && defaultTargetPlatform == TargetPlatform.android
+                ? AndroidSettings(
+                    accuracy: LocationAccuracy.high,
+                    distanceFilter: distanceFilterMeters,
+                    intervalDuration: const Duration(seconds: 5),
+                  )
+                : LocationSettings(
+                    accuracy: LocationAccuracy.high,
+                    distanceFilter: distanceFilterMeters,
+                  ),
           ).listen(
             (position) {
               if (!_isTracking || generation != _trackingGeneration) return;
@@ -287,10 +378,11 @@ class LocationService {
             },
             onError: (error) {
               if (generation != _trackingGeneration) return;
-              _isTracking = false;
+              // A browser watch can emit positions after POSITION_UNAVAILABLE.
+              if (!_transientBrowserError(error)) _isTracking = false;
               lastFailure = LocationFailure.from(error);
               _updates.addError(error);
-              onError?.call(error.toString());
+              onError?.call(_describeError(error));
             },
             onDone: () {
               if (generation == _trackingGeneration) _isTracking = false;

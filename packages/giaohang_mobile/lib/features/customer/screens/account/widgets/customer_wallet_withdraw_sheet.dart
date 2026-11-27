@@ -13,7 +13,7 @@ Future<int?> showCustomerWalletWithdrawSheet(
     isScrollControlled: true,
     useSafeArea: true,
     backgroundColor: Colors.transparent,
-    barrierColor: AppColors.primary.withValues(alpha: 0.42),
+    barrierColor: SoftMinimalismColors.ink.withValues(alpha: 0.42),
     builder: (_) =>
         _CustomerWalletWithdrawSheet(availableBalance: availableBalance),
   );
@@ -64,7 +64,7 @@ class _CustomerWalletWithdrawSheetState
       child: Container(
         decoration: const BoxDecoration(
           color: AppColors.bgCard,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+          borderRadius: SoftMinimalismRadius.sheet,
         ),
         child: SingleChildScrollView(
           physics: const BouncingScrollPhysics(),
@@ -90,7 +90,7 @@ class _CustomerWalletWithdrawSheetState
                     child: Text(
                       'Số tiền muốn rút',
                       style: AppTextStyles.labelMedium.copyWith(
-                        color: AppColors.textPrimary,
+                        color: SoftMinimalismColors.ink,
                         fontWeight: FontWeight.w700,
                       ),
                     ),
@@ -98,7 +98,7 @@ class _CustomerWalletWithdrawSheetState
                   Text(
                     'Khả dụng ${formatVnd(widget.availableBalance)}',
                     style: AppTextStyles.labelSmall.copyWith(
-                      color: AppColors.textSecondary,
+                      color: SoftMinimalismColors.muted,
                     ),
                   ),
                 ],
@@ -111,19 +111,19 @@ class _CustomerWalletWithdrawSheetState
                 inputFormatters: const [VndInputFormatter()],
                 onChanged: (_) => setState(() {}),
                 style: AppTextStyles.headingMedium.copyWith(
-                  color: AppColors.textPrimary,
+                  color: SoftMinimalismColors.ink,
                   fontWeight: FontWeight.w800,
                 ),
                 decoration: InputDecoration(
                   filled: true,
-                  fillColor: AppColors.bgLight,
+                  fillColor: SoftMinimalismColors.background,
                   hintText: '0',
                   hintStyle: AppTextStyles.headingMedium.copyWith(
-                    color: AppColors.textMuted,
+                    color: SoftMinimalismColors.muted,
                   ),
                   suffixText: 'đ',
                   suffixStyle: AppTextStyles.labelLarge.copyWith(
-                    color: AppColors.textSecondary,
+                    color: SoftMinimalismColors.muted,
                   ),
                   contentPadding: const EdgeInsets.symmetric(
                     horizontal: AppSpacing.lg,
@@ -131,12 +131,12 @@ class _CustomerWalletWithdrawSheetState
                   ),
                   enabledBorder: const OutlineInputBorder(
                     borderRadius: AppRadius.md,
-                    borderSide: BorderSide(color: AppColors.border),
+                    borderSide: BorderSide(color: SoftMinimalismColors.outline),
                   ),
                   focusedBorder: const OutlineInputBorder(
                     borderRadius: AppRadius.md,
                     borderSide: BorderSide(
-                      color: AppColors.primary,
+                      color: SoftMinimalismColors.ink,
                       width: 1.5,
                     ),
                   ),
@@ -162,10 +162,12 @@ class _CustomerWalletWithdrawSheetState
                           () => _controller.text = formatVndDigits(value),
                         ),
                         labelStyle: AppTextStyles.labelMedium.copyWith(
-                          color: AppColors.primary,
+                          color: SoftMinimalismColors.ink,
                         ),
                         backgroundColor: AppColors.bgCard,
-                        side: const BorderSide(color: AppColors.border),
+                        side: const BorderSide(
+                          color: SoftMinimalismColors.outline,
+                        ),
                         shape: const RoundedRectangleBorder(
                           borderRadius: AppRadius.full,
                         ),
@@ -187,10 +189,10 @@ class _CustomerWalletWithdrawSheetState
                   icon: const Icon(Icons.check_rounded),
                   label: const Text('Xác nhận rút tiền'),
                   style: FilledButton.styleFrom(
-                    backgroundColor: AppColors.accent,
-                    disabledBackgroundColor: AppColors.border,
-                    foregroundColor: AppColors.textOnAccent,
-                    disabledForegroundColor: AppColors.textMuted,
+                    backgroundColor: SoftMinimalismColors.accent,
+                    disabledBackgroundColor: SoftMinimalismColors.outline,
+                    foregroundColor: SoftMinimalismColors.ink,
+                    disabledForegroundColor: SoftMinimalismColors.muted,
                     textStyle: AppTextStyles.labelLarge,
                     shape: RoundedRectangleBorder(borderRadius: AppRadius.full),
                   ),
@@ -215,7 +217,7 @@ class _SheetHandle extends StatelessWidget {
           width: 40,
           height: 4,
           decoration: const BoxDecoration(
-            color: AppColors.border,
+            color: SoftMinimalismColors.outline,
             borderRadius: AppRadius.full,
           ),
         ),
@@ -240,14 +242,14 @@ class _SheetHeader extends StatelessWidget {
               Text(
                 'Rút tiền',
                 style: AppTextStyles.headingLarge.copyWith(
-                  color: AppColors.textPrimary,
+                  color: SoftMinimalismColors.ink,
                 ),
               ),
               const SizedBox(height: AppSpacing.xs),
               Text(
                 'Bản trình diễn · không tạo giao dịch thật',
                 style: AppTextStyles.bodySmall.copyWith(
-                  color: AppColors.textSecondary,
+                  color: SoftMinimalismColors.muted,
                 ),
               ),
             ],
@@ -258,8 +260,8 @@ class _SheetHeader extends StatelessWidget {
           tooltip: 'Đóng',
           style: IconButton.styleFrom(
             minimumSize: const Size.square(48),
-            foregroundColor: AppColors.textSecondary,
-            backgroundColor: AppColors.bgLight,
+            foregroundColor: SoftMinimalismColors.muted,
+            backgroundColor: SoftMinimalismColors.background,
           ),
           icon: const Icon(Icons.close_rounded),
         ),
@@ -277,9 +279,11 @@ class _DemoBankAccount extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.all(AppSpacing.lg),
       decoration: BoxDecoration(
-        color: AppColors.bgWarm,
+        color: SoftMinimalismColors.tint,
         borderRadius: AppRadius.lg,
-        border: Border.all(color: AppColors.accent.withValues(alpha: 0.14)),
+        border: Border.all(
+          color: SoftMinimalismColors.accent.withValues(alpha: 0.14),
+        ),
       ),
       child: Row(
         children: [
@@ -287,12 +291,12 @@ class _DemoBankAccount extends StatelessWidget {
             width: 42,
             height: 42,
             decoration: const BoxDecoration(
-              color: AppColors.accentLight,
+              color: SoftMinimalismColors.accentTint,
               borderRadius: AppRadius.md,
             ),
             child: const Icon(
               Icons.account_balance_rounded,
-              color: AppColors.accent,
+              color: SoftMinimalismColors.accent,
               size: 21,
             ),
           ),
@@ -304,7 +308,7 @@ class _DemoBankAccount extends StatelessWidget {
                 Text(
                   'Tài khoản nhận (demo)',
                   style: AppTextStyles.bodySmall.copyWith(
-                    color: AppColors.textSecondary,
+                    color: SoftMinimalismColors.muted,
                   ),
                 ),
                 const SizedBox(height: AppSpacing.xs),
@@ -313,7 +317,7 @@ class _DemoBankAccount extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: AppTextStyles.labelMedium.copyWith(
-                    color: AppColors.textPrimary,
+                    color: SoftMinimalismColors.ink,
                     fontWeight: FontWeight.w800,
                   ),
                 ),
@@ -339,7 +343,7 @@ class _DemoNotice extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(AppSpacing.md),
       decoration: const BoxDecoration(
-        color: AppColors.bgLight,
+        color: SoftMinimalismColors.background,
         borderRadius: AppRadius.md,
       ),
       child: Row(
@@ -356,7 +360,7 @@ class _DemoNotice extends StatelessWidget {
               'Xác nhận chỉ hiển thị phản hồi mô phỏng và không làm thay đổi '
               'số dư Ví.',
               style: AppTextStyles.bodySmall.copyWith(
-                color: AppColors.textSecondary,
+                color: SoftMinimalismColors.muted,
               ),
             ),
           ),

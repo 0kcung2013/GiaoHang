@@ -33,7 +33,6 @@ void main() {
                     const CreateOrderHeader(),
                     const SizedBox(height: AppSpacing.lg),
                     CreateOrderSection(
-                      step: '02',
                       icon: Icons.person_outline_rounded,
                       title: 'Người nhận',
                       subtitle: 'Thông tin liên hệ khi giao hàng',
@@ -72,7 +71,7 @@ void main() {
     );
     final sectionDecoration = section.decoration as BoxDecoration;
     expect(sectionDecoration.color, AppColors.bgCard);
-    expect(sectionDecoration.boxShadow, AppShadow.subtle);
+    expect(sectionDecoration.borderRadius, SoftMinimalismRadius.card);
 
     final textField = tester.widget<TextField>(
       find.descendant(
@@ -81,10 +80,10 @@ void main() {
       ),
     );
     final inputDecoration = textField.decoration!;
-    expect(inputDecoration.fillColor, AppColors.bgLight);
+    expect(inputDecoration.fillColor, SoftMinimalismColors.background);
     expect(
       (inputDecoration.focusedBorder as OutlineInputBorder).borderSide.color,
-      AppColors.accent,
+      SoftMinimalismColors.accent,
     );
     expect(find.text('Họ và tên *', findRichText: true), findsOneWidget);
 

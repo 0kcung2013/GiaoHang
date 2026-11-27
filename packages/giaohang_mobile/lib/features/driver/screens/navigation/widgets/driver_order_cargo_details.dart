@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../widgets/driver_ui_tokens.dart';
 import 'package:giaohang_design/giaohang_design.dart';
 import 'package:giaohang_domain/giaohang_domain.dart' show formatCargoWeightKg;
 
@@ -18,7 +19,7 @@ class DriverOrderCargoDetails extends StatelessWidget {
     fit: BoxFit.contain,
     fallback: const Icon(
       Icons.broken_image_rounded,
-      color: AppColors.textSecondary,
+      color: DriverColors.textSecondary,
       size: 32,
     ),
   );
@@ -26,7 +27,7 @@ class DriverOrderCargoDetails extends StatelessWidget {
   void _openPhoto(BuildContext context) => showDialog<void>(
     context: context,
     builder: (context) => Dialog.fullscreen(
-      backgroundColor: AppColors.primary,
+      backgroundColor: DriverColors.primary,
       child: SafeArea(
         child: Stack(
           fit: StackFit.expand,
@@ -37,7 +38,7 @@ class DriverOrderCargoDetails extends StatelessWidget {
               right: AppSpacing.sm,
               child: IconButton(
                 tooltip: DriverOrderPresentationStrings.closePhoto,
-                color: AppColors.textOnDark,
+                color: DriverColors.textOnDark,
                 onPressed: () => Navigator.pop(context),
                 icon: const Icon(Icons.close_rounded),
               ),
@@ -60,8 +61,8 @@ class DriverOrderCargoDetails extends StatelessWidget {
               label: DriverOrderPresentationStrings.viewPhoto,
               button: true,
               child: Material(
-                color: AppColors.bgLight,
-                borderRadius: AppRadius.md,
+                color: DriverColors.bgLight,
+                borderRadius: DriverRadius.md,
                 clipBehavior: Clip.antiAlias,
                 child: InkWell(
                   onTap: () => _openPhoto(context),
@@ -84,7 +85,7 @@ class DriverOrderCargoDetails extends StatelessWidget {
                   Text(
                     cargoCategoryLabel(order.itemCategory),
                     style: AppTextStyles.labelMedium.copyWith(
-                      color: AppColors.textSecondary,
+                      color: DriverColors.textSecondary,
                     ),
                   ),
                 ],

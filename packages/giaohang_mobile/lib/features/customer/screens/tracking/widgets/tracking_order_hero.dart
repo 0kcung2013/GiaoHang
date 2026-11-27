@@ -13,99 +13,237 @@ class _TrackedOrderHero extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final status = order.effectiveStatusAt(DateTime.now());
     final showMap = _shouldShowOrderMap(order);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        _TrackingOrderMeta(order: order),
-        const SizedBox(height: AppSpacing.md),
-        if (showMap)
-          LayoutBuilder(
-            builder: (context, constraints) {
-              final mapHeight = constraints.maxWidth >= 600 ? 400.0 : 340.0;
-              return SizedBox(
-                child: Column(
-                  children: [
-                    _TrackingMap(order: order, height: mapHeight),
-                    const SizedBox(height: AppSpacing.md),
-                    _TrackingStatusSurface(
-                      order: order,
-                      isRefreshing: isRefreshing,
-                      onRefresh: onRefresh,
-                    ),
-                  ],
-                ),
-              );
-            },
-          )
-        else
-          _TrackingStatusSurface(
+    final deliveredAt = order.actualDeliveredAt;
+    final scale = MediaQuery.textScalerOf(context).scale(1);
+    final minimumMapHeight = 210.0 + 88 * (scale - 1).clamp(0.0, 1.5);
+    return _TrackingCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _TrackedOrderHeading(
             order: order,
+            status: status,
             isRefreshing: isRefreshing,
             onRefresh: onRefresh,
           ),
+          const SizedBox(height: AppSpacing.md),
+          if (status == 'cancelled')
+            Text(
+              OrderEtaStrings.ended,
+              style: AppTextStyles.bodySmall.copyWith(
+                color: SoftMinimalismColors.muted,
+              ),
+            )
+          else if (status == 'delivered' && deliveredAt != null)
+            Text(
+              'Đã giao lúc ${_formatOrderDateTime(deliveredAt)}',
+              style: AppTextStyles.bodySmall.copyWith(
+                color: SoftMinimalismColors.muted,
+              ),
+            )
+          else
+            OrderEtaPanel(order: order),
+          const SizedBox(height: AppSpacing.md),
+          if (showMap)
+            LayoutBuilder(
+              builder: (context, constraints) => _TrackingMap(
+                order: order,
+                height: (constraints.maxWidth / 1.35)
+                    .clamp(minimumMapHeight, 380.0)
+                    .toDouble(),
+              ),
+            )
+          else
+            _TrackingRouteSummary(order: order),
+        ],
+      ),
+    );
+  }
+}
+
+class _TrackedOrderHeading extends StatelessWidget {
+  const _TrackedOrderHeading({
+    required this.order,
+    required this.status,
+    required this.isRefreshing,
+    required this.onRefresh,
+  });
+
+  final OrderModel order;
+  final String status;
+  final bool isRefreshing;
+  final VoidCallback onRefresh;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = switch (status) {
+      'cancelled' => AppColors.error,
+      'delivered' || 'delivering' || 'returned' => AppColors.success,
+      'pending' ||
+      'confirmed' ||
+      'assignment_timeout' => SoftMinimalismColors.accentInk,
+      _ => AppColors.info,
+    };
+    return Row(
+      children: [
+        Expanded(
+          child: Wrap(
+            spacing: AppSpacing.md,
+            runSpacing: AppSpacing.sm,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Mã vận đơn',
+                    style: AppTextStyles.labelSmall.copyWith(
+                      color: SoftMinimalismColors.muted,
+                    ),
+                  ),
+                  Text(
+                    _trackingCodeLabel(order),
+                    style: AppTextStyles.headingSmall.copyWith(
+                      color: SoftMinimalismColors.ink,
+                      fontWeight: FontWeight.w800,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
+                  ),
+                ],
+              ),
+              DecoratedBox(
+                decoration: BoxDecoration(
+                  color: color.withValues(alpha: 0.10),
+                  borderRadius: AppRadius.full,
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.md,
+                    vertical: AppSpacing.sm,
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(Icons.circle, size: AppSpacing.sm, color: color),
+                      const SizedBox(width: AppSpacing.sm),
+                      Flexible(
+                        child: Text(
+                          _statusLabel(status),
+                          style: AppTextStyles.labelMedium.copyWith(
+                            color: SoftMinimalismColors.ink,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(width: AppSpacing.sm),
+        IconButton(
+          tooltip: 'Làm mới trạng thái đơn hàng',
+          onPressed: isRefreshing ? null : onRefresh,
+          style: IconButton.styleFrom(
+            backgroundColor: SoftMinimalismColors.tint,
+            foregroundColor: SoftMinimalismColors.ink,
+            minimumSize: const Size.square(48),
+          ),
+          icon: isRefreshing
+              ? const SizedBox.square(
+                  dimension: 20,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: SoftMinimalismColors.accentInk,
+                  ),
+                )
+              : const Icon(Icons.refresh_rounded, size: 22),
+        ),
       ],
     );
   }
 }
 
-class _TrackingOrderMeta extends StatelessWidget {
-  const _TrackingOrderMeta({required this.order});
+class _TrackingRouteSummary extends StatelessWidget {
+  const _TrackingRouteSummary({required this.order});
 
   final OrderModel order;
 
   @override
   Widget build(BuildContext context) {
-    final code = order.trackingCode.isEmpty
-        ? order.id.substring(0, order.id.length >= 8 ? 8 : order.id.length)
-        : order.trackingCode;
-    final status = order.effectiveStatusAt(DateTime.now());
-    final badgeColor = _trackingStatusColor(status);
-    final badgeLabel = switch (status) {
-      'delivered' || 'returned' => 'Đã hoàn tất',
-      'cancelled' => 'Đã kết thúc',
-      _ => 'Cập nhật trực tiếp',
-    };
-    return Row(
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Expanded(
-          child: Text(
-            'Đơn #$code',
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: AppTextStyles.mono.copyWith(
-              color: AppColors.textSecondary,
-              fontWeight: FontWeight.w700,
-            ),
+        _TrackingRouteStop(
+          label: 'Điểm lấy hàng',
+          address: order.pickupAddress,
+          color: AppColors.markerPickup,
+        ),
+        const Padding(
+          padding: EdgeInsets.only(
+            left: 11,
+            top: AppSpacing.xs,
+            bottom: AppSpacing.xs,
+          ),
+          child: SizedBox(
+            width: 2,
+            height: AppSpacing.sm,
+            child: ColoredBox(color: SoftMinimalismColors.outline),
           ),
         ),
+        _TrackingRouteStop(
+          label: 'Điểm giao hàng',
+          address: order.deliveryAddress,
+          color: AppColors.markerDrop,
+        ),
+      ],
+    );
+  }
+}
+
+class _TrackingRouteStop extends StatelessWidget {
+  const _TrackingRouteStop({
+    required this.label,
+    required this.address,
+    required this.color,
+  });
+
+  final String label;
+  final String address;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
         Container(
-          padding: const EdgeInsets.symmetric(
-            horizontal: AppSpacing.md,
-            vertical: AppSpacing.sm,
-          ),
+          width: AppSpacing.xl2,
+          height: AppSpacing.xl2,
           decoration: BoxDecoration(
-            color: badgeColor.withValues(alpha: 0.1),
-            borderRadius: AppRadius.full,
+            color: color.withValues(alpha: 0.14),
+            shape: BoxShape.circle,
           ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
+          child: Icon(Icons.circle, size: AppSpacing.sm, color: color),
+        ),
+        const SizedBox(width: AppSpacing.md),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Container(
-                width: 7,
-                height: 7,
-                decoration: BoxDecoration(
-                  color: badgeColor,
-                  shape: BoxShape.circle,
+              Text(
+                label,
+                style: AppTextStyles.labelSmall.copyWith(
+                  color: SoftMinimalismColors.muted,
                 ),
               ),
-              const SizedBox(width: AppSpacing.sm),
               Text(
-                badgeLabel,
-                style: AppTextStyles.labelSmall.copyWith(
-                  color: badgeColor,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: 0,
+                address.isEmpty ? 'Chưa cập nhật' : address,
+                style: AppTextStyles.labelLarge.copyWith(
+                  color: SoftMinimalismColors.ink,
                 ),
               ),
             ],
@@ -114,198 +252,4 @@ class _TrackingOrderMeta extends StatelessWidget {
       ],
     );
   }
-}
-
-class _TrackingStatusSurface extends StatelessWidget {
-  const _TrackingStatusSurface({
-    required this.order,
-    required this.isRefreshing,
-    required this.onRefresh,
-  });
-
-  final OrderModel order;
-  final bool isRefreshing;
-  final VoidCallback onRefresh;
-
-  @override
-  Widget build(BuildContext context) {
-    final status = order.effectiveStatusAt(DateTime.now());
-    final statusColor = _trackingStatusColor(status);
-    return Semantics(
-      container: true,
-      label: _statusLabel(status),
-      child: Container(
-        padding: const EdgeInsets.all(AppSpacing.xl),
-        decoration: BoxDecoration(
-          color: AppColors.bgCard,
-          borderRadius: AppRadius.xl2,
-          border: Border.all(color: AppColors.accent.withValues(alpha: 0.16)),
-          boxShadow: AppShadow.elevated,
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Container(
-                  width: 46,
-                  height: 46,
-                  decoration: BoxDecoration(
-                    color: statusColor.withValues(alpha: 0.11),
-                    borderRadius: AppRadius.lg,
-                  ),
-                  child: Icon(
-                    _trackingStatusIcon(status),
-                    color: statusColor,
-                    size: 24,
-                  ),
-                ),
-                const SizedBox(width: AppSpacing.md),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'TRẠNG THÁI HIỆN TẠI',
-                        style: AppTextStyles.labelSmall.copyWith(
-                          color: AppColors.textMuted,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                      const SizedBox(height: AppSpacing.xs),
-                      Text(
-                        _statusLabel(status),
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: AppTextStyles.headingMedium.copyWith(
-                          color: AppColors.textPrimary,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                _TrackingRefreshButton(
-                  isRefreshing: isRefreshing,
-                  onTap: onRefresh,
-                ),
-              ],
-            ),
-            const SizedBox(height: AppSpacing.lg),
-            ClipRRect(
-              borderRadius: AppRadius.full,
-              child: LinearProgressIndicator(
-                value: _trackingProgress(status),
-                minHeight: 6,
-                backgroundColor: AppColors.accentLight,
-                valueColor: AlwaysStoppedAnimation<Color>(statusColor),
-              ),
-            ),
-            const SizedBox(height: AppSpacing.lg),
-            if (status == 'cancelled')
-              Text(OrderEtaStrings.ended, style: AppTextStyles.bodySmall)
-            else if (status == 'delivered' && order.actualDeliveredAt != null)
-              Text(
-                'Đã giao lúc ${_formatTrackingClock(order.actualDeliveredAt!)}',
-                style: AppTextStyles.bodySmall,
-              )
-            else
-              OrderEtaPanel(order: order),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _TrackingRefreshButton extends StatelessWidget {
-  const _TrackingRefreshButton({
-    required this.isRefreshing,
-    required this.onTap,
-  });
-
-  final bool isRefreshing;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Semantics(
-      button: true,
-      label: 'Làm mới trạng thái đơn hàng',
-      child: Material(
-        color: AppColors.accentLight,
-        borderRadius: AppRadius.full,
-        child: InkWell(
-          onTap: isRefreshing ? null : onTap,
-          borderRadius: AppRadius.full,
-          child: SizedBox(
-            width: 48,
-            height: 48,
-            child: Center(
-              child: isRefreshing
-                  ? const SizedBox(
-                      width: 20,
-                      height: 20,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        color: AppColors.accent,
-                      ),
-                    )
-                  : const Icon(
-                      Icons.refresh_rounded,
-                      color: AppColors.accent,
-                      size: 23,
-                    ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-String _formatTrackingClock(DateTime value) {
-  final local = VietnamTime.toWallClock(value);
-  String two(int number) => number.toString().padLeft(2, '0');
-  return '${two(local.hour)}:${two(local.minute)} · '
-      '${two(local.day)}/${two(local.month)}';
-}
-
-Color _trackingStatusColor(String status) {
-  if (status == 'delivered' || status == 'returned') return AppColors.success;
-  if (status == 'cancelled') return AppColors.error;
-  if (status == 'pending' ||
-      status == 'confirmed' ||
-      status == 'assignment_timeout') {
-    return AppColors.warning;
-  }
-  return AppColors.accent;
-}
-
-IconData _trackingStatusIcon(String status) {
-  return switch (status) {
-    'delivered' => Icons.check_circle_rounded,
-    'returned' => Icons.assignment_return_rounded,
-    'cancelled' => Icons.cancel_rounded,
-    'assignment_timeout' => Icons.person_search_rounded,
-    'picking_up' => Icons.inventory_2_rounded,
-    'delivering' => Icons.local_shipping_rounded,
-    _ => Icons.schedule_rounded,
-  };
-}
-
-double _trackingProgress(String status) {
-  return switch (status) {
-    'pending' => 0.12,
-    'confirmed' => 0.25,
-    'assignment_timeout' => 0.25,
-    'assigned' => 0.42,
-    'picking_up' => 0.58,
-    'delivering' => 0.78,
-    'return_approved' => 0.66,
-    'returning' => 0.82,
-    'returned' || 'delivered' => 1,
-    'cancelled' => 1,
-    _ => 0.08,
-  };
 }

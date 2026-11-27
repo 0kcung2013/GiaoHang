@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../core/theme/mobile_ui_style.dart';
 
 import 'package:giaohang_design/giaohang_design.dart';
 import '../../../core/models/notification_model.dart';
@@ -17,7 +18,7 @@ Future<void> showNotificationDetailsSheet({
     isScrollControlled: true,
     useSafeArea: true,
     backgroundColor: Colors.transparent,
-    barrierColor: AppColors.primary.withValues(alpha: 0.52),
+    barrierColor: MobileUiStyle.of(context).primary.withValues(alpha: 0.52),
     builder: (sheetContext) => _NotificationDetailsSheet(
       item: item,
       onViewOrder: onViewOrder == null
@@ -53,9 +54,9 @@ class _NotificationDetailsSheet extends StatelessWidget {
         constraints: const BoxConstraints(maxWidth: 680),
         child: Container(
           constraints: BoxConstraints(maxHeight: maxHeight),
-          decoration: const BoxDecoration(
-            color: AppColors.bgCard,
-            borderRadius: AppRadius.xl2,
+          decoration: BoxDecoration(
+            color: MobileUiStyle.of(context).bgCard,
+            borderRadius: MobileUiStyle.of(context).radius.xl2,
           ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -78,7 +79,7 @@ class _NotificationDetailsSheet extends StatelessWidget {
                         Text(
                           NotificationStrings.previousUpdates,
                           style: AppTextStyles.labelMedium.copyWith(
-                            color: AppColors.textPrimary,
+                            color: MobileUiStyle.of(context).textPrimary,
                             fontWeight: FontWeight.w700,
                           ),
                         ),
@@ -128,17 +129,17 @@ class _SheetHeader extends StatelessWidget {
             width: 40,
             height: 4,
             decoration: BoxDecoration(
-              color: AppColors.border,
-              borderRadius: AppRadius.full,
+              color: MobileUiStyle.of(context).border,
+              borderRadius: MobileUiStyle.of(context).radius.full,
             ),
           ),
           const Spacer(),
           IconButton(
             tooltip: NotificationStrings.close,
             onPressed: onClose,
-            icon: const Icon(
+            icon: Icon(
               Icons.close_rounded,
-              color: AppColors.textSecondary,
+              color: MobileUiStyle.of(context).textSecondary,
             ),
           ),
         ],
@@ -165,7 +166,7 @@ class _LatestUpdate extends StatelessWidget {
             height: 52,
             decoration: BoxDecoration(
               color: visualStyle.color.withValues(alpha: 0.12),
-              borderRadius: AppRadius.lg,
+              borderRadius: MobileUiStyle.of(context).radius.lg,
             ),
             child: Icon(visualStyle.icon, color: visualStyle.color, size: 26),
           ),
@@ -177,7 +178,7 @@ class _LatestUpdate extends StatelessWidget {
                 Text(
                   item.latest.title,
                   style: AppTextStyles.headingMedium.copyWith(
-                    color: AppColors.textPrimary,
+                    color: MobileUiStyle.of(context).textPrimary,
                     fontWeight: FontWeight.w800,
                   ),
                 ),
@@ -185,7 +186,7 @@ class _LatestUpdate extends StatelessWidget {
                 Text(
                   formatNotificationTime(item.latest.createdAt),
                   style: AppTextStyles.labelSmall.copyWith(
-                    color: AppColors.textMuted,
+                    color: MobileUiStyle.of(context).textMuted,
                     letterSpacing: 0,
                   ),
                 ),
@@ -193,7 +194,7 @@ class _LatestUpdate extends StatelessWidget {
                 Text(
                   item.latest.body,
                   style: AppTextStyles.bodyMedium.copyWith(
-                    color: AppColors.textSecondary,
+                    color: MobileUiStyle.of(context).textSecondary,
                     height: 1.55,
                   ),
                 ),
@@ -242,7 +243,7 @@ class _TimelineEvent extends StatelessWidget {
                       margin: const EdgeInsets.symmetric(
                         vertical: AppSpacing.xs,
                       ),
-                      color: AppColors.border,
+                      color: MobileUiStyle.of(context).border,
                     ),
                   ),
               ],
@@ -258,7 +259,7 @@ class _TimelineEvent extends StatelessWidget {
                   Text(
                     notification.title,
                     style: AppTextStyles.labelMedium.copyWith(
-                      color: AppColors.textPrimary,
+                      color: MobileUiStyle.of(context).textPrimary,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
@@ -266,7 +267,7 @@ class _TimelineEvent extends StatelessWidget {
                   Text(
                     notification.body,
                     style: AppTextStyles.bodySmall.copyWith(
-                      color: AppColors.textSecondary,
+                      color: MobileUiStyle.of(context).textSecondary,
                       height: 1.45,
                     ),
                   ),
@@ -274,7 +275,7 @@ class _TimelineEvent extends StatelessWidget {
                   Text(
                     formatNotificationTime(notification.createdAt),
                     style: AppTextStyles.labelSmall.copyWith(
-                      color: AppColors.textMuted,
+                      color: MobileUiStyle.of(context).textMuted,
                       letterSpacing: 0,
                     ),
                   ),
@@ -302,9 +303,11 @@ class _ViewOrderAction extends StatelessWidget {
         AppSpacing.xl,
         AppSpacing.md + MediaQuery.paddingOf(context).bottom,
       ),
-      decoration: const BoxDecoration(
-        color: AppColors.bgCard,
-        border: Border(top: BorderSide(color: AppColors.border)),
+      decoration: BoxDecoration(
+        color: MobileUiStyle.of(context).bgCard,
+        border: Border(
+          top: BorderSide(color: MobileUiStyle.of(context).border),
+        ),
       ),
       child: SizedBox(
         width: double.infinity,
@@ -312,15 +315,17 @@ class _ViewOrderAction extends StatelessWidget {
         child: FilledButton.icon(
           onPressed: onPressed,
           style: FilledButton.styleFrom(
-            backgroundColor: AppColors.accent,
-            foregroundColor: AppColors.textOnAccent,
-            shape: const RoundedRectangleBorder(borderRadius: AppRadius.full),
+            backgroundColor: MobileUiStyle.of(context).accent,
+            foregroundColor: MobileUiStyle.of(context).textOnAccent,
+            shape: RoundedRectangleBorder(
+              borderRadius: MobileUiStyle.of(context).radius.full,
+            ),
           ),
           icon: const Icon(Icons.receipt_long_rounded, size: 20),
           label: Text(
             NotificationStrings.viewOrder,
             style: AppTextStyles.labelLarge.copyWith(
-              color: AppColors.textOnAccent,
+              color: MobileUiStyle.of(context).textOnAccent,
             ),
           ),
         ),

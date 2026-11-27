@@ -28,7 +28,7 @@ class OrderSettingsChangedNotice extends StatelessWidget {
         children: [
           const Icon(
             Icons.info_outline_rounded,
-            color: AppColors.textPrimary,
+            color: SoftMinimalismColors.ink,
             size: 20,
           ),
           const SizedBox(width: AppSpacing.sm),

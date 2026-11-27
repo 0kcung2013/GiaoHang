@@ -1,15 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:giaohang_design/giaohang_design.dart';
+
 import '../../risk_reports/models/risk_journey.dart';
+import '../constants/journey_palette.dart';
 import '../../support_orders/models/support_order.dart';
-import 'journey_status.dart';
 import '../constants/journey_strings.dart';
 import '../data/journey_archive_repository.dart';
 import '../models/archived_journey_order.dart';
 import 'journey_empty_state.dart';
 import 'journey_events.dart';
 import 'journey_playback.dart';
+import 'journey_status.dart';
 
 class JourneyDetailPanel extends StatefulWidget {
   const JourneyDetailPanel({
@@ -36,8 +38,6 @@ class _JourneyDetailPanelState extends State<JourneyDetailPanel> {
 
   Future<List<SupportOrderStatusLog>> _loadEvents() {
     final future = widget.repository.fetchEvents(widget.item.order.id);
-    // Events can fail while GPS is still loading. The expansion reports that
-    // error independently once opened, without losing the map.
     future.ignore();
     return future;
   }
@@ -52,9 +52,9 @@ class _JourneyDetailPanelState extends State<JourneyDetailPanel> {
   @override
   Widget build(BuildContext context) => DecoratedBox(
     decoration: BoxDecoration(
-      color: AppColors.bgCard,
+      color: JourneyPalette.cardBg,
       borderRadius: AppRadius.lg,
-      border: Border.all(color: AppColors.border),
+      border: Border.all(color: JourneyPalette.cardBorder),
     ),
     child: ClipRRect(
       borderRadius: AppRadius.lg,
@@ -63,7 +63,7 @@ class _JourneyDetailPanelState extends State<JourneyDetailPanel> {
         builder: (context, snapshot) {
           if (snapshot.connectionState != ConnectionState.done) {
             return const Center(
-              child: CircularProgressIndicator(color: AppColors.info),
+              child: CircularProgressIndicator(color: JourneyPalette.accent),
             );
           }
           if (snapshot.hasError) {
@@ -90,55 +90,46 @@ class _JourneyDetailPanelState extends State<JourneyDetailPanel> {
                   unavailableChunks: all.unavailableChunks,
                 );
           return LayoutBuilder(
-            builder: (context, constraints) => SingleChildScrollView(
-              key: const Key('journey-detail-scroll'),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.all(AppSpacing.xl),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Row(
-                          children: [
-                            Expanded(
-                              child: Text(
-                                widget.item.order.trackingCode,
-                                style: AppTextStyles.headingMedium,
-                              ),
-                            ),
-                            IconButton(
-                              tooltip: JourneyStrings.refresh,
-                              onPressed: _reload,
-                              icon: const Icon(Icons.refresh_rounded),
-                            ),
-                          ],
-                        ),
-                        JourneyStatus(status: widget.item.order.status),
-                        const SizedBox(height: AppSpacing.lg),
-                        Wrap(
-                          spacing: AppSpacing.lg,
-                          runSpacing: AppSpacing.sm,
-                          children: [
-                            Text(
-                              JourneyStrings.sampleCount(all.points.length),
-                              style: AppTextStyles.bodySmall,
-                            ),
-                            Text(
-                              JourneyStrings.driverCount(drivers.length),
-                              style: AppTextStyles.bodySmall,
-                            ),
-                            Text(
-                              JourneyStrings.retained,
-                              style: AppTextStyles.bodySmall.copyWith(
-                                color: AppColors.textSecondary,
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: AppSpacing.lg),
-                        DropdownButtonFormField<String>(
+            builder: (context, constraints) {
+              final mapHeight = constraints.maxHeight.isFinite
+                  ? constraints.maxHeight.clamp(320.0, 1200.0)
+                  : 520.0;
+              final topOverlay = Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 8,
+                ),
+                decoration: BoxDecoration(
+                  color: JourneyPalette.cardBg.withValues(alpha: 0.96),
+                  borderRadius: AppRadius.md,
+                  border: Border.all(color: JourneyPalette.cardBorder),
+                  boxShadow: AppShadow.card,
+                ),
+                child: Wrap(
+                  spacing: 8,
+                  runSpacing: 6,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    Text(
+                      widget.item.order.trackingCode,
+                      style: AppTextStyles.mono.copyWith(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w700,
+                        color: JourneyPalette.ink,
+                      ),
+                    ),
+                    JourneyStatus(status: widget.item.order.status),
+                    Text(
+                      JourneyStrings.sampleCount(visible.points.length),
+                      style: AppTextStyles.labelSmall.copyWith(
+                        color: JourneyPalette.inkMuted,
+                        letterSpacing: 0,
+                      ),
+                    ),
+                    if (drivers.length > 1)
+                      ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 190),
+                        child: DropdownButtonFormField<String>(
                           key: ValueKey(
                             'driver-${widget.item.order.id}/${identityHashCode(all)}/$_driverId',
                           ),
@@ -148,10 +139,18 @@ class _JourneyDetailPanelState extends State<JourneyDetailPanel> {
                               ? '__unknown'
                               : _driverId,
                           isExpanded: true,
-                          style: AppTextStyles.bodyMedium.copyWith(
-                            color: AppColors.textPrimary,
+                          dropdownColor: JourneyPalette.cardBg,
+                          isDense: true,
+                          style: AppTextStyles.bodySmall.copyWith(
+                            color: JourneyPalette.ink,
                           ),
                           decoration: const InputDecoration(
+                            isDense: true,
+                            fillColor: JourneyPalette.subtleBg,
+                            contentPadding: EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 6,
+                            ),
                             labelText: JourneyStrings.driver,
                           ),
                           items: [
@@ -159,8 +158,8 @@ class _JourneyDetailPanelState extends State<JourneyDetailPanel> {
                               value: '__all',
                               child: Text(
                                 JourneyStrings.allDrivers,
-                                style: AppTextStyles.bodyMedium.copyWith(
-                                  color: AppColors.textPrimary,
+                                style: AppTextStyles.bodySmall.copyWith(
+                                  color: JourneyPalette.ink,
                                 ),
                               ),
                             ),
@@ -171,8 +170,8 @@ class _JourneyDetailPanelState extends State<JourneyDetailPanel> {
                                   id.isEmpty
                                       ? JourneyStrings.unknownDriver
                                       : JourneyStrings.driverId(id),
-                                  style: AppTextStyles.bodyMedium.copyWith(
-                                    color: AppColors.textPrimary,
+                                  style: AppTextStyles.bodySmall.copyWith(
+                                    color: JourneyPalette.ink,
                                   ),
                                 ),
                               ),
@@ -185,30 +184,42 @@ class _JourneyDetailPanelState extends State<JourneyDetailPanel> {
                                 : value,
                           ),
                         ),
-                      ],
+                      ),
+                    SizedBox(
+                      width: 28,
+                      height: 28,
+                      child: IconButton(
+                        tooltip: JourneyStrings.refresh,
+                        padding: EdgeInsets.zero,
+                        iconSize: 17,
+                        color: JourneyPalette.inkSecondary,
+                        onPressed: _reload,
+                        icon: const Icon(Icons.refresh_rounded),
+                      ),
                     ),
-                  ),
-                  JourneyPlayback(
-                    key: ValueKey(
-                      '${widget.item.order.id}/${_driverId ?? 'all'}/${identityHashCode(all)}',
-                    ),
-                    order: widget.item.order,
-                    journey: visible,
-                    tileProvider: widget.tileProvider,
-                    mapHeight: (constraints.maxHeight * .52).clamp(280, 520),
-                  ),
-                  const Divider(height: 1, color: AppColors.border),
-                  JourneyEvents(
-                    future: _events,
-                    onRetry: () => setState(() {
-                      _events = widget.repository.fetchEvents(
-                        widget.item.order.id,
-                      );
-                    }),
-                  ),
-                ],
-              ),
-            ),
+                  ],
+                ),
+              );
+
+              return JourneyPlayback(
+                key: ValueKey(
+                  '${widget.item.order.id}/${_driverId ?? 'all'}/${identityHashCode(all)}',
+                ),
+                order: widget.item.order,
+                journey: visible,
+                tileProvider: widget.tileProvider,
+                mapHeight: mapHeight,
+                topOverlay: topOverlay,
+                eventsOverlay: JourneyEvents(
+                  future: _events,
+                  onRetry: () => setState(() {
+                    _events = widget.repository.fetchEvents(
+                      widget.item.order.id,
+                    );
+                  }),
+                ),
+              );
+            },
           );
         },
       ),

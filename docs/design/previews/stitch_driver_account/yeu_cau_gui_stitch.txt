@@ -1,0 +1,17 @@
+Thiết kế 1 trang "Tài khoản" cho ứng dụng mobile GiaoHang dành cho tài xế Việt Nam. Đây là bản thử để xem khả năng thiết kế của Stitch. Bạn tự quyết định hoàn toàn cách tổ chức thông tin và thiết kế thị giác; tôi chỉ cung cấp nội dung, không cung cấp bố cục mẫu. Gu người dùng: đơn giản mà đẹp, trắng chủ đạo, cam làm điểm nhấn vừa phải.
+
+Thông tin cần hiển thị (toàn bộ là dữ liệu minh họa):
+- Họ tên: Nguyễn Minh An; ảnh đại diện hoặc tên viết tắt MA.
+- Mã hồ sơ: A8F2C6D1.
+- Trạng thái hồ sơ: Đã xác minh.
+- Trạng thái nhận đơn: Tạm ngưng nhận đơn (thông tin hiển thị, không phải công tắc thay đổi trên trang này).
+- Tổng số chuyến giao: 1.286.
+- Email: minhan@example.com.
+- Số điện thoại: 0900 123 456.
+- Phương tiện: Honda Wave Alpha; loại Xe máy; màu Đen; biển số 59-B1 482.19.
+- Hồ sơ xác minh: 3/3 giấy tờ đã cập nhật. Căn cước công dân: ••••••••1234; Giấy phép lái xe: ••••••5678; Ảnh phương tiện: Đã cập nhật.
+- Phí sàn tài xế: 0% (giá trị ví dụ); chú thích nghiệp vụ: "Trừ trên cước khi hoàn tất đơn".
+- Các thao tác hiện có: "Yêu cầu chỉnh sửa hồ sơ", "Điểm vi phạm", "Đăng xuất"; truy cập menu ứng dụng, hỗ trợ và thông báo.
+- Thông tin cá nhân, phương tiện và giấy tờ là dữ liệu chỉ đọc; muốn đổi phải gửi yêu cầu, Admin phê duyệt. Ghi chú ngắn: "Thay đổi thông tin sẽ được Admin phê duyệt."
+
+Hãy tự thiết kế một phương án mobile hoàn chỉnh bằng tiếng Việt, dựa vào nội dung trên. Có thể tự nhóm và sắp xếp thông tin. Chỉ dùng các dữ liệu/chức năng đã nêu; không thêm số dư ví, hạng thành viên, điểm đánh giá hoặc chỉ số không được cung cấp. Trả về màn hình thiết kế thực tế để xem, không chỉ mô tả ý tưởng.

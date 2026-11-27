@@ -13,10 +13,12 @@ class OrderAssignmentStatusCard extends ConsumerStatefulWidget {
     super.key,
     required this.order,
     this.onCancelled,
+    this.useSoftMinimalism = false,
   });
 
   final OrderModel order;
   final VoidCallback? onCancelled;
+  final bool useSoftMinimalism;
 
   @override
   ConsumerState<OrderAssignmentStatusCard> createState() =>
@@ -273,6 +275,7 @@ class _OrderAssignmentStatusCardState
               isCancelling: _isCancelling,
               onRetry: _retryAssignment,
               onCancel: _cancelOrder,
+              useSoftMinimalism: widget.useSoftMinimalism,
               walletRefunded:
                   widget.order.paymentMethod == 'wallet' &&
                   widget.order.paymentStatus.databaseValue == 'refunded',
@@ -280,34 +283,51 @@ class _OrderAssignmentStatusCardState
           : _AssignmentWaitingView(
               key: const ValueKey('assignment-waiting'),
               remaining: _remaining,
+              useSoftMinimalism: widget.useSoftMinimalism,
             ),
     );
   }
 }
 
 class _AssignmentWaitingView extends StatelessWidget {
-  const _AssignmentWaitingView({super.key, required this.remaining});
+  const _AssignmentWaitingView({
+    super.key,
+    required this.remaining,
+    required this.useSoftMinimalism,
+  });
 
   final Duration remaining;
+  final bool useSoftMinimalism;
 
   @override
   Widget build(BuildContext context) {
     final totalSeconds = OrderModel.assignmentWindow.inSeconds;
     final progress = (remaining.inSeconds / totalSeconds).clamp(0.0, 1.0);
+    final accent = useSoftMinimalism
+        ? SoftMinimalismColors.accentInk
+        : AppColors.accent;
 
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(AppSpacing.lg),
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: [AppColors.accentLight, AppColors.bgCard],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        borderRadius: AppRadius.xl,
-        border: Border.all(color: AppColors.accent.withValues(alpha: 0.22)),
-        boxShadow: AppShadow.card,
-      ),
+      decoration: useSoftMinimalism
+          ? BoxDecoration(
+              color: SoftMinimalismColors.accentTint,
+              borderRadius: SoftMinimalismRadius.card,
+              border: Border.all(color: SoftMinimalismColors.outline),
+            )
+          : BoxDecoration(
+              gradient: const LinearGradient(
+                colors: [AppColors.accentLight, AppColors.bgCard],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+              ),
+              borderRadius: AppRadius.xl,
+              border: Border.all(
+                color: AppColors.accent.withValues(alpha: 0.22),
+              ),
+              boxShadow: AppShadow.card,
+            ),
       child: Row(
         children: [
           SizedBox(
@@ -323,14 +343,14 @@ class _AssignmentWaitingView extends StatelessWidget {
                     value: progress,
                     strokeWidth: 6,
                     strokeCap: StrokeCap.round,
-                    backgroundColor: AppColors.accent.withValues(alpha: 0.12),
-                    color: AppColors.accent,
+                    backgroundColor: accent.withValues(alpha: 0.12),
+                    color: accent,
                   ),
                 ),
                 Text(
                   _formatCountdown(remaining),
                   style: AppTextStyles.labelMedium.copyWith(
-                    color: AppColors.accent,
+                    color: accent,
                     fontWeight: FontWeight.w800,
                     letterSpacing: 0,
                   ),
@@ -345,11 +365,7 @@ class _AssignmentWaitingView extends StatelessWidget {
               children: [
                 Row(
                   children: [
-                    const Icon(
-                      Icons.person_search_rounded,
-                      color: AppColors.accent,
-                      size: 20,
-                    ),
+                    Icon(Icons.person_search_rounded, color: accent, size: 20),
                     const SizedBox(width: AppSpacing.sm),
                     Expanded(
                       child: Text(
@@ -387,6 +403,7 @@ class _AssignmentTimedOutView extends StatelessWidget {
     required this.onRetry,
     required this.onCancel,
     required this.walletRefunded,
+    required this.useSoftMinimalism,
   });
 
   final bool isRetrying;
@@ -394,6 +411,7 @@ class _AssignmentTimedOutView extends StatelessWidget {
   final VoidCallback onRetry;
   final VoidCallback onCancel;
   final bool walletRefunded;
+  final bool useSoftMinimalism;
 
   @override
   Widget build(BuildContext context) {
@@ -404,9 +422,11 @@ class _AssignmentTimedOutView extends StatelessWidget {
       padding: const EdgeInsets.all(AppSpacing.lg),
       decoration: BoxDecoration(
         color: AppColors.bgCard,
-        borderRadius: AppRadius.xl,
+        borderRadius: useSoftMinimalism
+            ? SoftMinimalismRadius.card
+            : AppRadius.xl,
         border: Border.all(color: AppColors.error.withValues(alpha: 0.25)),
-        boxShadow: AppShadow.card,
+        boxShadow: useSoftMinimalism ? null : AppShadow.card,
       ),
       child: Column(
         children: [
@@ -468,8 +488,12 @@ class _AssignmentTimedOutView extends StatelessWidget {
                 child: FilledButton.icon(
                   onPressed: isBusy ? null : onRetry,
                   style: FilledButton.styleFrom(
-                    backgroundColor: AppColors.accent,
-                    foregroundColor: AppColors.textOnAccent,
+                    backgroundColor: useSoftMinimalism
+                        ? SoftMinimalismColors.accent
+                        : AppColors.accent,
+                    foregroundColor: useSoftMinimalism
+                        ? SoftMinimalismColors.ink
+                        : AppColors.textOnAccent,
                     disabledBackgroundColor: AppColors.accentLight,
                     minimumSize: const Size.fromHeight(48),
                     shape: const RoundedRectangleBorder(

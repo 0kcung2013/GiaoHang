@@ -25,22 +25,27 @@ Future<bool> showAddressConfirmationDialog({
               width: 48,
               height: 48,
               decoration: BoxDecoration(
-                color: (destructive ? AppColors.error : AppColors.accent)
-                    .withValues(alpha: 0.1),
+                color:
+                    (destructive
+                            ? AppColors.error
+                            : SoftMinimalismColors.accent)
+                        .withValues(alpha: 0.1),
                 borderRadius: AppRadius.lg,
               ),
               child: Icon(
                 destructive
                     ? Icons.delete_outline_rounded
                     : Icons.edit_location_alt_rounded,
-                color: destructive ? AppColors.error : AppColors.accent,
+                color: destructive
+                    ? AppColors.error
+                    : SoftMinimalismColors.accent,
               ),
             ),
             const SizedBox(height: AppSpacing.lg),
             Text(
               title,
               style: AppTextStyles.headingMedium.copyWith(
-                color: AppColors.textPrimary,
+                color: SoftMinimalismColors.ink,
                 fontWeight: FontWeight.w800,
               ),
             ),
@@ -48,7 +53,7 @@ Future<bool> showAddressConfirmationDialog({
             Text(
               message,
               style: AppTextStyles.bodyMedium.copyWith(
-                color: AppColors.textSecondary,
+                color: SoftMinimalismColors.muted,
               ),
             ),
             const SizedBox(height: AppSpacing.xl),
@@ -58,9 +63,11 @@ Future<bool> showAddressConfirmationDialog({
                   child: OutlinedButton(
                     onPressed: () => Navigator.pop(dialogContext, false),
                     style: OutlinedButton.styleFrom(
-                      foregroundColor: AppColors.textPrimary,
+                      foregroundColor: SoftMinimalismColors.ink,
                       minimumSize: const Size.fromHeight(50),
-                      side: const BorderSide(color: AppColors.border),
+                      side: const BorderSide(
+                        color: SoftMinimalismColors.outline,
+                      ),
                       shape: const RoundedRectangleBorder(
                         borderRadius: AppRadius.full,
                       ),
@@ -75,7 +82,7 @@ Future<bool> showAddressConfirmationDialog({
                     style: FilledButton.styleFrom(
                       backgroundColor: destructive
                           ? AppColors.error
-                          : AppColors.accent,
+                          : SoftMinimalismColors.accent,
                       foregroundColor: AppColors.textOnAccent,
                       minimumSize: const Size.fromHeight(50),
                       shape: const RoundedRectangleBorder(

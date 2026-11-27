@@ -42,9 +42,9 @@ class OrderLocationControlSheet extends StatelessWidget {
       padding: const EdgeInsets.all(AppSpacing.sm),
       decoration: BoxDecoration(
         color: AppColors.bgCard,
-        borderRadius: AppRadius.xl2,
-        border: Border.all(color: AppColors.border),
-        boxShadow: AppShadow.elevated,
+        borderRadius: SoftMinimalismRadius.card,
+        border: Border.all(color: SoftMinimalismColors.outline),
+        boxShadow: AppShadow.subtle,
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -86,7 +86,7 @@ class OrderLocationControlSheet extends StatelessWidget {
                     child: Text(
                       routeNotice!,
                       style: AppTextStyles.labelSmall.copyWith(
-                        color: AppColors.textSecondary,
+                        color: SoftMinimalismColors.muted,
                       ),
                     ),
                   ),
@@ -100,13 +100,13 @@ class OrderLocationControlSheet extends StatelessWidget {
             child: FilledButton(
               onPressed: canContinue ? onContinue : null,
               style: FilledButton.styleFrom(
-                backgroundColor: AppColors.accent,
-                foregroundColor: AppColors.primary,
-                disabledBackgroundColor: AppColors.border,
-                disabledForegroundColor: AppColors.textSecondary,
+                backgroundColor: SoftMinimalismColors.accent,
+                foregroundColor: SoftMinimalismColors.ink,
+                disabledBackgroundColor: SoftMinimalismColors.outline,
+                disabledForegroundColor: SoftMinimalismColors.muted,
                 minimumSize: const Size(48, 52),
                 padding: const EdgeInsets.all(AppSpacing.md),
-                shape: const RoundedRectangleBorder(borderRadius: AppRadius.md),
+                shape: const StadiumBorder(),
                 textStyle: AppTextStyles.labelLarge.copyWith(
                   fontWeight: FontWeight.w800,
                 ),
@@ -116,7 +116,7 @@ class OrderLocationControlSheet extends StatelessWidget {
                       dimension: 20,
                       child: CircularProgressIndicator(
                         strokeWidth: 2,
-                        color: AppColors.textMuted,
+                        color: SoftMinimalismColors.muted,
                         semanticsLabel: 'Đang tìm đường',
                       ),
                     )
@@ -154,7 +154,9 @@ class _LocationStopRow extends StatelessWidget {
       child: ConstrainedBox(
         constraints: const BoxConstraints(minHeight: 48),
         child: Material(
-          color: selected ? color.withValues(alpha: 0.06) : AppColors.bgLight,
+          color: selected
+              ? color.withValues(alpha: 0.06)
+              : SoftMinimalismColors.background,
           borderRadius: AppRadius.md,
           child: InkWell(
             onTap: onTap,
@@ -202,8 +204,8 @@ class _LocationStopRow extends StatelessWidget {
                           overflow: TextOverflow.ellipsis,
                           style: AppTextStyles.bodySmall.copyWith(
                             color: selected
-                                ? AppColors.textPrimary
-                                : AppColors.textMuted,
+                                ? SoftMinimalismColors.ink
+                                : SoftMinimalismColors.muted,
                             fontWeight: selected
                                 ? FontWeight.w600
                                 : FontWeight.w400,
@@ -215,7 +217,7 @@ class _LocationStopRow extends StatelessWidget {
                   const Icon(
                     Icons.chevron_right_rounded,
                     size: 20,
-                    color: AppColors.textMuted,
+                    color: SoftMinimalismColors.muted,
                   ),
                 ],
               ),

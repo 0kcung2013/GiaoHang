@@ -26,10 +26,9 @@ class CustomerWalletSurface extends StatelessWidget {
       child: Container(
         width: double.infinity,
         decoration: BoxDecoration(
-          color: AppColors.bgCard,
-          borderRadius: AppRadius.xl2,
-          border: Border.all(color: AppColors.accent.withValues(alpha: 0.16)),
-          boxShadow: AppShadow.card,
+          color: SoftMinimalismColors.surface,
+          borderRadius: SoftMinimalismRadius.card,
+          border: Border.all(color: SoftMinimalismColors.outline),
         ),
         clipBehavior: Clip.antiAlias,
         child: Column(
@@ -90,173 +89,84 @@ class _BalancePanel extends StatelessWidget {
   final CustomerWalletSummary summary;
 
   @override
-  Widget build(BuildContext context) {
-    return Container(
-      key: const ValueKey('customer_wallet_balance_panel'),
-      width: double.infinity,
-      decoration: const BoxDecoration(
-        gradient: LinearGradient(
-          colors: [AppColors.bgCard, AppColors.accentLight],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
+  Widget build(BuildContext context) => Container(
+    key: const ValueKey('customer_wallet_balance_panel'),
+    decoration: const BoxDecoration(color: SoftMinimalismColors.surface),
+    width: double.infinity,
+    padding: const EdgeInsets.fromLTRB(
+      AppSpacing.xl,
+      AppSpacing.xl,
+      AppSpacing.xl,
+      0,
+    ),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            const Icon(
+              Icons.account_balance_wallet_outlined,
+              size: 22,
+              color: SoftMinimalismColors.accentInk,
+            ),
+            const SizedBox(width: AppSpacing.sm),
+            Expanded(
+              child: Text(
+                'VÍ GIAO HÀNG',
+                style: AppTextStyles.labelMedium.copyWith(
+                  color: SoftMinimalismColors.ink,
+                ),
+              ),
+            ),
+          ],
         ),
-      ),
-      child: Stack(
-        children: [
-          Positioned(
-            right: -42,
-            top: -48,
-            child: _DecorativeCircle(
-              size: 132,
-              color: AppColors.accent.withValues(alpha: 0.06),
-            ),
+        const SizedBox(height: AppSpacing.lg),
+        Text(
+          'Số dư khả dụng',
+          style: AppTextStyles.bodySmall.copyWith(
+            color: SoftMinimalismColors.muted,
           ),
-          Positioned(
-            right: 42,
-            bottom: -40,
-            child: _DecorativeCircle(
-              size: 92,
-              color: AppColors.accent.withValues(alpha: 0.14),
-            ),
+        ),
+        const SizedBox(height: AppSpacing.xs),
+        Text(
+          formatVnd(summary.availableBalance),
+          style: AppTextStyles.displayLarge.copyWith(
+            color: SoftMinimalismColors.ink,
+            fontFeatures: const [FontFeature.tabularFigures()],
           ),
-          Padding(
-            padding: const EdgeInsets.all(AppSpacing.xl),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Container(
-                      width: 40,
-                      height: 40,
-                      decoration: BoxDecoration(
-                        color: AppColors.accentLight,
-                        borderRadius: AppRadius.md,
-                        border: Border.all(
-                          color: AppColors.accent.withValues(alpha: 0.22),
-                        ),
-                      ),
-                      child: const Icon(
-                        Icons.account_balance_wallet_rounded,
-                        color: AppColors.accent,
-                        size: 21,
-                      ),
-                    ),
-                    const SizedBox(width: AppSpacing.md),
-                    Expanded(
-                      child: Text(
-                        'VÍ GIAO HÀNG',
-                        style: AppTextStyles.labelMedium.copyWith(
-                          color: AppColors.accent,
-                          fontWeight: FontWeight.w800,
-                          letterSpacing: 0.7,
-                        ),
-                      ),
-                    ),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: AppSpacing.sm,
-                        vertical: AppSpacing.xs,
-                      ),
-                      decoration: BoxDecoration(
-                        color: AppColors.success.withValues(alpha: 0.14),
-                        borderRadius: AppRadius.full,
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          const Icon(
-                            Icons.shield_rounded,
-                            size: 13,
-                            color: AppColors.success,
-                          ),
-                          const SizedBox(width: AppSpacing.xs),
-                          Text(
-                            'AN TOÀN',
-                            style: AppTextStyles.labelSmall.copyWith(
-                              color: AppColors.success,
-                              fontWeight: FontWeight.w800,
-                              letterSpacing: 0.4,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: AppSpacing.xl),
-                Text(
-                  'Số dư khả dụng',
-                  style: AppTextStyles.bodySmall.copyWith(
-                    color: AppColors.textSecondary,
-                  ),
-                ),
-                const SizedBox(height: AppSpacing.xs),
-                FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: Alignment.centerLeft,
-                  child: Text(
-                    formatVnd(summary.availableBalance),
-                    style: AppTextStyles.displayLarge.copyWith(
-                      color: AppColors.textPrimary,
-                      fontWeight: FontWeight.w900,
-                      letterSpacing: -0.8,
-                    ),
-                  ),
-                ),
-                const SizedBox(height: AppSpacing.lg),
-                Row(
-                  children: [
-                    const Icon(
-                      Icons.south_west_rounded,
-                      size: 16,
-                      color: AppColors.success,
-                    ),
-                    const SizedBox(width: AppSpacing.xs),
-                    Expanded(
-                      child: Text(
-                        'Đã nhận ${formatVnd(summary.totalReceived)}',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: AppTextStyles.labelSmall.copyWith(
-                          color: AppColors.textSecondary,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ),
-                    Text(
-                      'COD quyết toán',
-                      style: AppTextStyles.labelSmall.copyWith(
-                        color: AppColors.textMuted,
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
+        ),
+        const SizedBox(height: AppSpacing.md),
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(AppSpacing.md),
+          decoration: const BoxDecoration(
+            color: SoftMinimalismColors.tint,
+            borderRadius: AppRadius.lg,
           ),
-        ],
-      ),
-    );
-  }
-}
-
-class _DecorativeCircle extends StatelessWidget {
-  const _DecorativeCircle({required this.size, required this.color});
-
-  final double size;
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) {
-    return ExcludeSemantics(
-      child: Container(
-        width: size,
-        height: size,
-        decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-      ),
-    );
-  }
+          child: Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: AppSpacing.sm,
+            runSpacing: AppSpacing.xs,
+            children: [
+              Text(
+                'Đã nhận ${formatVnd(summary.totalReceived)}',
+                style: AppTextStyles.labelMedium.copyWith(
+                  color: SoftMinimalismColors.ink,
+                ),
+              ),
+              Text(
+                'COD quyết toán',
+                style: AppTextStyles.labelSmall.copyWith(
+                  color: SoftMinimalismColors.muted,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    ),
+  );
 }
 
 class _LatestTransaction extends StatelessWidget {
@@ -270,7 +180,7 @@ class _LatestTransaction extends StatelessWidget {
     final delta = item?.availableDelta ?? 0;
     final positive = delta >= 0;
     final color = item == null
-        ? AppColors.textMuted
+        ? SoftMinimalismColors.muted
         : positive
         ? AppColors.success
         : AppColors.error;
@@ -301,10 +211,8 @@ class _LatestTransaction extends StatelessWidget {
             children: [
               Text(
                 item?.label ?? 'Chưa có giao dịch',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
                 style: AppTextStyles.labelMedium.copyWith(
-                  color: AppColors.textPrimary,
+                  color: SoftMinimalismColors.ink,
                   fontWeight: FontWeight.w700,
                 ),
               ),
@@ -312,7 +220,7 @@ class _LatestTransaction extends StatelessWidget {
               Text(
                 item == null ? 'Lịch sử sẽ xuất hiện tại đây' : 'Gần nhất',
                 style: AppTextStyles.bodySmall.copyWith(
-                  color: AppColors.textMuted,
+                  color: SoftMinimalismColors.muted,
                 ),
               ),
             ],
@@ -357,10 +265,10 @@ class _WalletActionButton extends StatelessWidget {
               icon: Icon(icon),
               label: Text(label),
               style: FilledButton.styleFrom(
-                backgroundColor: AppColors.accent,
-                disabledBackgroundColor: AppColors.border,
-                foregroundColor: AppColors.textOnAccent,
-                disabledForegroundColor: AppColors.textMuted,
+                backgroundColor: SoftMinimalismColors.accent,
+                disabledBackgroundColor: SoftMinimalismColors.outline,
+                foregroundColor: SoftMinimalismColors.ink,
+                disabledForegroundColor: SoftMinimalismColors.muted,
                 textStyle: AppTextStyles.labelMedium,
                 shape: shape,
               ),
@@ -370,8 +278,9 @@ class _WalletActionButton extends StatelessWidget {
               icon: Icon(icon),
               label: Text(label),
               style: OutlinedButton.styleFrom(
-                foregroundColor: AppColors.primary,
-                side: const BorderSide(color: AppColors.border),
+                foregroundColor: SoftMinimalismColors.ink,
+                backgroundColor: SoftMinimalismColors.tint,
+                side: BorderSide.none,
                 textStyle: AppTextStyles.labelMedium,
                 shape: shape,
               ),

@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>GiaoHang Customer · Bộ mẫu UI</title>
+  <style>
+    :root { color-scheme: light; font: 16px/1.55 "Plus Jakarta Sans", "Segoe UI", sans-serif; color: #0b1c30; background: #f8f9ff; }
+    * { box-sizing: border-box; }
+    body { margin: 0; }
+    main { max-width: 1280px; margin: 0 auto; padding: 48px clamp(18px, 4vw, 48px) 72px; }
+    h1, h2, h3, p, figure { margin: 0; }
+    h1 { font-size: clamp(1.9rem, 5.6vw, 3.25rem); letter-spacing: -.045em; line-height: 1.1; }
+    h2 { font-size: clamp(1.45rem, 4vw, 2rem); letter-spacing: -.02em; }
+    h3 { font-size: 1.06rem; }
+    p, li { color: #565e74; }
+    h1 + p, h2 + p { margin-top: 8px; }
+    a { color: #0b1c30; text-underline-offset: .2em; }
+    a:focus-visible { outline: 3px solid #3369cc; outline-offset: 4px; }
+    nav { margin-top: 22px; display: flex; flex-wrap: wrap; gap: 8px; }
+    nav a { border-radius: 999px; padding: 11px 16px; background: #eff4ff; text-decoration: none; font-weight: 600; }
+    nav a:hover { text-decoration: underline; }
+    .source { margin-top: 16px; }
+    section { margin-top: 46px; scroll-margin-top: 16px; }
+    .screens { margin-top: 18px; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); align-items: start; gap: 16px; }
+    figure { background: #fff; border: 1px solid #e0e7f3; border-radius: 24px; }
+    .preview { display: block; margin: 7px 7px 0; border-radius: 18px; overflow: hidden; aspect-ratio: 390 / 780; background: #eff4ff; }
+    .preview img { display: block; width: 100%; }
+    figcaption { padding: 13px 16px 18px; }
+    figcaption p { margin-top: 4px; font-size: .89rem; }
+    .scope { padding: 20px; border: 1px solid #e0e7f3; background: #fff; border-radius: 24px; }
+    .scope p + p { margin-top: 10px; }
+    strong { color: #0b1c30; }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>Bộ mẫu UI GiaoHang Customer</h1>
+      <p>17 mẫu Stitch để duyệt phần nhìn theo Soft Minimalism. Chọn ảnh để xem toàn bộ màn hình.</p>
+      <nav aria-label="Nhóm thiết kế">
+        <a href="#tao-don">Tạo đơn</a>
+        <a href="#theo-doi">Theo dõi</a>
+        <a href="#tai-khoan-vi">Tài khoản và Ví</a>
+        <a href="#xac-thuc">Đăng nhập và Đăng ký</a>
+        <a href="#pham-vi">Phạm vi Flutter</a>
+      </nav>
+      <p class="source">Ảnh ở đây dùng các bản Stitch đã chọn, với một số chỉnh sửa hiển thị để khớp luồng Flutter. <a href="https://stitch.withgoogle.com/projects/14239747847941622484">Mở dự án Google Stitch</a></p>
+    </header>
+    <section id="tao-don" aria-labelledby="tao-don-title">
+      <h2 id="tao-don-title">Tạo đơn</h2>
+      <p>Bản đồ và hai điểm, cước dự kiến, form nhập, thanh toán và kết quả.</p>
+      <div class="screens">
+        <figure>
+          <a class="preview" href="lo_trinh.png" aria-label="Mở ảnh đầy đủ của màn Lộ trình">
+            <img src="lo_trinh.png" alt="Mẫu Stitch cho màn Lộ trình" loading="lazy">
+          </a>
+          <figcaption>
+            <h3>Lộ trình</h3>
+            <p>Bản đồ chiếm phần lớn màn hình. Giữ hai điểm, tuyến mẫu và các trạng thái đang tìm đường hoặc tải bản đồ lỗi.</p>
+          </figcaption>
+        </figure>
+        <figure>
+          <a class="preview" href="bao_gia.png" aria-label="Mở ảnh đầy đủ của màn Báo giá">
+            <img src="bao_gia.png" alt="Mẫu Stitch cho màn Báo giá" loading="lazy">
+          </a>
+          <figcaption>
+            <h3>Báo giá</h3>
+            <p>Đặt cước, quãng đường và ETA trước hai địa chỉ. Để nhãn số liệu xuống dòng khi thiếu chỗ.</p>
+          </figcaption>
+        </figure>
+        <figure>
+          <a class="preview" href="thong_tin.png" aria-label="Mở ảnh đầy đủ của màn Thông tin">
+            <img src="thong_tin.png" alt="Mẫu Stitch cho màn Thông tin" loading="lazy">
+          </a>
+          <figcaption>
+            <h3>Thông tin</h3>
+            <p>Giữ thứ tự Người nhận, Kiện hàng, Ảnh kiện hàng, Liên hệ người gửi. Dùng đúng trường và điều kiện của form.</p>
+          </figcaption>
+        </figure>
+        <figure>
+          <a class="preview" href="thanh_toan.png" aria-label="Mở ảnh đầy đủ của màn Thanh toán">
+            <img src="thanh_toan.png" alt="Mẫu Stitch cho màn Thanh toán" loading="lazy">
+          </a>
+          <figcaption>
+            <h3>Thanh toán</h3>
+            <p>Mẫu thể hiện nhánh tiền hàng đã thanh toán. Nhánh COD giữ logic thu từ người nhận và ẩn thẻ Ví.</p>
+          </figcaption>
+        </figure>
+        <figure>
+          <a class="preview" href="kiem_tra.png" aria-label="Mở ảnh đầy đủ của màn Kiểm tra đơn hàng">
+            <img src="kiem_tra.png" alt="Mẫu Stitch cho màn Kiểm tra đơn hàng" loading="lazy">
+          </a>
+          <figcaption>
+            <h3>Kiểm tra đơn hàng</h3>
+            <p>Mở lựa chọn VNPAY ở đây theo luồng hiện có. Giữ tóm tắt hàng hóa, địa chỉ và số tiền theo cấu hình.</p>
+          </figcaption>
+        </figure>
+        <figure>
+          <a class="preview" href="cho_vnpay.png" aria-label="Mở ảnh đầy đủ của màn Chờ VNPAY">
+            <img src="cho_vnpay.png" alt="Mẫu Stitch cho màn Chờ VNPAY" loading="lazy">
+          </a>
+          <figcaption>
+            <h3>Chờ VNPAY</h3>
+            <p>Giữ điều kiện khóa sửa/quay lại, thời hạn phiên, Kiểm tra thanh toán và Mở thanh toán.</p>
+          </figcaption>
+        </figure>
+        <figure>
+          <a class="preview" href="thanh_cong.png" aria-label="Mở ảnh đầy đủ của màn Đặt đơn thành công">
+            <img src="thanh_cong.png" alt="Mẫu Stitch cho màn Đặt đơn thành công" loading="lazy">
+          </a>
+          <figcaption>
+            <h3>Đặt đơn thành công</h3>
+            <p>Giữ ba lối đi hiện có và thẻ tìm tài xế khi đơn còn chờ phân công.</p>
+          </figcaption>
+        </figure>
+      </div>
+    </section>
+    <section id="theo-doi" aria-labelledby="theo-doi-title">
+      <h2 id="theo-doi-title">Theo dõi</h2>
+      <p>Tra cứu mã đơn, thẻ trạng thái và ETA, bản đồ trực tiếp.</p>
+      <div class="screens">
+        <figure>
+          <a class="preview" href="tra_cuu.png" aria-label="Mở ảnh đầy đủ của màn Tra cứu">
+            <img src="tra_cuu.png" alt="Mẫu Stitch cho màn Tra cứu" loading="lazy">
+          </a>
+          <figcaption>
+            <h3>Tra cứu</h3>
+            <p>Giữ thanh điều hướng Customer hiện có. Các biến thể chưa nhập, không tìm thấy, tải và lỗi dùng cùng bố cục.</p>
+          </figcaption>
+        </figure>
+        <figure>
+          <a class="preview" href="tim_tai_xe.png" aria-label="Mở ảnh đầy đủ của màn Đang tìm tài xế">
+            <img src="tim_tai_xe.png" alt="Mẫu Stitch cho màn Đang tìm tài xế" loading="lazy">
+          </a>
+          <figcaption>
+            <h3>Đang tìm tài xế</h3>
+            <p>Hủy và Thử lại xuất hiện theo điều kiện của đơn. Số phút lấy từ phiên tìm tài xế.</p>
+          </figcaption>
+        </figure>
+        <figure>
+          <a class="preview" href="dang_giao.png" aria-label="Mở ảnh đầy đủ của màn Đang giao">
+            <img src="dang_giao.png" alt="Mẫu Stitch cho màn Đang giao" loading="lazy">
+          </a>
+          <figcaption>
+            <h3>Đang giao</h3>
+            <p>Thẻ ETA và bản đồ là trọng tâm. Sự kiện timeline và thông tin tài xế lấy từ dữ liệu đang có.</p>
+          </figcaption>
+        </figure>
+        <figure>
+          <a class="preview" href="ban_do.png" aria-label="Mở ảnh đầy đủ của màn Bản đồ toàn màn hình">
+            <img src="ban_do.png" alt="Mẫu Stitch cho màn Bản đồ toàn màn hình" loading="lazy">
+          </a>
+          <figcaption>
+            <h3>Bản đồ toàn màn hình</h3>
+            <p>Giữ bản đồ OpenStreetMap, ký hiệu lấy/giao/tài xế và điều khiển hiện có.</p>
+          </figcaption>
+        </figure>
+      </div>
+    </section>
+    <section id="tai-khoan-vi" aria-labelledby="tai-khoan-vi-title">
+      <h2 id="tai-khoan-vi-title">Tài khoản và Ví</h2>
+      <p>Hồ sơ, số dư khả dụng, khoản đang giữ và các tiện ích.</p>
+      <div class="screens">
+        <figure>
+          <a class="preview" href="tai_khoan.png" aria-label="Mở ảnh đầy đủ của màn Tài khoản">
+            <img src="tai_khoan.png" alt="Mẫu Stitch cho màn Tài khoản" loading="lazy">
+          </a>
+          <figcaption>
+            <h3>Tài khoản</h3>
+            <p>Giữ đủ các nhóm Thông tin của tôi, Hoạt động và Thiết lập như app. Tỷ lệ phí sàn lấy từ cấu hình thật.</p>
+          </figcaption>
+        </figure>
+        <figure>
+          <a class="preview" href="vi.png" aria-label="Mở ảnh đầy đủ của màn Ví giao hàng">
+            <img src="vi.png" alt="Mẫu Stitch cho màn Ví giao hàng" loading="lazy">
+          </a>
+          <figcaption>
+            <h3>Ví giao hàng</h3>
+            <p>Thẻ số dư dùng chung trong Tài khoản và Ví chính doanh nghiệp. Giữ giao dịch mới nhất, Lịch sử và Rút tiền.</p>
+          </figcaption>
+        </figure>
+        <figure>
+          <a class="preview" href="lich_su_vi.png" aria-label="Mở ảnh đầy đủ của màn Lịch sử ví">
+            <img src="lich_su_vi.png" alt="Mẫu Stitch cho màn Lịch sử ví" loading="lazy">
+          </a>
+          <figcaption>
+            <h3>Lịch sử ví</h3>
+            <p>Giữ bộ lọc kỳ, tổng tiền vào/ra, danh sách và chi tiết giao dịch hiện có.</p>
+          </figcaption>
+        </figure>
+      </div>
+    </section>
+    <section id="xac-thuc" aria-labelledby="xac-thuc-title">
+      <h2 id="xac-thuc-title">Đăng nhập và Đăng ký</h2>
+      <p>Form một cột, trường rõ nhãn và thao tác chính dễ nhận biết.</p>
+      <div class="screens">
+        <figure>
+          <a class="preview" href="dang_nhap.png" aria-label="Mở ảnh đầy đủ của màn Đăng nhập">
+            <img src="dang_nhap.png" alt="Mẫu Stitch cho màn Đăng nhập" loading="lazy">
+          </a>
+          <figcaption>
+            <h3>Đăng nhập</h3>
+            <p>Giữ Email, Mật khẩu, Google, Quên mật khẩu, Đăng ký và liên hệ CSKH.</p>
+          </figcaption>
+        </figure>
+        <figure>
+          <a class="preview" href="dang_ky.png" aria-label="Mở ảnh đầy đủ của màn Đăng ký">
+            <img src="dang_ky.png" alt="Mẫu Stitch cho màn Đăng ký" loading="lazy">
+          </a>
+          <figcaption>
+            <h3>Đăng ký</h3>
+            <p>Giữ bốn trường, validation và luồng chuyển sang chọn loại khách hàng.</p>
+          </figcaption>
+        </figure>
+        <figure>
+          <a class="preview" href="sai_ung_dung.png" aria-label="Mở ảnh đầy đủ của màn Sai ứng dụng">
+            <img src="sai_ung_dung.png" alt="Mẫu Stitch cho màn Sai ứng dụng" loading="lazy">
+          </a>
+          <figcaption>
+            <h3>Sai ứng dụng</h3>
+            <p>Giữ thông điệp theo vai trò của app và hành động Đăng xuất.</p>
+          </figcaption>
+        </figure>
+      </div>
+    </section>
+    <section class="scope" id="pham-vi" aria-labelledby="scope-title">
+      <h2 id="scope-title">Phạm vi Flutter</h2>
+      <p><strong>Chỉnh nhẹ.</strong> Đồng bộ nền, bo góc, input, nút và trạng thái cho onboarding, khôi phục mật khẩu, hộp thoại địa chỉ/hủy/in, Cài đặt, PIN, Thống kê giao dịch, Bảng kê, thông báo, chat, hỗ trợ, sự cố và sheet đánh giá.</p>
+      <p><strong>Giữ nguyên.</strong> Trang chủ và thanh điều hướng, danh sách và lịch sử đơn, Chi tiết đơn, Chỉnh sửa đơn, bố cục chọn địa chỉ, Đánh giá của tôi và các danh sách doanh nghiệp đã rà soát.</p>
+      <p><strong>Dữ liệu trong mẫu là giả lập.</strong> Khi triển khai dùng nhãn, biểu phí, điều kiện hiển thị và hành động từ Flutter hiện tại. Kiểm tra trên màn nhỏ, chữ phóng to, bàn phím mở và các trạng thái tải, lỗi, rỗng.</p>
+    </section>
+  </main>
+</body>
+</html>

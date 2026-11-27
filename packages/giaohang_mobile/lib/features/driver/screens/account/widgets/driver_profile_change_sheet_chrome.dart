@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../widgets/driver_ui_tokens.dart';
 import 'package:giaohang_design/giaohang_design.dart';
 
 class DriverProfileChangeSheetHeader extends StatelessWidget {
@@ -25,8 +26,8 @@ class DriverProfileChangeSheetHeader extends StatelessWidget {
         AppSpacing.md,
       ),
       decoration: const BoxDecoration(
-        color: AppColors.bgCard,
-        border: Border(bottom: BorderSide(color: AppColors.border)),
+        color: DriverColors.bgCard,
+        border: Border(bottom: BorderSide(color: DriverColors.border)),
       ),
       child: Row(
         children: [
@@ -45,7 +46,7 @@ class DriverProfileChangeSheetHeader extends StatelessWidget {
                 Text(
                   title,
                   style: AppTextStyles.headingMedium.copyWith(
-                    color: AppColors.textPrimary,
+                    color: DriverColors.textPrimary,
                   ),
                 ),
                 const SizedBox(height: AppSpacing.xs),
@@ -54,7 +55,7 @@ class DriverProfileChangeSheetHeader extends StatelessWidget {
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: AppTextStyles.bodySmall.copyWith(
-                    color: AppColors.textSecondary,
+                    color: DriverColors.textSecondary,
                   ),
                 ),
               ],
@@ -88,8 +89,8 @@ class DriverProfileChangeSheetFooter extends StatelessWidget {
         AppSpacing.lg,
       ),
       decoration: const BoxDecoration(
-        color: AppColors.bgCard,
-        border: Border(top: BorderSide(color: AppColors.border)),
+        color: DriverColors.bgCard,
+        border: Border(top: BorderSide(color: DriverColors.border)),
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -99,7 +100,7 @@ class DriverProfileChangeSheetFooter extends StatelessWidget {
               children: [
                 const Icon(
                   Icons.error_outline,
-                  color: AppColors.error,
+                  color: DriverColors.error,
                   size: 18,
                 ),
                 const SizedBox(width: AppSpacing.sm),
@@ -107,7 +108,7 @@ class DriverProfileChangeSheetFooter extends StatelessWidget {
                   child: Text(
                     error!,
                     style: AppTextStyles.bodySmall.copyWith(
-                      color: AppColors.error,
+                      color: DriverColors.error,
                     ),
                   ),
                 ),

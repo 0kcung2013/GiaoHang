@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../widgets/driver_ui_tokens.dart';
 
 import 'package:giaohang_design/giaohang_design.dart';
 import '../utils/driver_home_formatters.dart';
@@ -11,11 +12,13 @@ class DriverContinueDeliveryButton extends StatelessWidget {
     required this.status,
     required this.onTap,
     this.prominent = false,
+    this.soft = true,
   });
 
   final String status;
   final VoidCallback onTap;
   final bool prominent;
+  final bool soft;
 
   @override
   Widget build(BuildContext context) {
@@ -35,14 +38,18 @@ class DriverContinueDeliveryButton extends StatelessWidget {
       child: FilledButton.icon(
         onPressed: onTap,
         style: FilledButton.styleFrom(
-          backgroundColor: prominent ? AppColors.accent : AppColors.accentLight,
-          foregroundColor: AppColors.primary,
+          backgroundColor: prominent
+              ? DriverColors.accent
+              : DriverColors.accentLight,
+          foregroundColor: DriverColors.primary,
           minimumSize: Size(48, prominent ? 52 : 48),
           padding: const EdgeInsets.symmetric(
             horizontal: AppSpacing.md,
             vertical: AppSpacing.md,
           ),
-          shape: const RoundedRectangleBorder(borderRadius: AppRadius.md),
+          shape: RoundedRectangleBorder(
+            borderRadius: soft ? DriverRadius.full : DriverRadius.md,
+          ),
           textStyle: AppTextStyles.labelLarge,
         ),
         icon: Icon(icon, size: 20),
@@ -87,23 +94,25 @@ class DriverRateCustomerAction extends StatelessWidget {
           vertical: AppSpacing.sm,
         ),
         decoration: BoxDecoration(
-          color: AppColors.success.withValues(alpha: 0.1),
-          borderRadius: AppRadius.md,
-          border: Border.all(color: AppColors.success.withValues(alpha: 0.25)),
+          color: DriverColors.success.withValues(alpha: 0.1),
+          borderRadius: DriverRadius.md,
+          border: Border.all(
+            color: DriverColors.success.withValues(alpha: 0.25),
+          ),
         ),
         child: Row(
           children: [
             const Icon(
               Icons.check_circle_rounded,
               size: 18,
-              color: AppColors.success,
+              color: DriverColors.success,
             ),
             const SizedBox(width: AppSpacing.sm),
             Expanded(
               child: Text(
                 'Đã đánh giá khách hàng',
                 style: AppTextStyles.labelSmall.copyWith(
-                  color: AppColors.success,
+                  color: DriverColors.success,
                   fontWeight: FontWeight.w600,
                 ),
               ),
@@ -121,9 +130,9 @@ class DriverRateCustomerAction extends StatelessWidget {
         icon: const Icon(Icons.star_outline_rounded, size: 18),
         label: const Text('Đánh giá khách hàng'),
         style: OutlinedButton.styleFrom(
-          foregroundColor: AppColors.primary,
-          side: BorderSide(color: AppColors.primary.withValues(alpha: 0.35)),
-          shape: RoundedRectangleBorder(borderRadius: AppRadius.md),
+          foregroundColor: DriverColors.primary,
+          side: BorderSide(color: DriverColors.primary.withValues(alpha: 0.35)),
+          shape: RoundedRectangleBorder(borderRadius: DriverRadius.md),
         ),
       ),
     );
@@ -138,6 +147,7 @@ class DriverAcceptOrderButton extends StatelessWidget {
     this.label = 'Nhận đơn',
     this.icon = Icons.check_circle_rounded,
     this.trailing,
+    this.soft = true,
   });
 
   final bool isLoading;
@@ -145,6 +155,7 @@ class DriverAcceptOrderButton extends StatelessWidget {
   final String label;
   final IconData icon;
   final Widget? trailing;
+  final bool soft;
 
   @override
   Widget build(BuildContext context) => FilledButton.icon(
@@ -155,7 +166,7 @@ class DriverAcceptOrderButton extends StatelessWidget {
             height: 20,
             child: CircularProgressIndicator(
               strokeWidth: 2,
-              color: AppColors.primary,
+              color: DriverColors.primary,
             ),
           )
         : Icon(icon, size: 20),
@@ -174,17 +185,19 @@ class DriverAcceptOrderButton extends StatelessWidget {
       ],
     ),
     style: FilledButton.styleFrom(
-      backgroundColor: AppColors.accent,
-      foregroundColor: AppColors.primary,
-      disabledBackgroundColor: AppColors.border,
-      disabledForegroundColor: AppColors.textSecondary,
+      backgroundColor: DriverColors.accent,
+      foregroundColor: DriverColors.primary,
+      disabledBackgroundColor: DriverColors.border,
+      disabledForegroundColor: DriverColors.textSecondary,
       minimumSize: const Size(48, 52),
       padding: const EdgeInsets.symmetric(
         horizontal: AppSpacing.lg,
         vertical: AppSpacing.md,
       ),
       textStyle: AppTextStyles.labelLarge,
-      shape: const RoundedRectangleBorder(borderRadius: AppRadius.md),
+      shape: RoundedRectangleBorder(
+        borderRadius: soft ? DriverRadius.full : DriverRadius.md,
+      ),
     ),
   );
 }
@@ -210,7 +223,7 @@ class DriverTransferOrderButton extends StatelessWidget {
             height: 20,
             child: CircularProgressIndicator(
               strokeWidth: 2,
-              color: AppColors.textSecondary,
+              color: DriverColors.textSecondary,
             ),
           )
         : const Icon(Icons.swap_horiz_rounded, size: 20),
@@ -218,14 +231,14 @@ class DriverTransferOrderButton extends StatelessWidget {
       isLoading ? DriverOrderPresentationStrings.transferring : label,
     ),
     style: TextButton.styleFrom(
-      foregroundColor: AppColors.textSecondary,
+      foregroundColor: DriverColors.textSecondary,
       minimumSize: const Size(48, 48),
       padding: const EdgeInsets.symmetric(
         horizontal: AppSpacing.lg,
         vertical: AppSpacing.md,
       ),
       textStyle: AppTextStyles.labelMedium,
-      shape: const RoundedRectangleBorder(borderRadius: AppRadius.md),
+      shape: const RoundedRectangleBorder(borderRadius: DriverRadius.full),
     ),
   );
 }
@@ -235,7 +248,7 @@ class DriverOrderInfoRow extends StatelessWidget {
     super.key,
     required this.icon,
     required this.text,
-    this.iconColor = AppColors.textMuted,
+    this.iconColor = DriverColors.textMuted,
   });
 
   final IconData icon;
@@ -255,7 +268,7 @@ class DriverOrderInfoRow extends StatelessWidget {
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
             style: AppTextStyles.bodySmall.copyWith(
-              color: AppColors.textSecondary,
+              color: DriverColors.textSecondary,
               height: 1.35,
             ),
           ),
@@ -279,19 +292,19 @@ class DriverMetaPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = emphasized ? AppColors.accent : AppColors.textSecondary;
+    final color = emphasized ? DriverColors.accent : DriverColors.textSecondary;
     return Container(
       padding: const EdgeInsets.symmetric(
         horizontal: AppSpacing.sm,
         vertical: AppSpacing.xs,
       ),
       decoration: BoxDecoration(
-        color: emphasized ? AppColors.accentLight : AppColors.bgLight,
-        borderRadius: AppRadius.full,
+        color: emphasized ? DriverColors.accentLight : DriverColors.bgLight,
+        borderRadius: DriverRadius.full,
         border: Border.all(
           color: emphasized
-              ? AppColors.accent.withValues(alpha: 0.24)
-              : AppColors.border,
+              ? DriverColors.accent.withValues(alpha: 0.24)
+              : DriverColors.border,
         ),
       ),
       child: Row(
@@ -328,7 +341,7 @@ class DriverStatusBadge extends StatelessWidget {
       ),
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.1),
-        borderRadius: AppRadius.full,
+        borderRadius: DriverRadius.full,
       ),
       child: Text(
         statusLabel(status),

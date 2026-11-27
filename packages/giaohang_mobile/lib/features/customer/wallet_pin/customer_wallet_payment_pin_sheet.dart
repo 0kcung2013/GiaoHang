@@ -41,7 +41,7 @@ Future<bool?> showCustomerWalletPaymentPinSheet(
     enableDrag: false,
     backgroundColor: AppColors.bgCard,
     shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      borderRadius: SoftMinimalismRadius.sheet,
     ),
     builder: (_) => CustomerWalletPaymentPinSheet(
       status: status,
@@ -165,7 +165,7 @@ class _CustomerWalletPaymentPinSheetState
                   children: [
                     const Icon(
                       Icons.lock_outline_rounded,
-                      color: AppColors.accent,
+                      color: SoftMinimalismColors.accent,
                       size: 32,
                     ),
                     const SizedBox(height: AppSpacing.md),
@@ -225,12 +225,10 @@ class _CustomerWalletPaymentPinSheetState
                     ),
                     FilledButton(
                       style: FilledButton.styleFrom(
-                        backgroundColor: AppColors.accent,
-                        foregroundColor: AppColors.textOnAccent,
+                        backgroundColor: SoftMinimalismColors.accent,
+                        foregroundColor: SoftMinimalismColors.ink,
                         minimumSize: const Size.fromHeight(52),
-                        shape: const RoundedRectangleBorder(
-                          borderRadius: AppRadius.md,
-                        ),
+                        shape: const StadiumBorder(),
                       ),
                       onPressed:
                           _busy ||

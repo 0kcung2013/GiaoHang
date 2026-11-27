@@ -91,6 +91,35 @@ class WorkspaceRepository implements JourneyArchiveRepository {
 }
 
 void main() {
+  testWidgets('opening a pickup marker loads only its archived GPS', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(1440, 900));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final repo = WorkspaceRepository();
+    await tester.pumpWidget(
+      MaterialApp(
+        home: SupportMonitoringScreen(
+          repository: repo,
+          tileProvider: WorkspaceTiles(),
+          onCases: () {},
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(repo.journeyRequests, isEmpty);
+    await tester.tap(find.byTooltip('GH-10213'));
+    await tester.pumpAndSettle();
+    expect(repo.journeyRequests, ['order-3']);
+    final slider = tester.widget<Slider>(find.byType(Slider));
+    slider.onChanged!(3);
+    await tester.pump();
+    final lines = tester
+        .widget<PolylineLayer>(find.byType(PolylineLayer))
+        .polylines;
+    expect(lines.map((line) => line.points.length), [8, 4, 4]);
+  });
+
   testWidgets(
     'resizing preserves loaded GPS, selected driver, playback and map camera',
     (tester) async {
@@ -212,6 +241,9 @@ void main() {
         await tester.pumpAndSettle();
         expect(repo.journeyRequests, ['order-1']);
         expect(find.byType(JourneyPlayback), findsOneWidget);
+        if (viewport.$1.width >= 1200) {
+          expect(find.byType(Slider).hitTestable(), findsOneWidget);
+        }
         expect(
           tester
               .widget<JourneyPlayback>(find.byType(JourneyPlayback))

@@ -6,7 +6,7 @@ enum SupportQueueScope {
   needsReply('Cần phản hồi'),
   unassigned('Chưa tiếp nhận'),
   finished('Kết thúc'),
-  assignedWork('Tôi cần xử lý'),
+  workInbox('Cần xử lý'),
   waiting('Đang chờ'),
   automatic('Nhật ký tự động');
 
@@ -19,10 +19,10 @@ enum SupportQueueScope {
     needsReply => ticket.needsReply,
     unassigned => ticket.needsSupportAttention && ticket.assignedTo == null,
     finished => ticket.status.isClosed && !ticket.isAutomaticMonitoringNotice,
-    assignedWork =>
+    workInbox =>
       ticket.needsSupportAttention &&
-          ticket.assignedTo == actorId &&
-          !_isWaiting(ticket),
+          (ticket.assignedTo == null || ticket.assignedTo == actorId) &&
+          (!_isWaiting(ticket) || ticket.needsReply),
     waiting =>
       ticket.needsSupportAttention &&
           ticket.assignedTo == actorId &&

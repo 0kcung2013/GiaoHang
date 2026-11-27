@@ -45,14 +45,14 @@ class AddressPickerSearchPanel extends StatelessWidget {
           decoration: BoxDecoration(
             color: AppColors.bgCard,
             borderRadius: AppRadius.lg,
-            border: Border.all(color: AppColors.border),
+            border: Border.all(color: SoftMinimalismColors.outline),
             boxShadow: AppShadow.subtle,
           ),
           child: Row(
             children: [
               const Icon(
                 Icons.search_rounded,
-                color: AppColors.textSecondary,
+                color: SoftMinimalismColors.muted,
                 size: 22,
               ),
               const SizedBox(width: AppSpacing.sm),
@@ -64,13 +64,13 @@ class AddressPickerSearchPanel extends StatelessWidget {
                   onSubmitted: (_) => onSearch(),
                   textInputAction: TextInputAction.search,
                   style: AppTextStyles.bodyMedium.copyWith(
-                    color: AppColors.textPrimary,
+                    color: SoftMinimalismColors.ink,
                     fontWeight: FontWeight.w600,
                   ),
                   decoration: InputDecoration(
                     hintText: AddressPickerStrings.searchHint,
                     hintStyle: AppTextStyles.bodyMedium.copyWith(
-                      color: AppColors.textMuted,
+                      color: SoftMinimalismColors.muted,
                     ),
                     border: InputBorder.none,
                     isDense: true,
@@ -91,7 +91,7 @@ class AddressPickerSearchPanel extends StatelessWidget {
                     onPressed: onClear,
                     icon: const Icon(
                       Icons.close_rounded,
-                      color: AppColors.textSecondary,
+                      color: SoftMinimalismColors.muted,
                     ),
                   );
                 },
@@ -103,8 +103,8 @@ class AddressPickerSearchPanel extends StatelessWidget {
                   onPressed: isSearching ? null : onSearch,
                   style: FilledButton.styleFrom(
                     padding: EdgeInsets.zero,
-                    backgroundColor: AppColors.accent,
-                    disabledBackgroundColor: AppColors.accentLight,
+                    backgroundColor: SoftMinimalismColors.accent,
+                    disabledBackgroundColor: SoftMinimalismColors.accentTint,
                     shape: const RoundedRectangleBorder(
                       borderRadius: AppRadius.md,
                     ),
@@ -112,11 +112,11 @@ class AddressPickerSearchPanel extends StatelessWidget {
                   child: isSearching
                       ? const Icon(
                           Icons.more_horiz_rounded,
-                          color: AppColors.accent,
+                          color: SoftMinimalismColors.accent,
                         )
                       : const Icon(
                           Icons.arrow_forward_rounded,
-                          color: AppColors.textOnAccent,
+                          color: SoftMinimalismColors.ink,
                         ),
                 ),
               ),
@@ -130,7 +130,7 @@ class AddressPickerSearchPanel extends StatelessWidget {
             decoration: BoxDecoration(
               color: AppColors.bgCard,
               borderRadius: AppRadius.lg,
-              border: Border.all(color: AppColors.border),
+              border: Border.all(color: SoftMinimalismColors.outline),
               boxShadow: AppShadow.elevated,
             ),
             clipBehavior: Clip.antiAlias,
@@ -138,8 +138,11 @@ class AddressPickerSearchPanel extends StatelessWidget {
               padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
               shrinkWrap: true,
               itemCount: results.length,
-              separatorBuilder: (_, _) =>
-                  const Divider(height: 1, indent: 54, color: AppColors.border),
+              separatorBuilder: (_, _) => const Divider(
+                height: 1,
+                indent: 54,
+                color: SoftMinimalismColors.outline,
+              ),
               itemBuilder: (_, index) {
                 final result = results[index];
                 return ListTile(
@@ -149,12 +152,12 @@ class AddressPickerSearchPanel extends StatelessWidget {
                     width: 34,
                     height: 34,
                     decoration: const BoxDecoration(
-                      color: AppColors.accentLight,
+                      color: SoftMinimalismColors.accentTint,
                       borderRadius: AppRadius.md,
                     ),
                     child: const Icon(
                       Icons.location_on_rounded,
-                      color: AppColors.accent,
+                      color: SoftMinimalismColors.accent,
                       size: 19,
                     ),
                   ),
@@ -163,13 +166,13 @@ class AddressPickerSearchPanel extends StatelessWidget {
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: AppTextStyles.bodyMedium.copyWith(
-                      color: AppColors.textPrimary,
+                      color: SoftMinimalismColors.ink,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
                   trailing: const Icon(
                     Icons.chevron_right_rounded,
-                    color: AppColors.textMuted,
+                    color: SoftMinimalismColors.muted,
                   ),
                 );
               },
@@ -199,7 +202,7 @@ class AddressPickerSearchPanel extends StatelessWidget {
                   child: Text(
                     error!,
                     style: AppTextStyles.bodySmall.copyWith(
-                      color: AppColors.textSecondary,
+                      color: SoftMinimalismColors.muted,
                       fontWeight: FontWeight.w600,
                     ),
                   ),

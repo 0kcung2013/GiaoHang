@@ -1,0 +1,17 @@
+{
+  "project": "14551583963281354994",
+  "screens": [
+    {
+      "state": "don_moi",
+      "id": "915ab74d38064277ae4211ac67f07b9d"
+    },
+    {
+      "state": "hoan_tat",
+      "id": "41f59672bd504966a67b26341aee91d8"
+    },
+    {
+      "state": "dang_chay",
+      "id": "9bdb7f612960410fa9740cef744fac0b"
+    }
+  ]
+}

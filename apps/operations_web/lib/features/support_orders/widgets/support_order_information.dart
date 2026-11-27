@@ -17,12 +17,14 @@ class SupportOrderInformation extends StatelessWidget {
     this.onContactCustomer,
     this.onContactDriver,
     this.showIdentity = true,
+    this.compactLookup = false,
     super.key,
   });
   final RiskOrderSummary order;
   final VoidCallback? onContactCustomer;
   final VoidCallback? onContactDriver;
   final bool showIdentity;
+  final bool compactLookup;
 
   @override
   Widget build(BuildContext context) => Column(
@@ -61,18 +63,12 @@ class SupportOrderInformation extends StatelessWidget {
       ],
       LayoutBuilder(
         builder: (context, constraints) {
-          final cargoAndRoute = Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              SupportOrderCargoCard(order: order),
-              const SizedBox(height: AppSpacing.lg),
-              SupportOrderRouteContacts(
-                order: order,
-                onContactCustomer: onContactCustomer,
-                onContactDriver: onContactDriver,
-              ),
-            ],
+          final route = SupportOrderRouteContacts(
+            order: order,
+            onContactCustomer: onContactCustomer,
+            onContactDriver: onContactDriver,
           );
+          final cargo = SupportOrderCargoCard(order: order);
           final financeAndTime = Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -85,6 +81,34 @@ class SupportOrderInformation extends StatelessWidget {
               ],
             ],
           );
+          final cargoAndRoute = Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              cargo,
+              const SizedBox(height: AppSpacing.lg),
+              route,
+            ],
+          );
+          if (compactLookup) {
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                route,
+                const SizedBox(height: AppSpacing.sm),
+                ExpansionTile(
+                  title: const Text(SupportOrderInformationStrings.lookupMore),
+                  tilePadding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.md,
+                  ),
+                  children: [
+                    cargo,
+                    const SizedBox(height: AppSpacing.sm),
+                    financeAndTime,
+                  ],
+                ),
+              ],
+            );
+          }
           if (constraints.maxWidth >= 900 &&
               MediaQuery.textScalerOf(context).scale(1) < 1.4) {
             return Row(

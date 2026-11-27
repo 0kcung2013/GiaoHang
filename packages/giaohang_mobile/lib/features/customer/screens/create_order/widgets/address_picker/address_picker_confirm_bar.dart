@@ -29,7 +29,9 @@ class AddressPickerConfirmBar extends StatelessWidget {
       ),
       decoration: BoxDecoration(
         color: AppColors.bgCard,
-        border: const Border(top: BorderSide(color: AppColors.border)),
+        border: const Border(
+          top: BorderSide(color: SoftMinimalismColors.outline),
+        ),
         boxShadow: AppShadow.subtle,
       ),
       child: SafeArea(
@@ -49,9 +51,9 @@ class AddressPickerConfirmBar extends StatelessWidget {
                   horizontal: AppSpacing.lg,
                   vertical: AppSpacing.md,
                 ),
-                backgroundColor: AppColors.accent,
-                foregroundColor: AppColors.textOnAccent,
-                disabledBackgroundColor: AppColors.border,
+                backgroundColor: SoftMinimalismColors.accent,
+                foregroundColor: SoftMinimalismColors.ink,
+                disabledBackgroundColor: SoftMinimalismColors.outline,
                 shape: const RoundedRectangleBorder(
                   borderRadius: AppRadius.full,
                 ),
@@ -62,9 +64,6 @@ class AddressPickerConfirmBar extends StatelessWidget {
               label: Text(
                 isBusy ? AddressPickerStrings.savingAddress : label,
                 style: AppTextStyles.labelLarge.copyWith(
-                  color: isBusy
-                      ? AppColors.textSecondary
-                      : AppColors.textOnAccent,
                   fontWeight: FontWeight.w800,
                 ),
               ),

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'driver_ui_tokens.dart';
 import 'package:latlong2/latlong.dart';
 
 import 'package:giaohang_design/giaohang_design.dart';
@@ -25,8 +26,8 @@ class DriverGpsSheetHeader extends StatelessWidget {
             width: 40,
             height: 4,
             decoration: BoxDecoration(
-              color: AppColors.border,
-              borderRadius: AppRadius.full,
+              color: DriverColors.border,
+              borderRadius: DriverRadius.full,
             ),
           ),
           const SizedBox(height: AppSpacing.md),
@@ -36,12 +37,12 @@ class DriverGpsSheetHeader extends StatelessWidget {
                 width: 44,
                 height: 44,
                 decoration: const BoxDecoration(
-                  color: AppColors.accentLight,
+                  color: DriverColors.accentLight,
                   shape: BoxShape.circle,
                 ),
                 child: const Icon(
                   Icons.gps_fixed_rounded,
-                  color: AppColors.accent,
+                  color: DriverColors.accent,
                 ),
               ),
               const SizedBox(width: AppSpacing.md),
@@ -60,7 +61,7 @@ class DriverGpsSheetHeader extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: AppTextStyles.bodySmall.copyWith(
-                        color: AppColors.textSecondary,
+                        color: DriverColors.textSecondary,
                       ),
                     ),
                   ],
@@ -73,7 +74,7 @@ class DriverGpsSheetHeader extends StatelessWidget {
                   tooltip: 'Đóng',
                   onPressed: () => Navigator.of(context).pop(),
                   icon: const Icon(Icons.close_rounded),
-                  color: AppColors.textSecondary,
+                  color: DriverColors.textSecondary,
                 ),
               ),
             ],
@@ -125,20 +126,20 @@ class DriverGpsDemoBanner extends StatelessWidget {
         ? 'Tài khoản demo hiện chưa được dịch chuyển vị trí.'
         : 'Tài khoản này không có offset vị trí.';
     final color = isCurrentDemo
-        ? AppColors.accent
+        ? DriverColors.accent
         : isUsingDeviceGps
-        ? AppColors.info
+        ? DriverColors.info
         : hasOffset
-        ? AppColors.accent
+        ? DriverColors.accent
         : isDemoAccount
-        ? AppColors.warning
-        : AppColors.success;
+        ? DriverColors.warning
+        : DriverColors.success;
 
     return Container(
       padding: const EdgeInsets.all(AppSpacing.lg),
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.09),
-        borderRadius: AppRadius.lg,
+        borderRadius: DriverRadius.lg,
         border: Border.all(color: color.withValues(alpha: 0.25)),
       ),
       child: Row(
@@ -167,7 +168,7 @@ class DriverGpsDemoBanner extends StatelessWidget {
                 Text(
                   description,
                   style: AppTextStyles.bodySmall.copyWith(
-                    color: AppColors.textSecondary,
+                    color: DriverColors.textSecondary,
                   ),
                 ),
               ],
@@ -200,9 +201,9 @@ class DriverGpsCoordinateCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(AppSpacing.md),
       decoration: BoxDecoration(
-        color: AppColors.bgLight,
-        borderRadius: AppRadius.md,
-        border: Border.all(color: AppColors.border),
+        color: DriverColors.bgLight,
+        borderRadius: DriverRadius.md,
+        border: Border.all(color: DriverColors.border),
       ),
       child: Row(
         children: [
@@ -211,7 +212,7 @@ class DriverGpsCoordinateCard extends StatelessWidget {
             height: 42,
             decoration: BoxDecoration(
               color: color.withValues(alpha: 0.1),
-              borderRadius: AppRadius.md,
+              borderRadius: DriverRadius.md,
             ),
             child: Icon(icon, color: color, size: 21),
           ),
@@ -225,7 +226,7 @@ class DriverGpsCoordinateCard extends StatelessWidget {
                 Text(
                   subtitle,
                   style: AppTextStyles.labelSmall.copyWith(
-                    color: AppColors.textSecondary,
+                    color: DriverColors.textSecondary,
                   ),
                 ),
                 const SizedBox(height: AppSpacing.xs),
@@ -234,7 +235,7 @@ class DriverGpsCoordinateCard extends StatelessWidget {
                   maxLines: 3,
                   overflow: TextOverflow.ellipsis,
                   style: AppTextStyles.bodySmall.copyWith(
-                    color: AppColors.textPrimary,
+                    color: DriverColors.textPrimary,
                   ),
                 ),
               ],
@@ -262,7 +263,7 @@ class DriverGpsStoredCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = isMatched ? AppColors.success : AppColors.warning;
+    final color = isMatched ? DriverColors.success : DriverColors.warning;
     final subtitle = position == null
         ? 'Chưa có tọa độ trong hồ sơ tài xế'
         : isMatched
@@ -302,7 +303,7 @@ class DriverGpsInlineMessage extends StatelessWidget {
       padding: const EdgeInsets.all(AppSpacing.md),
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.08),
-        borderRadius: AppRadius.md,
+        borderRadius: DriverRadius.md,
       ),
       child: Row(
         children: [

@@ -1,6 +1,7 @@
 part of '../tracking_screen.dart';
 
 void _openTrackingFullscreen(BuildContext context, OrderModel order) {
+  final reduceMotion = MediaQuery.disableAnimationsOf(context);
   Navigator.of(context).push(
     PageRouteBuilder<void>(
       pageBuilder: (_, _, _) => _TrackingFullscreenMap(order: order),
@@ -8,7 +9,10 @@ void _openTrackingFullscreen(BuildContext context, OrderModel order) {
         opacity: CurvedAnimation(parent: animation, curve: Curves.easeOut),
         child: child,
       ),
-      transitionDuration: const Duration(milliseconds: 250),
+      transitionDuration: reduceMotion ? Duration.zero : AppDuration.normal,
+      reverseTransitionDuration: reduceMotion
+          ? Duration.zero
+          : AppDuration.normal,
     ),
   );
 }
@@ -20,7 +24,10 @@ class _TrackingFullscreenMap extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return _TrackingMap(order: order, isFullscreen: true);
+    return Theme(
+      data: _trackingTheme(context),
+      child: _TrackingMap(order: order, isFullscreen: true),
+    );
   }
 }
 
@@ -39,6 +46,7 @@ class TrackingMapCanvas extends StatelessWidget {
     required this.completed,
     required this.isFullscreen,
     required this.phaseLegend,
+    this.routeLabel,
     required this.onOpenFullscreen,
     required this.onCloseFullscreen,
   }) : _driverPosition = driverPosition;
@@ -57,6 +65,7 @@ class TrackingMapCanvas extends StatelessWidget {
   final bool completed;
   final bool isFullscreen;
   final String phaseLegend;
+  final String? routeLabel;
   final VoidCallback onOpenFullscreen;
   final VoidCallback onCloseFullscreen;
 
@@ -93,52 +102,71 @@ class TrackingMapCanvas extends StatelessWidget {
               ),
           ],
         ),
-        if (trafficSegments.isNotEmpty)
-          Positioned(
-            left: AppSpacing.sm,
-            top: isFullscreen ? 72 : AppSpacing.sm,
-            right: AppSpacing.sm,
-            child: DeliveryTrafficMapLegend(segments: trafficSegments),
-          ),
-        Positioned(
-          left: 10,
-          bottom: isFullscreen ? 10 : 72,
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-            decoration: BoxDecoration(
-              color: AppColors.bgCard.withValues(alpha: 0.96),
-              borderRadius: AppRadius.md,
-              boxShadow: AppShadow.subtle,
-            ),
-            child: Text(
-              phaseLegend,
-              style: AppTextStyles.labelSmall.copyWith(
-                color: AppColors.textSecondary,
-                fontWeight: FontWeight.w600,
+        if (isFullscreen || trafficSegments.isNotEmpty)
+          PositionedDirectional(
+            start: AppSpacing.sm,
+            end: AppSpacing.sm,
+            top: AppSpacing.sm,
+            child: SafeArea(
+              top: isFullscreen,
+              bottom: false,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (isFullscreen)
+                    _TrackingMapActionButton(
+                      icon: Icons.arrow_back_rounded,
+                      label: 'Theo dõi đơn',
+                      onTap: onCloseFullscreen,
+                    ),
+                  if (trafficSegments.isNotEmpty) ...[
+                    if (isFullscreen) const SizedBox(height: AppSpacing.sm),
+                    DeliveryTrafficMapLegend(segments: trafficSegments),
+                  ],
+                ],
               ),
             ),
           ),
+        PositionedDirectional(
+          start: AppSpacing.sm,
+          end: AppSpacing.sm,
+          bottom: AppSpacing.sm,
+          child: SafeArea(
+            top: false,
+            bottom: isFullscreen,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Flexible(child: _TrackingMapCaption(label: phaseLegend)),
+                    if (!isFullscreen) ...[
+                      const SizedBox(width: AppSpacing.sm),
+                      _TrackingMapActionButton(
+                        icon: Icons.fullscreen_rounded,
+                        label: 'Xem bản đồ',
+                        onTap: onOpenFullscreen,
+                      ),
+                    ],
+                  ],
+                ),
+                if (isFullscreen && routeLabel != null) ...[
+                  const SizedBox(height: AppSpacing.xs),
+                  _TrackingMapCaption(label: routeLabel!),
+                ],
+                const SizedBox(height: AppSpacing.xs),
+                const Align(
+                  alignment: AlignmentDirectional.centerEnd,
+                  child: _TrackingMapCaption(
+                    label: '© OpenStreetMap contributors',
+                    isAttribution: true,
+                  ),
+                ),
+              ],
+            ),
+          ),
         ),
-        if (!isFullscreen)
-          Positioned(
-            right: AppSpacing.sm,
-            bottom: 72,
-            child: _TrackingMapActionButton(
-              icon: Icons.fullscreen_rounded,
-              label: 'Xem bản đồ',
-              onTap: onOpenFullscreen,
-            ),
-          ),
-        if (isFullscreen)
-          Positioned(
-            top: AppSpacing.md,
-            left: AppSpacing.md,
-            child: _TrackingMapActionButton(
-              icon: Icons.arrow_back_rounded,
-              label: 'Theo dõi đơn',
-              onTap: onCloseFullscreen,
-            ),
-          ),
       ],
     );
   }
@@ -204,35 +232,47 @@ class _TrackingMapActionButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Semantics(
-      button: true,
-      label: label,
-      child: Material(
-        color: AppColors.bgCard.withValues(alpha: 0.96),
-        borderRadius: AppRadius.full,
-        elevation: 3,
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: AppRadius.full,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 48, minWidth: 48),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(icon, color: AppColors.accent, size: 22),
-                  const SizedBox(width: AppSpacing.xs),
-                  Text(
-                    label,
-                    style: AppTextStyles.labelMedium.copyWith(
-                      color: AppColors.accent,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                ],
-              ),
-            ),
+    return IconButton.filled(
+      tooltip: label,
+      onPressed: onTap,
+      icon: Icon(icon, size: 24),
+      style: IconButton.styleFrom(
+        backgroundColor: SoftMinimalismColors.surface,
+        foregroundColor: SoftMinimalismColors.ink,
+        minimumSize: const Size.square(48),
+        side: const BorderSide(color: SoftMinimalismColors.outline),
+      ),
+    );
+  }
+}
+
+class _TrackingMapCaption extends StatelessWidget {
+  const _TrackingMapCaption({required this.label, this.isAttribution = false});
+
+  final String label;
+  final bool isAttribution;
+
+  @override
+  Widget build(BuildContext context) {
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: SoftMinimalismColors.surface,
+        borderRadius: isAttribution ? AppRadius.full : AppRadius.lg,
+        boxShadow: AppShadow.subtle,
+      ),
+      child: Padding(
+        padding: EdgeInsets.symmetric(
+          horizontal: isAttribution ? AppSpacing.sm : AppSpacing.md,
+          vertical: isAttribution ? AppSpacing.xs : AppSpacing.sm,
+        ),
+        child: Text(
+          label,
+          maxLines: isAttribution ? null : 2,
+          overflow: isAttribution ? null : TextOverflow.ellipsis,
+          style: AppTextStyles.labelSmall.copyWith(
+            color: isAttribution
+                ? SoftMinimalismColors.muted
+                : SoftMinimalismColors.ink,
           ),
         ),
       ),

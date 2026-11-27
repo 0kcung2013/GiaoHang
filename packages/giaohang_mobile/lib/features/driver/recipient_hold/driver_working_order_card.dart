@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../screens/widgets/driver_ui_tokens.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:giaohang_design/giaohang_design.dart';
 import '../../../core/models/order_model.dart';
@@ -21,9 +22,9 @@ class DriverWorkingOrderCard extends ConsumerWidget {
     key: ValueKey('working-order-${order.id}'),
     padding: const EdgeInsets.all(AppSpacing.lg),
     decoration: BoxDecoration(
-      color: isPriority ? AppColors.primary : AppColors.bgCard,
-      borderRadius: AppRadius.lg,
-      border: isPriority ? null : Border.all(color: AppColors.border),
+      color: isPriority ? DriverColors.primary : DriverColors.bgCard,
+      borderRadius: DriverRadius.lg,
+      border: isPriority ? null : Border.all(color: DriverColors.border),
     ),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -40,16 +41,16 @@ class DriverWorkingOrderCard extends ConsumerWidget {
                   : statusLabel(order.status),
               style: AppTextStyles.labelLarge.copyWith(
                 color: isPriority
-                    ? AppColors.textOnDark
-                    : AppColors.textPrimary,
+                    ? DriverColors.textOnDark
+                    : DriverColors.textPrimary,
               ),
             ),
             Text(
               displayOrderCode(order),
               style: AppTextStyles.mono.copyWith(
                 color: isPriority
-                    ? AppColors.textOnDark
-                    : AppColors.textPrimary,
+                    ? DriverColors.textOnDark
+                    : DriverColors.textPrimary,
               ),
             ),
           ],
@@ -62,20 +63,28 @@ class DriverWorkingOrderCard extends ConsumerWidget {
           maxLines: 2,
           overflow: TextOverflow.ellipsis,
           style: AppTextStyles.bodyLarge.copyWith(
-            color: isPriority ? AppColors.textOnDark : AppColors.textPrimary,
+            color: isPriority
+                ? DriverColors.textOnDark
+                : DriverColors.textPrimary,
           ),
         ),
         const SizedBox(height: AppSpacing.lg),
         FilledButton.icon(
           style: FilledButton.styleFrom(
             textStyle: AppTextStyles.labelLarge,
-            backgroundColor: isPriority ? AppColors.accent : AppColors.bgLight,
+            backgroundColor: isPriority
+                ? DriverColors.accent
+                : DriverColors.bgLight,
             foregroundColor: isPriority
-                ? AppColors.textOnAccent
-                : AppColors.primary,
-            side: isPriority ? null : const BorderSide(color: AppColors.border),
+                ? DriverColors.textOnAccent
+                : DriverColors.primary,
+            side: isPriority
+                ? null
+                : const BorderSide(color: DriverColors.border),
             minimumSize: const Size.fromHeight(48),
-            shape: const RoundedRectangleBorder(borderRadius: AppRadius.md),
+            shape: const RoundedRectangleBorder(
+              borderRadius: DriverRadius.full,
+            ),
           ),
           onPressed: () {
             ref.read(driverPriorityOrderIdProvider.notifier).state = order.id;

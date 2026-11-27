@@ -1,0 +1,67 @@
+{
+  "testsPassed": 236,
+  "testFiles": [
+    "test/driver_auth_ui_test.dart",
+    "test/driver_dispatch_preferences_test.dart",
+    "test/driver_home_compact_ui_test.dart",
+    "test/driver_dashboard_offer_visibility_test.dart",
+    "test/driver_shell_screen_test.dart",
+    "test/driver_drawer_availability_test.dart",
+    "test/driver_incoming_offer_layout_test.dart",
+    "test/driver_delivery_confirmation_sheet_test.dart",
+    "test/driver_navigation_four_steps_test.dart",
+    "test/driver_order_presentation_test.dart",
+    "test/driver_cancellation_integration_ui_test.dart",
+    "test/driver_cancel_order_placement_test.dart",
+    "test/driver_online_pin_sheet_test.dart",
+    "test/driver_wallet_balance_dialog_test.dart",
+    "test/driver_wallet_debit_dialog_test.dart",
+    "test/driver_profile_change_request_sheet_test.dart",
+    "test/driver_violation_appeal_test.dart",
+    "test/driver_monitoring_ui_test.dart",
+    "test/driver_recipient_hold_test.dart",
+    "test/driver_recipient_wait_test.dart",
+    "test/driver_risk_instruction_test.dart",
+    "test/driver_order_finance_panel_test.dart",
+    "test/driver_paid_goods_deposit_test.dart",
+    "test/free_pick_status_overlay_test.dart",
+    "test/free_pick_order_carousel_test.dart",
+    "test/help_center_test.dart",
+    "test/notification_inbox_ui_test.dart",
+    "test/order_contact_chat_sheet_test.dart",
+    "test/password_recovery_ui_test.dart",
+    "test/driver_account_stitch_layout_test.dart",
+    "test/driver_finance_stitch_ui_test.dart",
+    "test/driver_orders_stitch_ui_test.dart",
+    "test/driver_full_stitch_ui_test.dart",
+    "test/delivery_app_router_lifecycle_test.dart",
+    "test/mobile_app_separation_test.dart"
+  ],
+  "analyze": "passed: changed driver, theme and shared presentation surfaces",
+  "diffCheck": "passed",
+  "providerServiceNavigationCallDifferences": 0,
+  "viewports": [
+    {
+      "width": 390,
+      "height": 844,
+      "textScale": 1
+    },
+    {
+      "width": 320,
+      "height": 568,
+      "textScale": 1.6
+    },
+    {
+      "width": 844,
+      "height": 390,
+      "textScale": 1.6
+    },
+    {
+      "width": 1024,
+      "height": 768,
+      "textScale": 1
+    }
+  ],
+  "actualDevice": false,
+  "releaseBuild": false
+}

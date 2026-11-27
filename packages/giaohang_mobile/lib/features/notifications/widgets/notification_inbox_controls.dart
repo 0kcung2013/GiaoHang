@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../core/theme/mobile_ui_style.dart';
 
 import 'package:giaohang_design/giaohang_design.dart';
 import '../notification_strings.dart';
@@ -24,8 +25,8 @@ class NotificationInboxFilterBar extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(AppSpacing.xs),
       decoration: BoxDecoration(
-        color: AppColors.border.withValues(alpha: 0.58),
-        borderRadius: AppRadius.md,
+        color: MobileUiStyle.of(context).border.withValues(alpha: 0.58),
+        borderRadius: MobileUiStyle.of(context).radius.md,
       ),
       child: Row(
         children: [
@@ -72,18 +73,18 @@ class _FilterOption extends StatelessWidget {
       selected: selected,
       label: '$label, $count',
       child: Material(
-        color: selected ? AppColors.bgCard : Colors.transparent,
-        borderRadius: AppRadius.sm,
+        color: selected ? MobileUiStyle.of(context).bgCard : Colors.transparent,
+        borderRadius: MobileUiStyle.of(context).radius.sm,
         child: InkWell(
           onTap: onTap,
-          borderRadius: AppRadius.sm,
+          borderRadius: MobileUiStyle.of(context).radius.sm,
           child: AnimatedContainer(
             duration: AppDuration.fast,
             curve: AppCurve.decelerate,
             constraints: const BoxConstraints(minHeight: 48),
             padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
             decoration: BoxDecoration(
-              borderRadius: AppRadius.sm,
+              borderRadius: MobileUiStyle.of(context).radius.sm,
               boxShadow: selected ? AppShadow.subtle : null,
             ),
             child: Row(
@@ -96,8 +97,8 @@ class _FilterOption extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: AppTextStyles.labelMedium.copyWith(
                       color: selected
-                          ? AppColors.textPrimary
-                          : AppColors.textSecondary,
+                          ? MobileUiStyle.of(context).textPrimary
+                          : MobileUiStyle.of(context).textSecondary,
                       fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
                     ),
                   ),
@@ -111,17 +112,19 @@ class _FilterOption extends StatelessWidget {
                   ),
                   decoration: BoxDecoration(
                     color: selected
-                        ? AppColors.accentLight
-                        : AppColors.bgCard.withValues(alpha: 0.72),
-                    borderRadius: AppRadius.full,
+                        ? MobileUiStyle.of(context).accentLight
+                        : MobileUiStyle.of(
+                            context,
+                          ).bgCard.withValues(alpha: 0.72),
+                    borderRadius: MobileUiStyle.of(context).radius.full,
                   ),
                   child: Text(
                     '$count',
                     textAlign: TextAlign.center,
                     style: AppTextStyles.labelSmall.copyWith(
                       color: selected
-                          ? AppColors.accent
-                          : AppColors.textSecondary,
+                          ? MobileUiStyle.of(context).accentInk
+                          : MobileUiStyle.of(context).textSecondary,
                       fontWeight: FontWeight.w700,
                       letterSpacing: 0,
                     ),

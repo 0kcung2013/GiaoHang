@@ -5,8 +5,10 @@ import 'package:flutter/material.dart';
 import 'package:giaohang_design/giaohang_design.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../support/widgets/support_ops_style.dart';
 import '../../support/widgets/support_workspace_scaffold.dart';
 import '../../support/widgets/support_queue_controls.dart';
+import '../../support/widgets/support_lookup_rows.dart';
 import '../../support/constants/support_ticket_strings.dart';
 import '../data/support_order_repository.dart';
 import '../dialogs/support_order_detail_dialog.dart';
@@ -102,6 +104,7 @@ class _SupportOrdersScreenState extends State<SupportOrdersScreen> {
       context,
       order: order,
       repository: _repository,
+      asPanel: true,
     );
   }
 
@@ -140,13 +143,15 @@ class _SupportOrdersScreenState extends State<SupportOrdersScreen> {
                     AppSpacing.lg,
                   ),
                   sliver: SliverToBoxAdapter(
-                    child: SupportOrderFilters(
-                      searchController: _searchController,
-                      scope: _scope,
-                      resultCount: filtered.length,
-                      onSearchChanged: _search,
-                      onScopeChanged: (scope) => setState(() => _scope = scope),
-                      onClearSearch: _clearSearch,
+                    child: SupportOpsSurface(
+                      child: SupportOrderFilters(
+                        searchController: _searchController,
+                        scope: _scope,
+                        onSearchChanged: _search,
+                        onScopeChanged: (scope) =>
+                            setState(() => _scope = scope),
+                        onClearSearch: _clearSearch,
+                      ),
                     ),
                   ),
                 ),
@@ -186,7 +191,17 @@ class _SupportOrdersScreenState extends State<SupportOrdersScreen> {
                           : 'Thử chọn một nhóm trạng thái khác.',
                     ),
                   )
-                else
+                else ...[
+                  SliverPadding(
+                    padding: EdgeInsets.symmetric(
+                      horizontal: horizontalPadding,
+                    ),
+                    sliver: const SliverToBoxAdapter(
+                      child: SupportLookupHeader(
+                        columns: SupportOrderCard.columns,
+                      ),
+                    ),
+                  ),
                   SliverPadding(
                     padding: EdgeInsets.fromLTRB(
                       horizontalPadding,
@@ -194,16 +209,15 @@ class _SupportOrdersScreenState extends State<SupportOrdersScreen> {
                       horizontalPadding,
                       AppSpacing.xl3,
                     ),
-                    sliver: SliverList.separated(
+                    sliver: SliverList.builder(
                       itemCount: filtered.length,
-                      separatorBuilder: (_, _) =>
-                          const SizedBox(height: AppSpacing.md),
                       itemBuilder: (_, index) => SupportOrderCard(
                         order: filtered[index],
                         onTap: () => _openOrder(filtered[index]),
                       ),
                     ),
                   ),
+                ],
               ],
             ),
           );

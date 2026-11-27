@@ -62,12 +62,16 @@ void main() {
 
     expect(find.text('Assigned report'), findsOneWidget);
     expect(find.text('Closed report'), findsNothing);
+    await tester.tap(find.byKey(const Key('risk-queue-filter')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('risk-queue-mine')));
-    await tester.pump();
+    await tester.pumpAndSettle();
 
     expect(find.text('Assigned report'), findsOneWidget);
     expect(find.text('Normal report'), findsNothing);
     expect(find.text('Closed report'), findsNothing);
+    await tester.tap(find.byKey(const Key('risk-queue-filter')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('risk-queue-closed')));
     await tester.pumpAndSettle();
     expect(find.text('Closed report'), findsOneWidget);
@@ -95,8 +99,10 @@ void main() {
     expect(find.text('Mức độ'), findsNothing);
     expect(find.text('Trạng thái'), findsNothing);
     expect(find.byKey(const Key('create-risk-report-button')), findsNothing);
-    expect(find.textContaining('Nguyễn An'), findsOneWidget);
+    expect(find.text('GH-00001'), findsOneWidget);
     expect(find.byKey(const Key('risk-reporter-avatar')), findsNothing);
+    await tester.tap(find.byKey(const Key('risk-queue-filter')));
+    await tester.pumpAndSettle();
     expect(find.byKey(const Key('risk-queue-active')), findsOneWidget);
     expect(find.byKey(const Key('risk-queue-closed')), findsOneWidget);
     expect(find.byKey(const Key('risk-queue-all')), findsNothing);
@@ -125,6 +131,16 @@ void main() {
     );
     await tester.pumpAndSettle();
 
+    await tester.tap(find.text('Địa chỉ nhận bất thường'));
+    await tester.pumpAndSettle();
+    expect(find.text('Về danh sách sự cố'), findsOneWidget);
+    expect(
+      find.text('Khách thay đổi địa chỉ nhận nhiều lần trong một giờ.'),
+      findsOneWidget,
+    );
+    await tester.tap(find.text('Về danh sách sự cố'));
+    await tester.pumpAndSettle();
+    expect(find.text('GH-00001'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

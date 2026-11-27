@@ -22,7 +22,7 @@ class PickupReferenceCard extends StatelessWidget {
       AppSpacing.md,
     ),
     child: Material(
-      color: AppColors.bgLight,
+      color: SoftMinimalismColors.background,
       borderRadius: AppRadius.md,
       child: InkWell(
         onTap: onShowBoth,
@@ -46,7 +46,7 @@ class PickupReferenceCard extends StatelessWidget {
                       Text(
                         AddressPickerStrings.pickupSelected,
                         style: AppTextStyles.labelSmall.copyWith(
-                          color: AppColors.textSecondary,
+                          color: SoftMinimalismColors.muted,
                         ),
                       ),
                       const SizedBox(height: AppSpacing.xs),
@@ -55,7 +55,7 @@ class PickupReferenceCard extends StatelessWidget {
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: AppTextStyles.bodySmall.copyWith(
-                          color: AppColors.textPrimary,
+                          color: SoftMinimalismColors.ink,
                           fontWeight: FontWeight.w600,
                         ),
                       ),

@@ -65,7 +65,7 @@ class RecentAddressesTab extends ConsumerWidget {
                     child: Text(
                       AddressPickerStrings.recentLimit,
                       style: AppTextStyles.bodySmall.copyWith(
-                        color: AppColors.textSecondary,
+                        color: SoftMinimalismColors.muted,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
@@ -123,8 +123,8 @@ class RecentAddressesTab extends ConsumerWidget {
                             ? Icons.hourglass_top_rounded
                             : Icons.more_vert_rounded,
                         color: isBusy
-                            ? AppColors.accent
-                            : AppColors.textSecondary,
+                            ? SoftMinimalismColors.accent
+                            : SoftMinimalismColors.muted,
                       ),
                       itemBuilder: (_) => const [
                         PopupMenuItem(
@@ -183,7 +183,7 @@ class _RecentMenuRow extends StatelessWidget {
   const _RecentMenuRow({
     required this.icon,
     required this.label,
-    this.color = AppColors.textPrimary,
+    this.color = SoftMinimalismColors.ink,
   });
 
   final IconData icon;

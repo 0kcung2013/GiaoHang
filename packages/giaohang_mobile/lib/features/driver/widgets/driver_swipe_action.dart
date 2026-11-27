@@ -1,4 +1,5 @@
 import 'dart:async';
+import '../screens/widgets/driver_ui_tokens.dart';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -95,11 +96,11 @@ class _DriverSwipeActionState extends State<DriverSwipeAction> {
   @override
   Widget build(BuildContext context) {
     final foreground = widget.dark
-        ? AppColors.textOnDark
-        : AppColors.textPrimary;
+        ? DriverColors.textOnDark
+        : DriverColors.textPrimary;
     final mutedForeground = widget.dark
-        ? AppColors.textOnDark.withValues(alpha: 0.55)
-        : AppColors.textMuted;
+        ? DriverColors.textOnDark.withValues(alpha: 0.55)
+        : DriverColors.textMuted;
 
     return Semantics(
       container: true,
@@ -131,14 +132,14 @@ class _DriverSwipeActionState extends State<DriverSwipeAction> {
               decoration: BoxDecoration(
                 color: _enabled
                     ? widget.accent.withValues(alpha: widget.dark ? 0.2 : 0.12)
-                    : AppColors.border.withValues(
+                    : DriverColors.border.withValues(
                         alpha: widget.dark ? 0.16 : 0.7,
                       ),
-                borderRadius: AppRadius.full,
+                borderRadius: DriverRadius.full,
                 border: Border.all(
                   color: _enabled
                       ? widget.accent.withValues(alpha: 0.5)
-                      : AppColors.border,
+                      : DriverColors.border,
                 ),
               ),
               child: Stack(
@@ -176,8 +177,8 @@ class _DriverSwipeActionState extends State<DriverSwipeAction> {
                     child: DecoratedBox(
                       key: const Key('driver-swipe-thumb'),
                       decoration: BoxDecoration(
-                        color: _enabled ? widget.accent : AppColors.bgCard,
-                        borderRadius: AppRadius.full,
+                        color: _enabled ? widget.accent : DriverColors.bgCard,
+                        borderRadius: DriverRadius.full,
                         boxShadow: _enabled ? AppShadow.subtle : const [],
                       ),
                       child: SizedBox(
@@ -187,8 +188,8 @@ class _DriverSwipeActionState extends State<DriverSwipeAction> {
                           widget.loading ? Icons.sync_rounded : widget.icon,
                           size: 22,
                           color: _enabled
-                              ? AppColors.textOnAccent
-                              : AppColors.textMuted,
+                              ? DriverColors.textOnAccent
+                              : DriverColors.textMuted,
                         ),
                       ),
                     ),

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../widgets/driver_ui_tokens.dart';
 
 import 'package:giaohang_design/giaohang_design.dart';
 import '../../../finance/widgets/driver_goods_deposit_panel.dart';
@@ -28,9 +29,9 @@ Future<void> showDriverWalletDebitDialog({
           constraints: const BoxConstraints(maxWidth: 360),
           padding: const EdgeInsets.all(AppSpacing.xl2),
           decoration: BoxDecoration(
-            color: AppColors.bgCard,
-            borderRadius: AppRadius.xl2,
-            border: Border.all(color: AppColors.border),
+            color: DriverColors.bgCard,
+            borderRadius: DriverRadius.xl2,
+            border: Border.all(color: DriverColors.border),
             boxShadow: AppShadow.elevated,
           ),
           child: SingleChildScrollView(
@@ -41,12 +42,12 @@ Future<void> showDriverWalletDebitDialog({
                   width: 64,
                   height: 64,
                   decoration: BoxDecoration(
-                    color: AppColors.accentLight,
-                    borderRadius: AppRadius.xl,
+                    color: DriverColors.accentLight,
+                    borderRadius: DriverRadius.xl,
                   ),
                   child: const Icon(
                     Icons.account_balance_wallet_rounded,
-                    color: AppColors.accent,
+                    color: DriverColors.accent,
                     size: 32,
                   ),
                 ),
@@ -57,7 +58,7 @@ Future<void> showDriverWalletDebitDialog({
                       : 'ĐÃ ỨNG TIỀN HÀNG',
                   textAlign: TextAlign.center,
                   style: AppTextStyles.labelMedium.copyWith(
-                    color: AppColors.textSecondary,
+                    color: DriverColors.textSecondary,
                     fontWeight: FontWeight.w800,
                     letterSpacing: 0.7,
                   ),
@@ -67,7 +68,7 @@ Future<void> showDriverWalletDebitDialog({
                   '−${formatVnd(debitedAmount)}',
                   textAlign: TextAlign.center,
                   style: AppTextStyles.displayMedium.copyWith(
-                    color: AppColors.error,
+                    color: DriverColors.error,
                     fontWeight: FontWeight.w800,
                   ),
                 ),
@@ -87,23 +88,23 @@ Future<void> showDriverWalletDebitDialog({
                     vertical: AppSpacing.md,
                   ),
                   decoration: BoxDecoration(
-                    color: AppColors.bgLight,
-                    borderRadius: AppRadius.lg,
-                    border: Border.all(color: AppColors.border),
+                    color: DriverColors.bgLight,
+                    borderRadius: DriverRadius.lg,
+                    border: Border.all(color: DriverColors.border),
                   ),
                   child: Column(
                     children: [
                       Text(
                         'Số dư khả dụng',
                         style: AppTextStyles.bodySmall.copyWith(
-                          color: AppColors.textMuted,
+                          color: DriverColors.textMuted,
                         ),
                       ),
                       const SizedBox(height: AppSpacing.xs),
                       Text(
                         balanceLabel,
                         style: AppTextStyles.headingMedium.copyWith(
-                          color: AppColors.textPrimary,
+                          color: DriverColors.textPrimary,
                           fontWeight: FontWeight.w800,
                         ),
                       ),
@@ -117,16 +118,16 @@ Future<void> showDriverWalletDebitDialog({
                   child: FilledButton(
                     onPressed: () => Navigator.of(dialogContext).pop(),
                     style: FilledButton.styleFrom(
-                      backgroundColor: AppColors.accent,
-                      foregroundColor: AppColors.textOnAccent,
+                      backgroundColor: DriverColors.accent,
+                      foregroundColor: DriverColors.textOnAccent,
                       shape: RoundedRectangleBorder(
-                        borderRadius: AppRadius.full,
+                        borderRadius: DriverRadius.full,
                       ),
                     ),
                     child: Text(
                       'Tiếp tục giao hàng',
                       style: AppTextStyles.labelMedium.copyWith(
-                        color: AppColors.textOnAccent,
+                        color: DriverColors.textOnAccent,
                         fontWeight: FontWeight.w800,
                       ),
                     ),

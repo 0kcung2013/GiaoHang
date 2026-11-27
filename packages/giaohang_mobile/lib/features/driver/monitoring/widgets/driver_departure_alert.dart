@@ -1,4 +1,5 @@
 import 'dart:async';
+import '../../screens/widgets/driver_ui_tokens.dart';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -122,8 +123,8 @@ class _DepartureDialog extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Dialog(
-    backgroundColor: AppColors.bgCard,
-    shape: const RoundedRectangleBorder(borderRadius: AppRadius.xl2),
+    backgroundColor: DriverColors.bgCard,
+    shape: const RoundedRectangleBorder(borderRadius: DriverRadius.xl2),
     child: ConstrainedBox(
       constraints: const BoxConstraints(maxWidth: 400),
       child: SingleChildScrollView(
@@ -134,7 +135,7 @@ class _DepartureDialog extends StatelessWidget {
           children: [
             Icon(
               Icons.location_searching_rounded,
-              color: warning ? AppColors.error : AppColors.warning,
+              color: warning ? DriverColors.error : DriverColors.warning,
               size: 40,
             ),
             const SizedBox(height: AppSpacing.lg),
@@ -142,7 +143,7 @@ class _DepartureDialog extends StatelessWidget {
               title,
               textAlign: TextAlign.center,
               style: AppTextStyles.headingMedium.copyWith(
-                color: AppColors.textPrimary,
+                color: DriverColors.textPrimary,
               ),
             ),
             const SizedBox(height: AppSpacing.md),
@@ -151,17 +152,19 @@ class _DepartureDialog extends StatelessWidget {
                   ? DriverMonitoringStrings.warning
                   : DriverMonitoringStrings.reminder,
               style: AppTextStyles.bodyMedium.copyWith(
-                color: AppColors.textSecondary,
+                color: DriverColors.textSecondary,
               ),
             ),
             const SizedBox(height: AppSpacing.xl2),
             FilledButton(
               onPressed: () => Navigator.of(context).pop(),
               style: FilledButton.styleFrom(
-                backgroundColor: AppColors.accent,
-                foregroundColor: AppColors.textOnAccent,
+                backgroundColor: DriverColors.accent,
+                foregroundColor: DriverColors.textOnAccent,
                 minimumSize: const Size(48, 52),
-                shape: const RoundedRectangleBorder(borderRadius: AppRadius.md),
+                shape: const RoundedRectangleBorder(
+                  borderRadius: DriverRadius.full,
+                ),
                 textStyle: AppTextStyles.labelLarge,
               ),
               child: const Text(DriverMonitoringStrings.acknowledge),

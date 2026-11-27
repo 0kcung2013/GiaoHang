@@ -4,63 +4,106 @@ import 'package:giaohang_design/giaohang_design.dart';
 import '../constants/support_ticket_strings.dart';
 import '../models/support_ticket.dart';
 import '../utils/support_ticket_ui.dart';
+import 'support_ops_style.dart';
 
 class SupportWorkQueue extends StatelessWidget {
   const SupportWorkQueue({
+    required this.toolbar,
+    required this.syncStatus,
     required this.queue,
     required this.detail,
     required this.onBack,
+    this.backLabel = SupportTicketStrings.backToWork,
+    this.emptyDetail,
+    this.queueMinWidth = 310.0,
+    this.queueMaxWidth = 370.0,
     super.key,
   });
 
   final Widget queue;
+  final Widget toolbar;
+  final Widget syncStatus;
   final Widget? detail;
   final VoidCallback onBack;
+  final String backLabel;
+  final Widget? emptyDetail;
+  final double queueMinWidth;
+  final double queueMaxWidth;
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, constraints) {
       final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
-      if (constraints.maxWidth < 900 * scale) {
-        if (detail == null) return queue;
+      final wide = constraints.maxWidth >= 820 * scale;
+      if (!wide && detail != null) {
         return Column(
+          key: const ValueKey('compact-work-detail'),
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            TextButton.icon(
-              onPressed: onBack,
-              style: TextButton.styleFrom(
-                minimumSize: const Size(48, 48),
-                foregroundColor: AppColors.primary,
+            Container(
+              color: SupportOpsColors.cardBg,
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton.icon(
+                  onPressed: onBack,
+                  icon: const Icon(Icons.arrow_back_rounded, size: 18),
+                  label: Text(backLabel),
+                ),
               ),
-              icon: const Icon(Icons.arrow_back_rounded),
-              label: const Text(SupportTicketStrings.backToWork),
             ),
+            const Divider(height: 1, color: SupportOpsColors.cardBorder),
             Expanded(child: detail!),
           ],
         );
       }
 
-      return Row(
+      final inbox = Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          SizedBox(
-            width: (constraints.maxWidth * 0.31).clamp(352.0, 408.0),
-            child: queue,
+          ConstrainedBox(
+            constraints: BoxConstraints(maxHeight: constraints.maxHeight * .58),
+            child: SingleChildScrollView(primary: false, child: toolbar),
           ),
-          const VerticalDivider(width: 1, color: AppColors.border),
+          syncStatus,
           Expanded(
-            child:
-                detail ??
-                Center(
-                  child: Text(
-                    SupportTicketStrings.selectWork,
-                    style: AppTextStyles.bodyMedium.copyWith(
-                      color: AppColors.textSecondary,
-                    ),
-                  ),
-                ),
+            child: ColoredBox(color: SupportOpsColors.cardBg, child: queue),
           ),
         ],
+      );
+      return Material(
+        color: SupportOpsColors.cardBg,
+        child: wide
+            ? Row(
+                key: const ValueKey('work-queue-layout'),
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  SizedBox(
+                    width: (constraints.maxWidth * .28).clamp(
+                      queueMinWidth,
+                      queueMaxWidth,
+                    ),
+                    child: inbox,
+                  ),
+                  const VerticalDivider(
+                    width: 1,
+                    color: SupportOpsColors.cardBorder,
+                  ),
+                  Expanded(
+                    child:
+                        detail ??
+                        emptyDetail ??
+                        const SupportOpsEmptyDetail(
+                          icon: Icons.inbox_outlined,
+                          title: SupportTicketStrings.selectWork,
+                          subtitle:
+                              'Chọn một hồ sơ ở danh sách bên trái để xem chi tiết, trao đổi và cập nhật trạng thái xử lý.',
+                        ),
+                  ),
+                ],
+              )
+            : inbox,
       );
     },
   );
@@ -80,75 +123,119 @@ class SupportWorkRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final nextAction = switch (ticket.status) {
-      _ when ticket.responseOverdue => SupportTicketStrings.workOverdue,
-      SupportTicketStatus.open => SupportTicketStrings.unassigned,
+    final overdue = ticket.responseOverdue;
+    final label = switch (ticket.status) {
+      _ when overdue => SupportTicketStrings.overdue,
+      _ when ticket.needsReply && ticket.assignedTo != null =>
+        SupportTicketStrings.newReply,
       SupportTicketStatus.waitingCustomer =>
         SupportTicketStrings.waitingForRequester,
       SupportTicketStatus.waitingAdmin => SupportTicketStrings.waitingForAdmin,
-      SupportTicketStatus.resolved ||
-      SupportTicketStatus.closed => SupportTicketStrings.workFinished,
-      _ when ticket.needsReply => SupportTicketStrings.workReply,
-      _ => SupportTicketStrings.workVerify,
+      SupportTicketStatus.open when ticket.assignedTo == null =>
+        SupportTicketStrings.unassigned,
+      _ => null,
     };
-    final metadata = [
-      if (ticket.orderId != null)
-        ticket.trackingCode ?? SupportTicketUi.shortId(ticket.orderId!),
-      ticket.requesterName ??
-          SupportTicketUi.requesterRoleLabel(ticket.requesterRole),
-    ].join(' · ');
-    final workContext = [
-      if (ticket.assignedTo != null)
-        ticket.assignedToName ?? SupportTicketStrings.assigned,
-      if (!ticket.status.isClosed &&
-          ticket.firstResponseAt == null &&
-          ticket.responseDueAt != null)
-        SupportTicketUi.dateTimeLabel(ticket.responseDueAt!),
-    ].join(' · ');
+    final reference = ticket.orderId == null
+        ? ticket.requesterName ??
+              SupportTicketUi.requesterRoleLabel(ticket.requesterRole)
+        : ticket.trackingCode ?? SupportTicketUi.shortId(ticket.orderId!);
+    final isOrderRef = ticket.orderId != null;
 
     return Semantics(
       selected: selected,
-      child: Material(
-        color: selected ? AppColors.accentLight : AppColors.bgCard,
-        shape: RoundedRectangleBorder(
-          borderRadius: AppRadius.md,
-          side: BorderSide(
-            color: selected ? AppColors.accent : AppColors.border,
-          ),
+      button: true,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(
+          AppSpacing.md,
+          AppSpacing.xs,
+          AppSpacing.md,
+          AppSpacing.xs,
         ),
-        clipBehavior: Clip.antiAlias,
-        child: ListTile(
-          contentPadding: const EdgeInsets.all(AppSpacing.md),
-          title: Text(ticket.subject, style: AppTextStyles.labelLarge),
-          subtitle: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                metadata,
-                style: AppTextStyles.bodySmall.copyWith(
-                  color: AppColors.textSecondary,
+        child: Material(
+          color: selected
+              ? SupportOpsColors.selectedBg
+              : SupportOpsColors.cardBg,
+          borderRadius: AppRadius.md,
+          child: InkWell(
+            borderRadius: AppRadius.md,
+            hoverColor: SupportOpsColors.cardHover,
+            onTap: onOpen,
+            child: Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(AppSpacing.md),
+              decoration: BoxDecoration(
+                borderRadius: AppRadius.md,
+                border: Border.all(
+                  color: selected
+                      ? SupportOpsColors.accent
+                      : SupportOpsColors.cardBorder,
+                  width: selected ? 1.5 : 1,
                 ),
               ),
-              const SizedBox(height: AppSpacing.xs),
-              Text(
-                nextAction,
-                style: AppTextStyles.labelMedium.copyWith(
-                  color: ticket.responseOverdue
-                      ? AppColors.error
-                      : AppColors.primary,
-                ),
-              ),
-              if (workContext.isNotEmpty)
-                Text(
-                  workContext,
-                  style: AppTextStyles.bodySmall.copyWith(
-                    color: AppColors.textSecondary,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    ticket.subject,
+                    style: AppTextStyles.labelMedium.copyWith(
+                      color: SupportOpsColors.ink,
+                      fontWeight: FontWeight.w600,
+                    ),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
                   ),
-                ),
-            ],
+                  const SizedBox(height: 6),
+                  Wrap(
+                    spacing: AppSpacing.sm,
+                    runSpacing: AppSpacing.xs,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      Text(
+                        reference,
+                        style: isOrderRef
+                            ? AppTextStyles.mono.copyWith(
+                                fontSize: 12,
+                                color: SupportOpsColors.inkSecondary,
+                              )
+                            : AppTextStyles.bodySmall.copyWith(
+                                color: SupportOpsColors.inkMuted,
+                                fontSize: 12,
+                              ),
+                      ),
+                      if (label != null)
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 7,
+                            vertical: 2,
+                          ),
+                          decoration: BoxDecoration(
+                            color: overdue
+                                ? SupportOpsColors.criticalBg
+                                : SupportOpsColors.accentSoft,
+                            borderRadius: AppRadius.xs,
+                            border: Border.all(
+                              color: overdue
+                                  ? SupportOpsColors.criticalBorder
+                                  : SupportOpsColors.accentBorder,
+                            ),
+                          ),
+                          child: Text(
+                            label,
+                            style: AppTextStyles.labelSmall.copyWith(
+                              color: overdue
+                                  ? SupportOpsColors.criticalText
+                                  : SupportOpsColors.accentDark,
+                              fontWeight: FontWeight.w600,
+                              letterSpacing: 0,
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
           ),
-          trailing: const Icon(Icons.chevron_right_rounded, size: 20),
-          onTap: onOpen,
         ),
       ),
     );
@@ -159,56 +246,50 @@ class SupportWorkSyncStatus extends StatelessWidget {
   const SupportWorkSyncStatus({
     required this.updating,
     required this.failed,
-    required this.lastSync,
     required this.onRetry,
     super.key,
   });
 
   final bool updating;
   final bool failed;
-  final DateTime? lastSync;
   final VoidCallback onRetry;
 
   @override
   Widget build(BuildContext context) {
-    final time = lastSync;
-    return Semantics(
-      liveRegion: failed,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          if (updating)
-            const LinearProgressIndicator(
-              color: AppColors.accent,
-              semanticsLabel: SupportTicketStrings.refreshingQueue,
-            ),
-          if (failed)
-            Wrap(
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                Text(
-                  SupportTicketStrings.cannotSyncWork,
-                  style: AppTextStyles.labelMedium.copyWith(
-                    color: AppColors.error,
-                  ),
+    if (failed) {
+      return Semantics(
+        liveRegion: true,
+        child: Container(
+          color: SupportOpsColors.criticalBg,
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.md,
+            vertical: 4,
+          ),
+          child: Wrap(
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              Text(
+                SupportTicketStrings.cannotSyncWork,
+                style: AppTextStyles.labelSmall.copyWith(
+                  color: SupportOpsColors.criticalText,
+                  fontWeight: FontWeight.w600,
                 ),
-                TextButton(
-                  onPressed: updating ? null : onRetry,
-                  child: const Text(SupportTicketStrings.retry),
-                ),
-              ],
-            ),
-          if (time != null)
-            Text(
-              SupportTicketStrings.workSyncedAt(
-                SupportTicketUi.dateTimeLabel(time),
               ),
-              style: AppTextStyles.bodySmall.copyWith(
-                color: AppColors.textSecondary,
+              TextButton(
+                onPressed: updating ? null : onRetry,
+                child: const Text(SupportTicketStrings.retry),
               ),
-            ),
-        ],
-      ),
-    );
+            ],
+          ),
+        ),
+      );
+    }
+    return updating
+        ? const LinearProgressIndicator(
+            minHeight: 2,
+            color: SupportOpsColors.accent,
+            semanticsLabel: SupportTicketStrings.refreshingQueue,
+          )
+        : const SizedBox.shrink();
   }
 }

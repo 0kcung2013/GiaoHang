@@ -1,10 +1,15 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import '../widgets/driver_ui_tokens.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
-
-import 'package:giaohang_design/giaohang_design.dart';
+import 'package:url_launcher/link.dart';
 
 import '../../../../core/providers/driver_wallet_providers.dart';
+import '../widgets/driver_stitch_style.dart';
+import 'models/driver_demo_wallet.dart';
+import 'utils/driver_finance_strings.dart';
+import 'widgets/driver_demo_withdraw_sheet.dart';
 import 'widgets/driver_wallet_content.dart';
 import 'widgets/wallet_topup_sheet.dart';
 
@@ -18,6 +23,9 @@ class DriverEarningsScreen extends ConsumerStatefulWidget {
 
 class _DriverEarningsScreenState extends ConsumerState<DriverEarningsScreen>
     with WidgetsBindingObserver {
+  final _demoWallet = DriverDemoWallet();
+  bool _withdrawInProgress = false;
+  bool _topUpInProgress = false;
   @override
   void initState() {
     super.initState();
@@ -63,7 +71,7 @@ class _DriverEarningsScreenState extends ConsumerState<DriverEarningsScreen>
       return const Center(
         child: Icon(
           Icons.account_balance_wallet_rounded,
-          color: AppColors.textMuted,
+          color: DriverColors.textMuted,
           size: 42,
         ),
       );
@@ -72,6 +80,8 @@ class _DriverEarningsScreenState extends ConsumerState<DriverEarningsScreen>
       summary: wallet,
       transactions: history,
       onTopUp: _topUp,
+      onWithdraw: _withdrawDemo,
+      demoWithdrawals: _demoWallet.withdrawals,
     );
   }
 
@@ -80,24 +90,80 @@ class _DriverEarningsScreenState extends ConsumerState<DriverEarningsScreen>
     ref.invalidate(driverWalletTransactionsProvider);
   }
 
-  Future<void> _topUp() async {
-    final amount = await showWalletTopupSheet(context);
-    if (amount == null || !mounted) return;
+  Future<void> _withdrawDemo() async {
+    if (_withdrawInProgress) return;
+    _withdrawInProgress = true;
     try {
+      final amount = await showDriverDemoWithdrawSheet(
+        context,
+        balance: _demoWallet.balance,
+      );
+      if (!mounted ||
+          amount == null ||
+          !_demoWallet.withdraw(amount, DateTime.now())) {
+        return;
+      }
+      setState(() {});
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            DriverFinanceStrings.demoWithdrawDone,
+            style: DriverStitchStyle.body.copyWith(color: DriverColors.bgCard),
+          ),
+        ),
+      );
+    } finally {
+      _withdrawInProgress = false;
+    }
+  }
+
+  Future<void> _topUp() async {
+    if (_topUpInProgress) return;
+    _topUpInProgress = true;
+    try {
+      final amount = await showWalletTopupSheet(context);
+      if (amount == null || !mounted) return;
       final uri = await ref
           .read(driverWalletServiceProvider)
           .createTopupPaymentUrl(amount);
-      final opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
-      if (!opened) throw Exception('Không mở được VNPAY.');
-    } catch (error) {
+      if (!mounted) return;
+      if (!kIsWeb &&
+          await launchUrl(uri, mode: LaunchMode.externalApplication)) {
+        return;
+      }
+      if (!mounted) return;
+      await showDialog<void>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: const Text(DriverFinanceStrings.viaPayos),
+          content: const Text(DriverFinanceStrings.checkoutHelp),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext),
+              child: const Text(DriverFinanceStrings.closeCheckout),
+            ),
+            Link(
+              uri: uri,
+              target: LinkTarget.blank,
+              builder: (_, follow) => FilledButton(
+                onPressed: follow,
+                child: const Text(DriverFinanceStrings.openPayos),
+              ),
+            ),
+          ],
+        ),
+      );
+    } catch (_) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(error.toString().replaceAll('Exception: ', '')),
-          backgroundColor: AppColors.error,
+          content: const Text(DriverFinanceStrings.checkoutError),
+          backgroundColor: DriverColors.error,
           behavior: SnackBarBehavior.floating,
         ),
       );
+    } finally {
+      _topUpInProgress = false;
     }
   }
 }

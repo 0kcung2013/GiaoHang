@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../widgets/driver_ui_tokens.dart';
 
 import 'package:giaohang_design/giaohang_design.dart';
 
@@ -14,9 +15,9 @@ class DriverSectionCard extends StatelessWidget {
     return Container(
       width: double.infinity,
       decoration: BoxDecoration(
-        color: AppColors.bgCard,
-        borderRadius: AppRadius.xl,
-        border: Border.all(color: AppColors.border),
+        color: DriverColors.bgCard,
+        borderRadius: DriverRadius.xl,
+        border: Border.all(color: DriverColors.border),
         boxShadow: AppShadow.card,
       ),
       child: child,
@@ -56,9 +57,9 @@ class _LoadingBlock extends StatelessWidget {
       width: double.infinity,
       height: height,
       decoration: BoxDecoration(
-        color: AppColors.bgCard,
-        borderRadius: AppRadius.xl,
-        border: Border.all(color: AppColors.border),
+        color: DriverColors.bgCard,
+        borderRadius: DriverRadius.xl,
+        border: Border.all(color: DriverColors.border),
         boxShadow: AppShadow.subtle,
       ),
       child: Center(
@@ -67,7 +68,7 @@ class _LoadingBlock extends StatelessWidget {
           height: 22,
           child: CircularProgressIndicator(
             strokeWidth: 2,
-            color: AppColors.info.withValues(alpha: 0.8),
+            color: DriverColors.info.withValues(alpha: 0.8),
           ),
         ),
       ),
@@ -90,7 +91,7 @@ class DriverErrorState extends StatelessWidget {
       message: 'Vui lòng kiểm tra kết nối và thử lại.',
       actionLabel: 'Thử lại',
       onAction: onRetry,
-      color: AppColors.error,
+      color: DriverColors.error,
     );
   }
 }
@@ -112,7 +113,7 @@ class DriverMessageState extends StatelessWidget {
     required this.message,
     this.actionLabel,
     this.onAction,
-    this.color = AppColors.info,
+    this.color = DriverColors.info,
   });
 
   @override
@@ -127,7 +128,7 @@ class DriverMessageState extends StatelessWidget {
               height: 56,
               decoration: BoxDecoration(
                 color: color.withValues(alpha: 0.1),
-                borderRadius: AppRadius.lg,
+                borderRadius: DriverRadius.lg,
               ),
               child: Icon(icon, size: 28, color: color),
             ),
@@ -136,7 +137,7 @@ class DriverMessageState extends StatelessWidget {
               title,
               textAlign: TextAlign.center,
               style: AppTextStyles.labelLarge.copyWith(
-                color: AppColors.textPrimary,
+                color: DriverColors.textPrimary,
               ),
             ),
             const SizedBox(height: AppSpacing.xs),
@@ -144,7 +145,7 @@ class DriverMessageState extends StatelessWidget {
               message,
               textAlign: TextAlign.center,
               style: AppTextStyles.bodySmall.copyWith(
-                color: AppColors.textSecondary,
+                color: DriverColors.textSecondary,
               ),
             ),
             if (actionLabel != null && onAction != null) ...[
@@ -167,11 +168,11 @@ class _StateActionButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: AppColors.info,
-      borderRadius: AppRadius.full,
+      color: DriverColors.info,
+      borderRadius: DriverRadius.full,
       child: InkWell(
         onTap: onTap,
-        borderRadius: AppRadius.full,
+        borderRadius: DriverRadius.full,
         child: Padding(
           padding: const EdgeInsets.symmetric(
             horizontal: AppSpacing.xl,
@@ -180,7 +181,7 @@ class _StateActionButton extends StatelessWidget {
           child: Text(
             label,
             style: AppTextStyles.labelMedium.copyWith(
-              color: AppColors.textOnAccent,
+              color: DriverColors.textOnAccent,
             ),
           ),
         ),
@@ -205,12 +206,12 @@ class MissingDriverProfileState extends StatelessWidget {
               width: 64,
               height: 64,
               decoration: BoxDecoration(
-                color: AppColors.warning.withValues(alpha: 0.12),
-                borderRadius: AppRadius.xl,
+                color: DriverColors.warning.withValues(alpha: 0.12),
+                borderRadius: DriverRadius.xl,
               ),
               child: const Icon(
                 Icons.badge_outlined,
-                color: AppColors.warning,
+                color: DriverColors.warning,
                 size: 30,
               ),
             ),
@@ -219,7 +220,7 @@ class MissingDriverProfileState extends StatelessWidget {
               'Chưa có hồ sơ tài xế',
               textAlign: TextAlign.center,
               style: AppTextStyles.headingSmall.copyWith(
-                color: AppColors.textPrimary,
+                color: DriverColors.textPrimary,
               ),
             ),
             const SizedBox(height: AppSpacing.xs),
@@ -227,7 +228,7 @@ class MissingDriverProfileState extends StatelessWidget {
               'Tài khoản này đã đăng nhập nhưng chưa được liên kết với bảng tài xế. Vui lòng liên hệ admin để kích hoạt hồ sơ giao hàng.',
               textAlign: TextAlign.center,
               style: AppTextStyles.bodySmall.copyWith(
-                color: AppColors.textSecondary,
+                color: DriverColors.textSecondary,
                 height: 1.45,
               ),
             ),

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../core/theme/mobile_ui_style.dart';
 import 'package:giaohang_design/giaohang_design.dart';
 
 class SupportChatComposer extends StatelessWidget {
@@ -33,9 +34,11 @@ class SupportChatComposer extends StatelessWidget {
       return Container(
         width: double.infinity,
         padding: const EdgeInsets.all(AppSpacing.lg),
-        decoration: const BoxDecoration(
-          color: AppColors.bgCard,
-          border: Border(top: BorderSide(color: AppColors.border)),
+        decoration: BoxDecoration(
+          color: MobileUiStyle.of(context).bgCard,
+          border: Border(
+            top: BorderSide(color: MobileUiStyle.of(context).border),
+          ),
         ),
         child: SafeArea(
           top: false,
@@ -44,16 +47,16 @@ class SupportChatComposer extends StatelessWidget {
             crossAxisAlignment: WrapCrossAlignment.center,
             spacing: AppSpacing.sm,
             children: [
-              const Icon(
+              Icon(
                 Icons.check_circle_outline_rounded,
-                color: AppColors.success,
+                color: MobileUiStyle.of(context).success,
                 size: 20,
               ),
               const SizedBox(width: AppSpacing.sm),
               Text(
                 'Cuộc trao đổi đã kết thúc',
                 style: AppTextStyles.labelMedium.copyWith(
-                  color: AppColors.textSecondary,
+                  color: MobileUiStyle.of(context).textSecondary,
                 ),
               ),
               if (onReopen != null)
@@ -74,9 +77,11 @@ class SupportChatComposer extends StatelessWidget {
         AppSpacing.md,
         AppSpacing.md,
       ),
-      decoration: const BoxDecoration(
-        color: AppColors.bgCard,
-        border: Border(top: BorderSide(color: AppColors.border)),
+      decoration: BoxDecoration(
+        color: MobileUiStyle.of(context).bgCard,
+        border: Border(
+          top: BorderSide(color: MobileUiStyle.of(context).border),
+        ),
         boxShadow: AppShadow.subtle,
       ),
       child: SafeArea(
@@ -97,9 +102,9 @@ class SupportChatComposer extends StatelessWidget {
                       ),
                       child: Row(
                         children: [
-                          const Icon(
+                          Icon(
                             Icons.error_outline_rounded,
-                            color: AppColors.error,
+                            color: MobileUiStyle.of(context).error,
                             size: 17,
                           ),
                           const SizedBox(width: AppSpacing.xs),
@@ -107,7 +112,7 @@ class SupportChatComposer extends StatelessWidget {
                             child: Text(
                               error!,
                               style: AppTextStyles.bodySmall.copyWith(
-                                color: AppColors.error,
+                                color: MobileUiStyle.of(context).error,
                               ),
                             ),
                           ),
@@ -125,7 +130,7 @@ class SupportChatComposer extends StatelessWidget {
                     tooltip: 'Đính kèm ảnh',
                     onPressed: sending ? null : onAttach,
                     style: IconButton.styleFrom(
-                      foregroundColor: AppColors.accent,
+                      foregroundColor: MobileUiStyle.of(context).accentInk,
                       minimumSize: const Size.square(AppSpacing.xl5),
                     ),
                     icon: const Icon(Icons.add_photo_alternate_outlined),
@@ -136,7 +141,7 @@ class SupportChatComposer extends StatelessWidget {
                   child: TextField(
                     key: const Key('support-chat-composer'),
                     style: AppTextStyles.bodyMedium.copyWith(
-                      color: AppColors.textPrimary,
+                      color: MobileUiStyle.of(context).textPrimary,
                     ),
                     controller: controller,
                     enabled: !sending,
@@ -147,7 +152,7 @@ class SupportChatComposer extends StatelessWidget {
                     keyboardType: TextInputType.multiline,
                     decoration: InputDecoration(
                       hintStyle: AppTextStyles.bodyMedium.copyWith(
-                        color: AppColors.textSecondary,
+                        color: MobileUiStyle.of(context).textSecondary,
                       ),
                       hintMaxLines: 1,
                       hintText: started || unrestricted
@@ -155,23 +160,27 @@ class SupportChatComposer extends StatelessWidget {
                           : 'Mô tả vấn đề cần hỗ trợ...',
                       counterText: '',
                       filled: true,
-                      fillColor: AppColors.bgLight,
+                      fillColor: MobileUiStyle.of(context).bgLight,
                       contentPadding: const EdgeInsets.symmetric(
                         horizontal: AppSpacing.lg,
                         vertical: AppSpacing.md,
                       ),
-                      border: const OutlineInputBorder(
-                        borderRadius: AppRadius.lg,
-                        borderSide: BorderSide(color: AppColors.border),
-                      ),
-                      enabledBorder: const OutlineInputBorder(
-                        borderRadius: AppRadius.lg,
-                        borderSide: BorderSide(color: AppColors.border),
-                      ),
-                      focusedBorder: const OutlineInputBorder(
-                        borderRadius: AppRadius.lg,
+                      border: OutlineInputBorder(
+                        borderRadius: MobileUiStyle.of(context).radius.lg,
                         borderSide: BorderSide(
-                          color: AppColors.accent,
+                          color: MobileUiStyle.of(context).border,
+                        ),
+                      ),
+                      enabledBorder: OutlineInputBorder(
+                        borderRadius: MobileUiStyle.of(context).radius.lg,
+                        borderSide: BorderSide(
+                          color: MobileUiStyle.of(context).border,
+                        ),
+                      ),
+                      focusedBorder: OutlineInputBorder(
+                        borderRadius: MobileUiStyle.of(context).radius.lg,
+                        borderSide: BorderSide(
+                          color: MobileUiStyle.of(context).accent,
                           width: 1.5,
                         ),
                       ),
@@ -185,17 +194,19 @@ class SupportChatComposer extends StatelessWidget {
                   onPressed: sending ? null : onSend,
                   style: IconButton.styleFrom(
                     minimumSize: const Size(AppSpacing.xl5, AppSpacing.xl5),
-                    backgroundColor: AppColors.accent,
-                    foregroundColor: AppColors.textOnAccent,
-                    disabledBackgroundColor: AppColors.accentLight,
-                    disabledForegroundColor: AppColors.accent,
+                    backgroundColor: MobileUiStyle.of(context).accent,
+                    foregroundColor: MobileUiStyle.of(context).textOnAccent,
+                    disabledBackgroundColor: MobileUiStyle.of(
+                      context,
+                    ).accentLight,
+                    disabledForegroundColor: MobileUiStyle.of(context).accent,
                   ),
                   icon: sending
-                      ? const SizedBox.square(
+                      ? SizedBox.square(
                           dimension: 18,
                           child: CircularProgressIndicator(
                             strokeWidth: 2,
-                            color: AppColors.accent,
+                            color: MobileUiStyle.of(context).accent,
                           ),
                         )
                       : const Icon(Icons.arrow_upward_rounded),
@@ -209,7 +220,7 @@ class SupportChatComposer extends StatelessWidget {
                 child: Text(
                   'Tin nhắn đầu tiên sẽ mở yêu cầu hỗ trợ cho đơn này.',
                   style: AppTextStyles.labelSmall.copyWith(
-                    color: AppColors.textMuted,
+                    color: MobileUiStyle.of(context).textMuted,
                   ),
                 ),
               ),

@@ -1,4 +1,5 @@
 import 'dart:typed_data';
+import '../../../../driver/screens/widgets/driver_ui_tokens.dart';
 import 'package:flutter/material.dart';
 import 'package:giaohang_design/giaohang_design.dart';
 import 'package:image_picker/image_picker.dart';
@@ -53,18 +54,18 @@ class _DriverDocumentPickerState extends State<DriverDocumentPicker> {
     dimension: widget.portrait ? 64 : 56,
     child: DecoratedBox(
       decoration: const BoxDecoration(
-        color: AppColors.bgLight,
-        borderRadius: AppRadius.sm,
+        color: DriverColors.bgLight,
+        borderRadius: DriverRadius.sm,
       ),
       child: _bytes == null
-          ? Icon(widget.icon, size: 24, color: AppColors.textSecondary)
+          ? Icon(widget.icon, size: 24, color: DriverColors.textSecondary)
           : FutureBuilder<Uint8List>(
               future: _bytes,
               builder: (context, snapshot) {
                 if (snapshot.hasError) {
                   return const Icon(
                     Icons.broken_image_rounded,
-                    color: AppColors.error,
+                    color: DriverColors.error,
                     semanticLabel: DriverAuthStrings.previewError,
                   );
                 }
@@ -72,11 +73,11 @@ class _DriverDocumentPickerState extends State<DriverDocumentPicker> {
                   return Icon(
                     widget.icon,
                     size: 24,
-                    color: AppColors.textSecondary,
+                    color: DriverColors.textSecondary,
                   );
                 }
                 return ClipRRect(
-                  borderRadius: AppRadius.sm,
+                  borderRadius: DriverRadius.sm,
                   child: Image.memory(
                     snapshot.data!,
                     fit: BoxFit.contain,
@@ -84,7 +85,7 @@ class _DriverDocumentPickerState extends State<DriverDocumentPicker> {
                     semanticLabel: widget.label,
                     errorBuilder: (_, error, stack) => const Icon(
                       Icons.broken_image_rounded,
-                      color: AppColors.error,
+                      color: DriverColors.error,
                       semanticLabel: DriverAuthStrings.previewError,
                     ),
                   ),
@@ -105,11 +106,13 @@ class _DriverDocumentPickerState extends State<DriverDocumentPicker> {
             ? DriverAuthStrings.pickPhoto
             : DriverAuthStrings.selectedPhoto,
         child: Material(
-          color: AppColors.bgCard,
+          color: DriverColors.bgCard,
           shape: RoundedRectangleBorder(
-            borderRadius: AppRadius.md,
+            borderRadius: DriverRadius.md,
             side: BorderSide(
-              color: widget.error == null ? AppColors.border : AppColors.error,
+              color: widget.error == null
+                  ? DriverColors.border
+                  : DriverColors.error,
             ),
           ),
           clipBehavior: Clip.antiAlias,
@@ -129,7 +132,7 @@ class _DriverDocumentPickerState extends State<DriverDocumentPicker> {
                         Text(
                           widget.label,
                           style: AppTextStyles.labelMedium.copyWith(
-                            color: AppColors.textPrimary,
+                            color: DriverColors.textPrimary,
                           ),
                         ),
                         if (widget.hint != null) ...[
@@ -137,7 +140,7 @@ class _DriverDocumentPickerState extends State<DriverDocumentPicker> {
                           Text(
                             widget.hint!,
                             style: AppTextStyles.bodySmall.copyWith(
-                              color: AppColors.textSecondary,
+                              color: DriverColors.textSecondary,
                             ),
                           ),
                         ],
@@ -147,7 +150,7 @@ class _DriverDocumentPickerState extends State<DriverDocumentPicker> {
                               ? DriverAuthStrings.pickPhoto
                               : DriverAuthStrings.changePhoto,
                           style: AppTextStyles.bodySmall.copyWith(
-                            color: AppColors.primary,
+                            color: DriverColors.primary,
                             decoration: TextDecoration.underline,
                           ),
                         ),
@@ -158,7 +161,7 @@ class _DriverDocumentPickerState extends State<DriverDocumentPicker> {
                     const SizedBox(width: AppSpacing.sm),
                     const Icon(
                       Icons.check_circle_rounded,
-                      color: AppColors.success,
+                      color: DriverColors.success,
                       size: 20,
                     ),
                   ],

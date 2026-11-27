@@ -6,6 +6,7 @@ import 'package:giaohang_mobile/core/providers/business_settings_providers.dart'
 import 'package:giaohang_mobile/core/providers/driver_wallet_providers.dart';
 import 'package:giaohang_mobile/features/driver/screens/widgets/driver_drawer.dart';
 import 'package:giaohang_mobile/features/driver/screens/driver_shell_screen.dart';
+import 'package:giaohang_mobile/features/driver/violations/driver_violation_repository.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -64,6 +65,9 @@ void main() {
         await tester.pumpWidget(
           ProviderScope(
             overrides: [
+              driverViolationRepositoryProvider.overrideWithValue(
+                _DriverViolationRepository(Supabase.instance.client),
+              ),
               businessSettingsProvider.overrideWith(
                 (ref) => const Stream.empty(),
               ),
@@ -103,8 +107,13 @@ void main() {
 
         for (final (label, title, index) in [
           ('FreePick', 'FreePick', 4),
-          ('Ví & Thu nhập', 'Tài chính', 2),
+          ('Ví & Thu nhập', 'Ví & Thu nhập', 2),
           ('Tài khoản', 'Tài khoản', 3),
+          (
+            driverViolationsTitle,
+            driverViolationsTitle,
+            driverViolationsTabIndex,
+          ),
           ('Tổng quan', 'Tổng quan', 0),
           ('Đơn hàng', 'Đơn hàng', 1),
         ]) {
@@ -154,6 +163,11 @@ void main() {
             find.descendant(of: toolbar, matching: find.text(title)),
             findsOneWidget,
           );
+          if (index == driverViolationsTabIndex) {
+            expect(toolbar, findsOneWidget);
+            expect(find.text('2 điểm còn hiệu lực'), findsOneWidget);
+            expect(find.text('Đơn GH-1042'), findsOneWidget);
+          }
           expect(tester.takeException(), isNull);
         }
 
@@ -161,4 +175,20 @@ void main() {
       },
     );
   }
+}
+
+class _DriverViolationRepository extends DriverViolationRepository {
+  _DriverViolationRepository(super.client);
+
+  @override
+  Future<({List<ViolationRow> items, int points, int total})> fetch({
+    String? id,
+    int offset = 0,
+  }) async => (
+    items: [
+      {'review_id': 'review-1', 'tracking_code': 'GH-1042', 'active': true},
+    ],
+    points: 2,
+    total: 1,
+  );
 }

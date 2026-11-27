@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
+import '../../../core/theme/mobile_ui_style.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter_map/flutter_map.dart';
-import 'package:giaohang_design/giaohang_design.dart';
 import 'package:latlong2/latlong.dart';
 
 import '../../../core/widgets/delivery_map_markers.dart';
@@ -150,12 +150,12 @@ class _ReturnNavigationMapState extends State<ReturnNavigationMap>
             polylines: [
               Polyline(
                 points: remaining,
-                color: AppColors.bgCard.withValues(alpha: 0.92),
+                color: MobileUiStyle.of(context).bgCard.withValues(alpha: 0.92),
                 strokeWidth: 11,
               ),
               Polyline(
                 points: remaining,
-                color: AppColors.routeLine,
+                color: MobileUiStyle.of(context).routeLine,
                 strokeWidth: 7,
               ),
             ],

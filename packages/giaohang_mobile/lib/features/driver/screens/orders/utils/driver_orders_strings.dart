@@ -2,6 +2,9 @@ class DriverOrdersStrings {
   const DriverOrdersStrings._();
 
   static const availableStatus = 'Đang nhận đơn mới';
+  static const advanceLabel = 'Ứng từ ví';
+  static const netIncomeLabel = 'Thực nhận';
+  static const orderPriceLabel = 'Giá đơn';
   static const activeStatus = 'Đang xử lý đơn';
   static const pausedStatus = 'Đang tạm dừng nhận đơn';
 

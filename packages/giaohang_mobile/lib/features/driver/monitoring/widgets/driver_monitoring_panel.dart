@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../screens/widgets/driver_ui_tokens.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:giaohang_design/giaohang_design.dart';
 import 'package:giaohang_domain/giaohang_domain.dart';
@@ -115,7 +116,9 @@ class _DriverMonitoringStatusCardState
         : elapsed >= const Duration(minutes: 5)
         ? DriverMonitoringStrings.reminder
         : DriverMonitoringStrings.preparing;
-    final color = missing || warning ? AppColors.warning : AppColors.success;
+    final color = missing || warning
+        ? DriverColors.warning
+        : DriverColors.success;
     final inline = widget.compact && message == null && !_recoveryFailed;
     return Container(
       key: const Key('driver-monitoring-status'),
@@ -123,8 +126,8 @@ class _DriverMonitoringStatusCardState
       decoration: inline
           ? null
           : BoxDecoration(
-              color: AppColors.bgCard,
-              borderRadius: AppRadius.lg,
+              color: DriverColors.bgCard,
+              borderRadius: DriverRadius.lg,
               border: Border.all(color: color.withValues(alpha: 0.3)),
             ),
       child: Column(
@@ -148,7 +151,7 @@ class _DriverMonitoringStatusCardState
                       : DriverMonitoringStrings.active,
                   style: inline
                       ? AppTextStyles.bodySmall.copyWith(
-                          color: AppColors.textSecondary,
+                          color: DriverColors.textSecondary,
                         )
                       : AppTextStyles.labelMedium,
                 ),
@@ -160,7 +163,7 @@ class _DriverMonitoringStatusCardState
             Text(
               message,
               style: AppTextStyles.bodySmall.copyWith(
-                color: AppColors.textSecondary,
+                color: DriverColors.textSecondary,
               ),
             ),
           ],
@@ -168,7 +171,9 @@ class _DriverMonitoringStatusCardState
             const SizedBox(height: AppSpacing.sm),
             Text(
               DriverMonitoringStrings.recoveryError,
-              style: AppTextStyles.bodySmall.copyWith(color: AppColors.error),
+              style: AppTextStyles.bodySmall.copyWith(
+                color: DriverColors.error,
+              ),
             ),
           ],
           if (missing || _recoveryFailed)
@@ -184,7 +189,7 @@ class _DriverMonitoringStatusCardState
                 ),
                 style: TextButton.styleFrom(
                   minimumSize: const Size(48, 48),
-                  foregroundColor: AppColors.primary,
+                  foregroundColor: DriverColors.primary,
                 ),
               ),
             ),

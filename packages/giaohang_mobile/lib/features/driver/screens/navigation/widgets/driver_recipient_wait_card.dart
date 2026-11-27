@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../widgets/driver_ui_tokens.dart';
 import 'package:giaohang_design/giaohang_design.dart';
 
 import '../utils/driver_recipient_wait_strings.dart';
@@ -30,16 +31,16 @@ class DriverRecipientWaitCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final actionStyle = FilledButton.styleFrom(
-      backgroundColor: AppColors.accent,
-      foregroundColor: AppColors.textOnAccent,
+      backgroundColor: DriverColors.accent,
+      foregroundColor: DriverColors.textOnAccent,
       minimumSize: const Size(double.infinity, 48),
       padding: const EdgeInsets.all(AppSpacing.md),
       textStyle: AppTextStyles.labelLarge,
-      shape: const RoundedRectangleBorder(borderRadius: AppRadius.md),
+      shape: const RoundedRectangleBorder(borderRadius: DriverRadius.full),
     );
     return Material(
-      color: AppColors.bgCard,
-      borderRadius: AppRadius.xl2,
+      color: DriverColors.bgCard,
+      borderRadius: DriverRadius.xl2,
       child: Padding(
         padding: const EdgeInsets.all(AppSpacing.xl2),
         child: Column(
@@ -60,20 +61,22 @@ class DriverRecipientWaitCard extends StatelessWidget {
                   ? DriverRecipientWaitStrings.returnPending
                   : DriverRecipientWaitStrings.returnHint,
               style: AppTextStyles.bodyMedium.copyWith(
-                color: AppColors.textSecondary,
+                color: DriverColors.textSecondary,
               ),
             ),
             if (error != null) ...[
               const SizedBox(height: AppSpacing.md),
               Text(
                 error!,
-                style: AppTextStyles.bodySmall.copyWith(color: AppColors.error),
+                style: AppTextStyles.bodySmall.copyWith(
+                  color: DriverColors.error,
+                ),
               ),
               TextButton(
                 onPressed: onRetry,
                 style: TextButton.styleFrom(
                   minimumSize: const Size(48, 48),
-                  foregroundColor: AppColors.primary,
+                  foregroundColor: DriverColors.primary,
                   textStyle: AppTextStyles.labelMedium,
                 ),
                 child: const Text(DriverRecipientWaitStrings.retry),
@@ -103,7 +106,7 @@ class DriverRecipientWaitCard extends StatelessWidget {
                 TextButton(
                   onPressed: onMinimize,
                   style: TextButton.styleFrom(
-                    foregroundColor: AppColors.textSecondary,
+                    foregroundColor: DriverColors.textSecondary,
                     textStyle: AppTextStyles.labelMedium,
                     minimumSize: const Size(48, 48),
                   ),
@@ -113,7 +116,7 @@ class DriverRecipientWaitCard extends StatelessWidget {
                   TextButton(
                     onPressed: onContactSupport,
                     style: TextButton.styleFrom(
-                      foregroundColor: AppColors.primary,
+                      foregroundColor: DriverColors.primary,
                       textStyle: AppTextStyles.labelMedium,
                       minimumSize: const Size(48, 48),
                     ),
@@ -124,7 +127,7 @@ class DriverRecipientWaitCard extends StatelessWidget {
                 TextButton(
                   onPressed: onRecall,
                   style: TextButton.styleFrom(
-                    foregroundColor: AppColors.primary,
+                    foregroundColor: DriverColors.primary,
                     textStyle: AppTextStyles.labelMedium,
                     minimumSize: const Size(48, 48),
                   ),

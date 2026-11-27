@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../widgets/driver_ui_tokens.dart';
 import 'package:giaohang_design/giaohang_design.dart';
 import 'package:giaohang_domain/giaohang_domain.dart';
 
@@ -35,7 +36,7 @@ class DriverProfileChangeEditor extends StatelessWidget {
         Text(
           'Thông tin mới',
           style: AppTextStyles.headingSmall.copyWith(
-            color: AppColors.textPrimary,
+            color: DriverColors.textPrimary,
           ),
         ),
         const SizedBox(height: AppSpacing.sm),
@@ -84,21 +85,21 @@ class _ScalarEditor extends StatelessWidget {
       keyboardType: _keyboardType(field),
       textCapitalization: _capitalization(field),
       autofillHints: _autofillHints(field),
-      style: AppTextStyles.bodyMedium.copyWith(color: AppColors.textPrimary),
+      style: AppTextStyles.bodyMedium.copyWith(color: DriverColors.textPrimary),
       decoration: InputDecoration(
         labelText: label,
         hintText: 'Hiện tại: ${driverProfileChangeDisplayValue(currentValue)}',
         prefixIcon: Icon(driverProfileChangeFieldIcon(field), size: 20),
         filled: true,
-        fillColor: AppColors.bgCard,
-        border: const OutlineInputBorder(borderRadius: AppRadius.md),
+        fillColor: DriverColors.bgCard,
+        border: const OutlineInputBorder(borderRadius: DriverRadius.md),
         enabledBorder: const OutlineInputBorder(
-          borderRadius: AppRadius.md,
-          borderSide: BorderSide(color: AppColors.border),
+          borderRadius: DriverRadius.md,
+          borderSide: BorderSide(color: DriverColors.border),
         ),
         focusedBorder: const OutlineInputBorder(
-          borderRadius: AppRadius.md,
-          borderSide: BorderSide(color: AppColors.borderFocus, width: 1.5),
+          borderRadius: DriverRadius.md,
+          borderSide: BorderSide(color: DriverColors.borderFocus, width: 1.5),
         ),
       ),
     );
@@ -162,10 +163,10 @@ class _FileEditor extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(AppSpacing.md),
       decoration: BoxDecoration(
-        color: AppColors.bgCard,
-        borderRadius: AppRadius.md,
+        color: DriverColors.bgCard,
+        borderRadius: DriverRadius.md,
         border: Border.all(
-          color: uploaded ? AppColors.success : AppColors.border,
+          color: uploaded ? DriverColors.success : DriverColors.border,
         ),
       ),
       child: Row(
@@ -174,7 +175,7 @@ class _FileEditor extends StatelessWidget {
             uploaded
                 ? Icons.check_circle_rounded
                 : driverProfileChangeFieldIcon(field),
-            color: uploaded ? AppColors.success : AppColors.textSecondary,
+            color: uploaded ? DriverColors.success : DriverColors.textSecondary,
           ),
           const SizedBox(width: AppSpacing.md),
           Expanded(
@@ -184,14 +185,14 @@ class _FileEditor extends StatelessWidget {
                 Text(
                   driverProfileChangeFieldLabel(field),
                   style: AppTextStyles.labelMedium.copyWith(
-                    color: AppColors.textPrimary,
+                    color: DriverColors.textPrimary,
                   ),
                 ),
                 const SizedBox(height: AppSpacing.xs),
                 Text(
                   uploaded ? 'Đã tải ảnh mới' : 'JPG, PNG hoặc WebP',
                   style: AppTextStyles.bodySmall.copyWith(
-                    color: AppColors.textSecondary,
+                    color: DriverColors.textSecondary,
                   ),
                 ),
               ],
@@ -201,7 +202,7 @@ class _FileEditor extends StatelessWidget {
           TextButton(
             onPressed: isUploading ? null : onTap,
             style: TextButton.styleFrom(
-              foregroundColor: AppColors.accent,
+              foregroundColor: DriverColors.accentInk,
               minimumSize: const Size(48, 48),
             ),
             child: Text(

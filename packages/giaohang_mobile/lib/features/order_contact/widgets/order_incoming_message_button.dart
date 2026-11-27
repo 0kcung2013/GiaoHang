@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../core/theme/mobile_ui_style.dart';
 import 'package:giaohang_design/giaohang_design.dart';
 
 import '../order_contact_strings.dart';
@@ -73,12 +74,12 @@ class _OrderIncomingMessageButtonState
                         width: 104,
                         height: 88,
                         decoration: BoxDecoration(
-                          color: AppColors.error.withValues(
-                            alpha: highlighted ? 0.96 : 0.88,
-                          ),
-                          borderRadius: AppRadius.xl2,
+                          color: MobileUiStyle.of(
+                            context,
+                          ).error.withValues(alpha: highlighted ? 0.96 : 0.88),
+                          borderRadius: MobileUiStyle.of(context).radius.xl2,
                           border: Border.all(
-                            color: AppColors.textOnDark,
+                            color: MobileUiStyle.of(context).textOnDark,
                             width: 2,
                           ),
                           boxShadow: AppShadow.elevated,
@@ -86,16 +87,16 @@ class _OrderIncomingMessageButtonState
                         child: Column(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            const Icon(
+                            Icon(
                               Icons.close_rounded,
-                              color: AppColors.textOnDark,
+                              color: MobileUiStyle.of(context).textOnDark,
                               size: 32,
                             ),
                             const SizedBox(height: AppSpacing.xs),
                             Text(
                               OrderContactStrings.dropToDismiss,
                               style: AppTextStyles.labelSmall.copyWith(
-                                color: AppColors.textOnDark,
+                                color: MobileUiStyle.of(context).textOnDark,
                                 fontWeight: FontWeight.w800,
                                 letterSpacing: 0,
                               ),
@@ -187,10 +188,12 @@ class _MessageBubble extends StatelessWidget {
         clipBehavior: Clip.none,
         children: [
           Material(
-            color: AppColors.accent,
+            color: MobileUiStyle.of(context).accent,
             shape: const CircleBorder(),
             elevation: 5,
-            shadowColor: AppColors.primary.withValues(alpha: 0.28),
+            shadowColor: MobileUiStyle.of(
+              context,
+            ).primary.withValues(alpha: 0.28),
             child: InkWell(
               key: buttonKey,
               onTap: dragging ? null : onPressed,
@@ -198,16 +201,16 @@ class _MessageBubble extends StatelessWidget {
               child: SizedBox.square(
                 dimension: 56,
                 child: tooltip == null || dragging
-                    ? const Icon(
+                    ? Icon(
                         Icons.chat_bubble_rounded,
-                        color: AppColors.textOnAccent,
+                        color: MobileUiStyle.of(context).textOnAccent,
                         size: 27,
                       )
                     : Tooltip(
                         message: tooltip!,
-                        child: const Icon(
+                        child: Icon(
                           Icons.chat_bubble_rounded,
-                          color: AppColors.textOnAccent,
+                          color: MobileUiStyle.of(context).textOnAccent,
                           size: 27,
                         ),
                       ),
@@ -222,14 +225,17 @@ class _MessageBubble extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 5),
               alignment: Alignment.center,
               decoration: BoxDecoration(
-                color: AppColors.error,
-                borderRadius: AppRadius.full,
-                border: Border.all(color: AppColors.bgCard, width: 2),
+                color: MobileUiStyle.of(context).error,
+                borderRadius: MobileUiStyle.of(context).radius.full,
+                border: Border.all(
+                  color: MobileUiStyle.of(context).bgCard,
+                  width: 2,
+                ),
               ),
               child: Text(
                 badgeLabel,
                 style: AppTextStyles.labelSmall.copyWith(
-                  color: AppColors.textOnDark,
+                  color: MobileUiStyle.of(context).textOnDark,
                   fontWeight: FontWeight.w800,
                   height: 1,
                   letterSpacing: 0,

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../driver/screens/widgets/driver_ui_tokens.dart';
 import 'package:giaohang_design/giaohang_design.dart';
 import '../driver_auth_strings.dart';
 import '../widgets/driver_auth_field.dart';
@@ -16,16 +17,20 @@ class DriverVehicleStep extends StatelessWidget {
     children: [
       Text(
         DriverAuthStrings.vehicleType,
-        style: AppTextStyles.labelMedium.copyWith(color: AppColors.textPrimary),
+        style: AppTextStyles.labelMedium.copyWith(
+          color: DriverColors.textPrimary,
+        ),
       ),
       const SizedBox(height: AppSpacing.sm),
       DropdownButtonFormField<String>(
         initialValue: data.vehicleType,
         isExpanded: true,
-        dropdownColor: AppColors.bgCard,
-        style: AppTextStyles.bodyMedium.copyWith(color: AppColors.textPrimary),
-        iconEnabledColor: AppColors.textMuted,
-        borderRadius: AppRadius.md,
+        dropdownColor: DriverColors.bgCard,
+        style: AppTextStyles.bodyMedium.copyWith(
+          color: DriverColors.textPrimary,
+        ),
+        iconEnabledColor: DriverColors.textMuted,
+        borderRadius: DriverRadius.md,
         decoration: driverInputDecoration(
           hint: DriverAuthStrings.vehicleType,
           icon: Icons.two_wheeler_rounded,

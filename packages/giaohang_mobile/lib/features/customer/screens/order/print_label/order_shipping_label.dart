@@ -1,44 +1,41 @@
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 
 import 'package:giaohang_design/giaohang_design.dart';
 import '../../../../../core/models/order_model.dart';
 import '../../../../../core/utils/order_cargo_utils.dart';
+import 'order_label_summary.dart';
 import 'order_print_label_strings.dart';
 
 const orderShippingLabelKey = Key('order-shipping-label');
-const orderShippingLabelBarcodeKey = Key('order-shipping-label-barcode');
+const orderShippingLabelQrKey = Key('order-shipping-label-qr');
 
 class OrderShippingLabel extends StatelessWidget {
-  const OrderShippingLabel({super.key, required this.order});
+  const OrderShippingLabel({super.key, required this.order, this.qrSvg});
 
   final OrderModel order;
+  final String? qrSvg;
 
   @override
   Widget build(BuildContext context) {
-    final trackingCode = _fallback(
-      order.trackingCode,
-      fallback: '#${order.id.substring(0, math.min(order.id.length, 8))}',
-    );
-    final collectionAmount = order.receiverCollectionAmount > 0
-        ? order.receiverCollectionAmount
-        : order.codCollectionAmount;
+    final summary = OrderLabelSummary.fromOrder(order);
+    final trackingCode = summary.code;
+    final qr = qrSvg;
 
     return Semantics(
       label:
           '${OrderPrintLabelStrings.previewSemantics}, mã $trackingCode, '
           'giao cho ${_fallback(order.recipientName)}',
       child: AspectRatio(
-        aspectRatio: 2 / 3,
+        aspectRatio: 105 / 148,
         child: Container(
           key: orderShippingLabelKey,
           color: AppColors.bgCard,
           child: FittedBox(
             fit: BoxFit.fill,
             child: SizedBox(
-              width: 320,
-              height: 480,
+              width: 360,
+              height: 360 * 148 / 105,
               child: DecoratedBox(
                 decoration: BoxDecoration(
                   color: AppColors.bgCard,
@@ -51,7 +48,9 @@ class OrderShippingLabel extends StatelessWidget {
                     children: [
                       _LabelHeader(
                         trackingCode: trackingCode,
-                        serviceLabel: _serviceLabel(order.serviceType),
+                        serviceLabel: OrderPrintLabelStrings.serviceLabel(
+                          order.serviceType,
+                        ),
                       ),
                       const _LabelDivider(),
                       _LabelBlock(
@@ -78,7 +77,7 @@ class OrderShippingLabel extends StatelessWidget {
                         compact: true,
                       ),
                       const SizedBox(height: AppSpacing.md),
-                      _CollectionBand(amount: collectionAmount),
+                      _CollectionBand(summary: summary),
                       const SizedBox(height: AppSpacing.md),
                       Expanded(
                         child: Row(
@@ -103,29 +102,26 @@ class OrderShippingLabel extends StatelessWidget {
                           ],
                         ),
                       ),
-                      const _LabelDivider(),
-                      SizedBox(
-                        key: orderShippingLabelBarcodeKey,
-                        width: double.infinity,
-                        height: 46,
-                        child: CustomPaint(
-                          painter: _DemoBarcodePainter(seed: trackingCode),
+                      if (qr != null) ...[
+                        const _LabelDivider(),
+                        Row(
+                          children: [
+                            SvgPicture.string(
+                              qr,
+                              key: orderShippingLabelQrKey,
+                              width: 102,
+                              height: 102,
+                            ),
+                            const SizedBox(width: AppSpacing.md),
+                            Expanded(
+                              child: Text(
+                                OrderPrintLabelStrings.scanCaption,
+                                style: AppTextStyles.labelMedium,
+                              ),
+                            ),
+                          ],
                         ),
-                      ),
-                      const SizedBox(height: AppSpacing.xs),
-                      Center(
-                        child: Text(
-                          trackingCode,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: AppTextStyles.mono.copyWith(
-                            color: AppColors.textPrimary,
-                            fontSize: 12,
-                            fontWeight: FontWeight.w800,
-                            letterSpacing: 2,
-                          ),
-                        ),
-                      ),
+                      ],
                     ],
                   ),
                 ),
@@ -175,20 +171,15 @@ class _LabelHeader extends StatelessWidget {
             ],
           ),
         ),
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
-          decoration: BoxDecoration(
-            border: Border.all(color: AppColors.textPrimary, width: 1.5),
-            borderRadius: AppRadius.xs,
-          ),
-          child: Text(
-            serviceLabel,
-            style: AppTextStyles.labelSmall.copyWith(
-              color: AppColors.textPrimary,
-              fontWeight: FontWeight.w900,
-              letterSpacing: 0.5,
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            Text(
+              OrderPrintLabelStrings.labelTitle,
+              style: AppTextStyles.labelSmall,
             ),
-          ),
+            Text(serviceLabel, style: AppTextStyles.labelSmall),
+          ],
         ),
       ],
     );
@@ -196,14 +187,14 @@ class _LabelHeader extends StatelessWidget {
 }
 
 class _CollectionBand extends StatelessWidget {
-  const _CollectionBand({required this.amount});
+  const _CollectionBand({required this.summary});
 
-  final int amount;
+  final OrderLabelSummary summary;
 
   @override
   Widget build(BuildContext context) {
-    final label = amount > 0
-        ? '${OrderPrintLabelStrings.collectOnDelivery}: ${_formatMoney(amount)}'
+    final label = summary.amount > 0
+        ? '${OrderPrintLabelStrings.collectOnDelivery} · ${summary.formattedAmount}'
         : OrderPrintLabelStrings.noCollection;
 
     return Container(
@@ -212,12 +203,14 @@ class _CollectionBand extends StatelessWidget {
         horizontal: AppSpacing.md,
         vertical: AppSpacing.sm,
       ),
-      color: AppColors.textPrimary,
+      decoration: BoxDecoration(
+        border: Border.all(color: AppColors.textPrimary, width: 1.5),
+      ),
       child: Row(
         children: [
           const Icon(
             Icons.payments_outlined,
-            color: AppColors.bgCard,
+            color: AppColors.textPrimary,
             size: 19,
           ),
           const SizedBox(width: AppSpacing.sm),
@@ -225,7 +218,7 @@ class _CollectionBand extends StatelessWidget {
             child: Text(
               label,
               style: AppTextStyles.labelLarge.copyWith(
-                color: AppColors.bgCard,
+                color: AppColors.textPrimary,
                 fontWeight: FontWeight.w900,
                 letterSpacing: 0.4,
               ),
@@ -313,53 +306,7 @@ class _LabelDivider extends StatelessWidget {
   }
 }
 
-class _DemoBarcodePainter extends CustomPainter {
-  const _DemoBarcodePainter({required this.seed});
-
-  final String seed;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()..color = AppColors.textPrimary;
-    var state = seed.codeUnits.fold<int>(
-      17,
-      (value, unit) => value * 31 + unit,
-    );
-    var x = 0.0;
-    while (x < size.width) {
-      state = (state * 1103515245 + 12345) & 0x7fffffff;
-      final barWidth = 1.0 + (state % 3);
-      final gap = 1.0 + ((state >> 4) % 2);
-      canvas.drawRect(Rect.fromLTWH(x, 0, barWidth, size.height), paint);
-      x += barWidth + gap;
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant _DemoBarcodePainter oldDelegate) =>
-      oldDelegate.seed != seed;
-}
-
-String _fallback(String? value, {String? fallback}) {
+String _fallback(String? value) {
   final text = value?.trim();
-  return text == null || text.isEmpty
-      ? (fallback ?? OrderPrintLabelStrings.noData)
-      : text;
-}
-
-String _serviceLabel(String value) {
-  return switch (value) {
-    'express' => OrderPrintLabelStrings.expressService,
-    'fragile' => OrderPrintLabelStrings.fragileService,
-    'document' => OrderPrintLabelStrings.documentService,
-    _ => OrderPrintLabelStrings.standardService,
-  };
-}
-
-String _formatMoney(int amount) {
-  final value = amount.toString().replaceAllMapped(
-    RegExp(r'(\d)(?=(\d{3})+(?!\d))'),
-    (match) => '${match[1]}.',
-  );
-  return '$value\u0111';
+  return text == null || text.isEmpty ? OrderPrintLabelStrings.noData : text;
 }

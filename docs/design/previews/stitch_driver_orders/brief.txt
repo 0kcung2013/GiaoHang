@@ -1,0 +1,19 @@
+Thiết kế trang Đơn hàng tài xế GiaoHang theo cùng Soft Minimalism của Tài khoản và Ví/Thu nhập đã có trong project: nền trắng sáng, bo mềm, bóng nhẹ, cam tiết chế. Bạn tự quyết định bố cục/component từ dữ liệu và chức năng dưới đây; không cần bám bố cục code cũ. Tạo 3 màn mobile bằng tiếng Việt: Đang chạy, Hoàn tất, Đơn mới. Dữ liệu đều minh họa.
+
+Chung: Tiêu đề Đơn hàng; menu ứng dụng, hỗ trợ, thông báo. Không có bottom navigation. Bộ lọc và số lượng cố định phía trên, danh sách đơn cuộn độc lập bên dưới. Trạng thái tài xế Đang xử lý đơn / Đang nhận đơn mới / Đang tạm dừng nhận đơn là thông tin, không tự thêm công tắc.
+- Khi đang có đơn, chỉ hiện hai bộ lọc Đang chạy (1) / Hoàn tất (8).
+- Khi online và đủ điều kiện nhận đơn mới, hiện Đơn mới (1) / Đang chạy (0) / Hoàn tất (8).
+- Lịch sử Hoàn tất chỉ gồm đơn giao thành công trong 4 ngày gần đây, giữ nhắc ngắn này.
+
+1. Đang chạy: GH-231126-0821, Đang giao hàng, Giao thường; Tài liệu văn phòng, 1 kiện; lấy 12 Nguyễn Huệ, Quận 1; giao 45 Điện Biên Phủ, Bình Thạnh; thu người nhận 250.000đ; thực nhận tài xế 40.000đ. Ghi chú Gọi trước khi giao. Nút Tiếp tục giao hàng mở quy trình giao hiện có, không tự xác nhận giao xong. Vẫn có hủy đơn theo điều kiện và xác nhận hiện có, có chỗ cho cảnh báo GPS khi thực sự phát sinh. Không bịa ETA, km, tiến độ hoặc đánh giá.
+2. Hoàn tất: GH-231126-0810; Đã giao xong, Giao thường; lấy 17 Lê Lợi, Quận 1; giao 89 Nguyễn Gia Trí, Bình Thạnh; thu nhập 35.000đ; hoàn tất 10:25 23/11/2026. Đơn thứ hai GH-221126-0798; Giao nhanh; lấy 22 Võ Văn Tần, Quận 3; giao 60 Hoàng Văn Thụ, Phú Nhuận; thu nhập 52.000đ; hoàn tất 17:40 22/11/2026. Bấm thẻ mở chi tiết: hành trình, hàng hóa, thanh toán, đánh giá khách hàng; không thêm hành động giao hàng cho đơn đã xong.
+3. Đơn mới: tài xế online, không có đơn đang chạy. GH-231126-0825; hồ sơ A4, 1 kiện; lấy 10 Pasteur, Quận 1; giao 72 Lê Văn Sỹ, Quận 3; thực nhận 42.000đ. Lời mời còn 00:38; Nhận đơn và Chuyển đơn là hai thao tác sẵn có, có xác nhận và giới hạn từ hệ thống. Không thêm thông tin tài xế chưa biết, thanh toán hoặc tự đổi số ứng COD. Đây là mẫu UI, không thay quy tắc phân công.
+
+Giữ nhãn và số tiền đọc được. Có trạng thái rỗng và retry nếu cần, không thêm tính năng tìm kiếm/lọc mới hay dữ liệu chưa cung cấp. Chỉ trả màn hình thiết kế thực tế, không cần trình bày design system.
+
+Giữ phong cách 3 màn vừa tạo; chỉ sửa nội dung tự suy diễn trước khi triển khai:
+- Bỏ "GPS chuẩn xác", "Tín hiệu GPS ổn định", "Đã niêm phong", "Tín nhiệm 99.4%" và mọi KPI/đánh giá không có dữ liệu. Không thêm vào đơn thật.
+- Màn Hoàn tất: đặt trạng thái tài xế "Đang tạm dừng nhận đơn", chỉ hai tab Đang chạy (0)/Hoàn tất (8). Lịch sử 4 ngày là giới hạn hiển thị, không kết luận dữ liệu cũ đã lưu trữ/chuyển báo cáo tuần. Bỏ footer "đã xem hết 8", các mô tả địa điểm tự tạo, nút báo cáo tuần. Chỉ hai thẻ mẫu trong danh sách tổng 8.
+- Màn Đơn mới: giữ đủ ba tab và hai hành động Nhận đơn/Chuyển đơn. Bỏ "giới hạn theo ca", "xác nhận lịch trình", quét cuốc xe/làm mới tự thêm. Không bịa luật phân công hoặc số lượt còn lại. Đồng hồ là hạn lời mời từ backend.
+- Bỏ chú thích thừa kể lại chức năng nút. Tiêu đề "Đơn hàng" đúng dấu.
+- Không thay bố cục đẹp đang có, không thêm trạng thái hoặc dữ liệu mới. Trả 3 màn sau khi sửa các nội dung trên.

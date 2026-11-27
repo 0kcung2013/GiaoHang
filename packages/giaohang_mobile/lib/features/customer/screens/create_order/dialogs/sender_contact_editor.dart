@@ -29,9 +29,7 @@ Future<void> showSenderContactEditor(
   isDismissible: false,
   enableDrag: false,
   backgroundColor: AppColors.bgCard,
-  shape: const RoundedRectangleBorder(
-    borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-  ),
+  shape: const RoundedRectangleBorder(borderRadius: SoftMinimalismRadius.sheet),
   builder: (_) =>
       _SenderContactEditor(userId: userId, name: name, phone: phone),
 );
@@ -145,7 +143,7 @@ class _SenderContactEditorState extends ConsumerState<_SenderContactEditor> {
                 Text(
                   SenderContactEditorText.note,
                   style: AppTextStyles.bodySmall.copyWith(
-                    color: AppColors.textSecondary,
+                    color: SoftMinimalismColors.muted,
                   ),
                 ),
                 if (error != null)
@@ -165,8 +163,8 @@ class _SenderContactEditorState extends ConsumerState<_SenderContactEditor> {
                 FilledButton(
                   onPressed: busy ? null : save,
                   style: FilledButton.styleFrom(
-                    backgroundColor: AppColors.accent,
-                    foregroundColor: AppColors.textOnAccent,
+                    backgroundColor: SoftMinimalismColors.accent,
+                    foregroundColor: SoftMinimalismColors.ink,
                     minimumSize: const Size.fromHeight(52),
                     shape: const RoundedRectangleBorder(
                       borderRadius: AppRadius.md,
@@ -193,17 +191,17 @@ class _SenderContactEditorState extends ConsumerState<_SenderContactEditor> {
   InputDecoration fieldDecoration(String label, IconData icon) =>
       InputDecoration(
         labelText: label,
-        prefixIcon: Icon(icon, color: AppColors.textSecondary),
+        prefixIcon: Icon(icon, color: SoftMinimalismColors.muted),
         filled: true,
-        fillColor: AppColors.bgLight,
+        fillColor: SoftMinimalismColors.background,
         border: const OutlineInputBorder(borderRadius: AppRadius.md),
         enabledBorder: const OutlineInputBorder(
           borderRadius: AppRadius.md,
-          borderSide: BorderSide(color: AppColors.border),
+          borderSide: BorderSide(color: SoftMinimalismColors.outline),
         ),
         focusedBorder: const OutlineInputBorder(
           borderRadius: AppRadius.md,
-          borderSide: BorderSide(color: AppColors.accent),
+          borderSide: BorderSide(color: SoftMinimalismColors.accent),
         ),
       );
 }

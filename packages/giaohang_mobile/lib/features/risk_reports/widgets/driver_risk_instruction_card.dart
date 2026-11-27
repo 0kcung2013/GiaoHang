@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../core/theme/mobile_ui_style.dart';
 import 'package:giaohang_design/giaohang_design.dart';
 import 'package:giaohang_domain/giaohang_domain.dart';
 import 'driver_report_status_scope.dart';
@@ -55,15 +56,15 @@ class _DriverRiskInstructionCardState extends State<DriverRiskInstructionCard> {
       }
       return Container(
         padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
-        decoration: const BoxDecoration(
-          color: AppColors.bgWarm,
-          borderRadius: AppRadius.md,
+        decoration: BoxDecoration(
+          color: MobileUiStyle.of(context).bgWarm,
+          borderRadius: MobileUiStyle.of(context).radius.md,
         ),
         child: Row(
           children: [
-            const Icon(
+            Icon(
               Icons.support_agent_rounded,
-              color: AppColors.accent,
+              color: MobileUiStyle.of(context).accent,
               size: 20,
             ),
             const SizedBox(width: AppSpacing.sm),
@@ -81,8 +82,8 @@ class _DriverRiskInstructionCardState extends State<DriverRiskInstructionCard> {
                   () => showDialog<void>(
                     context: context,
                     builder: (context) => Dialog(
-                      shape: const RoundedRectangleBorder(
-                        borderRadius: AppRadius.lg,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: MobileUiStyle.of(context).radius.lg,
                       ),
                       child: Padding(
                         padding: const EdgeInsets.all(AppSpacing.lg),
@@ -138,10 +139,14 @@ class _DriverRiskInstructionCardState extends State<DriverRiskInstructionCard> {
       width: double.infinity,
       padding: const EdgeInsets.all(AppSpacing.lg),
       decoration: BoxDecoration(
-        color: urgent ? AppColors.primary : AppColors.bgCard,
-        borderRadius: AppRadius.lg,
+        color: urgent
+            ? MobileUiStyle.of(context).primary
+            : MobileUiStyle.of(context).bgCard,
+        borderRadius: MobileUiStyle.of(context).radius.lg,
         border: Border.all(
-          color: urgent ? AppColors.warning : AppColors.border,
+          color: urgent
+              ? MobileUiStyle.of(context).warning
+              : MobileUiStyle.of(context).border,
           width: urgent ? 2 : 1,
         ),
         boxShadow: AppShadow.elevated,
@@ -151,15 +156,15 @@ class _DriverRiskInstructionCardState extends State<DriverRiskInstructionCard> {
         children: [
           Row(
             children: [
-              Icon(icon, color: AppColors.warning, size: 24),
+              Icon(icon, color: MobileUiStyle.of(context).warning, size: 24),
               const SizedBox(width: AppSpacing.sm),
               Expanded(
                 child: Text(
                   title,
                   style: AppTextStyles.headingSmall.copyWith(
                     color: urgent
-                        ? AppColors.textOnDark
-                        : AppColors.textPrimary,
+                        ? MobileUiStyle.of(context).textOnDark
+                        : MobileUiStyle.of(context).textPrimary,
                   ),
                 ),
               ),
@@ -169,24 +174,26 @@ class _DriverRiskInstructionCardState extends State<DriverRiskInstructionCard> {
           Text(
             body,
             style: AppTextStyles.bodySmall.copyWith(
-              color: urgent ? AppColors.textOnDark : AppColors.textSecondary,
+              color: urgent
+                  ? MobileUiStyle.of(context).textOnDark
+                  : MobileUiStyle.of(context).textSecondary,
             ),
           ),
           if (actionLabel != null) ...[
             const SizedBox(height: AppSpacing.md),
             Material(
-              color: AppColors.warning,
-              borderRadius: AppRadius.md,
+              color: MobileUiStyle.of(context).warning,
+              borderRadius: MobileUiStyle.of(context).radius.md,
               child: InkWell(
                 onTap: _submitting ? null : _confirm,
-                borderRadius: AppRadius.md,
+                borderRadius: MobileUiStyle.of(context).radius.md,
                 child: Container(
                   constraints: const BoxConstraints(minHeight: 48),
                   alignment: Alignment.center,
                   child: Text(
                     _submitting ? 'Đang xác nhận…' : actionLabel,
                     style: AppTextStyles.labelMedium.copyWith(
-                      color: AppColors.primary,
+                      color: MobileUiStyle.of(context).primary,
                     ),
                   ),
                 ),
@@ -211,11 +218,11 @@ class _DriverRiskInstructionCardState extends State<DriverRiskInstructionCard> {
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
+          SnackBar(
             content: Text(
               'Chưa thể xác nhận. Vui lòng kiểm tra mạng và thử lại.',
             ),
-            backgroundColor: AppColors.error,
+            backgroundColor: MobileUiStyle.of(context).error,
           ),
         );
       }
@@ -240,18 +247,18 @@ class _DriverCustodyConfirmationDialog extends StatelessWidget {
       child: Container(
         constraints: const BoxConstraints(maxWidth: 420),
         padding: const EdgeInsets.all(AppSpacing.xl2),
-        decoration: const BoxDecoration(
-          color: AppColors.bgCard,
-          borderRadius: AppRadius.xl,
+        decoration: BoxDecoration(
+          color: MobileUiStyle.of(context).bgCard,
+          borderRadius: MobileUiStyle.of(context).radius.xl,
           boxShadow: AppShadow.elevated,
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const Icon(
+            Icon(
               Icons.inventory_2_outlined,
-              color: AppColors.accent,
+              color: MobileUiStyle.of(context).accent,
               size: 34,
             ),
             const SizedBox(height: AppSpacing.md),
@@ -265,7 +272,7 @@ class _DriverCustodyConfirmationDialog extends StatelessWidget {
               'Chỉ xác nhận khi người nhận đã tiếp nhận hàng. Thao tác này sẽ kết thúc trách nhiệm giữ hàng của bạn.',
               textAlign: TextAlign.center,
               style: AppTextStyles.bodySmall.copyWith(
-                color: AppColors.textSecondary,
+                color: MobileUiStyle.of(context).textSecondary,
               ),
             ),
             const SizedBox(height: AppSpacing.xl),
@@ -287,7 +294,7 @@ class _DriverCustodyConfirmationDialog extends StatelessWidget {
                     onPressed: () => Navigator.pop(context, true),
                     style: FilledButton.styleFrom(
                       minimumSize: const Size.fromHeight(48),
-                      backgroundColor: AppColors.accent,
+                      backgroundColor: MobileUiStyle.of(context).accent,
                     ),
                     child: const Text('Xác nhận'),
                   ),

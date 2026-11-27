@@ -358,6 +358,33 @@ class RealtimeService {
     return channel;
   }
 
+  VoidCallback subscribeToDriverAvailability(
+    String userId, {
+    required ValueChanged<bool> onAvailability,
+    required VoidCallback onSubscribed,
+  }) {
+    final channel = _supabase
+        .channel('driver_availability:$userId')
+        .onPostgresChanges(
+          event: PostgresChangeEvent.update,
+          schema: 'public',
+          table: 'drivers',
+          filter: PostgresChangeFilter(
+            type: PostgresChangeFilterType.eq,
+            column: 'user_id',
+            value: userId,
+          ),
+          callback: (payload) {
+            final available = payload.newRecord['is_available'];
+            if (available is bool) onAvailability(available);
+          },
+        )
+        .subscribe((status, _) {
+          if (status == RealtimeSubscribeStatus.subscribed) onSubscribed();
+        });
+    return () => unawaited(_supabase.removeChannel(channel));
+  }
+
   /// Subscribe to driver location updates via drivers table UPDATE.
   /// [onLocationChange] nhận `newRecord` (lat/lng mới) để UI cập nhật ngay,
   /// không phụ thuộc re-fetch có thể stale / loading.

@@ -79,6 +79,7 @@ class LocationIngestService {
     double? speed,
     double? accuracy,
     DateTime? capturedAt,
+    bool isWeb = false,
     LocationIngestCoordinateSpace coordinateSpace =
         LocationIngestCoordinateSpace.rawGps,
   }) async {
@@ -94,6 +95,7 @@ class LocationIngestService {
           capturedAt: capturedAt,
           accuracy: accuracy,
           onlinePresence: true,
+          isWeb: isWeb,
         )) {
       return false;
     }

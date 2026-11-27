@@ -1,4 +1,5 @@
 import 'dart:typed_data';
+import '../../widgets/driver_ui_tokens.dart';
 
 import 'package:flutter/material.dart';
 import 'package:giaohang_design/giaohang_design.dart';
@@ -52,11 +53,11 @@ class DriverProofPhotoGallery extends StatelessWidget {
       ),
       style: OutlinedButton.styleFrom(
         minimumSize: const Size(48, 48),
-        foregroundColor: AppColors.primary,
+        foregroundColor: DriverColors.primary,
         backgroundColor: accent.withValues(alpha: 0.08),
-        disabledBackgroundColor: AppColors.bgLight,
+        disabledBackgroundColor: DriverColors.bgLight,
         side: BorderSide(color: accent.withValues(alpha: 0.5)),
-        shape: const RoundedRectangleBorder(borderRadius: AppRadius.md),
+        shape: const RoundedRectangleBorder(borderRadius: DriverRadius.full),
         textStyle: AppTextStyles.labelMedium,
       ),
     );
@@ -75,7 +76,7 @@ class DriverProofPhotoGallery extends StatelessWidget {
               child: Text(
                 '$count/$limit',
                 style: AppTextStyles.mono.copyWith(
-                  color: AppColors.textSecondary,
+                  color: DriverColors.textSecondary,
                 ),
               ),
             ),
@@ -86,7 +87,7 @@ class DriverProofPhotoGallery extends StatelessWidget {
           Text(
             guidance,
             style: AppTextStyles.bodySmall.copyWith(
-              color: AppColors.textSecondary,
+              color: DriverColors.textSecondary,
             ),
           ),
         if (count > 0)
@@ -116,7 +117,9 @@ class DriverProofPhotoGallery extends StatelessWidget {
             liveRegion: true,
             child: Text(
               error!,
-              style: AppTextStyles.bodySmall.copyWith(color: AppColors.error),
+              style: AppTextStyles.bodySmall.copyWith(
+                color: DriverColors.error,
+              ),
             ),
           ),
         ],
@@ -143,15 +146,15 @@ class _ProofThumbnail extends StatelessWidget {
     return SizedBox.square(
       dimension: AppSpacing.xl4 * 2,
       child: ClipRRect(
-        borderRadius: AppRadius.md,
+        borderRadius: DriverRadius.md,
         child: Stack(
           fit: StackFit.expand,
           children: [
             Container(
-              color: AppColors.bgLight,
+              color: DriverColors.bgLight,
               foregroundDecoration: BoxDecoration(
-                border: Border.all(color: AppColors.border),
-                borderRadius: AppRadius.md,
+                border: Border.all(color: DriverColors.border),
+                borderRadius: DriverRadius.md,
               ),
               child: Image.memory(
                 bytes,
@@ -165,10 +168,10 @@ class _ProofThumbnail extends StatelessWidget {
               child: IconButton(
                 onPressed: onRemove,
                 tooltip: 'Xóa ảnh ${index + 1}',
-                color: AppColors.textOnDark,
-                disabledColor: AppColors.textMuted,
+                color: DriverColors.textOnDark,
+                disabledColor: DriverColors.textMuted,
                 style: IconButton.styleFrom(
-                  backgroundColor: AppColors.primary.withValues(alpha: 0.86),
+                  backgroundColor: DriverColors.primary.withValues(alpha: 0.86),
                   minimumSize: const Size.square(AppSpacing.xl5),
                 ),
                 icon: const Icon(Icons.close_rounded, size: 20),

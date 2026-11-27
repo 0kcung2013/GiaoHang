@@ -47,6 +47,7 @@ class _SupportCaseScreenState extends State<SupportCaseScreen> {
         isAdmin: user['role'] == 'admin',
         repository: repository,
         embedded: true,
+        compactWorkspace: user['role'] == 'support',
       );
     }
     final repository = SupabaseSupportTicketRepository(client);

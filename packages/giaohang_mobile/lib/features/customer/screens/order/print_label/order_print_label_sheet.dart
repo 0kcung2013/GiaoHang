@@ -2,7 +2,13 @@ import 'package:flutter/material.dart';
 
 import 'package:giaohang_design/giaohang_design.dart';
 import '../../../../../core/models/order_model.dart';
+import '../order_helpers.dart';
+import 'order_label_browser.dart';
+import 'order_label_print_document.dart';
+import 'order_label_qr.dart';
+import 'order_label_summary.dart';
 import 'order_print_label_controls.dart';
+import 'order_print_label_strings.dart';
 import 'order_shipping_label.dart';
 
 export 'order_print_label_controls.dart'
@@ -36,7 +42,15 @@ class OrderPrintLabelSheet extends StatefulWidget {
 class _OrderPrintLabelSheetState extends State<OrderPrintLabelSheet> {
   int _copies = 1;
   bool _isPrinting = false;
-  bool _hasPrinted = false;
+  late final _summary = OrderLabelSummary.fromOrder(widget.order);
+  late final _qrSvg = _createQr();
+
+  String? _createQr() {
+    final base = orderLabelBrowserScanBase();
+    if (base == null) return null;
+    final status = OrderStatusView.fromStatus(_summary.status);
+    return orderLabelQrSvg(_summary.scanLink(base, statusLabel: status.label));
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -49,8 +63,8 @@ class _OrderPrintLabelSheetState extends State<OrderPrintLabelSheet> {
         return Container(
           key: orderPrintLabelSheetKey,
           decoration: const BoxDecoration(
-            color: AppColors.bgLight,
-            borderRadius: AppRadius.xl2,
+            color: SoftMinimalismColors.background,
+            borderRadius: SoftMinimalismRadius.sheet,
           ),
           child: Column(
             children: [
@@ -71,7 +85,12 @@ class _OrderPrintLabelSheetState extends State<OrderPrintLabelSheet> {
                       onClose: () => Navigator.of(context).pop(),
                     ),
                     const SizedBox(height: AppSpacing.md),
-                    const OrderPrintLabelDemoNotice(),
+                    if (_qrSvg == null)
+                      const OrderPrintLabelNotice(
+                        message: orderLabelBrowserCanPrint
+                            ? OrderPrintLabelStrings.lanNotice
+                            : OrderPrintLabelStrings.nativeNotice,
+                      ),
                     const SizedBox(height: AppSpacing.lg),
                     Center(
                       child: ConstrainedBox(
@@ -85,30 +104,34 @@ class _OrderPrintLabelSheetState extends State<OrderPrintLabelSheet> {
                           ),
                           child: Padding(
                             padding: const EdgeInsets.all(AppSpacing.md),
-                            child: OrderShippingLabel(order: widget.order),
+                            child: OrderShippingLabel(
+                              order: widget.order,
+                              qrSvg: _qrSvg,
+                            ),
                           ),
                         ),
                       ),
                     ),
                     const SizedBox(height: AppSpacing.lg),
-                    OrderPrintLabelSettings(
-                      copies: _copies,
-                      onDecrease: _copies > 1
-                          ? () => setState(() => _copies--)
-                          : null,
-                      onIncrease: _copies < 3
-                          ? () => setState(() => _copies++)
-                          : null,
-                    ),
+                    if (orderLabelBrowserCanPrint)
+                      OrderPrintLabelSettings(
+                        copies: _copies,
+                        onDecrease: _copies > 1
+                            ? () => setState(() => _copies--)
+                            : null,
+                        onIncrease: _copies < 3
+                            ? () => setState(() => _copies++)
+                            : null,
+                      ),
                   ],
                 ),
               ),
-              OrderPrintLabelActionBar(
-                copies: _copies,
-                isPrinting: _isPrinting,
-                hasPrinted: _hasPrinted,
-                onPrint: _simulatePrint,
-              ),
+              if (orderLabelBrowserCanPrint)
+                OrderPrintLabelActionBar(
+                  copies: _copies,
+                  isPrinting: _isPrinting,
+                  onPrint: _print,
+                ),
             ],
           ),
         );
@@ -116,17 +139,26 @@ class _OrderPrintLabelSheetState extends State<OrderPrintLabelSheet> {
     );
   }
 
-  Future<void> _simulatePrint() async {
+  Future<void> _print() async {
     if (_isPrinting) return;
-    setState(() {
-      _isPrinting = true;
-      _hasPrinted = false;
-    });
-    await Future<void>.delayed(const Duration(milliseconds: 650));
-    if (!mounted) return;
-    setState(() {
-      _isPrinting = false;
-      _hasPrinted = true;
-    });
+    setState(() => _isPrinting = true);
+    try {
+      await printOrderLabelInBrowser(
+        orderLabelPrintDocument(
+          order: widget.order,
+          summary: _summary,
+          copies: _copies,
+          qrSvg: _qrSvg,
+        ),
+      );
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text(OrderPrintLabelStrings.printFailed)),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _isPrinting = false);
+    }
   }
 }

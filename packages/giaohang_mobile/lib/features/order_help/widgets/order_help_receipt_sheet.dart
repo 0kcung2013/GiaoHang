@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../core/theme/mobile_ui_style.dart';
 import 'package:giaohang_design/giaohang_design.dart';
 
 import '../models/order_help_receipt.dart';
@@ -12,7 +13,7 @@ Future<void> showOrderHelpReceiptSheet(
     context: context,
     useSafeArea: true,
     backgroundColor: Colors.transparent,
-    barrierColor: AppColors.primary.withValues(alpha: 0.42),
+    barrierColor: MobileUiStyle.of(context).primary.withValues(alpha: 0.42),
     builder: (_) => _OrderHelpReceiptSheet(receipt: receipt),
   );
 }
@@ -31,8 +32,8 @@ class _OrderHelpReceiptSheet extends StatelessWidget {
         ? receipt.id.toUpperCase()
         : receipt.id.substring(0, 8).toUpperCase();
     return DecoratedBox(
-      decoration: const BoxDecoration(
-        color: AppColors.bgCard,
+      decoration: BoxDecoration(
+        color: MobileUiStyle.of(context).bgCard,
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
         boxShadow: AppShadow.elevated,
       ),
@@ -48,15 +49,17 @@ class _OrderHelpReceiptSheet extends StatelessWidget {
                 height: 64,
                 decoration: BoxDecoration(
                   color: receipt.created
-                      ? AppColors.success.withValues(alpha: 0.1)
-                      : AppColors.info.withValues(alpha: 0.1),
+                      ? MobileUiStyle.of(context).success.withValues(alpha: 0.1)
+                      : MobileUiStyle.of(context).info.withValues(alpha: 0.1),
                   shape: BoxShape.circle,
                 ),
                 child: Icon(
                   receipt.created
                       ? Icons.check_circle_rounded
                       : Icons.schedule_rounded,
-                  color: receipt.created ? AppColors.success : AppColors.info,
+                  color: receipt.created
+                      ? MobileUiStyle.of(context).success
+                      : MobileUiStyle.of(context).info,
                   size: 34,
                 ),
               ),
@@ -71,29 +74,31 @@ class _OrderHelpReceiptSheet extends StatelessWidget {
               const SizedBox(height: AppSpacing.sm),
               Text(
                 '$typeLabel #$shortId',
-                style: AppTextStyles.mono.copyWith(color: AppColors.primary),
+                style: AppTextStyles.mono.copyWith(
+                  color: MobileUiStyle.of(context).primary,
+                ),
               ),
               const SizedBox(height: AppSpacing.md),
               Container(
                 width: double.infinity,
                 padding: const EdgeInsets.all(AppSpacing.md),
                 decoration: BoxDecoration(
-                  color: AppColors.bgLight,
-                  borderRadius: AppRadius.md,
-                  border: Border.all(color: AppColors.border),
+                  color: MobileUiStyle.of(context).bgLight,
+                  borderRadius: MobileUiStyle.of(context).radius.md,
+                  border: Border.all(color: MobileUiStyle.of(context).border),
                 ),
                 child: Row(
                   children: [
-                    const Icon(
+                    Icon(
                       Icons.support_agent_rounded,
-                      color: AppColors.info,
+                      color: MobileUiStyle.of(context).info,
                     ),
                     const SizedBox(width: AppSpacing.sm),
                     Expanded(
                       child: Text(
                         OrderHelpStrings.receiptHint,
                         style: AppTextStyles.bodySmall.copyWith(
-                          color: AppColors.textSecondary,
+                          color: MobileUiStyle.of(context).textSecondary,
                         ),
                       ),
                     ),
@@ -105,10 +110,10 @@ class _OrderHelpReceiptSheet extends StatelessWidget {
                 onPressed: () => Navigator.pop(context),
                 style: FilledButton.styleFrom(
                   minimumSize: const Size.fromHeight(52),
-                  backgroundColor: AppColors.primary,
-                  foregroundColor: AppColors.textOnDark,
-                  shape: const RoundedRectangleBorder(
-                    borderRadius: AppRadius.md,
+                  backgroundColor: MobileUiStyle.of(context).primary,
+                  foregroundColor: MobileUiStyle.of(context).textOnDark,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: MobileUiStyle.of(context).radius.md,
                   ),
                 ),
                 child: const Text(OrderHelpStrings.viewProgress),

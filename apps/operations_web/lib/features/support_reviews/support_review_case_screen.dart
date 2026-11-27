@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:giaohang_design/giaohang_design.dart';
 import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../support/widgets/support_lookup_rows.dart';
 import '../support/widgets/support_workspace_scaffold.dart';
 import '../support_orders/data/support_order_repository.dart';
 import '../support_orders/dialogs/support_order_detail_dialog.dart';
@@ -11,15 +13,25 @@ import 'review_case_panels.dart';
 import 'review_decision_dialog.dart';
 import 'support_review_labels.dart';
 import 'support_review_repository.dart';
+import 'widgets/review_case_sections.dart';
+import 'widgets/review_ops_style.dart';
 
 class SupportReviewCaseScreen extends StatefulWidget {
   const SupportReviewCaseScreen({
     required this.id,
     this.admin = false,
+    this.embedded = false,
+    this.repository,
+    this.onClose,
+    this.onChanged,
     super.key,
   });
   final String id;
   final bool admin;
+  final bool embedded;
+  final SupportReviewRepository? repository;
+  final VoidCallback? onClose;
+  final VoidCallback? onChanged;
 
   @override
   State<SupportReviewCaseScreen> createState() =>
@@ -28,8 +40,9 @@ class SupportReviewCaseScreen extends StatefulWidget {
 
 class _SupportReviewCaseScreenState extends State<SupportReviewCaseScreen> {
   late final _client = Supabase.instance.client;
-  late final _repository = SupportReviewRepository(_client);
-  late final _orders = SupabaseSupportOrderRepository(_client);
+  late final _repository =
+      widget.repository ?? SupportReviewRepository(_client);
+  late final _orders = SupabaseSupportOrderRepository(_repository.client);
   late Future<ReviewRow?> _future = _repository.fetch(widget.id);
   bool _busy = false;
   String? _error;
@@ -40,6 +53,10 @@ class _SupportReviewCaseScreenState extends State<SupportReviewCaseScreen> {
   });
 
   void _back() {
+    if (widget.onClose != null) {
+      widget.onClose!();
+      return;
+    }
     if (context.canPop()) {
       context.pop();
     } else {
@@ -47,6 +64,25 @@ class _SupportReviewCaseScreenState extends State<SupportReviewCaseScreen> {
         widget.admin ? '/admin-home?section=reviews' : '/support-reviews',
       );
     }
+  }
+
+  void _changed() {
+    if (!mounted) return;
+    _refresh();
+    widget.onChanged?.call();
+  }
+
+  void _showSnack(String message, {SnackBarAction? action}) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(message),
+          action: action,
+          duration: const Duration(seconds: 3),
+        ),
+      );
   }
 
   Future<void> _apply(
@@ -60,7 +96,7 @@ class _SupportReviewCaseScreenState extends State<SupportReviewCaseScreen> {
     });
     try {
       await _repository.update(row, action, values);
-      if (mounted) _refresh();
+      _changed();
     } catch (error) {
       if (mounted) setState(() => _error = reviewError(error));
     } finally {
@@ -91,7 +127,7 @@ class _SupportReviewCaseScreenState extends State<SupportReviewCaseScreen> {
         ),
       ),
     );
-    if (changed == true && mounted) _refresh();
+    if (changed == true) _changed();
   }
 
   Future<void> _conclude(ReviewRow row) async {
@@ -104,7 +140,7 @@ class _SupportReviewCaseScreenState extends State<SupportReviewCaseScreen> {
         refreshQuote: () => _repository.fetch(widget.id),
       ),
     );
-    if (changed == true && mounted) _refresh();
+    if (changed == true) _changed();
   }
 
   Future<void> _openOrder(ReviewRow row) async {
@@ -125,6 +161,7 @@ class _SupportReviewCaseScreenState extends State<SupportReviewCaseScreen> {
           context,
           order: order,
           repository: _orders,
+          asPanel: !widget.admin,
         );
       }
     } catch (_) {
@@ -161,70 +198,321 @@ class _SupportReviewCaseScreenState extends State<SupportReviewCaseScreen> {
     if (mounted) _refresh();
   }
 
+  void _quickCall(ReviewRow row, String side) {
+    final isCustomerToDriver = row['direction'] != 'driver_to_customer';
+    final isCustomer = side == 'customer';
+    final name =
+        (isCustomer
+                ? (isCustomerToDriver
+                      ? row['sender_name']
+                      : row['recipient_name'])
+                : (isCustomerToDriver
+                      ? row['recipient_name']
+                      : row['sender_name']))
+            as String? ??
+        (isCustomer ? 'Khách hàng' : 'Tài xế');
+    final phone =
+        (isCustomer
+                ? (isCustomerToDriver
+                      ? row['sender_phone']
+                      : row['recipient_phone'])
+                : (isCustomerToDriver
+                      ? row['recipient_phone']
+                      : row['sender_phone']))
+            as String?;
+
+    if (phone != null && phone.trim().isNotEmpty) {
+      Clipboard.setData(ClipboardData(text: phone.trim()));
+      _showSnack(
+        'Đã sao chép SĐT $name: $phone',
+        action: SnackBarAction(
+          label: 'Mở chat',
+          onPressed: () => _conversation(row, side),
+        ),
+      );
+    } else {
+      _showSnack(
+        '$name chưa có số điện thoại.',
+        action: SnackBarAction(
+          label: 'Mở chat',
+          onPressed: () => _conversation(row, side),
+        ),
+      );
+    }
+  }
+
+  void _handlePrimaryAction(ReviewRow row) {
+    final state = row['state'] as String?;
+    final appeal = row['appeal_state'] == 'pending';
+    if (appeal) {
+      _dialog(
+        row,
+        'resolve_appeal',
+        'Giải quyết kháng cáo',
+        choices: const {
+          'upheld': 'Giữ nguyên vi phạm',
+          'revoked': 'Gỡ vi phạm',
+        },
+      );
+    } else if (state == 'new') {
+      _apply(row, 'claim');
+    } else {
+      _conclude(row);
+    }
+  }
+
+  void _handleInternalNote(ReviewRow row, String note) {
+    final state = row['state'] as String?;
+    if (row['mine'] == true && state != 'closed') {
+      _apply(row, 'state', {'p_value': state, 'p_reason': note});
+    } else {
+      _showSnack('Hãy nhận xử lý hồ sơ trước khi lưu ghi chú nội bộ.');
+    }
+  }
+
   @override
-  Widget build(BuildContext context) => SupportWorkspaceScaffold(
-    activeSection: SupportWorkspaceSection.reviews,
-    body: ListView(
-      padding: const EdgeInsets.all(AppSpacing.lg),
-      children: [
-        Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 1280),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
+  Widget build(BuildContext context) {
+    if (widget.embedded) return _compactCase();
+    return SupportWorkspaceScaffold(
+      activeSection: SupportWorkspaceSection.reviews,
+      body: !widget.admin
+          ? _compactCase()
+          : ListView(
+              padding: const EdgeInsets.all(AppSpacing.lg),
               children: [
-                Row(
-                  children: [
-                    TextButton.icon(
-                      onPressed: _back,
-                      icon: const Icon(Icons.arrow_back_rounded),
-                      label: const Text(reviewTitle),
-                    ),
-                    const Spacer(),
-                    IconButton(
-                      tooltip: 'Làm mới',
-                      onPressed: _busy ? null : _refresh,
-                      icon: const Icon(Icons.refresh_rounded),
-                    ),
-                  ],
-                ),
-                if (_error != null)
-                  Padding(
-                    padding: const EdgeInsets.all(AppSpacing.md),
-                    child: Text(
-                      _error!,
-                      style: AppTextStyles.bodyMedium.copyWith(
-                        color: AppColors.error,
-                      ),
+                Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 1280),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Row(
+                          children: [
+                            TextButton.icon(
+                              onPressed: _back,
+                              icon: const Icon(Icons.arrow_back_rounded),
+                              label: const Text(reviewTitle),
+                            ),
+                            const Spacer(),
+                            IconButton(
+                              tooltip: 'Làm mới',
+                              onPressed: _busy ? null : _refresh,
+                              icon: const Icon(Icons.refresh_rounded),
+                            ),
+                          ],
+                        ),
+                        if (_error != null)
+                          Padding(
+                            padding: const EdgeInsets.all(AppSpacing.md),
+                            child: Text(
+                              _error!,
+                              style: AppTextStyles.bodyMedium.copyWith(
+                                color: AppColors.error,
+                              ),
+                            ),
+                          ),
+                        FutureBuilder(
+                          future: _future,
+                          builder: (_, snapshot) {
+                            if (snapshot.connectionState !=
+                                ConnectionState.done) {
+                              return const LinearProgressIndicator();
+                            }
+                            final row = snapshot.data;
+                            if (snapshot.hasError || row == null) {
+                              return Center(
+                                child: OutlinedButton(
+                                  onPressed: _refresh,
+                                  child: const Text(
+                                    'Không tải được hồ sơ. Thử lại',
+                                  ),
+                                ),
+                              );
+                            }
+                            return _adminBody(row);
+                          },
+                        ),
+                      ],
                     ),
                   ),
-                FutureBuilder(
-                  future: _future,
-                  builder: (_, snapshot) {
-                    if (snapshot.connectionState != ConnectionState.done) {
-                      return const LinearProgressIndicator();
-                    }
-                    final row = snapshot.data;
-                    if (snapshot.hasError || row == null) {
-                      return Center(
-                        child: OutlinedButton(
-                          onPressed: _refresh,
-                          child: const Text('Không tải được hồ sơ. Thử lại'),
-                        ),
-                      );
-                    }
-                    return _body(row);
-                  },
                 ),
               ],
             ),
-          ),
-        ),
-      ],
+    );
+  }
+
+  Widget _compactCase() => ColoredBox(
+    color: ReviewOpsColors.workspaceBg,
+    child: FutureBuilder<ReviewRow?>(
+      future: _future,
+      builder: (_, snapshot) {
+        final row = snapshot.data;
+        if (row == null) {
+          return Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 820),
+              child: Padding(
+                padding: const EdgeInsets.all(20),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    ReviewCaseHeaderCard(
+                      row: null,
+                      busy: _busy,
+                      onCallCustomer: null,
+                      onCallDriver: null,
+                      onPrimaryAction: null,
+                      onOpenOrder: null,
+                      onRefresh: _refresh,
+                      onClose: _back,
+                    ),
+                    if (snapshot.connectionState != ConnectionState.done)
+                      const Padding(
+                        padding: EdgeInsets.only(top: 12),
+                        child: LinearProgressIndicator(
+                          minHeight: 2,
+                          color: ReviewOpsColors.accent,
+                        ),
+                      )
+                    else
+                      Expanded(
+                        child: SupportLookupState(
+                          'Không tải được hồ sơ',
+                          onRetry: _refresh,
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          );
+        }
+        return ListView(
+          key: PageStorageKey('review-detail-${widget.id}'),
+          padding: const EdgeInsets.all(20),
+          children: [
+            Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 820),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    ReviewCaseHeaderCard(
+                      row: row,
+                      busy: _busy,
+                      onCallCustomer: () => _quickCall(row, 'customer'),
+                      onCallDriver: () => _quickCall(row, 'driver'),
+                      onPrimaryAction: () => _handlePrimaryAction(row),
+                      onOpenOrder: () => _openOrder(row),
+                      onRefresh: _refresh,
+                      onClose: _back,
+                    ),
+                    if (snapshot.connectionState != ConnectionState.done)
+                      const Padding(
+                        padding: EdgeInsets.only(top: 8),
+                        child: LinearProgressIndicator(
+                          minHeight: 2,
+                          color: ReviewOpsColors.accent,
+                        ),
+                      ),
+                    if (_error != null)
+                      Container(
+                        margin: const EdgeInsets.only(top: 12),
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: ReviewOpsColors.criticalBg,
+                          borderRadius: AppRadius.sm,
+                        ),
+                        child: Text(
+                          _error!,
+                          style: AppTextStyles.bodySmall.copyWith(
+                            color: ReviewOpsColors.criticalText,
+                          ),
+                        ),
+                      ),
+                    const SizedBox(height: 14),
+                    _supportBody(row),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        );
+      },
     ),
   );
 
-  Widget _body(ReviewRow row) {
+  Widget _supportBody(ReviewRow row) {
+    final orderId = row['order_id'] as String;
+    final actions = ReviewCaseActions(
+      row: row,
+      showPrimary: false,
+      busy: _busy,
+      onClaim: () => _apply(row, 'claim'),
+      onConclude: () => _conclude(row),
+      onDriverConversation: () => _conversation(row, 'driver'),
+      onChange: (action, label, {choices, points}) => _dialog(
+        row,
+        action,
+        label,
+        choices: choices ?? const {},
+        points: points ?? false,
+      ),
+    );
+
+    final extraLinks = <Widget>[
+      for (final risk in (row['risk_ids'] as List? ?? const []).indexed)
+        TextButton(
+          onPressed: () => context.push('/support-case/${risk.$2}'),
+          style: TextButton.styleFrom(
+            minimumSize: const Size(0, 28),
+            padding: const EdgeInsets.symmetric(horizontal: 6),
+          ),
+          child: Text('Sự cố ${risk.$1 + 1}'),
+        ),
+      for (final related in row['related_reviews'] as List? ?? const [])
+        TextButton(
+          onPressed: () => context.push('/support-review/$related'),
+          style: TextButton.styleFrom(
+            minimumSize: const Size(0, 28),
+            padding: const EdgeInsets.symmetric(horizontal: 6),
+          ),
+          child: const Text('Chiều ngược lại'),
+        ),
+    ];
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        ReviewTripSummaryCard(
+          row: row,
+          busy: _busy,
+          extraLinks: extraLinks,
+          onOpenJourney: () =>
+              context.push('/support-monitoring?order=$orderId'),
+        ),
+        const SizedBox(height: 14),
+        ReviewFeedbackCard(
+          row: row,
+          proofsWidget: Builder(
+            builder: (_) =>
+                SupportOrderProofs(orderId: orderId, repository: _orders),
+          ),
+        ),
+        const SizedBox(height: 14),
+        ReviewActivityTabsCard(
+          events: reviewRows(row['events']),
+          busy: _busy,
+          onSubmitNote: (note) => _handleInternalNote(row, note),
+          onCustomerChat: () => _conversation(row, 'customer'),
+          onDriverChat: () => _conversation(row, 'driver'),
+          actionsChild: actions,
+        ),
+      ],
+    );
+  }
+
+  Widget _adminBody(ReviewRow row) {
     final orderId = row['order_id'] as String;
     final code = row['tracking_code'];
     final review = ReviewCasePanel(
@@ -258,7 +546,9 @@ class _SupportReviewCaseScreenState extends State<SupportReviewCaseScreen> {
       children: [
         Text('Lấy hàng ${reviewDate(row['pickup_at'])}'),
         Text('Giao hàng ${reviewDate(row['delivered_at'])}'),
-        Text('Giá trị hàng ${reviewMoney(row['goods_value'] as int)}'),
+        Text(
+          'Giá trị hàng ${reviewMoney((row['goods_value'] as num?)?.toInt() ?? 0)}',
+        ),
         const SizedBox(height: AppSpacing.sm),
         Wrap(
           spacing: AppSpacing.sm,
@@ -269,31 +559,27 @@ class _SupportReviewCaseScreenState extends State<SupportReviewCaseScreen> {
               child: const Text('Xem đơn'),
             ),
             OutlinedButton(
-              onPressed: () => context.push(
-                widget.admin
-                    ? '/admin-home?section=journeys&q=$orderId'
-                    : '/support-monitoring?order=$orderId',
-              ),
+              onPressed: () =>
+                  context.push('/admin-home?section=journeys&q=$orderId'),
               child: const Text('Tra cứu hành trình'),
             ),
             for (final risk in (row['risk_ids'] as List? ?? const []).indexed)
               TextButton(
-                onPressed: () => context.push(
-                  '${widget.admin ? '/admin-case' : '/support-case'}/${risk.$2}',
-                ),
+                onPressed: () => context.push('/admin-case/${risk.$2}'),
                 child: Text('Sự cố ${risk.$1 + 1}'),
               ),
             for (final related in row['related_reviews'] as List? ?? const [])
               TextButton(
-                onPressed: () => context.push(
-                  '${widget.admin ? '/admin-review' : '/support-review'}/$related',
-                ),
+                onPressed: () => context.push('/admin-review/$related'),
                 child: const Text('Đánh giá chiều ngược lại'),
               ),
           ],
         ),
         const SizedBox(height: AppSpacing.md),
-        SupportOrderProofs(orderId: orderId, repository: _orders),
+        Builder(
+          builder: (_) =>
+              SupportOrderProofs(orderId: orderId, repository: _orders),
+        ),
       ],
     );
     final chats = ReviewCasePanel(
@@ -332,6 +618,7 @@ class _SupportReviewCaseScreenState extends State<SupportReviewCaseScreen> {
     );
     final actions = ReviewCaseActions(
       row: row,
+      showPrimary: true,
       busy: _busy,
       onClaim: () => _apply(row, 'claim'),
       onConclude: () => _conclude(row),
@@ -344,6 +631,7 @@ class _SupportReviewCaseScreenState extends State<SupportReviewCaseScreen> {
         points: points ?? false,
       ),
     );
+
     return LayoutBuilder(
       builder: (_, constraints) {
         if (constraints.maxWidth < 880) {

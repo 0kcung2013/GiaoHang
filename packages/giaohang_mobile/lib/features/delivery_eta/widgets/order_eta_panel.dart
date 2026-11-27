@@ -1,4 +1,5 @@
 import 'dart:async';
+import '../../../core/theme/mobile_ui_style.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:giaohang_design/giaohang_design.dart';
@@ -55,15 +56,15 @@ class _OrderEtaPanelState extends ConsumerState<OrderEtaPanel> {
       final time = VietnamTime.toWallClock(order.recipientHold!.until);
       return Container(
         padding: const EdgeInsets.all(AppSpacing.md),
-        decoration: const BoxDecoration(
-          color: AppColors.bgWarm,
-          borderRadius: AppRadius.md,
+        decoration: BoxDecoration(
+          color: MobileUiStyle.of(context).bgWarm,
+          borderRadius: MobileUiStyle.of(context).radius.md,
         ),
         child: Row(
           children: [
-            const Icon(
+            Icon(
               Icons.pause_circle_outline_rounded,
-              color: AppColors.warning,
+              color: MobileUiStyle.of(context).warning,
             ),
             const SizedBox(width: AppSpacing.sm),
             Expanded(
@@ -116,18 +117,18 @@ class _OrderEtaPanelState extends ConsumerState<OrderEtaPanel> {
     return Container(
       key: const ValueKey('order-eta-panel'),
       padding: const EdgeInsets.all(AppSpacing.md),
-      decoration: const BoxDecoration(
-        color: AppColors.bgWarm,
-        borderRadius: AppRadius.lg,
+      decoration: BoxDecoration(
+        color: MobileUiStyle.of(context).bgWarm,
+        borderRadius: MobileUiStyle.of(context).radius.lg,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              const Icon(
+              Icon(
                 Icons.schedule_rounded,
-                color: AppColors.accent,
+                color: MobileUiStyle.of(context).accent,
                 size: 21,
               ),
               const SizedBox(width: AppSpacing.sm),
@@ -136,7 +137,7 @@ class _OrderEtaPanelState extends ConsumerState<OrderEtaPanel> {
                 Text(
                   '${two(local.hour)}:${two(local.minute)}',
                   style: AppTextStyles.labelLarge.copyWith(
-                    color: AppColors.accent,
+                    color: MobileUiStyle.of(context).accentInk,
                   ),
                 ),
             ],
@@ -146,7 +147,7 @@ class _OrderEtaPanelState extends ConsumerState<OrderEtaPanel> {
             Text(
               subtitle,
               style: AppTextStyles.bodySmall.copyWith(
-                color: AppColors.textSecondary,
+                color: MobileUiStyle.of(context).textSecondary,
               ),
             ),
           ],
@@ -154,7 +155,7 @@ class _OrderEtaPanelState extends ConsumerState<OrderEtaPanel> {
             TextButton.icon(
               onPressed: () => setState(() => _expanded = !_expanded),
               style: TextButton.styleFrom(
-                foregroundColor: AppColors.textSecondary,
+                foregroundColor: MobileUiStyle.of(context).textSecondary,
                 minimumSize: const Size(48, 48),
               ),
               icon: Icon(
@@ -233,7 +234,7 @@ class _EtaDetails extends StatelessWidget {
               ? OrderEtaStrings.historical
               : OrderEtaStrings.baseline,
           style: AppTextStyles.bodySmall.copyWith(
-            color: AppColors.textSecondary,
+            color: MobileUiStyle.of(context).textSecondary,
           ),
         ),
         if (eta.number('preparation_removed_minutes') == 5) ...[

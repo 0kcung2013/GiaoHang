@@ -79,10 +79,14 @@ class _CategoryOption extends StatelessWidget {
               vertical: AppSpacing.sm,
             ),
             decoration: BoxDecoration(
-              color: selected ? AppColors.accentLight : AppColors.bgLight,
+              color: selected
+                  ? SoftMinimalismColors.accentTint
+                  : SoftMinimalismColors.background,
               borderRadius: AppRadius.lg,
               border: Border.all(
-                color: selected ? AppColors.accent : AppColors.border,
+                color: selected
+                    ? SoftMinimalismColors.accent
+                    : SoftMinimalismColors.outline,
                 width: selected ? 1.5 : 1,
               ),
               boxShadow: selected ? AppShadow.subtle : null,
@@ -93,18 +97,20 @@ class _CategoryOption extends StatelessWidget {
                   width: 34,
                   height: 34,
                   decoration: BoxDecoration(
-                    color: selected ? AppColors.accent : AppColors.bgCard,
+                    color: selected
+                        ? SoftMinimalismColors.accent
+                        : AppColors.bgCard,
                     borderRadius: AppRadius.md,
                     border: selected
                         ? null
-                        : Border.all(color: AppColors.border),
+                        : Border.all(color: SoftMinimalismColors.outline),
                   ),
                   child: Icon(
                     _categoryIcon(category),
                     size: 18,
                     color: selected
-                        ? AppColors.textOnAccent
-                        : AppColors.textSecondary,
+                        ? SoftMinimalismColors.ink
+                        : SoftMinimalismColors.muted,
                   ),
                 ),
                 const SizedBox(width: AppSpacing.sm),
@@ -115,8 +121,8 @@ class _CategoryOption extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: AppTextStyles.labelSmall.copyWith(
                       color: selected
-                          ? AppColors.textPrimary
-                          : AppColors.textSecondary,
+                          ? SoftMinimalismColors.ink
+                          : SoftMinimalismColors.muted,
                       fontWeight: FontWeight.w700,
                       letterSpacing: 0,
                     ),
@@ -125,7 +131,7 @@ class _CategoryOption extends StatelessWidget {
                 if (selected)
                   const Icon(
                     Icons.check_circle_rounded,
-                    color: AppColors.accent,
+                    color: SoftMinimalismColors.accent,
                     size: 17,
                   ),
               ],

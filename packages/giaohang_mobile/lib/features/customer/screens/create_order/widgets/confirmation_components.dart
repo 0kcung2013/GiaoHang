@@ -20,8 +20,8 @@ class ConfirmationCard extends StatelessWidget {
       padding: const EdgeInsets.all(AppSpacing.lg),
       decoration: BoxDecoration(
         color: backgroundColor,
-        borderRadius: AppRadius.xl,
-        border: borderColor == null ? null : Border.all(color: borderColor!),
+        borderRadius: SoftMinimalismRadius.card,
+        border: Border.all(color: borderColor ?? SoftMinimalismColors.outline),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -36,7 +36,7 @@ class ConfirmationCardTitle extends StatelessWidget {
     super.key,
     required this.icon,
     required this.title,
-    this.accentColor = AppColors.accent,
+    this.accentColor = SoftMinimalismColors.accent,
   });
 
   final IconData icon;
@@ -57,10 +57,12 @@ class ConfirmationCardTitle extends StatelessWidget {
           child: Icon(icon, color: accentColor, size: 18),
         ),
         const SizedBox(width: AppSpacing.md),
-        Text(
-          title,
-          style: AppTextStyles.labelLarge.copyWith(
-            color: AppColors.textPrimary,
+        Expanded(
+          child: Text(
+            title,
+            style: AppTextStyles.labelLarge.copyWith(
+              color: SoftMinimalismColors.ink,
+            ),
           ),
         ),
       ],
@@ -108,7 +110,7 @@ class ConfirmationRouteStep extends StatelessWidget {
                 Text(
                   label,
                   style: AppTextStyles.labelSmall.copyWith(
-                    color: AppColors.textMuted,
+                    color: SoftMinimalismColors.muted,
                   ),
                 ),
                 const SizedBox(height: 2),
@@ -118,8 +120,8 @@ class ConfirmationRouteStep extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                   style: AppTextStyles.bodyMedium.copyWith(
                     color: isEmpty
-                        ? AppColors.textMuted
-                        : AppColors.textPrimary,
+                        ? SoftMinimalismColors.muted
+                        : SoftMinimalismColors.ink,
                     height: 1.4,
                   ),
                 ),
@@ -149,12 +151,12 @@ class ConfirmationInfoRow extends StatelessWidget {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Icon(icon, size: 18, color: AppColors.textMuted),
+        Icon(icon, size: 18, color: SoftMinimalismColors.muted),
         const SizedBox(width: AppSpacing.md),
         Text(
           label,
           style: AppTextStyles.labelSmall.copyWith(
-            color: AppColors.textSecondary,
+            color: SoftMinimalismColors.muted,
           ),
         ),
         const SizedBox(width: AppSpacing.sm),
@@ -165,7 +167,7 @@ class ConfirmationInfoRow extends StatelessWidget {
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
             style: AppTextStyles.bodyMedium.copyWith(
-              color: AppColors.textPrimary,
+              color: SoftMinimalismColors.ink,
               height: 1.4,
             ),
           ),

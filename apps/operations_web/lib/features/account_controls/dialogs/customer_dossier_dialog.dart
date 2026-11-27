@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:giaohang_design/giaohang_design.dart';
+import '../../support/widgets/support_lookup_panel.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:giaohang_reporting/giaohang_reporting.dart';
 
@@ -28,10 +29,12 @@ class CustomerDossierDialog extends StatefulWidget {
     this.transactionRepository,
     this.riskReportId,
     this.ticketId,
+    this.asPanel = false,
   });
   final StaffAccount account;
   final AccountControlRepository accountRepository;
   final bool isAdmin;
+  final bool asPanel;
   final CustomerDossierRepository? repository;
   final SupportOrderRepository? orderRepository;
   final TransactionRepository? transactionRepository;
@@ -149,104 +152,94 @@ class _CustomerDossierDialogState extends State<CustomerDossierDialog> {
   Widget build(BuildContext context) {
     _visited.putIfAbsent(_tab, () => _body(_tab));
     final tabs = _visited.keys.toList();
-    return Dialog(
-      backgroundColor: AppColors.bgCard,
-      insetPadding: const EdgeInsets.all(AppSpacing.lg),
-      shape: const RoundedRectangleBorder(borderRadius: AppRadius.xl),
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 980, maxHeight: 760),
-        child: SizedBox(
-          width: 980,
-          height: 760,
-          child: Column(
+    final content = Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.xl,
+            AppSpacing.lg,
+            AppSpacing.sm,
+            AppSpacing.sm,
+          ),
+          child: Row(
             children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  AppSpacing.xl,
-                  AppSpacing.lg,
-                  AppSpacing.sm,
-                  AppSpacing.sm,
-                ),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        CustomerDossierStrings.title,
-                        style: AppTextStyles.headingMedium,
-                      ),
-                    ),
-                    IconButton(
-                      tooltip: CustomerDossierStrings.close,
-                      onPressed: () => Navigator.pop(context),
-                      icon: const Icon(Icons.close_rounded),
-                    ),
-                  ],
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xl),
-                child: Align(
-                  alignment: Alignment.centerLeft,
-                  child: Text(
-                    widget.account.name,
-                    style: AppTextStyles.headingSmall,
-                  ),
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.all(AppSpacing.lg),
-                child: Wrap(
-                  spacing: AppSpacing.sm,
-                  runSpacing: AppSpacing.sm,
-                  children: [
-                    for (final tab in CustomerDossierTab.values.where(
-                      (t) =>
-                          t != CustomerDossierTab.reports ||
-                          widget.account.customerType == 'business',
-                    ))
-                      ChoiceChip(
-                        selected: _tab == tab,
-                        selectedColor: AppColors.accentLight,
-                        label: Text(switch (tab) {
-                          CustomerDossierTab.overview =>
-                            CustomerDossierStrings.overview,
-                          CustomerDossierTab.orders =>
-                            CustomerDossierStrings.orders,
-                          CustomerDossierTab.transactions =>
-                            CustomerDossierStrings.transactions,
-                          CustomerDossierTab.support =>
-                            CustomerDossierStrings.support,
-                          CustomerDossierTab.reports =>
-                            BusinessReportStrings.title,
-                        }),
-                        onSelected: (_) => setState(() => _tab = tab),
-                      ),
-                  ],
-                ),
-              ),
-              const Divider(height: 1, color: AppColors.border),
               Expanded(
-                child: IndexedStack(
-                  index: tabs.indexOf(_tab),
-                  children: tabs.map((t) => _visited[t]!).toList(),
+                child: Text(
+                  CustomerDossierStrings.title,
+                  style: AppTextStyles.headingMedium,
                 ),
               ),
-              const Divider(height: 1, color: AppColors.border),
-              Padding(
-                padding: const EdgeInsets.all(AppSpacing.md),
-                child: Align(
-                  alignment: Alignment.centerRight,
-                  child: OutlinedButton.icon(
-                    onPressed: _manage,
-                    icon: const Icon(Icons.manage_accounts_outlined),
-                    label: const Text(CustomerDossierStrings.decisions),
-                  ),
-                ),
+              IconButton(
+                tooltip: CustomerDossierStrings.close,
+                onPressed: () => Navigator.pop(context),
+                icon: const Icon(Icons.close_rounded),
               ),
             ],
           ),
         ),
-      ),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xl),
+          child: Align(
+            alignment: Alignment.centerLeft,
+            child: Text(widget.account.name, style: AppTextStyles.headingSmall),
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.all(AppSpacing.lg),
+          child: Wrap(
+            spacing: AppSpacing.sm,
+            runSpacing: AppSpacing.sm,
+            children: [
+              for (final tab in CustomerDossierTab.values.where(
+                (t) =>
+                    t != CustomerDossierTab.reports ||
+                    widget.account.customerType == 'business',
+              ))
+                ChoiceChip(
+                  selected: _tab == tab,
+                  selectedColor: AppColors.accentLight,
+                  label: Text(switch (tab) {
+                    CustomerDossierTab.overview =>
+                      CustomerDossierStrings.overview,
+                    CustomerDossierTab.orders => CustomerDossierStrings.orders,
+                    CustomerDossierTab.transactions =>
+                      CustomerDossierStrings.transactions,
+                    CustomerDossierTab.support =>
+                      CustomerDossierStrings.support,
+                    CustomerDossierTab.reports => BusinessReportStrings.title,
+                  }),
+                  onSelected: (_) => setState(() => _tab = tab),
+                ),
+            ],
+          ),
+        ),
+        const Divider(height: 1, color: AppColors.border),
+        Expanded(
+          child: IndexedStack(
+            index: tabs.indexOf(_tab),
+            children: tabs.map((t) => _visited[t]!).toList(),
+          ),
+        ),
+        const Divider(height: 1, color: AppColors.border),
+        Padding(
+          padding: const EdgeInsets.all(AppSpacing.md),
+          child: Align(
+            alignment: Alignment.centerRight,
+            child: OutlinedButton.icon(
+              onPressed: _manage,
+              icon: const Icon(Icons.manage_accounts_outlined),
+              label: const Text(CustomerDossierStrings.decisions),
+            ),
+          ),
+        ),
+      ],
+    );
+    if (widget.asPanel) return SupportLookupPanel(width: 600, child: content);
+    return Dialog(
+      backgroundColor: AppColors.bgCard,
+      insetPadding: const EdgeInsets.all(AppSpacing.lg),
+      shape: const RoundedRectangleBorder(borderRadius: AppRadius.xl),
+      child: SizedBox(width: 980, height: 760, child: content),
     );
   }
 }

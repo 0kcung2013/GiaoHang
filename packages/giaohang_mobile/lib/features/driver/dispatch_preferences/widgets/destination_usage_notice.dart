@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../screens/widgets/driver_ui_tokens.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:giaohang_design/giaohang_design.dart';
 
@@ -43,9 +44,9 @@ class _DestinationUsageNoticeState extends ConsumerState<DestinationUsageNotice>
       liveRegion: true,
       child: DecoratedBox(
         decoration: BoxDecoration(
-          color: AppColors.bgLight,
-          borderRadius: AppRadius.md,
-          border: Border.all(color: AppColors.border),
+          color: DriverColors.bgLight,
+          borderRadius: DriverRadius.md,
+          border: Border.all(color: DriverColors.border),
         ),
         child: Padding(
           padding: const EdgeInsets.all(AppSpacing.md),
@@ -66,7 +67,7 @@ class _DestinationUsageNoticeState extends ConsumerState<DestinationUsageNotice>
                   tooltip: DispatchPreferencesStrings.retry,
                   onPressed: _refresh,
                   icon: const Icon(Icons.refresh_rounded),
-                  color: AppColors.accent,
+                  color: DriverColors.accent,
                 ),
               ],
             ),
@@ -80,8 +81,8 @@ class _DestinationUsageNoticeState extends ConsumerState<DestinationUsageNotice>
                   ),
                   style: AppTextStyles.labelMedium.copyWith(
                     color: value.remaining == 0
-                        ? AppColors.warning
-                        : AppColors.textPrimary,
+                        ? DriverColors.warning
+                        : DriverColors.textPrimary,
                   ),
                 ),
               ],

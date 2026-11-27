@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'driver_ui_tokens.dart';
 import 'package:giaohang_design/giaohang_design.dart';
 
 class DriverTabSelector<T> extends StatelessWidget {
@@ -20,9 +21,9 @@ class DriverTabSelector<T> extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(AppSpacing.xs),
       decoration: BoxDecoration(
-        color: AppColors.bgCard,
-        border: Border.all(color: AppColors.border),
-        borderRadius: AppRadius.lg,
+        color: DriverColors.bgCard,
+        border: Border.all(color: DriverColors.border),
+        borderRadius: DriverRadius.lg,
       ),
       child: IntrinsicHeight(
         child: Row(
@@ -60,22 +61,24 @@ class _TabOption extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final foreground = selected ? AppColors.primary : AppColors.textSecondary;
+    final foreground = selected
+        ? DriverColors.primary
+        : DriverColors.textSecondary;
     return Semantics(
       button: true,
       selected: selected,
       label: count == null ? label : '$label, $count đơn',
       child: Material(
-        color: selected ? AppColors.accentLight : AppColors.bgCard,
+        color: selected ? DriverColors.accentLight : DriverColors.bgCard,
         shape: RoundedRectangleBorder(
-          borderRadius: AppRadius.md,
+          borderRadius: DriverRadius.md,
           side: selected
-              ? BorderSide(color: AppColors.accent.withValues(alpha: 0.35))
+              ? BorderSide(color: DriverColors.accent.withValues(alpha: 0.35))
               : BorderSide.none,
         ),
         child: InkWell(
           onTap: onTap,
-          borderRadius: AppRadius.md,
+          borderRadius: DriverRadius.md,
           child: ConstrainedBox(
             constraints: const BoxConstraints(minHeight: AppSpacing.xl5),
             child: Padding(
@@ -106,9 +109,9 @@ class _TabOption extends StatelessWidget {
                         DecoratedBox(
                           decoration: BoxDecoration(
                             color: selected
-                                ? AppColors.bgCard
-                                : AppColors.bgLight,
-                            borderRadius: AppRadius.full,
+                                ? DriverColors.bgCard
+                                : DriverColors.bgLight,
+                            borderRadius: DriverRadius.full,
                           ),
                           child: Padding(
                             padding: const EdgeInsets.symmetric(

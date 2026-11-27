@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../core/theme/mobile_ui_style.dart';
 import 'package:giaohang_design/giaohang_design.dart';
 
 import '../../../core/mobile_app_role.dart';
@@ -48,14 +49,14 @@ class _HelpCenterScreenState extends State<HelpCenterScreen> {
       widget.role,
     ).where((topic) => topic.matches(_query)).toList();
     return Scaffold(
-      backgroundColor: AppColors.bgLight,
+      backgroundColor: MobileUiStyle.of(context).bgLight,
       appBar: AppBar(
         title: Text(
           HelpCenterStrings.title,
           style: AppTextStyles.headingMedium,
         ),
-        backgroundColor: AppColors.bgCard,
-        surfaceTintColor: AppColors.bgCard,
+        backgroundColor: MobileUiStyle.of(context).bgCard,
+        surfaceTintColor: MobileUiStyle.of(context).bgCard,
       ),
       body: SafeArea(
         top: false,
@@ -78,7 +79,7 @@ class _HelpCenterScreenState extends State<HelpCenterScreen> {
                       ),
                     ),
                     style: TextButton.styleFrom(
-                      foregroundColor: AppColors.textSecondary,
+                      foregroundColor: MobileUiStyle.of(context).textSecondary,
                       textStyle: AppTextStyles.labelMedium,
                       minimumSize: const Size(48, 48),
                     ),
@@ -100,7 +101,7 @@ class _HelpCenterScreenState extends State<HelpCenterScreen> {
                   decoration: InputDecoration(
                     labelText: HelpCenterStrings.search,
                     labelStyle: AppTextStyles.bodyMedium.copyWith(
-                      color: AppColors.textSecondary,
+                      color: MobileUiStyle.of(context).textSecondary,
                     ),
                     prefixIcon: const Icon(Icons.search_rounded),
                     suffixIcon: _query.isEmpty
@@ -114,26 +115,32 @@ class _HelpCenterScreenState extends State<HelpCenterScreen> {
                             icon: const Icon(Icons.close_rounded),
                           ),
                     filled: true,
-                    fillColor: AppColors.bgCard,
-                    border: const OutlineInputBorder(
-                      borderRadius: AppRadius.md,
-                      borderSide: BorderSide(color: AppColors.border),
+                    fillColor: MobileUiStyle.of(context).bgCard,
+                    border: OutlineInputBorder(
+                      borderRadius: MobileUiStyle.of(context).radius.md,
+                      borderSide: BorderSide(
+                        color: MobileUiStyle.of(context).border,
+                      ),
                     ),
-                    enabledBorder: const OutlineInputBorder(
-                      borderRadius: AppRadius.md,
-                      borderSide: BorderSide(color: AppColors.border),
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: MobileUiStyle.of(context).radius.md,
+                      borderSide: BorderSide(
+                        color: MobileUiStyle.of(context).border,
+                      ),
                     ),
-                    focusedBorder: const OutlineInputBorder(
-                      borderRadius: AppRadius.md,
-                      borderSide: BorderSide(color: AppColors.borderFocus),
+                    focusedBorder: OutlineInputBorder(
+                      borderRadius: MobileUiStyle.of(context).radius.md,
+                      borderSide: BorderSide(
+                        color: MobileUiStyle.of(context).borderFocus,
+                      ),
                     ),
                   ),
                 ),
                 if (topics.isEmpty) ...[
                   const SizedBox(height: AppSpacing.xl2),
-                  const Icon(
+                  Icon(
                     Icons.search_off_rounded,
-                    color: AppColors.textSecondary,
+                    color: MobileUiStyle.of(context).textSecondary,
                     size: 32,
                   ),
                   const SizedBox(height: AppSpacing.md),
@@ -152,7 +159,7 @@ class _HelpCenterScreenState extends State<HelpCenterScreen> {
                     Text(
                       topics[i].group,
                       style: AppTextStyles.labelMedium.copyWith(
-                        color: AppColors.textSecondary,
+                        color: MobileUiStyle.of(context).textSecondary,
                       ),
                     ),
                   ],

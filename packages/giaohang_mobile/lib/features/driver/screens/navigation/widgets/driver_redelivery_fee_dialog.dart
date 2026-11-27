@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../widgets/driver_ui_tokens.dart';
 import 'package:giaohang_design/giaohang_design.dart';
 
 import '../utils/driver_recipient_wait_strings.dart';
@@ -18,8 +19,8 @@ class DriverRedeliveryFeeDialog extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Dialog(
-    backgroundColor: AppColors.bgCard,
-    shape: const RoundedRectangleBorder(borderRadius: AppRadius.xl2),
+    backgroundColor: DriverColors.bgCard,
+    shape: const RoundedRectangleBorder(borderRadius: DriverRadius.xl2),
     insetPadding: const EdgeInsets.all(AppSpacing.xl),
     child: ConstrainedBox(
       constraints: const BoxConstraints(maxWidth: 420),
@@ -37,7 +38,7 @@ class DriverRedeliveryFeeDialog extends StatelessWidget {
             Text(
               DriverRecipientWaitStrings.rate,
               style: AppTextStyles.displayLarge.copyWith(
-                color: AppColors.textPrimary,
+                color: DriverColors.textPrimary,
               ),
             ),
             const SizedBox(height: AppSpacing.xs),
@@ -54,7 +55,7 @@ class DriverRedeliveryFeeDialog extends StatelessWidget {
             Text(
               DriverRecipientWaitStrings.destination,
               style: AppTextStyles.labelMedium.copyWith(
-                color: AppColors.textSecondary,
+                color: DriverColors.textSecondary,
               ),
             ),
             const SizedBox(height: AppSpacing.xs),
@@ -74,12 +75,12 @@ class DriverRedeliveryFeeDialog extends StatelessWidget {
               width: double.infinity,
               child: FilledButton(
                 style: FilledButton.styleFrom(
-                  foregroundColor: AppColors.textOnAccent,
-                  backgroundColor: AppColors.accent,
+                  foregroundColor: DriverColors.textOnAccent,
+                  backgroundColor: DriverColors.accent,
                   textStyle: AppTextStyles.labelLarge,
                   minimumSize: const Size(48, 48),
                   shape: const RoundedRectangleBorder(
-                    borderRadius: AppRadius.md,
+                    borderRadius: DriverRadius.full,
                   ),
                 ),
                 onPressed: () => Navigator.pop(context, true),
@@ -89,7 +90,7 @@ class DriverRedeliveryFeeDialog extends StatelessWidget {
             const SizedBox(height: AppSpacing.sm),
             TextButton(
               style: TextButton.styleFrom(
-                foregroundColor: AppColors.textSecondary,
+                foregroundColor: DriverColors.textSecondary,
                 textStyle: AppTextStyles.labelMedium,
                 minimumSize: const Size(48, 48),
               ),

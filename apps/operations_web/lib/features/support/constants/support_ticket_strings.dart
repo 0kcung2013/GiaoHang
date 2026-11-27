@@ -1,5 +1,21 @@
 abstract final class SupportTicketStrings {
   static const workTitle = 'Công việc';
+  static const workOverview = 'Toàn cảnh';
+  static const workProcess = 'Xử lý hồ sơ';
+  static const workTwinTitle = 'Toàn cảnh công việc';
+  static const workSearchHint = 'Tìm mã đơn hoặc tên';
+  static const filterWork = 'Lọc công việc';
+  static const shortFinished = 'Đã xong';
+  static const overdue = 'Quá hạn';
+  static const newReply = 'Có tin mới';
+  static const claimAndReply = 'Nhận và gửi';
+  static const viewOrder = 'Xem đơn';
+  static const backToChat = 'Về hội thoại';
+  static const caseActions = 'Thao tác hồ sơ';
+  static const shortReplyTemplate = 'Dùng mẫu trả lời';
+  static const shortReplyHint = 'Nhập trả lời…';
+  static const workReplyLabel = 'Gửi';
+  static const workSaveNote = 'Lưu ghi chú';
   static const lookupGroup = 'Tra cứu';
   static const workFinished = 'Đã kết thúc';
   static const selectWork = 'Chọn một hồ sơ để xem nội dung';

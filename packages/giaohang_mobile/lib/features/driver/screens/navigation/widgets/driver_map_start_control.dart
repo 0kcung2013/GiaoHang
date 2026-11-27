@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../widgets/driver_ui_tokens.dart';
 import 'package:giaohang_design/giaohang_design.dart';
 
 class DriverMapStartControl extends StatelessWidget {
@@ -33,12 +34,12 @@ class DriverMapStartControl extends StatelessWidget {
       ),
       style: FilledButton.styleFrom(
         textStyle: AppTextStyles.labelMedium,
-        backgroundColor: AppColors.primary,
-        foregroundColor: AppColors.textOnDark,
-        disabledBackgroundColor: AppColors.bgCard,
-        disabledForegroundColor: AppColors.textSecondary,
+        backgroundColor: DriverColors.primary,
+        foregroundColor: DriverColors.textOnDark,
+        disabledBackgroundColor: DriverColors.bgCard,
+        disabledForegroundColor: DriverColors.textSecondary,
         minimumSize: const Size(88, 48),
-        shape: const RoundedRectangleBorder(borderRadius: AppRadius.full),
+        shape: const RoundedRectangleBorder(borderRadius: DriverRadius.full),
       ),
     ),
   );

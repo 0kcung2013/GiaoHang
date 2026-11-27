@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../theme/mobile_ui_style.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:giaohang_design/giaohang_design.dart';
 import 'package:giaohang_domain/giaohang_domain.dart';
@@ -22,9 +23,9 @@ class PlatformFeeCard extends ConsumerWidget {
     width: double.infinity,
     padding: const EdgeInsets.all(AppSpacing.lg),
     decoration: BoxDecoration(
-      color: AppColors.bgCard,
-      borderRadius: AppRadius.lg,
-      border: Border.all(color: AppColors.border),
+      color: MobileUiStyle.of(context).bgCard,
+      borderRadius: MobileUiStyle.of(context).radius.lg,
+      border: Border.all(color: MobileUiStyle.of(context).border),
     ),
     child: !driver && customerType == null
         ? Text(PlatformFeeStrings.unclassified, style: AppTextStyles.bodySmall)
@@ -32,8 +33,9 @@ class PlatformFeeCard extends ConsumerWidget {
               .watch(businessSettingsProvider)
               .when(
                 skipError: false,
-                loading: () =>
-                    const LinearProgressIndicator(color: AppColors.accent),
+                loading: () => LinearProgressIndicator(
+                  color: MobileUiStyle.of(context).accent,
+                ),
                 error: (_, _) => Wrap(
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
@@ -49,9 +51,9 @@ class PlatformFeeCard extends ConsumerWidget {
                   children: [
                     Row(
                       children: [
-                        const Icon(
+                        Icon(
                           Icons.percent_rounded,
-                          color: AppColors.accent,
+                          color: MobileUiStyle.of(context).accent,
                         ),
                         const SizedBox(width: AppSpacing.sm),
                         Expanded(

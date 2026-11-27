@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'driver_ui_tokens.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 
@@ -30,9 +31,9 @@ class DriverGpsDebugMap extends StatelessWidget {
       child: Container(
         height: 224,
         decoration: BoxDecoration(
-          color: AppColors.bgLight,
-          borderRadius: AppRadius.xl,
-          border: Border.all(color: AppColors.border),
+          color: DriverColors.bgLight,
+          borderRadius: DriverRadius.xl,
+          border: Border.all(color: DriverColors.border),
         ),
         clipBehavior: Clip.antiAlias,
         child: Stack(
@@ -58,7 +59,7 @@ class DriverGpsDebugMap extends StatelessWidget {
                     polylines: [
                       Polyline(
                         points: [gpsPosition, demoPosition],
-                        color: AppColors.accent.withValues(alpha: 0.7),
+                        color: DriverColors.accent.withValues(alpha: 0.7),
                         strokeWidth: 3,
                       ),
                     ],
@@ -71,7 +72,7 @@ class DriverGpsDebugMap extends StatelessWidget {
                       height: 48,
                       child: const _MapPin(
                         icon: Icons.my_location_rounded,
-                        color: AppColors.info,
+                        color: DriverColors.info,
                       ),
                     ),
                     if (hasOffset)
@@ -81,7 +82,7 @@ class DriverGpsDebugMap extends StatelessWidget {
                         height: 48,
                         child: const _MapPin(
                           icon: Icons.local_shipping_rounded,
-                          color: AppColors.accent,
+                          color: DriverColors.accent,
                         ),
                       ),
                   ],
@@ -94,8 +95,8 @@ class DriverGpsDebugMap extends StatelessWidget {
               bottom: AppSpacing.sm,
               child: DecoratedBox(
                 decoration: BoxDecoration(
-                  color: AppColors.bgCard.withValues(alpha: 0.94),
-                  borderRadius: AppRadius.md,
+                  color: DriverColors.bgCard.withValues(alpha: 0.94),
+                  borderRadius: DriverRadius.md,
                   boxShadow: AppShadow.subtle,
                 ),
                 child: Padding(
@@ -108,12 +109,12 @@ class DriverGpsDebugMap extends StatelessWidget {
                     runSpacing: AppSpacing.xs,
                     children: [
                       const _LegendItem(
-                        color: AppColors.info,
+                        color: DriverColors.info,
                         label: 'GPS thiết bị',
                       ),
                       if (hasOffset)
                         const _LegendItem(
-                          color: AppColors.accent,
+                          color: DriverColors.accent,
                           label: 'Vị trí demo',
                         ),
                     ],
@@ -140,10 +141,10 @@ class _MapPin extends StatelessWidget {
       decoration: BoxDecoration(
         color: color,
         shape: BoxShape.circle,
-        border: Border.all(color: AppColors.bgCard, width: 3),
+        border: Border.all(color: DriverColors.bgCard, width: 3),
         boxShadow: AppShadow.card,
       ),
-      child: Icon(icon, color: AppColors.textOnAccent, size: 22),
+      child: Icon(icon, color: DriverColors.textOnAccent, size: 22),
     );
   }
 }
@@ -168,7 +169,7 @@ class _LegendItem extends StatelessWidget {
         Text(
           label,
           style: AppTextStyles.labelSmall.copyWith(
-            color: AppColors.textSecondary,
+            color: DriverColors.textSecondary,
           ),
         ),
       ],

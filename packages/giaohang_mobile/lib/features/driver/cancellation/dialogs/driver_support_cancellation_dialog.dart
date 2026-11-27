@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../screens/widgets/driver_ui_tokens.dart';
 import 'package:giaohang_design/giaohang_design.dart';
 
 import '../driver_cancellation_strings.dart';
@@ -21,15 +22,19 @@ class DriverSupportCancellationDialog extends StatelessWidget {
         constraints: const BoxConstraints(maxWidth: 420),
         padding: const EdgeInsets.all(AppSpacing.xl2),
         decoration: const BoxDecoration(
-          color: AppColors.bgCard,
-          borderRadius: AppRadius.xl,
+          color: DriverColors.bgCard,
+          borderRadius: DriverRadius.xl,
           boxShadow: AppShadow.elevated,
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const Icon(Icons.cancel_rounded, color: AppColors.accent, size: 40),
+            const Icon(
+              Icons.cancel_rounded,
+              color: DriverColors.accent,
+              size: 40,
+            ),
             const SizedBox(height: AppSpacing.lg),
             Text(
               DriverCancellationStrings.supportCancelledTitle,
@@ -41,7 +46,7 @@ class DriverSupportCancellationDialog extends StatelessWidget {
               DriverCancellationStrings.supportCancelledDescription,
               textAlign: TextAlign.center,
               style: AppTextStyles.bodyMedium.copyWith(
-                color: AppColors.textSecondary,
+                color: DriverColors.textSecondary,
               ),
             ),
             const SizedBox(height: AppSpacing.xl2),
@@ -49,10 +54,12 @@ class DriverSupportCancellationDialog extends StatelessWidget {
               onPressed: () => Navigator.pop(context),
               style: FilledButton.styleFrom(
                 minimumSize: const Size.fromHeight(52),
-                backgroundColor: AppColors.accent,
-                foregroundColor: AppColors.textOnAccent,
+                backgroundColor: DriverColors.accent,
+                foregroundColor: DriverColors.textOnAccent,
                 textStyle: AppTextStyles.labelLarge,
-                shape: const RoundedRectangleBorder(borderRadius: AppRadius.md),
+                shape: const RoundedRectangleBorder(
+                  borderRadius: DriverRadius.full,
+                ),
               ),
               child: const Text(DriverCancellationStrings.understood),
             ),

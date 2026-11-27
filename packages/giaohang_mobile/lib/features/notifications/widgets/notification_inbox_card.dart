@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../core/theme/mobile_ui_style.dart';
 
 import 'package:giaohang_design/giaohang_design.dart';
 import '../models/notification_inbox_item.dart';
@@ -32,21 +33,21 @@ class NotificationInboxCard extends StatelessWidget {
       child: Material(
         color: item.isUnread
             ? visualStyle.color.withValues(alpha: 0.045)
-            : AppColors.bgCard,
-        borderRadius: AppRadius.lg,
+            : MobileUiStyle.of(context).bgCard,
+        borderRadius: MobileUiStyle.of(context).radius.lg,
         child: InkWell(
           onTap: onTap,
-          borderRadius: AppRadius.lg,
+          borderRadius: MobileUiStyle.of(context).radius.lg,
           splashColor: visualStyle.color.withValues(alpha: 0.08),
           highlightColor: visualStyle.color.withValues(alpha: 0.04),
           child: Container(
             padding: const EdgeInsets.all(AppSpacing.lg),
             decoration: BoxDecoration(
-              borderRadius: AppRadius.lg,
+              borderRadius: MobileUiStyle.of(context).radius.lg,
               border: Border.all(
                 color: item.isUnread
                     ? visualStyle.color.withValues(alpha: 0.28)
-                    : AppColors.border,
+                    : MobileUiStyle.of(context).border,
               ),
               boxShadow: item.isUnread ? AppShadow.subtle : null,
             ),
@@ -66,7 +67,7 @@ class NotificationInboxCard extends StatelessWidget {
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: AppTextStyles.bodySmall.copyWith(
-                          color: AppColors.textSecondary,
+                          color: MobileUiStyle.of(context).textSecondary,
                           height: 1.45,
                         ),
                       ),
@@ -76,12 +77,12 @@ class NotificationInboxCard extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: AppSpacing.sm),
-                const Padding(
+                Padding(
                   padding: EdgeInsets.only(top: AppSpacing.md),
                   child: Icon(
                     Icons.chevron_right_rounded,
                     size: 22,
-                    color: AppColors.textMuted,
+                    color: MobileUiStyle.of(context).textMuted,
                   ),
                 ),
               ],
@@ -109,7 +110,7 @@ class _CardHeader extends StatelessWidget {
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
             style: AppTextStyles.labelMedium.copyWith(
-              color: AppColors.textPrimary,
+              color: MobileUiStyle.of(context).textPrimary,
               fontWeight: item.isUnread ? FontWeight.w800 : FontWeight.w600,
               height: 1.35,
             ),
@@ -122,14 +123,14 @@ class _CardHeader extends StatelessWidget {
               horizontal: AppSpacing.sm,
               vertical: AppSpacing.xs,
             ),
-            decoration: const BoxDecoration(
-              color: AppColors.accent,
-              borderRadius: AppRadius.full,
+            decoration: BoxDecoration(
+              color: MobileUiStyle.of(context).accent,
+              borderRadius: MobileUiStyle.of(context).radius.full,
             ),
             child: Text(
               NotificationStrings.newLabel,
               style: AppTextStyles.labelSmall.copyWith(
-                color: AppColors.textOnAccent,
+                color: MobileUiStyle.of(context).textOnAccent,
                 fontWeight: FontWeight.w700,
                 letterSpacing: 0,
               ),
@@ -156,7 +157,7 @@ class _CardMeta extends StatelessWidget {
         Text(
           formatNotificationTime(item.lastUpdatedAt),
           style: AppTextStyles.labelSmall.copyWith(
-            color: AppColors.textMuted,
+            color: MobileUiStyle.of(context).textMuted,
             letterSpacing: 0,
           ),
         ),
@@ -181,14 +182,14 @@ class _MetaPill extends StatelessWidget {
         horizontal: AppSpacing.sm,
         vertical: AppSpacing.xs,
       ),
-      decoration: const BoxDecoration(
-        color: AppColors.bgLight,
-        borderRadius: AppRadius.full,
+      decoration: BoxDecoration(
+        color: MobileUiStyle.of(context).bgLight,
+        borderRadius: MobileUiStyle.of(context).radius.full,
       ),
       child: Text(
         label,
         style: AppTextStyles.labelSmall.copyWith(
-          color: AppColors.textSecondary,
+          color: MobileUiStyle.of(context).textSecondary,
           fontWeight: FontWeight.w600,
           letterSpacing: 0,
         ),
@@ -209,7 +210,7 @@ class _NotificationIcon extends StatelessWidget {
       height: 44,
       decoration: BoxDecoration(
         color: visualStyle.color.withValues(alpha: 0.12),
-        borderRadius: AppRadius.md,
+        borderRadius: MobileUiStyle.of(context).radius.md,
       ),
       child: Icon(visualStyle.icon, color: visualStyle.color, size: 22),
     );

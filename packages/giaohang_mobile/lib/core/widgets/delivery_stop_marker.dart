@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../theme/mobile_ui_style.dart';
 import 'package:giaohang_design/giaohang_design.dart';
 
 /// The tip, rather than the badge's centre, is anchored to the map coordinate.
@@ -36,8 +37,8 @@ class DeliveryStopMarker extends StatelessWidget {
                 child: Container(
                   width: 24,
                   height: 24,
-                  decoration: const BoxDecoration(
-                    color: AppColors.bgCard,
+                  decoration: BoxDecoration(
+                    color: MobileUiStyle.of(context).bgCard,
                     shape: BoxShape.circle,
                   ),
                   alignment: Alignment.center,
@@ -45,7 +46,7 @@ class DeliveryStopMarker extends StatelessWidget {
                     badge,
                     textScaler: TextScaler.noScaling,
                     style: AppTextStyles.labelMedium.copyWith(
-                      color: AppColors.primary,
+                      color: MobileUiStyle.of(context).primary,
                       fontWeight: FontWeight.w800,
                     ),
                   ),

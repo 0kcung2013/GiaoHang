@@ -125,7 +125,7 @@ class CargoPricingFields extends StatelessWidget {
             child: Text(
               '${result.tier!.label} · ${CargoPricingText.surcharge}: ${formatVnd(result.surcharge)}',
               style: AppTextStyles.labelMedium.copyWith(
-                color: AppColors.accent,
+                color: SoftMinimalismColors.accent,
               ),
             ),
           ),
@@ -158,10 +158,16 @@ class _SizeOption extends StatelessWidget {
     selected: selected,
     button: true,
     child: Material(
-      color: selected ? AppColors.accentLight : AppColors.bgLight,
+      color: selected
+          ? SoftMinimalismColors.accentTint
+          : SoftMinimalismColors.background,
       shape: RoundedRectangleBorder(
         borderRadius: AppRadius.md,
-        side: BorderSide(color: selected ? AppColors.accent : AppColors.border),
+        side: BorderSide(
+          color: selected
+              ? SoftMinimalismColors.accent
+              : SoftMinimalismColors.outline,
+        ),
       ),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
@@ -174,7 +180,9 @@ class _SizeOption extends StatelessWidget {
                 selected
                     ? Icons.check_circle_rounded
                     : Icons.inventory_2_outlined,
-                color: selected ? AppColors.accent : AppColors.textSecondary,
+                color: selected
+                    ? SoftMinimalismColors.accent
+                    : SoftMinimalismColors.muted,
               ),
               const SizedBox(width: AppSpacing.md),
               Expanded(

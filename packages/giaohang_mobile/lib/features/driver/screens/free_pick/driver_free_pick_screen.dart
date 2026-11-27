@@ -1,4 +1,5 @@
 import '../navigation/driver_accepted_order_screen.dart';
+import '../widgets/driver_ui_tokens.dart';
 import 'dart:async';
 import 'dart:math' as math;
 
@@ -481,7 +482,7 @@ class _DriverFreePickScreenState extends ConsumerState<DriverFreePickScreen> {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(message.replaceAll('Exception: ', '')),
-        backgroundColor: isError ? AppColors.error : AppColors.success,
+        backgroundColor: isError ? DriverColors.error : DriverColors.success,
         behavior: SnackBarBehavior.floating,
       ),
     );

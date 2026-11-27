@@ -76,11 +76,13 @@ class _CustomerWalletPinFieldState extends State<CustomerWalletPinField> {
                       alignment: Alignment.center,
                       decoration: BoxDecoration(
                         color: active
-                            ? AppColors.accentLight
-                            : AppColors.bgLight,
+                            ? SoftMinimalismColors.accentTint
+                            : SoftMinimalismColors.background,
                         borderRadius: AppRadius.md,
                         border: Border.all(
-                          color: active ? AppColors.accent : AppColors.border,
+                          color: active
+                              ? SoftMinimalismColors.accent
+                              : SoftMinimalismColors.outline,
                           width: active ? 2 : 1,
                         ),
                       ),

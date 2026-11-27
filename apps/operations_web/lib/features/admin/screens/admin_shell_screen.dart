@@ -5,6 +5,7 @@ import '../../support/screens/support_home_screen.dart';
 import '../../support_monitoring/screens/support_monitoring_screen.dart';
 import '../../support_reviews/support_reviews_screen.dart';
 import '../../support_transactions/screens/support_transactions_screen.dart';
+import '../../system_announcements/screens/system_announcements_screen.dart';
 import '../data/admin_repository.dart';
 import '../data/admin_order_repository.dart';
 import '../dialogs/admin_command_dialog.dart';
@@ -125,6 +126,7 @@ class _AdminShellScreenState extends State<AdminShellScreen> {
         AdminSection.configuration => BusinessConfigurationScreen(
           key: _configurationKey,
         ),
+        AdminSection.announcements => const SystemAnnouncementsScreen(),
       };
   @override
   Widget build(BuildContext context) {

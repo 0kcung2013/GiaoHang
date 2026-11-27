@@ -46,7 +46,7 @@ class OrderSuccessScreen extends ConsumerWidget {
     final hasDriver = order?.driverId?.trim().isNotEmpty == true;
 
     return Scaffold(
-      backgroundColor: AppColors.bgLight,
+      backgroundColor: SoftMinimalismColors.background,
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(AppSpacing.screenH),
@@ -70,7 +70,7 @@ class OrderSuccessScreen extends ConsumerWidget {
               Text(
                 'Đặt đơn thành công!',
                 style: AppTextStyles.headingLarge.copyWith(
-                  color: AppColors.textPrimary,
+                  color: SoftMinimalismColors.ink,
                 ),
                 textAlign: TextAlign.center,
               ),
@@ -80,7 +80,7 @@ class OrderSuccessScreen extends ConsumerWidget {
                     ? 'Đơn hàng đã có tài xế nhận. Bạn có thể theo dõi hành trình ngay bây giờ.'
                     : 'Đơn đang chờ tài xế nhận. Thời gian tìm tài xế tối đa là 15 phút.',
                 style: AppTextStyles.bodyMedium.copyWith(
-                  color: AppColors.textSecondary,
+                  color: SoftMinimalismColors.muted,
                   height: 1.45,
                 ),
                 textAlign: TextAlign.center,
@@ -88,6 +88,7 @@ class OrderSuccessScreen extends ConsumerWidget {
               const SizedBox(height: AppSpacing.xl2),
               if (order != null && order.canWaitForDriver) ...[
                 OrderAssignmentStatusCard(
+                  useSoftMinimalism: true,
                   order: order,
                   onCancelled: () => context.go('/customer-home?tab=orders'),
                 ),
@@ -98,16 +99,15 @@ class OrderSuccessScreen extends ConsumerWidget {
                 padding: const EdgeInsets.all(AppSpacing.lg),
                 decoration: BoxDecoration(
                   color: AppColors.bgCard,
-                  borderRadius: AppRadius.lg,
-                  border: Border.all(color: AppColors.border),
-                  boxShadow: AppShadow.card,
+                  borderRadius: SoftMinimalismRadius.card,
+                  border: Border.all(color: SoftMinimalismColors.outline),
                 ),
                 child: Column(
                   children: [
                     Text(
                       'Mã vận đơn',
                       style: AppTextStyles.bodySmall.copyWith(
-                        color: AppColors.textSecondary,
+                        color: SoftMinimalismColors.muted,
                       ),
                     ),
                     const SizedBox(height: AppSpacing.xs),
@@ -118,7 +118,7 @@ class OrderSuccessScreen extends ConsumerWidget {
                           child: Text(
                             code,
                             style: AppTextStyles.headingMedium.copyWith(
-                              color: AppColors.primary,
+                              color: SoftMinimalismColors.ink,
                               fontWeight: FontWeight.w800,
                             ),
                           ),
@@ -131,7 +131,7 @@ class OrderSuccessScreen extends ConsumerWidget {
                           icon: const Icon(
                             Icons.copy_rounded,
                             size: 18,
-                            color: AppColors.textMuted,
+                            color: SoftMinimalismColors.muted,
                           ),
                         ),
                       ],
@@ -143,13 +143,13 @@ class OrderSuccessScreen extends ConsumerWidget {
                         Text(
                           'Phí giao hàng',
                           style: AppTextStyles.bodySmall.copyWith(
-                            color: AppColors.textSecondary,
+                            color: SoftMinimalismColors.muted,
                           ),
                         ),
                         Text(
                           formatDeliveryFee(deliveryFee),
                           style: AppTextStyles.labelLarge.copyWith(
-                            color: AppColors.accent,
+                            color: SoftMinimalismColors.accent,
                           ),
                         ),
                       ],
@@ -162,13 +162,13 @@ class OrderSuccessScreen extends ConsumerWidget {
                           Text(
                             _deliveryDistanceLabel,
                             style: AppTextStyles.bodySmall.copyWith(
-                              color: AppColors.textSecondary,
+                              color: SoftMinimalismColors.muted,
                             ),
                           ),
                           Text(
                             '${distanceKm!.toStringAsFixed(1)} km',
                             style: AppTextStyles.labelMedium.copyWith(
-                              color: AppColors.textPrimary,
+                              color: SoftMinimalismColors.ink,
                             ),
                           ),
                         ],
@@ -180,7 +180,6 @@ class OrderSuccessScreen extends ConsumerWidget {
               const SizedBox(height: AppSpacing.xl3),
               SizedBox(
                 width: double.infinity,
-                height: 52,
                 child: ElevatedButton.icon(
                   onPressed: () {
                     context.go(
@@ -190,25 +189,26 @@ class OrderSuccessScreen extends ConsumerWidget {
                   icon: const Icon(Icons.route_rounded),
                   label: const Text('Theo dõi đơn hàng'),
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.accent,
-                    foregroundColor: AppColors.textOnAccent,
+                    backgroundColor: SoftMinimalismColors.accent,
+                    foregroundColor: SoftMinimalismColors.ink,
                     elevation: 0,
-                    shape: RoundedRectangleBorder(borderRadius: AppRadius.full),
+                    minimumSize: const Size.fromHeight(52),
+                    shape: const StadiumBorder(),
                   ),
                 ),
               ),
               const SizedBox(height: AppSpacing.md),
               SizedBox(
                 width: double.infinity,
-                height: 52,
                 child: OutlinedButton(
                   onPressed: () {
                     context.go('/customer-home?tab=orders');
                   },
                   style: OutlinedButton.styleFrom(
-                    foregroundColor: AppColors.textPrimary,
-                    side: const BorderSide(color: AppColors.border),
-                    shape: RoundedRectangleBorder(borderRadius: AppRadius.full),
+                    foregroundColor: SoftMinimalismColors.ink,
+                    side: const BorderSide(color: SoftMinimalismColors.outline),
+                    minimumSize: const Size.fromHeight(52),
+                    shape: const StadiumBorder(),
                   ),
                   child: const Text('Xem danh sách đơn'),
                 ),
@@ -219,7 +219,7 @@ class OrderSuccessScreen extends ConsumerWidget {
                 child: Text(
                   'Về trang chủ',
                   style: AppTextStyles.bodyMedium.copyWith(
-                    color: AppColors.textMuted,
+                    color: SoftMinimalismColors.muted,
                   ),
                 ),
               ),

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'widgets/driver_ui_tokens.dart';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -15,7 +16,10 @@ import '../../../core/providers/driver_task_priority_provider.dart';
 import '../../notifications/models/notification_inbox_item.dart';
 import '../../notifications/widgets/notification_bell_button.dart';
 import 'account/driver_account_screen.dart';
+import 'account/utils/driver_account_style.dart';
+import 'account/widgets/driver_account_header_title.dart';
 import 'earnings/driver_earnings_screen.dart';
+import 'earnings/utils/driver_finance_strings.dart';
 import 'free_pick/driver_free_pick_screen.dart';
 import 'home/home_screen.dart';
 import 'home/utils/driver_dashboard_location.dart';
@@ -32,6 +36,8 @@ import '../cancellation/driver_cancellation_providers.dart';
 import '../../help_center/widgets/help_center_button.dart';
 import '../dispatch_preferences/dispatch_preferences_page.dart';
 import '../dispatch_preferences/dispatch_preferences_strings.dart';
+import '../violations/driver_violation_repository.dart';
+import '../violations/driver_violations_screen.dart';
 
 class DriverShellScreen extends ConsumerStatefulWidget {
   const DriverShellScreen({super.key, this.initialTab = 0});
@@ -46,10 +52,11 @@ class _DriverShellScreenState extends ConsumerState<DriverShellScreen> {
   static const _titles = [
     'Tổng quan',
     'Đơn hàng',
-    'Tài chính',
+    DriverFinanceStrings.title,
     'Tài khoản',
     'FreePick',
     DispatchPreferencesStrings.title,
+    driverViolationsTitle,
   ];
 
   late int _currentIndex;
@@ -137,32 +144,33 @@ class _DriverShellScreenState extends ConsumerState<DriverShellScreen> {
       children: [
         Scaffold(
           key: _scaffoldKey,
-          backgroundColor: AppColors.bgLight,
+          backgroundColor: DriverAccountStyle.background,
           appBar: AppBar(
             toolbarHeight: MediaQuery.textScalerOf(context).scale(18) > 23
-                ? AppSpacing.bottomNavHeight
-                : kToolbarHeight,
+                ? _currentIndex == 2 ||
+                          _currentIndex == 5 ||
+                          _currentIndex == driverViolationsTabIndex
+                      ? 104
+                      : AppSpacing.bottomNavHeight
+                : 64,
             leading: IconButton(
+              style: IconButton.styleFrom(
+                foregroundColor: DriverAccountStyle.accentInk,
+                backgroundColor: DriverAccountStyle.avatar.withValues(
+                  alpha: .3,
+                ),
+              ),
               tooltip: MaterialLocalizations.of(context).openAppDrawerTooltip,
               icon: const Icon(Icons.menu_rounded),
               onPressed: () => _scaffoldKey.currentState?.openDrawer(),
             ),
             titleSpacing: AppSpacing.xs,
-            title: Text(
-              _titles[_currentIndex],
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: AppTextStyles.headingMedium.copyWith(
-                color: AppColors.textPrimary,
-                height: 1.15,
-                fontWeight: FontWeight.w800,
-              ),
-            ),
-            backgroundColor: AppColors.bgCard,
-            surfaceTintColor: AppColors.bgCard,
+            title: DriverAccountHeaderTitle(title: _titles[_currentIndex]),
+            backgroundColor: DriverAccountStyle.background,
+            surfaceTintColor: Colors.transparent,
             elevation: 0,
             scrolledUnderElevation: 0,
-            iconTheme: const IconThemeData(color: AppColors.primary),
+            iconTheme: const IconThemeData(color: DriverColors.primary),
             actions: [
               const HelpCenterButton(),
               if (kDebugMode)
@@ -179,7 +187,7 @@ class _DriverShellScreenState extends ConsumerState<DriverShellScreen> {
             bottom: PreferredSize(
               preferredSize: const Size.fromHeight(1),
               child: ColoredBox(
-                color: AppColors.border,
+                color: DriverColors.border,
                 child: const SizedBox(height: 1),
               ),
             ),
@@ -231,6 +239,10 @@ class _DriverShellScreenState extends ConsumerState<DriverShellScreen> {
               const SizedBox.shrink(),
             if (_hasOpenedDispatchPreferences && currentUser != null)
               DispatchPreferencesPage(userId: currentUser.id)
+            else
+              const SizedBox.shrink(),
+            if (_currentIndex == driverViolationsTabIndex)
+              const DriverViolationsContent()
             else
               const SizedBox.shrink(),
           ],
@@ -289,8 +301,8 @@ class _DriverShellScreenState extends ConsumerState<DriverShellScreen> {
         child: Container(
           padding: const EdgeInsets.all(AppSpacing.xl2),
           decoration: BoxDecoration(
-            color: AppColors.bgCard,
-            borderRadius: AppRadius.xl2,
+            color: DriverColors.bgCard,
+            borderRadius: DriverRadius.xl2,
             boxShadow: AppShadow.elevated,
           ),
           child: Column(
@@ -300,12 +312,12 @@ class _DriverShellScreenState extends ConsumerState<DriverShellScreen> {
                 width: 58,
                 height: 58,
                 decoration: BoxDecoration(
-                  color: AppColors.error.withValues(alpha: 0.1),
+                  color: DriverColors.error.withValues(alpha: 0.1),
                   shape: BoxShape.circle,
                 ),
                 child: const Icon(
                   Icons.cancel_rounded,
-                  color: AppColors.error,
+                  color: DriverColors.error,
                   size: 30,
                 ),
               ),
@@ -314,7 +326,7 @@ class _DriverShellScreenState extends ConsumerState<DriverShellScreen> {
                 'Khách hàng đã huỷ đơn',
                 textAlign: TextAlign.center,
                 style: AppTextStyles.headingMedium.copyWith(
-                  color: AppColors.textPrimary,
+                  color: DriverColors.textPrimary,
                   fontWeight: FontWeight.w800,
                 ),
               ),
@@ -324,7 +336,7 @@ class _DriverShellScreenState extends ConsumerState<DriverShellScreen> {
                 'Bạn có thể tiếp tục nhận đơn khác.',
                 textAlign: TextAlign.center,
                 style: AppTextStyles.bodySmall.copyWith(
-                  color: AppColors.textSecondary,
+                  color: DriverColors.textSecondary,
                 ),
               ),
               const SizedBox(height: AppSpacing.xl2),
@@ -334,14 +346,16 @@ class _DriverShellScreenState extends ConsumerState<DriverShellScreen> {
                 child: FilledButton(
                   onPressed: () => Navigator.of(dialogContext).pop(),
                   style: FilledButton.styleFrom(
-                    backgroundColor: AppColors.accent,
-                    foregroundColor: AppColors.textOnAccent,
-                    shape: RoundedRectangleBorder(borderRadius: AppRadius.full),
+                    backgroundColor: DriverColors.accent,
+                    foregroundColor: DriverColors.textOnAccent,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: DriverRadius.full,
+                    ),
                   ),
                   child: Text(
                     'Đã hiểu',
                     style: AppTextStyles.labelMedium.copyWith(
-                      color: AppColors.textOnAccent,
+                      color: DriverColors.textOnAccent,
                       fontWeight: FontWeight.w800,
                     ),
                   ),

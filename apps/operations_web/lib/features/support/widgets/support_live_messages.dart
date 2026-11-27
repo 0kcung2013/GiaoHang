@@ -10,20 +10,24 @@ class SupportLiveMessages extends StatelessWidget {
     required this.messages,
     required this.currentUserId,
     required this.scrollController,
+    this.workQueue = false,
     super.key,
   });
 
   final List<CaseMessage>? messages;
   final String currentUserId;
   final ScrollController scrollController;
+  final bool workQueue;
 
   @override
   Widget build(BuildContext context) {
     final items = messages;
     return Column(
       children: [
-        _Header(messageCount: items?.length),
-        const Divider(height: 1, color: AppColors.border),
+        if (!workQueue) ...[
+          _Header(messageCount: items?.length),
+          const Divider(height: 1, color: AppColors.border),
+        ],
         Expanded(
           child: items == null
               ? const Center(

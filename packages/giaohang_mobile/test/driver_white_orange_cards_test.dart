@@ -27,30 +27,36 @@ void main() {
     expect(decoration.border, isNotNull);
   });
 
-  testWidgets('driver wallet balance uses a dark navy surface', (tester) async {
-    await tester.pumpWidget(
-      const MaterialApp(
-        home: Scaffold(
-          body: WalletBalanceHero(
-            summary: DriverWalletSummary(
-              availableBalance: 500000,
-              heldBalance: 120000,
-              todayIncome: 85000,
+  testWidgets(
+    'wallet separates held money and disables unavailable withdrawals',
+    (tester) async {
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: Scaffold(
+            body: WalletBalanceHero(
+              summary: DriverWalletSummary(
+                availableBalance: 500000,
+                heldBalance: 120000,
+                todayIncome: 85000,
+              ),
+              onTopUp: _noop,
             ),
-            onTopUp: _noop,
           ),
         ),
-      ),
-    );
+      );
 
-    final card = tester.widget<Container>(
-      find.byKey(const ValueKey('driver_wallet_balance_card')),
-    );
-    final decoration = card.decoration! as BoxDecoration;
-
-    expect(decoration.color, AppColors.primary);
-    expect(find.byIcon(Icons.account_balance_wallet_rounded), findsOneWidget);
-  });
+      expect(find.text('Số dư khả dụng'), findsOneWidget);
+      expect(find.text('500.000đ'), findsOneWidget);
+      expect(find.text('Tiền đang giữ'), findsOneWidget);
+      expect(find.text('120.000đ'), findsOneWidget);
+      final withdraw = find.ancestor(
+        of: find.text('Rút tiền'),
+        matching: find.byWidgetPredicate((widget) => widget is OutlinedButton),
+      );
+      expect(tester.widget<OutlinedButton>(withdraw).onPressed, isNull);
+      expect(find.text('Chưa hỗ trợ'), findsOneWidget);
+    },
+  );
 }
 
 void _noop() {}

@@ -31,7 +31,6 @@ class CreateOrderCargoSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return CreateOrderSection(
-      step: '03',
       icon: Icons.inventory_2_outlined,
       title: 'Thông tin kiện hàng',
       accentColor: AppColors.accent,
@@ -130,7 +129,6 @@ class CreateOrderPhotosSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return CreateOrderSection(
-      step: '04',
       icon: Icons.photo_camera_outlined,
       title: 'Ảnh kiện hàng',
       requiredField: true,

@@ -1,4 +1,5 @@
 import 'dart:typed_data';
+import '../../widgets/driver_ui_tokens.dart';
 
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
@@ -148,14 +149,14 @@ class _DriverProofPhotoFieldState extends State<DriverProofPhotoField> {
     } on _ProofLocationUnavailable {
       _showError(
         'Chưa xác định được GPS. Vui lòng bật vị trí rồi chụp lại.',
-        AppColors.warning,
+        DriverColors.warning,
       );
     } on DeliveryProofWatermarkException catch (error) {
-      _showError(error.message, AppColors.error);
+      _showError(error.message, DriverColors.error);
     } catch (_) {
       _showError(
         'Không thể mở máy ảnh. Vui lòng kiểm tra quyền camera.',
-        AppColors.error,
+        DriverColors.error,
       );
     } finally {
       if (mounted) {
@@ -215,7 +216,7 @@ class _DriverProofPhotoFieldState extends State<DriverProofPhotoField> {
               child: Text(
                 'ẢNH XÁC NHẬN BẮT BUỘC',
                 style: AppTextStyles.labelSmall.copyWith(
-                  color: AppColors.textMuted,
+                  color: DriverColors.textMuted,
                   fontWeight: FontWeight.w800,
                   letterSpacing: 0.8,
                 ),
@@ -225,14 +226,14 @@ class _DriverProofPhotoFieldState extends State<DriverProofPhotoField> {
               const Icon(
                 Icons.verified_rounded,
                 size: 18,
-                color: AppColors.success,
+                color: DriverColors.success,
               ),
           ],
         ),
         const SizedBox(height: AppSpacing.sm),
         Material(
-          color: AppColors.bgLight,
-          borderRadius: AppRadius.lg,
+          color: DriverColors.bgLight,
+          borderRadius: DriverRadius.lg,
           clipBehavior: Clip.antiAlias,
           child: InkWell(
             onTap: _capture,
@@ -241,9 +242,9 @@ class _DriverProofPhotoFieldState extends State<DriverProofPhotoField> {
               width: double.infinity,
               constraints: const BoxConstraints(minHeight: 168),
               decoration: BoxDecoration(
-                borderRadius: AppRadius.lg,
+                borderRadius: DriverRadius.lg,
                 border: Border.all(
-                  color: hasPhoto ? AppColors.success : widget.accent,
+                  color: hasPhoto ? DriverColors.success : widget.accent,
                   width: hasPhoto ? 2 : 1.5,
                 ),
               ),
@@ -275,22 +276,22 @@ class _DriverProofPhotoFieldState extends State<DriverProofPhotoField> {
                           vertical: AppSpacing.sm,
                         ),
                         decoration: BoxDecoration(
-                          color: AppColors.primary.withValues(alpha: 0.88),
-                          borderRadius: AppRadius.full,
+                          color: DriverColors.primary.withValues(alpha: 0.88),
+                          borderRadius: DriverRadius.full,
                         ),
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             const Icon(
                               Icons.camera_alt_rounded,
-                              color: AppColors.textOnDark,
+                              color: DriverColors.textOnDark,
                               size: 17,
                             ),
                             const SizedBox(width: AppSpacing.xs),
                             Text(
                               'Chụp lại',
                               style: AppTextStyles.labelSmall.copyWith(
-                                color: AppColors.textOnDark,
+                                color: DriverColors.textOnDark,
                                 fontWeight: FontWeight.w800,
                               ),
                             ),
@@ -306,7 +307,9 @@ class _DriverProofPhotoFieldState extends State<DriverProofPhotoField> {
         const SizedBox(height: AppSpacing.xs),
         Text(
           'Thời gian, GPS và địa chỉ được đóng dấu trực tiếp trong ảnh.',
-          style: AppTextStyles.bodySmall.copyWith(color: AppColors.textMuted),
+          style: AppTextStyles.bodySmall.copyWith(
+            color: DriverColors.textMuted,
+          ),
         ),
       ],
     );
@@ -356,7 +359,7 @@ class _EmptyPhotoState extends StatelessWidget {
               isCapturing ? 'Đang mở máy ảnh...' : 'Chạm để chụp ảnh',
               textAlign: TextAlign.center,
               style: AppTextStyles.labelMedium.copyWith(
-                color: AppColors.textPrimary,
+                color: DriverColors.textPrimary,
                 fontWeight: FontWeight.w800,
               ),
             ),
@@ -365,7 +368,7 @@ class _EmptyPhotoState extends StatelessWidget {
               guidance,
               textAlign: TextAlign.center,
               style: AppTextStyles.bodySmall.copyWith(
-                color: AppColors.textSecondary,
+                color: DriverColors.textSecondary,
               ),
             ),
           ],

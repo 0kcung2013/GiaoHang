@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../core/theme/mobile_ui_style.dart';
 import 'package:flutter/services.dart';
 import 'package:giaohang_design/giaohang_design.dart';
 
@@ -82,19 +83,24 @@ class _PasswordRecoveryScreenState extends State<PasswordRecoveryScreen> {
   Widget build(BuildContext context) => AnnotatedRegion<SystemUiOverlayStyle>(
     value: SystemUiOverlayStyle.dark,
     child: Scaffold(
-      backgroundColor: AppColors.bgCard,
+      backgroundColor: MobileUiStyle.of(context).bgCard,
       appBar: AppBar(
-        backgroundColor: AppColors.bgCard,
-        surfaceTintColor: AppColors.bgCard,
+        backgroundColor: MobileUiStyle.of(context).bgCard,
+        surfaceTintColor: MobileUiStyle.of(context).bgCard,
         elevation: 0,
         leading: IconButton(
           tooltip: PasswordRecoveryStrings.back,
           onPressed: () => Navigator.maybePop(context),
-          icon: const Icon(Icons.arrow_back_rounded, color: AppColors.primary),
+          icon: Icon(
+            Icons.arrow_back_rounded,
+            color: MobileUiStyle.of(context).primary,
+          ),
         ),
         title: Text(
           AuthStrings.appName,
-          style: AppTextStyles.headingSmall.copyWith(color: AppColors.primary),
+          style: AppTextStyles.headingSmall.copyWith(
+            color: MobileUiStyle.of(context).primary,
+          ),
         ),
         centerTitle: true,
       ),
@@ -171,14 +177,18 @@ class _PasswordRecoveryScreenState extends State<PasswordRecoveryScreen> {
                             ? null
                             : _submit,
                         style: FilledButton.styleFrom(
-                          backgroundColor: AppColors.accent,
-                          foregroundColor: AppColors.primary,
-                          disabledBackgroundColor: AppColors.accentLight,
-                          disabledForegroundColor: AppColors.textSecondary,
+                          backgroundColor: MobileUiStyle.of(context).accent,
+                          foregroundColor: MobileUiStyle.of(context).primary,
+                          disabledBackgroundColor: MobileUiStyle.of(
+                            context,
+                          ).accentLight,
+                          disabledForegroundColor: MobileUiStyle.of(
+                            context,
+                          ).textSecondary,
                           minimumSize: const Size.fromHeight(56),
                           padding: const EdgeInsets.all(AppSpacing.lg),
-                          shape: const RoundedRectangleBorder(
-                            borderRadius: AppRadius.lg,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: MobileUiStyle.of(context).radius.lg,
                           ),
                           textStyle: AppTextStyles.labelLarge,
                         ),
@@ -199,7 +209,7 @@ class _PasswordRecoveryScreenState extends State<PasswordRecoveryScreen> {
                         const SizedBox(height: AppSpacing.sm),
                         TextButton(
                           style: TextButton.styleFrom(
-                            foregroundColor: AppColors.primary,
+                            foregroundColor: MobileUiStyle.of(context).primary,
                             minimumSize: const Size(48, 48),
                             textStyle: AppTextStyles.labelMedium,
                           ),
@@ -217,7 +227,7 @@ class _PasswordRecoveryScreenState extends State<PasswordRecoveryScreen> {
                         ),
                         TextButton(
                           style: TextButton.styleFrom(
-                            foregroundColor: AppColors.primary,
+                            foregroundColor: MobileUiStyle.of(context).primary,
                             minimumSize: const Size(48, 48),
                             textStyle: AppTextStyles.labelMedium,
                           ),
@@ -237,17 +247,19 @@ class _PasswordRecoveryScreenState extends State<PasswordRecoveryScreen> {
                         Row(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Icon(
+                            Icon(
                               Icons.shield_outlined,
                               size: 18,
-                              color: AppColors.textSecondary,
+                              color: MobileUiStyle.of(context).textSecondary,
                             ),
                             const SizedBox(width: AppSpacing.sm),
                             Expanded(
                               child: Text(
                                 PasswordRecoveryStrings.securityNote,
                                 style: AppTextStyles.bodySmall.copyWith(
-                                  color: AppColors.textSecondary,
+                                  color: MobileUiStyle.of(
+                                    context,
+                                  ).textSecondary,
                                 ),
                               ),
                             ),

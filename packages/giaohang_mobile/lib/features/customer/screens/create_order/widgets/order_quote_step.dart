@@ -74,7 +74,7 @@ class OrderQuoteStep extends StatelessWidget {
                     child: Text(
                       PlatformFeeText.baseQuoteHint,
                       style: AppTextStyles.bodySmall.copyWith(
-                        color: AppColors.textSecondary,
+                        color: SoftMinimalismColors.muted,
                       ),
                     ),
                   ),
@@ -100,9 +100,8 @@ class _PriceCard extends StatelessWidget {
       padding: const EdgeInsets.all(AppSpacing.xl),
       decoration: BoxDecoration(
         color: AppColors.bgCard,
-        borderRadius: AppRadius.xl2,
-        border: Border.all(color: AppColors.border),
-        boxShadow: AppShadow.card,
+        borderRadius: SoftMinimalismRadius.card,
+        border: Border.all(color: SoftMinimalismColors.outline),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -113,12 +112,12 @@ class _PriceCard extends StatelessWidget {
                 width: 48,
                 height: 48,
                 decoration: const BoxDecoration(
-                  color: AppColors.accentLight,
+                  color: SoftMinimalismColors.accentTint,
                   borderRadius: AppRadius.lg,
                 ),
                 child: const Icon(
                   Icons.receipt_long_rounded,
-                  color: AppColors.accent,
+                  color: SoftMinimalismColors.accent,
                 ),
               ),
               const SizedBox(width: AppSpacing.md),
@@ -129,7 +128,7 @@ class _PriceCard extends StatelessWidget {
                     Text(
                       'Phí giao hàng',
                       style: AppTextStyles.labelMedium.copyWith(
-                        color: AppColors.textSecondary,
+                        color: SoftMinimalismColors.muted,
                       ),
                     ),
                     FittedBox(
@@ -139,7 +138,7 @@ class _PriceCard extends StatelessWidget {
                         formatDeliveryFee(quote.deliveryFee),
                         maxLines: 1,
                         style: AppTextStyles.displayMedium.copyWith(
-                          color: AppColors.accent,
+                          color: SoftMinimalismColors.ink,
                           fontWeight: FontWeight.w900,
                         ),
                       ),
@@ -164,7 +163,7 @@ class _PriceCard extends StatelessWidget {
           Text(
             DeliveryEtaStrings.afterAssignment,
             style: AppTextStyles.labelSmall.copyWith(
-              color: AppColors.textSecondary,
+              color: SoftMinimalismColors.muted,
             ),
           ),
           if (isTrafficDemo) ...[
@@ -172,7 +171,7 @@ class _PriceCard extends StatelessWidget {
             Text(
               TrafficDemoStrings.forecastNote,
               style: AppTextStyles.labelSmall.copyWith(
-                color: AppColors.textSecondary,
+                color: SoftMinimalismColors.muted,
               ),
             ),
           ],
@@ -235,7 +234,7 @@ class _Metric extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(AppSpacing.md),
       decoration: const BoxDecoration(
-        color: AppColors.bgLight,
+        color: SoftMinimalismColors.tint,
         borderRadius: AppRadius.lg,
       ),
       child: Row(
@@ -249,13 +248,13 @@ class _Metric extends StatelessWidget {
                 Text(
                   label,
                   style: AppTextStyles.labelSmall.copyWith(
-                    color: AppColors.textSecondary,
+                    color: SoftMinimalismColors.muted,
                   ),
                 ),
                 Text(
                   value,
                   style: AppTextStyles.labelMedium.copyWith(
-                    color: AppColors.textPrimary,
+                    color: SoftMinimalismColors.ink,
                     fontWeight: FontWeight.w800,
                   ),
                 ),
@@ -282,9 +281,9 @@ class _RouteCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(AppSpacing.lg),
       decoration: BoxDecoration(
-        color: AppColors.bgCard,
-        borderRadius: AppRadius.lg,
-        border: Border.all(color: AppColors.border),
+        color: SoftMinimalismColors.surface,
+        borderRadius: SoftMinimalismRadius.card,
+        border: Border.all(color: SoftMinimalismColors.outline),
       ),
       child: Column(
         children: [
@@ -296,7 +295,7 @@ class _RouteCard extends StatelessWidget {
           ),
           const Padding(
             padding: EdgeInsets.symmetric(vertical: AppSpacing.sm),
-            child: Divider(color: AppColors.border),
+            child: Divider(color: SoftMinimalismColors.outline),
           ),
           _Stop(
             icon: Icons.location_on_rounded,
@@ -344,7 +343,7 @@ class _Stop extends StatelessWidget {
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
                 style: AppTextStyles.bodyMedium.copyWith(
-                  color: AppColors.textPrimary,
+                  color: SoftMinimalismColors.ink,
                   fontWeight: FontWeight.w600,
                 ),
               ),

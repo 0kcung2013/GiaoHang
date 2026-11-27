@@ -48,7 +48,7 @@ void main() {
     );
 
     expect(find.text('Nguyễn Minh Tài'), findsOneWidget);
-    expect(find.text('ĐÃ XÁC MINH'), findsOneWidget);
+    expect(find.text('Đã xác minh'), findsOneWidget);
     expect(find.text('Honda Air Blade'), findsOneWidget);
     expect(find.text('59-X1 123.45'), findsOneWidget);
     expect(find.text('2/3 giấy tờ đã cập nhật'), findsOneWidget);
@@ -82,9 +82,7 @@ void main() {
     },
   );
 
-  testWidgets('verification details expand from the compact summary', (
-    tester,
-  ) async {
+  testWidgets('verification details can collapse and reopen', (tester) async {
     await tester.pumpWidget(
       _testApp(
         const SingleChildScrollView(child: DriverVerificationCard(data: data)),
@@ -93,6 +91,10 @@ void main() {
     );
 
     expect(find.text('2/3 giấy tờ đã cập nhật'), findsOneWidget);
+    expect(find.text('Căn cước công dân'), findsOneWidget);
+    await tester.tap(find.text('Hồ sơ xác minh'));
+    await tester.pumpAndSettle();
+    expect(find.text('Căn cước công dân'), findsNothing);
     await tester.tap(find.text('Hồ sơ xác minh'));
     await tester.pumpAndSettle();
 
@@ -110,8 +112,8 @@ void main() {
       );
 
       expect(find.text('Đang tải hồ sơ tài xế…'), findsOneWidget);
-      expect(find.text('128 Chuyến giao'), findsNothing);
-      expect(find.text('ĐÃ XÁC MINH'), findsNothing);
+      expect(find.text('128'), findsNothing);
+      expect(find.text('Đã xác minh'), findsNothing);
     },
   );
 

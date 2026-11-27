@@ -26,7 +26,7 @@ class BusinessWorkspaceLinks extends StatelessWidget {
           icon: Icons.account_balance_wallet_outlined,
           onTap: () => onOpen(
             Scaffold(
-              backgroundColor: AppColors.bgLight,
+              backgroundColor: SoftMinimalismColors.background,
               appBar: businessAppBar(BusinessText.mainWallet),
               body: const SafeArea(
                 top: false,
@@ -43,7 +43,7 @@ class BusinessWorkspaceLinks extends StatelessWidget {
           ('transactions', BusinessText.transactions, Icons.swap_horiz_rounded),
           ('audit', BusinessText.audit, Icons.history_rounded),
         ]) ...[
-          const Divider(height: 1, color: AppColors.border),
+          const Divider(height: 1, color: SoftMinimalismColors.outline),
           BusinessNavigationTile(
             title: entry.$2,
             icon: entry.$3,
@@ -56,7 +56,7 @@ class BusinessWorkspaceLinks extends StatelessWidget {
             ),
           ),
         ],
-        const Divider(height: 1, color: AppColors.border),
+        const Divider(height: 1, color: SoftMinimalismColors.outline),
         BusinessNavigationTile(
           title: BusinessReportStrings.title,
           icon: Icons.summarize_outlined,

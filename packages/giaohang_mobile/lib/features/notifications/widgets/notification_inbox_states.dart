@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../core/theme/mobile_ui_style.dart';
 
 import 'package:giaohang_design/giaohang_design.dart';
 import '../notification_strings.dart';
@@ -26,7 +27,7 @@ class NotificationInboxError extends StatelessWidget {
   Widget build(BuildContext context) {
     return _CenteredState(
       icon: Icons.cloud_off_rounded,
-      iconColor: AppColors.error,
+      iconColor: MobileUiStyle.of(context).error,
       title: NotificationStrings.loadErrorTitle,
       message: NotificationStrings.loadErrorMessage,
       action: SizedBox(
@@ -34,15 +35,17 @@ class NotificationInboxError extends StatelessWidget {
         child: FilledButton.icon(
           onPressed: onRetry,
           style: FilledButton.styleFrom(
-            backgroundColor: AppColors.primary,
-            foregroundColor: AppColors.textOnDark,
-            shape: const RoundedRectangleBorder(borderRadius: AppRadius.full),
+            backgroundColor: MobileUiStyle.of(context).primary,
+            foregroundColor: MobileUiStyle.of(context).textOnDark,
+            shape: RoundedRectangleBorder(
+              borderRadius: MobileUiStyle.of(context).radius.full,
+            ),
           ),
           icon: const Icon(Icons.refresh_rounded, size: 20),
           label: Text(
             NotificationStrings.retry,
             style: AppTextStyles.labelMedium.copyWith(
-              color: AppColors.textOnDark,
+              color: MobileUiStyle.of(context).textOnDark,
             ),
           ),
         ),
@@ -62,7 +65,9 @@ class NotificationInboxEmpty extends StatelessWidget {
       icon: unreadOnly
           ? Icons.done_all_rounded
           : Icons.notifications_none_rounded,
-      iconColor: unreadOnly ? AppColors.success : AppColors.textMuted,
+      iconColor: unreadOnly
+          ? MobileUiStyle.of(context).success
+          : MobileUiStyle.of(context).textMuted,
       title: unreadOnly
           ? NotificationStrings.unreadEmptyTitle
           : NotificationStrings.emptyTitle,
@@ -103,7 +108,7 @@ class _CenteredState extends StatelessWidget {
                 height: 64,
                 decoration: BoxDecoration(
                   color: iconColor.withValues(alpha: 0.1),
-                  borderRadius: AppRadius.xl,
+                  borderRadius: MobileUiStyle.of(context).radius.xl,
                 ),
                 child: Icon(icon, size: 30, color: iconColor),
               ),
@@ -112,7 +117,7 @@ class _CenteredState extends StatelessWidget {
                 title,
                 textAlign: TextAlign.center,
                 style: AppTextStyles.headingSmall.copyWith(
-                  color: AppColors.textPrimary,
+                  color: MobileUiStyle.of(context).textPrimary,
                   fontWeight: FontWeight.w700,
                 ),
               ),
@@ -121,7 +126,7 @@ class _CenteredState extends StatelessWidget {
                 message,
                 textAlign: TextAlign.center,
                 style: AppTextStyles.bodySmall.copyWith(
-                  color: AppColors.textSecondary,
+                  color: MobileUiStyle.of(context).textSecondary,
                   height: 1.5,
                 ),
               ),
@@ -146,9 +151,9 @@ class _NotificationSkeleton extends StatelessWidget {
       height: 116,
       padding: const EdgeInsets.all(AppSpacing.lg),
       decoration: BoxDecoration(
-        color: AppColors.bgCard,
-        borderRadius: AppRadius.lg,
-        border: Border.all(color: AppColors.border),
+        color: MobileUiStyle.of(context).bgCard,
+        borderRadius: MobileUiStyle.of(context).radius.lg,
+        border: Border.all(color: MobileUiStyle.of(context).border),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -193,7 +198,7 @@ class _SkeletonBlock extends StatelessWidget {
       width: width,
       height: height,
       decoration: BoxDecoration(
-        color: AppColors.border.withValues(alpha: 0.72),
+        color: MobileUiStyle.of(context).border.withValues(alpha: 0.72),
         borderRadius: BorderRadius.circular(radius),
       ),
     );

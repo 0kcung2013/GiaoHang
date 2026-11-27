@@ -39,6 +39,25 @@ class AppColors {
   static const routeLine = Color(0xFF3B82F6); // Route line trên bản đồ
 }
 
+/// Shared palette for the approved Stitch design.
+abstract final class SoftMinimalismColors {
+  static const background = Color(0xFFF8F9FF);
+  static const surface = AppColors.bgCard;
+  static const ink = Color(0xFF0B1C30);
+  static const muted = Color(0xFF565E74);
+  static const tint = Color(0xFFEFF4FF);
+  static const outline = Color(0xFFE1E8F4);
+  static const accent = Color(0xFFF97316);
+  static const accentInk = Color(0xFF9D4300);
+  static const accentTint = Color(0xFFFFF0E7);
+}
+
+abstract final class SoftMinimalismRadius {
+  static const corner = Radius.circular(32);
+  static const card = BorderRadius.all(corner);
+  static const sheet = BorderRadius.vertical(top: corner);
+}
+
 /// Typography styles using Plus Jakarta Sans
 class AppTextStyles {
   static final _base = GoogleFonts.plusJakartaSans;

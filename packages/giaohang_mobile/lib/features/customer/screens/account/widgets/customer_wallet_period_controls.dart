@@ -28,7 +28,7 @@ class CustomerWalletPeriodControls extends StatelessWidget {
       decoration: BoxDecoration(
         color: AppColors.bgCard,
         borderRadius: AppRadius.xl,
-        border: Border.all(color: AppColors.border),
+        border: Border.all(color: SoftMinimalismColors.outline),
         boxShadow: AppShadow.subtle,
       ),
       child: Column(
@@ -48,7 +48,7 @@ class CustomerWalletPeriodControls extends StatelessWidget {
           const SizedBox(height: AppSpacing.xs),
           Container(
             decoration: const BoxDecoration(
-              color: AppColors.bgLight,
+              color: SoftMinimalismColors.background,
               borderRadius: AppRadius.lg,
             ),
             child: Row(
@@ -86,7 +86,7 @@ class CustomerWalletPeriodControls extends StatelessWidget {
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                   style: AppTextStyles.labelMedium.copyWith(
-                                    color: AppColors.textPrimary,
+                                    color: SoftMinimalismColors.ink,
                                     fontWeight: FontWeight.w800,
                                   ),
                                 ),
@@ -133,9 +133,11 @@ class CustomerWalletPeriodSummary extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.all(AppSpacing.md),
         decoration: BoxDecoration(
-          color: AppColors.bgWarm,
+          color: SoftMinimalismColors.tint,
           borderRadius: AppRadius.lg,
-          border: Border.all(color: AppColors.accent.withValues(alpha: 0.18)),
+          border: Border.all(
+            color: SoftMinimalismColors.accent.withValues(alpha: 0.18),
+          ),
         ),
         child: Row(
           children: [
@@ -147,7 +149,11 @@ class CustomerWalletPeriodSummary extends StatelessWidget {
                 color: AppColors.success,
               ),
             ),
-            Container(width: 1, height: 44, color: AppColors.border),
+            Container(
+              width: 1,
+              height: 44,
+              color: SoftMinimalismColors.outline,
+            ),
             Expanded(
               child: _FlowMetric(
                 icon: Icons.north_east_rounded,
@@ -168,7 +174,7 @@ class CustomerWalletPeriodSummary extends StatelessWidget {
               child: Text(
                 '$transactionCount GD',
                 style: AppTextStyles.labelSmall.copyWith(
-                  color: AppColors.textSecondary,
+                  color: SoftMinimalismColors.muted,
                   fontWeight: FontWeight.w800,
                 ),
               ),
@@ -209,7 +215,7 @@ class _FlowMetric extends StatelessWidget {
                   label,
                   maxLines: 1,
                   style: AppTextStyles.labelSmall.copyWith(
-                    color: AppColors.textSecondary,
+                    color: SoftMinimalismColors.muted,
                   ),
                 ),
               ),
@@ -256,7 +262,7 @@ class _PeriodOption extends StatelessWidget {
       selected: selected,
       label: 'Xem theo $label',
       child: Material(
-        color: selected ? AppColors.accent : Colors.transparent,
+        color: selected ? SoftMinimalismColors.ink : Colors.transparent,
         borderRadius: AppRadius.lg,
         child: InkWell(
           onTap: onTap,
@@ -268,8 +274,8 @@ class _PeriodOption extends StatelessWidget {
                 label,
                 style: AppTextStyles.labelMedium.copyWith(
                   color: selected
-                      ? AppColors.textOnAccent
-                      : AppColors.textSecondary,
+                      ? SoftMinimalismColors.surface
+                      : SoftMinimalismColors.muted,
                   fontWeight: FontWeight.w800,
                 ),
               ),
@@ -298,7 +304,7 @@ class _NavigationButton extends StatelessWidget {
       tooltip: tooltip,
       onPressed: onTap,
       constraints: const BoxConstraints.tightFor(width: 48, height: 48),
-      icon: Icon(icon, color: AppColors.textSecondary),
+      icon: Icon(icon, color: SoftMinimalismColors.muted),
     );
   }
 }

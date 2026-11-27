@@ -1,0 +1,6 @@
+Sửa DUY NHẤT tỷ lệ hình học của biểu đồ trong màn Thu nhập hiện tại. Các phần khác giữ nguyên.
+Ảnh vừa trả vẫn sai: cột T3 180k nhìn THẤP HƠN cột T5 160k. HTML dùng mỗi column flex-col h-full, bar height:100% nhưng các text "Cao nhất"/"180k"/"T3" chiếm cùng chiều cao và flex-shrink làm cột 180k bị co nhiều nhất. Chỉ sửa CSS của chart để biểu diễn dữ liệu chính xác:
+- Dùng cùng một vùng vẽ cột cao cố định, tất cả cột cùng đường đáy, KHÔNG để nhãn hoặc badge ăn vào chiều cao vùng cột. Các phần cột phải flex-shrink:0 (hoặc dùng SVG đúng tỷ lệ).
+- Ví dụ vùng cột 120px: T2=83.33px; T3=120px; T4=63.33px; T5=106.67px; T6=94.67px; T7=45.33px; CN=0px. Có thể dùng tỷ lệ khác nhưng tỷ lệ phải giữ đúng.
+- Đặt giá trị và nhãn ngày ngoài vùng cột hoặc bằng absolute, không làm co cột. Có thể bỏ badge "Cao nhất" nếu không còn đủ chỗ. T3 phải cao nhất rõ ràng và 180k đọc đủ.
+- Không thêm dữ liệu, chú thích kỹ thuật, layout mới hoặc thay đổi phong cách. Chỉ trả lại màn Thu nhập đã sửa.

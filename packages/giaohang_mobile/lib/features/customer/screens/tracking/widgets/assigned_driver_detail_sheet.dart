@@ -10,6 +10,7 @@ void showAssignedDriverDetailSheet(
   BuildContext context,
   DriverModel driver, {
   required VoidCallback onChat,
+  bool useSoftMinimalism = false,
 }) {
   final name = (driver.fullName?.trim().isNotEmpty ?? false)
       ? driver.fullName!.trim()
@@ -24,8 +25,10 @@ void showAssignedDriverDetailSheet(
     isScrollControlled: true,
     useSafeArea: true,
     backgroundColor: AppColors.bgCard,
-    shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+    shape: RoundedRectangleBorder(
+      borderRadius: useSoftMinimalism
+          ? SoftMinimalismRadius.sheet
+          : const BorderRadius.vertical(top: Radius.circular(20)),
     ),
     builder: (ctx) {
       final bottomInset = MediaQuery.viewInsetsOf(ctx).bottom;
@@ -104,6 +107,7 @@ void showAssignedDriverDetailSheet(
                         icon: Icons.phone_rounded,
                         label: 'Gọi ngay',
                         filled: true,
+                        toned: useSoftMinimalism,
                         enabled: hasPhone,
                         onTap: hasPhone
                             ? () => launchDriverTel(ctx, phone)
@@ -116,6 +120,7 @@ void showAssignedDriverDetailSheet(
                         icon: Icons.chat_bubble_outline_rounded,
                         label: 'Chat',
                         filled: false,
+                        toned: useSoftMinimalism,
                         enabled: true,
                         onTap: () {
                           Navigator.pop(ctx);

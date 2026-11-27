@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'driver_ui_tokens.dart';
 
 import 'package:giaohang_design/giaohang_design.dart';
 import '../../../../core/location/driver_location_producer_policy.dart';
@@ -41,15 +42,15 @@ class DriverGpsLocationActions extends StatelessWidget {
             icon: const Icon(Icons.route_rounded),
             label: Text(currentDemoLabel),
             style: OutlinedButton.styleFrom(
-              foregroundColor: AppColors.accent,
-              disabledForegroundColor: AppColors.textMuted,
+              foregroundColor: DriverColors.accentInk,
+              disabledForegroundColor: DriverColors.textMuted,
               side: BorderSide(
                 color: isApplying
-                    ? AppColors.border
-                    : AppColors.accent.withValues(alpha: 0.45),
+                    ? DriverColors.border
+                    : DriverColors.accent.withValues(alpha: 0.45),
               ),
               textStyle: AppTextStyles.labelLarge,
-              shape: RoundedRectangleBorder(borderRadius: AppRadius.full),
+              shape: RoundedRectangleBorder(borderRadius: DriverRadius.full),
             ),
           ),
         ),
@@ -62,12 +63,12 @@ class DriverGpsLocationActions extends StatelessWidget {
             icon: const Icon(Icons.location_city_rounded),
             label: Text(demoLabel),
             style: FilledButton.styleFrom(
-              backgroundColor: AppColors.accent,
-              foregroundColor: AppColors.textOnAccent,
-              disabledBackgroundColor: AppColors.accentLight,
-              disabledForegroundColor: AppColors.textMuted,
+              backgroundColor: DriverColors.accent,
+              foregroundColor: DriverColors.textOnAccent,
+              disabledBackgroundColor: DriverColors.accentLight,
+              disabledForegroundColor: DriverColors.textMuted,
               textStyle: AppTextStyles.labelLarge,
-              shape: RoundedRectangleBorder(borderRadius: AppRadius.full),
+              shape: RoundedRectangleBorder(borderRadius: DriverRadius.full),
             ),
           ),
         ),

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../core/theme/mobile_ui_style.dart';
 import 'package:flutter/services.dart';
 import 'package:giaohang_design/giaohang_design.dart';
 
@@ -64,50 +65,60 @@ class _RecoveryFieldState extends State<RecoveryField> {
     textAlign: widget.code ? TextAlign.center : TextAlign.start,
     style: widget.code
         ? AppTextStyles.displayMedium.copyWith(
-            color: AppColors.primary,
+            color: MobileUiStyle.of(context).primary,
             letterSpacing: AppSpacing.sm,
           )
-        : AppTextStyles.bodyLarge.copyWith(color: AppColors.textPrimary),
-    cursorColor: AppColors.primary,
+        : AppTextStyles.bodyLarge.copyWith(
+            color: MobileUiStyle.of(context).textPrimary,
+          ),
+    cursorColor: MobileUiStyle.of(context).primary,
     decoration: InputDecoration(
       labelText: widget.label,
       hintText: widget.hint,
       floatingLabelBehavior: FloatingLabelBehavior.always,
       labelStyle: AppTextStyles.labelLarge.copyWith(
-        color: AppColors.textSecondary,
+        color: MobileUiStyle.of(context).textSecondary,
       ),
       hintStyle: AppTextStyles.bodyMedium.copyWith(
-        color: AppColors.textSecondary,
+        color: MobileUiStyle.of(context).textSecondary,
         letterSpacing: 0,
       ),
       filled: true,
-      fillColor: AppColors.bgLight,
+      fillColor: MobileUiStyle.of(context).bgLight,
       contentPadding: const EdgeInsets.all(AppSpacing.lg),
       errorMaxLines: 3,
-      errorStyle: AppTextStyles.bodySmall.copyWith(color: AppColors.error),
-      border: const OutlineInputBorder(
-        borderRadius: AppRadius.lg,
-        borderSide: BorderSide(color: AppColors.border),
+      errorStyle: AppTextStyles.bodySmall.copyWith(
+        color: MobileUiStyle.of(context).error,
       ),
-      enabledBorder: const OutlineInputBorder(
-        borderRadius: AppRadius.lg,
-        borderSide: BorderSide(color: AppColors.border),
+      border: OutlineInputBorder(
+        borderRadius: MobileUiStyle.of(context).radius.lg,
+        borderSide: BorderSide(color: MobileUiStyle.of(context).border),
       ),
-      disabledBorder: const OutlineInputBorder(
-        borderRadius: AppRadius.lg,
-        borderSide: BorderSide(color: AppColors.border),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: MobileUiStyle.of(context).radius.lg,
+        borderSide: BorderSide(color: MobileUiStyle.of(context).border),
       ),
-      focusedBorder: const OutlineInputBorder(
-        borderRadius: AppRadius.lg,
-        borderSide: BorderSide(color: AppColors.primary, width: 1.5),
+      disabledBorder: OutlineInputBorder(
+        borderRadius: MobileUiStyle.of(context).radius.lg,
+        borderSide: BorderSide(color: MobileUiStyle.of(context).border),
       ),
-      errorBorder: const OutlineInputBorder(
-        borderRadius: AppRadius.lg,
-        borderSide: BorderSide(color: AppColors.error),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: MobileUiStyle.of(context).radius.lg,
+        borderSide: BorderSide(
+          color: MobileUiStyle.of(context).primary,
+          width: 1.5,
+        ),
       ),
-      focusedErrorBorder: const OutlineInputBorder(
-        borderRadius: AppRadius.lg,
-        borderSide: BorderSide(color: AppColors.error, width: 1.5),
+      errorBorder: OutlineInputBorder(
+        borderRadius: MobileUiStyle.of(context).radius.lg,
+        borderSide: BorderSide(color: MobileUiStyle.of(context).error),
+      ),
+      focusedErrorBorder: OutlineInputBorder(
+        borderRadius: MobileUiStyle.of(context).radius.lg,
+        borderSide: BorderSide(
+          color: MobileUiStyle.of(context).error,
+          width: 1.5,
+        ),
       ),
       suffixIcon: widget.password
           ? IconButton(
@@ -118,7 +129,7 @@ class _RecoveryFieldState extends State<RecoveryField> {
               onPressed: widget.enabled
                   ? () => setState(() => _obscure = !_obscure)
                   : null,
-              color: AppColors.textSecondary,
+              color: MobileUiStyle.of(context).textSecondary,
               icon: Icon(
                 _obscure
                     ? Icons.visibility_off_rounded

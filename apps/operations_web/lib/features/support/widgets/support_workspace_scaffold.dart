@@ -4,10 +4,20 @@ import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../constants/support_ticket_strings.dart';
+import 'support_ops_style.dart';
 import 'support_workspace_theme.dart';
 import '../notifications/support_request_bell.dart';
 import '../../support_reviews/support_review_labels.dart';
+import '../../system_announcements/system_announcement_strings.dart';
 import '../../../core/widgets/admin_workspace_scope.dart';
+
+abstract final class _NavigationColors {
+  static const background = Color(0xFF10232D);
+  static const border = Color(0xFF2A414B);
+  static const selected = Color(0xFF204840);
+  static const accent = Color(0xFF72DFBF);
+  static const text = Color(0xFFD3E3E6);
+}
 
 enum SupportWorkspaceSection {
   risks,
@@ -17,6 +27,7 @@ enum SupportWorkspaceSection {
   monitoring,
   transactions,
   accounts,
+  announcements,
 }
 
 class SupportWorkspaceScaffold extends StatelessWidget {
@@ -36,21 +47,24 @@ class SupportWorkspaceScaffold extends StatelessWidget {
         if (AdminWorkspaceScope.contains(context)) return body;
         final desktop = constraints.maxWidth >= 960;
         return Scaffold(
-          backgroundColor: AppColors.bgLight,
+          backgroundColor: SupportOpsColors.workspaceBg,
           appBar: desktop
               ? null
               : AppBar(
-                  toolbarHeight: 64,
+                  toolbarHeight: 60,
+                  foregroundColor: _NavigationColors.text,
                   titleSpacing: AppSpacing.screenH,
                   title: const _WorkspaceBrand(),
-                  backgroundColor: AppColors.bgCard,
-                  surfaceTintColor: AppColors.bgCard,
+                  backgroundColor: _NavigationColors.background,
+                  surfaceTintColor: _NavigationColors.background,
                   scrolledUnderElevation: 0,
                   shape: const Border(
-                    bottom: BorderSide(color: AppColors.border),
+                    bottom: BorderSide(color: _NavigationColors.border),
                   ),
                   actions: [
-                    const SupportRequestBell(),
+                    const SupportRequestBell(
+                      foregroundColor: _NavigationColors.accent,
+                    ),
                     IconButton(
                       tooltip: SupportTicketStrings.signOut,
                       onPressed: () => _signOut(context),
@@ -73,8 +87,10 @@ class SupportWorkspaceScaffold extends StatelessWidget {
                   top: false,
                   child: DecoratedBox(
                     decoration: const BoxDecoration(
-                      color: AppColors.bgCard,
-                      border: Border(top: BorderSide(color: AppColors.border)),
+                      color: _NavigationColors.background,
+                      border: Border(
+                        top: BorderSide(color: _NavigationColors.border),
+                      ),
                     ),
                     child: Padding(
                       padding: const EdgeInsets.all(AppSpacing.sm),
@@ -90,6 +106,7 @@ class SupportWorkspaceScaffold extends StatelessWidget {
                               SupportWorkspaceSection.monitoring,
                               SupportWorkspaceSection.transactions,
                               SupportWorkspaceSection.accounts,
+                              SupportWorkspaceSection.announcements,
                             ])
                               SizedBox(
                                 width:
@@ -123,21 +140,26 @@ class _DesktopNavigation extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     width: 224,
     decoration: const BoxDecoration(
-      color: AppColors.bgCard,
-      border: Border(right: BorderSide(color: AppColors.border)),
+      color: _NavigationColors.background,
+      border: Border(right: BorderSide(color: _NavigationColors.border)),
     ),
     child: SafeArea(
       child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.lg),
+        padding: const EdgeInsets.fromLTRB(
+          AppSpacing.md,
+          AppSpacing.lg,
+          AppSpacing.md,
+          AppSpacing.md,
+        ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             const Padding(
-              padding: EdgeInsets.only(bottom: AppSpacing.xl2),
+              padding: EdgeInsets.only(bottom: AppSpacing.xl),
               child: Row(
                 children: [
                   Expanded(child: _WorkspaceBrand()),
-                  SupportRequestBell(),
+                  SupportRequestBell(foregroundColor: _NavigationColors.accent),
                 ],
               ),
             ),
@@ -151,6 +173,7 @@ class _DesktopNavigation extends StatelessWidget {
                       SupportWorkspaceSection.risks,
                       SupportWorkspaceSection.reviews,
                       SupportWorkspaceSection.monitoring,
+                      SupportWorkspaceSection.announcements,
                     ]) ...[
                       _WorkspaceDestination(
                         section: section,
@@ -168,7 +191,7 @@ class _DesktopNavigation extends StatelessWidget {
                       child: Text(
                         SupportTicketStrings.lookupGroup,
                         style: AppTextStyles.labelSmall.copyWith(
-                          color: AppColors.textSecondary,
+                          color: _NavigationColors.text,
                         ),
                       ),
                     ),
@@ -190,7 +213,7 @@ class _DesktopNavigation extends StatelessWidget {
             TextButton.icon(
               onPressed: () => _signOut(context),
               style: TextButton.styleFrom(
-                foregroundColor: AppColors.textSecondary,
+                foregroundColor: _NavigationColors.text,
                 minimumSize: const Size(48, 48),
                 alignment: Alignment.centerLeft,
                 textStyle: AppTextStyles.labelMedium,
@@ -212,16 +235,28 @@ class _WorkspaceBrand extends StatelessWidget {
   Widget build(BuildContext context) => Row(
     children: [
       Container(
-        width: 40,
-        height: 40,
+        width: 32,
+        height: 32,
         decoration: const BoxDecoration(
-          color: AppColors.accentLight,
-          borderRadius: AppRadius.md,
+          color: _NavigationColors.accent,
+          borderRadius: AppRadius.sm,
         ),
-        child: const Icon(Icons.support_agent_rounded, color: AppColors.accent),
+        child: const Icon(
+          Icons.headset_mic_rounded,
+          color: _NavigationColors.background,
+          size: 18,
+        ),
       ),
-      const SizedBox(width: AppSpacing.md),
-      Flexible(child: Text('CSKH', style: AppTextStyles.headingSmall)),
+      const SizedBox(width: 10),
+      Flexible(
+        child: Text(
+          'CSKH',
+          style: AppTextStyles.headingSmall.copyWith(
+            color: _NavigationColors.text,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+      ),
     ],
   );
 }
@@ -244,6 +279,7 @@ class _WorkspaceDestination extends StatelessWidget {
     SupportWorkspaceSection.monitoring => SupportTicketStrings.monitoring,
     SupportWorkspaceSection.accounts => SupportTicketStrings.accounts,
     SupportWorkspaceSection.transactions => SupportTicketStrings.transactions,
+    SupportWorkspaceSection.announcements => SystemAnnouncementStrings.title,
   };
   IconData get icon => switch (section) {
     SupportWorkspaceSection.risks => Icons.shield_outlined,
@@ -254,6 +290,7 @@ class _WorkspaceDestination extends StatelessWidget {
     SupportWorkspaceSection.accounts => Icons.people_alt_outlined,
     SupportWorkspaceSection.transactions =>
       Icons.account_balance_wallet_outlined,
+    SupportWorkspaceSection.announcements => Icons.campaign_outlined,
   };
   String get route => switch (section) {
     SupportWorkspaceSection.risks => '/support-risk',
@@ -263,38 +300,44 @@ class _WorkspaceDestination extends StatelessWidget {
     SupportWorkspaceSection.monitoring => '/support-monitoring',
     SupportWorkspaceSection.accounts => '/support-accounts',
     SupportWorkspaceSection.transactions => '/support-transactions',
+    SupportWorkspaceSection.announcements => '/support-announcements',
   };
 
   @override
   Widget build(BuildContext context) {
-    final color = selected ? AppColors.primary : AppColors.textSecondary;
+    final textColor = selected
+        ? _NavigationColors.accent
+        : _NavigationColors.text;
     final symbol = Icon(
       icon,
-      size: 22,
-      color: selected ? AppColors.accent : color,
+      size: 20,
+      color: selected ? _NavigationColors.accent : _NavigationColors.text,
     );
     final text = Text(
       label,
       textAlign: compact ? TextAlign.center : TextAlign.start,
-      style: AppTextStyles.labelMedium.copyWith(color: color),
+      style: AppTextStyles.labelMedium.copyWith(
+        color: textColor,
+        fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+      ),
     );
     return Semantics(
       button: true,
       selected: selected,
       label: label,
       child: Material(
-        color: selected ? AppColors.bgLight : Colors.transparent,
+        color: selected ? _NavigationColors.selected : Colors.transparent,
         borderRadius: AppRadius.md,
         child: InkWell(
           onTap: () => context.go(route),
-          hoverColor: AppColors.bgLight,
-          focusColor: AppColors.accentLight,
+          hoverColor: _NavigationColors.border,
+          focusColor: _NavigationColors.selected,
           borderRadius: AppRadius.md,
           child: Container(
-            constraints: const BoxConstraints(minHeight: 52),
+            constraints: const BoxConstraints(minHeight: 42),
             padding: EdgeInsets.symmetric(
-              horizontal: compact ? AppSpacing.xs : AppSpacing.md,
-              vertical: AppSpacing.md,
+              horizontal: compact ? AppSpacing.xs : 12,
+              vertical: 8,
             ),
             child: compact
                 ? Column(
@@ -308,8 +351,17 @@ class _WorkspaceDestination extends StatelessWidget {
                 : Row(
                     children: [
                       symbol,
-                      const SizedBox(width: AppSpacing.sm),
+                      const SizedBox(width: 10),
                       Expanded(child: text),
+                      if (selected)
+                        Container(
+                          width: 5,
+                          height: 5,
+                          decoration: const BoxDecoration(
+                            color: _NavigationColors.accent,
+                            shape: BoxShape.circle,
+                          ),
+                        ),
                     ],
                   ),
           ),

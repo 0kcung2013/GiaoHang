@@ -48,6 +48,7 @@ List<ViolationRow> violationRows(Object? value) => [
 
 const driverViolationsTitle = 'Điểm vi phạm';
 const driverViolationsPath = '/driver-violations';
+const driverViolationsTabIndex = 6;
 
 String proofStageLabel(Object? stage) => switch (stage) {
   'pickup' => 'Ảnh lấy hàng',

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../core/theme/mobile_ui_style.dart';
 import 'package:giaohang_design/giaohang_design.dart';
 import 'package:giaohang_domain/giaohang_domain.dart';
 
@@ -41,9 +42,9 @@ class ReturnBottomPanel extends StatelessWidget {
 
     return Material(
       key: const Key('return-bottom-panel'),
-      color: AppColors.bgCard,
+      color: MobileUiStyle.of(context).bgCard,
       elevation: 16,
-      shadowColor: AppColors.primary.withValues(alpha: 0.22),
+      shadowColor: MobileUiStyle.of(context).primary.withValues(alpha: 0.22),
       borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
       child: SafeArea(
         top: false,
@@ -66,12 +67,12 @@ class ReturnBottomPanel extends StatelessWidget {
                       width: 32,
                       height: 32,
                       decoration: BoxDecoration(
-                        color: AppColors.accentLight,
-                        borderRadius: AppRadius.sm,
+                        color: MobileUiStyle.of(context).accentLight,
+                        borderRadius: MobileUiStyle.of(context).radius.sm,
                       ),
-                      child: const Icon(
+                      child: Icon(
                         Icons.keyboard_return_rounded,
-                        color: AppColors.accent,
+                        color: MobileUiStyle.of(context).accent,
                         size: 20,
                       ),
                     ),
@@ -91,7 +92,7 @@ class ReturnBottomPanel extends StatelessWidget {
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: AppTextStyles.labelSmall.copyWith(
-                              color: AppColors.textSecondary,
+                              color: MobileUiStyle.of(context).textSecondary,
                             ),
                           ),
                         ],
@@ -123,7 +124,7 @@ class ReturnBottomPanel extends StatelessWidget {
                         child: _MetricItem(
                           icon: Icons.payments_rounded,
                           label: '+${formatVnd(mission.driverReturnEarning)}',
-                          foreground: AppColors.success,
+                          foreground: MobileUiStyle.of(context).success,
                         ),
                       ),
                     ),
@@ -140,18 +141,22 @@ class ReturnBottomPanel extends StatelessWidget {
                         vertical: AppSpacing.xs,
                       ),
                       decoration: BoxDecoration(
-                        color: AppColors.warning.withValues(alpha: 0.12),
-                        borderRadius: AppRadius.md,
+                        color: MobileUiStyle.of(
+                          context,
+                        ).warning.withValues(alpha: 0.12),
+                        borderRadius: MobileUiStyle.of(context).radius.md,
                         border: Border.all(
-                          color: AppColors.warning.withValues(alpha: 0.4),
+                          color: MobileUiStyle.of(
+                            context,
+                          ).warning.withValues(alpha: 0.4),
                         ),
                       ),
                       child: Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Icon(
+                          Icon(
                             Icons.near_me_outlined,
-                            color: AppColors.warning,
+                            color: MobileUiStyle.of(context).warning,
                             size: 18,
                           ),
                           const SizedBox(width: AppSpacing.sm),
@@ -163,7 +168,7 @@ class ReturnBottomPanel extends StatelessWidget {
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,
                               style: AppTextStyles.bodySmall.copyWith(
-                                color: AppColors.textPrimary,
+                                color: MobileUiStyle.of(context).textPrimary,
                                 height: 1.35,
                               ),
                             ),
@@ -180,7 +185,7 @@ class ReturnBottomPanel extends StatelessWidget {
                     child: Text(
                       error!,
                       style: AppTextStyles.bodySmall.copyWith(
-                        color: AppColors.error,
+                        color: MobileUiStyle.of(context).error,
                       ),
                     ),
                   ),
@@ -194,7 +199,7 @@ class ReturnBottomPanel extends StatelessWidget {
                       onPressed: actionEnabled ? onCancelReturn : null,
                       style: TextButton.styleFrom(
                         textStyle: AppTextStyles.labelMedium,
-                        foregroundColor: AppColors.info,
+                        foregroundColor: MobileUiStyle.of(context).info,
                         minimumSize: const Size(0, 48),
                       ),
                       icon: const Icon(Icons.undo_rounded, size: 20),
@@ -219,7 +224,9 @@ class ReturnBottomPanel extends StatelessWidget {
                         label: approved
                             ? ReturnNavigationStrings.swipeStartReturn
                             : ReturnNavigationStrings.swipeConfirmHandoff,
-                        accent: approved ? AppColors.accent : AppColors.primary,
+                        accent: approved
+                            ? MobileUiStyle.of(context).accent
+                            : MobileUiStyle.of(context).primary,
                         icon: approved
                             ? Icons.navigation_rounded
                             : Icons.inventory_2_rounded,

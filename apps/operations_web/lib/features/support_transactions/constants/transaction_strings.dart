@@ -3,6 +3,7 @@ abstract final class TransactionStrings {
   static const topups = 'Nạp tiền';
   static const payments = 'Thanh toán đơn';
   static const refunds = 'Hoàn tiền';
+  static const groupLabel = 'Nhóm giao dịch';
   static const search = 'Mã giao dịch, mã đơn, tên hoặc số điện thoại';
   static const status = 'Trạng thái';
   static const allStatuses = 'Mọi trạng thái';

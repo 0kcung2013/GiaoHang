@@ -157,7 +157,7 @@ class _CustomerWalletPinRecoveryScreenState
     child: PopScope(
       canPop: !_busy,
       child: Scaffold(
-        backgroundColor: AppColors.bgLight,
+        backgroundColor: SoftMinimalismColors.background,
         appBar: AppBar(
           title: Text(
             CustomerWalletPinStrings.recover,
@@ -173,7 +173,7 @@ class _CustomerWalletPinRecoveryScreenState
                 children: [
                   const Icon(
                     Icons.mark_email_read_outlined,
-                    color: AppColors.accent,
+                    color: SoftMinimalismColors.accent,
                     size: 48,
                   ),
                   const SizedBox(height: AppSpacing.xl),
@@ -234,7 +234,9 @@ class _CustomerWalletPinRecoveryScreenState
                     ],
                   ],
                   if (_busy)
-                    const LinearProgressIndicator(color: AppColors.accent),
+                    const LinearProgressIndicator(
+                      color: SoftMinimalismColors.accent,
+                    ),
                   CustomerWalletPinError(_error),
                   TextButton.icon(
                     onPressed: _busy

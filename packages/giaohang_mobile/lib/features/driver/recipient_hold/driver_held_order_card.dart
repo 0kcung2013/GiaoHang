@@ -1,4 +1,5 @@
 import 'dart:async';
+import '../screens/widgets/driver_ui_tokens.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:giaohang_design/giaohang_design.dart';
@@ -140,9 +141,9 @@ class _DriverHeldOrderCardState extends ConsumerState<DriverHeldOrderCard> {
       key: const ValueKey('held-order-card'),
       padding: const EdgeInsets.all(AppSpacing.lg),
       decoration: BoxDecoration(
-        color: AppColors.bgCard,
-        borderRadius: AppRadius.lg,
-        border: Border.all(color: AppColors.warning.withValues(alpha: .45)),
+        color: DriverColors.bgCard,
+        borderRadius: DriverRadius.lg,
+        border: Border.all(color: DriverColors.warning.withValues(alpha: .45)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -151,7 +152,7 @@ class _DriverHeldOrderCardState extends ConsumerState<DriverHeldOrderCard> {
             children: [
               const Icon(
                 Icons.pause_circle_outline_rounded,
-                color: AppColors.warning,
+                color: DriverColors.warning,
                 size: 20,
               ),
               const SizedBox(width: 8),
@@ -176,8 +177,8 @@ class _DriverHeldOrderCardState extends ConsumerState<DriverHeldOrderCard> {
             'Hẹn $time · $due',
             style: AppTextStyles.labelMedium.copyWith(
               color: left.isNegative
-                  ? AppColors.error
-                  : AppColors.textSecondary,
+                  ? DriverColors.error
+                  : DriverColors.textSecondary,
             ),
           ),
           const SizedBox(height: AppSpacing.sm),
@@ -193,11 +194,11 @@ class _DriverHeldOrderCardState extends ConsumerState<DriverHeldOrderCard> {
               children: [
                 OutlinedButton.icon(
                   style: OutlinedButton.styleFrom(
-                    foregroundColor: AppColors.primary,
+                    foregroundColor: DriverColors.primary,
                     minimumSize: const Size(48, 48),
                     textStyle: AppTextStyles.labelMedium,
                     shape: const RoundedRectangleBorder(
-                      borderRadius: AppRadius.md,
+                      borderRadius: DriverRadius.full,
                     ),
                   ),
                   onPressed: busy ? null : () => _act(),
@@ -206,7 +207,7 @@ class _DriverHeldOrderCardState extends ConsumerState<DriverHeldOrderCard> {
                 ),
                 TextButton.icon(
                   style: TextButton.styleFrom(
-                    foregroundColor: AppColors.info,
+                    foregroundColor: DriverColors.info,
                     minimumSize: const Size(48, 48),
                     textStyle: AppTextStyles.labelMedium,
                   ),
@@ -221,7 +222,7 @@ class _DriverHeldOrderCardState extends ConsumerState<DriverHeldOrderCard> {
                 if (returnReady)
                   TextButton(
                     style: TextButton.styleFrom(
-                      foregroundColor: AppColors.error,
+                      foregroundColor: DriverColors.error,
                       minimumSize: const Size(48, 48),
                       textStyle: AppTextStyles.labelMedium,
                     ),

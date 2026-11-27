@@ -1,0 +1,121 @@
+{
+  "provider": "Google Stitch",
+  "projectId": "14239747847941622484",
+  "designSystem": "assets/13899034189387288204",
+  "widthDp": 390,
+  "sampleData": true,
+  "screens": [
+    {
+      "file": "chon_vi_tri_trong.png",
+      "title": "Chưa chọn điểm",
+      "stitchScreen": "projects/14239747847941622484/screens/ee027801334e45c3835accdee1435282",
+      "stitchHtml": "projects/14239747847941622484/files/9bbdb7f6926b400685d2f03f7caa6b2c",
+      "preview": "local_render_from_stitch_html"
+    },
+    {
+      "file": "chon_vi_tri.png",
+      "title": "Đã chọn hai điểm",
+      "stitchScreen": "projects/14239747847941622484/screens/dba34c802a99408687498819edc52965",
+      "stitchHtml": "projects/14239747847941622484/files/1ad557c9b27f4ffb9e1f96fa553f9697",
+      "preview": "local_render_from_stitch_html"
+    },
+    {
+      "file": "chon_diem_giao.png",
+      "title": "Chọn địa chỉ trên bản đồ",
+      "stitchScreen": "projects/14239747847941622484/screens/eb549114099c45a69297c3b57493fb0f",
+      "stitchHtml": "projects/14239747847941622484/files/daca8238e18b4497adb0b85f64c321b4",
+      "preview": "local_render_from_stitch_html"
+    },
+    {
+      "file": "da_luu.png",
+      "title": "Địa chỉ đã lưu",
+      "stitchScreen": "projects/14239747847941622484/screens/2b0bfa9d0af84e0ba274f4a0c8ad22e1",
+      "stitchHtml": "projects/14239747847941622484/files/4a4654c6c05f43b79efe293bb0b4a325",
+      "preview": "local_render_from_stitch_html"
+    },
+    {
+      "file": "gan_day.png",
+      "title": "Địa chỉ gần đây",
+      "stitchScreen": "projects/14239747847941622484/screens/c323d9f11a6e4b7986faffafeffa9211",
+      "stitchHtml": "projects/14239747847941622484/files/be6869f797c94f2eae21074cc4da170e",
+      "preview": "local_render_from_stitch_html"
+    },
+    {
+      "file": "../bao_gia.png",
+      "title": "Báo giá",
+      "stitchScreen": "projects/14239747847941622484/screens/581ca60229664ecdac6dbdba2aff8476",
+      "stitchHtml": "projects/14239747847941622484/files/f998aa0082e84fe1834c6418f8a00f04",
+      "preview": "existing_review_preview"
+    },
+    {
+      "file": "thong_tin.png",
+      "title": "Form thông tin mặc định",
+      "stitchScreen": "projects/14239747847941622484/screens/9ff23b056e864b3dac2694ebb4a51dcd",
+      "stitchHtml": "projects/14239747847941622484/files/4c5f0adaa9c3458ca63e4eb14bced81d",
+      "preview": "local_render_from_stitch_html"
+    },
+    {
+      "file": "thong_tin_kien_hang.png",
+      "title": "Khi áp dụng phụ phí kiện hàng",
+      "stitchScreen": "projects/14239747847941622484/screens/b953914f8cd54389b476e99c6b9ead79",
+      "stitchHtml": "projects/14239747847941622484/files/d0e6a8ed4aa343abb4449b564f4f7c99",
+      "preview": "local_render_from_stitch_html"
+    },
+    {
+      "file": "thong_tin_nguoi_gui.png",
+      "title": "Cập nhật người gửi",
+      "stitchScreen": "projects/14239747847941622484/screens/a4d8f03f81af44ada8b436b28b5585ff",
+      "stitchHtml": "projects/14239747847941622484/files/004c0f64fab9451f92f9d4cb838559bf",
+      "preview": "local_render_from_stitch_html"
+    },
+    {
+      "file": "../thanh_toan.png",
+      "title": "Tiền hàng đã thanh toán",
+      "stitchScreen": "projects/14239747847941622484/screens/2bd62f1dc26545c686fa82c583bd912a",
+      "stitchHtml": "projects/14239747847941622484/files/ad4ac0a1b2dd48eebcd24d0ec1ed3de8",
+      "preview": "existing_review_preview"
+    },
+    {
+      "file": "thanh_toan_cod.png",
+      "title": "Thanh toán khi nhận hàng",
+      "stitchScreen": "projects/14239747847941622484/screens/139f65ce37a443eea30e74d831c7c7ea",
+      "stitchHtml": "projects/14239747847941622484/files/a79d8b3175cb42b89bd246ba757e60a4",
+      "preview": "local_render_from_stitch_html"
+    },
+    {
+      "file": "../kiem_tra.png",
+      "title": "Kiểm tra và trả bằng Ví",
+      "stitchScreen": "projects/14239747847941622484/screens/abe4225f434442e583ddcdee7771bed9",
+      "stitchHtml": "projects/14239747847941622484/files/f3fbe2592240431d819b21df96a688ab",
+      "preview": "existing_review_preview"
+    },
+    {
+      "file": "kiem_tra_cod.png",
+      "title": "Kiểm tra đơn COD",
+      "stitchScreen": "projects/14239747847941622484/screens/0158cdacbca74625a1da54dc2c431907",
+      "stitchHtml": "projects/14239747847941622484/files/6b28dad2062646e385c559693dfc068b",
+      "preview": "local_render_from_stitch_html"
+    },
+    {
+      "file": "../cho_vnpay.png",
+      "title": "Chờ VNPAY",
+      "stitchScreen": "projects/14239747847941622484/screens/36d09c807c1746089a8ab1c128eba97b",
+      "stitchHtml": "projects/14239747847941622484/files/8beb1f37234843289d7248406ca5ac72",
+      "preview": "existing_review_preview"
+    },
+    {
+      "file": "dang_cho_tai_xe.png",
+      "title": "Đặt đơn thành công, đang tìm tài xế",
+      "stitchScreen": "projects/14239747847941622484/screens/41a45c5eba5447f1aff54fabc9e50ad5",
+      "stitchHtml": "projects/14239747847941622484/files/244aca82a81543719bc0d7199b93e8ba",
+      "preview": "local_render_from_stitch_html"
+    },
+    {
+      "file": "../thanh_cong.png",
+      "title": "Đặt đơn thành công, đã có tài xế",
+      "stitchScreen": "projects/14239747847941622484/screens/228770c2f1d946219b8704e62e086fbd",
+      "stitchHtml": "projects/14239747847941622484/files/6aee06c67de44a8a90931105f7ea9264",
+      "preview": "existing_review_preview"
+    }
+  ]
+}

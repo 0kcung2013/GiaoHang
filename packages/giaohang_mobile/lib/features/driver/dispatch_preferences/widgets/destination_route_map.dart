@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
+import '../../screens/widgets/driver_ui_tokens.dart';
 import 'package:flutter_map/flutter_map.dart';
-import 'package:giaohang_design/giaohang_design.dart';
 import 'package:latlong2/latlong.dart';
 
 import '../../../../core/services/osrm_service.dart';
@@ -72,7 +72,7 @@ class _DestinationRouteMapState extends State<DestinationRouteMap> {
       return Column(
         children: [
           ClipRRect(
-            borderRadius: AppRadius.lg,
+            borderRadius: DriverRadius.lg,
             child: SizedBox(
               height: widget.height,
               child: FlutterMap(
@@ -105,7 +105,7 @@ class _DestinationRouteMapState extends State<DestinationRouteMap> {
                       polylines: [
                         Polyline(
                           points: points,
-                          color: AppColors.routeLine,
+                          color: DriverColors.routeLine,
                           strokeWidth: 5,
                         ),
                       ],
@@ -117,7 +117,7 @@ class _DestinationRouteMapState extends State<DestinationRouteMap> {
                           point: widget.origin!,
                           child: const Icon(
                             Icons.my_location_rounded,
-                            color: AppColors.markerDriver,
+                            color: DriverColors.markerDriver,
                             size: 32,
                           ),
                         ),
@@ -126,7 +126,7 @@ class _DestinationRouteMapState extends State<DestinationRouteMap> {
                           point: target,
                           child: const Icon(
                             Icons.location_on_rounded,
-                            color: AppColors.markerDrop,
+                            color: DriverColors.markerDrop,
                             size: 40,
                           ),
                         ),

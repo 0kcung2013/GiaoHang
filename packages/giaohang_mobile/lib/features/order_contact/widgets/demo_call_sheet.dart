@@ -1,4 +1,5 @@
 import 'dart:async';
+import '../../../core/theme/mobile_ui_style.dart';
 
 import 'package:flutter/material.dart';
 import 'package:giaohang_design/giaohang_design.dart';
@@ -74,8 +75,8 @@ class _DemoCallSheetState extends State<_DemoCallSheet> {
         AppSpacing.xl,
         AppSpacing.xl2,
       ),
-      decoration: const BoxDecoration(
-        color: AppColors.primary,
+      decoration: BoxDecoration(
+        color: MobileUiStyle.of(context).primary,
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
       child: Column(
@@ -87,13 +88,13 @@ class _DemoCallSheetState extends State<_DemoCallSheet> {
               vertical: AppSpacing.xs,
             ),
             decoration: BoxDecoration(
-              color: AppColors.warning.withValues(alpha: 0.18),
-              borderRadius: AppRadius.full,
+              color: MobileUiStyle.of(context).warning.withValues(alpha: 0.18),
+              borderRadius: MobileUiStyle.of(context).radius.full,
             ),
             child: Text(
               'CHẾ ĐỘ TRÌNH DIỄN',
               style: AppTextStyles.labelSmall.copyWith(
-                color: AppColors.warning,
+                color: MobileUiStyle.of(context).warning,
                 fontWeight: FontWeight.w800,
               ),
             ),
@@ -103,12 +104,12 @@ class _DemoCallSheetState extends State<_DemoCallSheet> {
             width: 76,
             height: 76,
             decoration: BoxDecoration(
-              color: AppColors.success.withValues(alpha: 0.16),
+              color: MobileUiStyle.of(context).success.withValues(alpha: 0.16),
               shape: BoxShape.circle,
             ),
-            child: const Icon(
+            child: Icon(
               Icons.person_rounded,
-              color: AppColors.success,
+              color: MobileUiStyle.of(context).success,
               size: 38,
             ),
           ),
@@ -117,7 +118,7 @@ class _DemoCallSheetState extends State<_DemoCallSheet> {
             widget.contactName,
             textAlign: TextAlign.center,
             style: AppTextStyles.headingLarge.copyWith(
-              color: AppColors.textOnDark,
+              color: MobileUiStyle.of(context).textOnDark,
               fontWeight: FontWeight.w800,
             ),
           ),
@@ -126,7 +127,9 @@ class _DemoCallSheetState extends State<_DemoCallSheet> {
             '${widget.contactLabel} • ${widget.phone}',
             textAlign: TextAlign.center,
             style: AppTextStyles.bodyMedium.copyWith(
-              color: AppColors.textOnDark.withValues(alpha: 0.72),
+              color: MobileUiStyle.of(
+                context,
+              ).textOnDark.withValues(alpha: 0.72),
             ),
           ),
           const SizedBox(height: AppSpacing.md),
@@ -136,7 +139,9 @@ class _DemoCallSheetState extends State<_DemoCallSheet> {
               _connected ? '$minutes:$seconds' : 'Đang kết nối...',
               key: ValueKey(_connected),
               style: AppTextStyles.labelLarge.copyWith(
-                color: _connected ? AppColors.success : AppColors.textOnDark,
+                color: _connected
+                    ? MobileUiStyle.of(context).success
+                    : MobileUiStyle.of(context).textOnDark,
               ),
             ),
           ),
@@ -149,9 +154,11 @@ class _DemoCallSheetState extends State<_DemoCallSheet> {
               icon: const Icon(Icons.call_end_rounded),
               label: const Text('Kết thúc'),
               style: FilledButton.styleFrom(
-                backgroundColor: AppColors.error,
-                foregroundColor: AppColors.textOnAccent,
-                shape: RoundedRectangleBorder(borderRadius: AppRadius.full),
+                backgroundColor: MobileUiStyle.of(context).error,
+                foregroundColor: MobileUiStyle.of(context).textOnAccent,
+                shape: RoundedRectangleBorder(
+                  borderRadius: MobileUiStyle.of(context).radius.full,
+                ),
                 textStyle: AppTextStyles.labelLarge,
               ),
             ),

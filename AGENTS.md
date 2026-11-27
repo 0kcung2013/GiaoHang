@@ -234,28 +234,27 @@ packages/giaohang_mobile/lib/features/customer/screens/tracking/
 Current runtime note: ba app đọc Supabase URL/anon key từ `packages/giaohang_config/lib/src/supabase_constants.dart`. Việc chuyển sang `.env` là cleanup riêng trong tương lai; không đổi runtime config trong Phase 1.
 
 
-## UI Design Rules
-- For every UI audit, design, prototype, review, or implementation in either
-  Flutter app, use the project skill
-  .agents/skills/giaohang-flutter-ui/SKILL.md.
-- Luôn đọc DESIGN.md trước khi tạo hoặc sửa bất kỳ UI nào
-- Mọi màn hình phải follow design system trong DESIGN.md
-- Không dùng Material default widget thuần túy
-- Áp dụng màu sắc, typography, spacing từ DESIGN.md
-- Target: premium mobile app aesthetic
-- giaohang-flutter-ui defines the required workflow. DESIGN.md and the compiled
-  tokens in packages/giaohang_design/lib/src/app_theme.dart remain the design
-  source of truth.
-- Khi thiết kế lại một màn hình, kiểm tra luồng và trạng thái thực tế trong code; giữ nguyên hành vi, validation, điều hướng và hợp đồng dữ liệu trừ khi người dùng yêu cầu đổi.
-- Đánh giá UI theo vai trò và thiết bị đích: nội dung dễ hiểu, trạng thái đầy đủ, hỗ trợ accessibility, bố cục thích ứng và motion có mục đích. Kiểm tra màn hình được render khi môi trường cho phép.
-- ui-ux-pro-max is optional research support, not a source of project rules.
-  Do not route ordinary Flutter work through the web-specific ui-styling
-  workflow.
+## Thiết kế UI theo vai trò
 
-## Design Token Direction
-- Preferred design system: `AppColors`, `AppTextStyles`, `AppSpacing`, `AppRadius` trong `packages/giaohang_design/lib/src/app_theme.dart`.
-- `NavColors` và `OrderColors` đang tồn tại để hỗ trợ UI hiện có; không xóa hoặc migrate hàng loạt trong Phase 1.
-- Khi tạo UI mới, ưu tiên token trong `app_theme.dart`.
+- Quy ước trình bày trong `DESIGN.md` và `docs/design/visual_first_ui.md` áp dụng
+  cho Customer, Driver và UI dùng chung của hai app mobile. Với màn mới hoặc
+  thay đổi lớn trong phạm vi này, dùng skill `giaohang-flutter-ui`.
+- CSKH và Admin trong `apps/operations_web` được chọn phong cách, theme, token,
+  bố cục và mật độ dữ liệu theo tác vụ. Digital Twin Dashboard có thể dùng
+  bản đồ, hàng đợi, dòng sự kiện và hồ sơ đặt cạnh nhau khi cần đối chiếu.
+  Hai tài liệu thiết kế mobile là nguồn tham khảo tùy chọn cho Operations Web.
+- Chọn sửa trực tiếp, dựng mẫu bằng code hoặc dùng công cụ thiết kế theo quy mô
+  thay đổi. Dừng ở bản mẫu khi người dùng yêu cầu chỉ thiết kế hoặc muốn duyệt trước.
+- Với mọi role, đối chiếu luồng và trạng thái thực tế trong code. Giữ hành vi
+  nghiệp vụ, validation, phân quyền, hợp đồng dữ liệu và các điểm vào hiện có
+  trừ khi người dùng yêu cầu đổi. Kiểm tra accessibility, trạng thái tương tác,
+  bố cục thích ứng và render trên thiết bị đích khi môi trường cho phép.
+
+## Token UI cho Customer và Driver
+
+- Ưu tiên `AppColors`, `AppTextStyles`, `AppSpacing`, `AppRadius` trong
+  `packages/giaohang_design/lib/src/app_theme.dart` khi tạo UI mobile mới.
+- `NavColors` và `OrderColors` hỗ trợ UI hiện có. Giữ chúng trong Phase 1.
 
 ## Bảo vệ chức năng tìm và phân công tài xế
 

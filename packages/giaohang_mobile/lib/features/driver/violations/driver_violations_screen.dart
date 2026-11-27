@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../screens/widgets/driver_ui_tokens.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:giaohang_design/giaohang_design.dart';
 import 'package:giaohang_domain/giaohang_domain.dart';
@@ -9,17 +10,32 @@ import '../../order_help/widgets/order_help_progress_sheet.dart';
 import 'driver_appeal_sheet.dart';
 import 'driver_violation_repository.dart';
 
-class DriverViolationsScreen extends ConsumerStatefulWidget {
+class DriverViolationsScreen extends StatelessWidget {
   const DriverViolationsScreen({this.id, super.key});
   final String? id;
 
   @override
-  ConsumerState<DriverViolationsScreen> createState() =>
-      _DriverViolationsScreenState();
+  Widget build(BuildContext context) => Scaffold(
+    backgroundColor: DriverColors.bgLight,
+    appBar: AppBar(
+      backgroundColor: DriverColors.bgCard,
+      title: Text(driverViolationsTitle, style: AppTextStyles.headingMedium),
+    ),
+    body: SafeArea(child: DriverViolationsContent(id: id)),
+  );
 }
 
-class _DriverViolationsScreenState
-    extends ConsumerState<DriverViolationsScreen> {
+class DriverViolationsContent extends ConsumerStatefulWidget {
+  const DriverViolationsContent({this.id, super.key});
+  final String? id;
+
+  @override
+  ConsumerState<DriverViolationsContent> createState() =>
+      _DriverViolationsContentState();
+}
+
+class _DriverViolationsContentState
+    extends ConsumerState<DriverViolationsContent> {
   late final _repository = ref.read(driverViolationRepositoryProvider);
   late Future<({List<ViolationRow> items, int points, int total})> _future =
       _repository.fetch(id: widget.id);
@@ -67,56 +83,44 @@ class _DriverViolationsScreenState
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    backgroundColor: AppColors.bgLight,
-    appBar: AppBar(
-      backgroundColor: AppColors.bgCard,
-      title: Text(driverViolationsTitle, style: AppTextStyles.headingMedium),
-    ),
-    body: SafeArea(
-      child: RefreshIndicator(
-        onRefresh: _reload,
-        child: FutureBuilder(
-          future: _future,
-          builder: (context, snapshot) => ListView(
-            physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.all(AppSpacing.lg),
-            children: [
-              Center(
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 680),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      if (snapshot.connectionState != ConnectionState.done)
-                        const LinearProgressIndicator()
-                      else if (snapshot.hasError)
-                        OutlinedButton(
-                          onPressed: _reload,
-                          child: const Text('Không tải được. Thử lại'),
-                        )
-                      else if (widget.id != null &&
-                          snapshot.data!.items.isEmpty)
-                        const _Surface(
-                          children: [
-                            Text('Không tìm thấy quyết định vi phạm.'),
-                          ],
-                        )
-                      else if (widget.id != null)
-                        _detail(snapshot.data!.items.single)
-                      else
-                        ..._list(
-                          snapshot.data!.items,
-                          snapshot.data!.points,
-                          snapshot.data!.total,
-                        ),
-                    ],
-                  ),
-                ),
+  Widget build(BuildContext context) => RefreshIndicator(
+    onRefresh: _reload,
+    child: FutureBuilder(
+      future: _future,
+      builder: (context, snapshot) => ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.all(AppSpacing.lg),
+        children: [
+          Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 680),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (snapshot.connectionState != ConnectionState.done)
+                    const LinearProgressIndicator()
+                  else if (snapshot.hasError)
+                    OutlinedButton(
+                      onPressed: _reload,
+                      child: const Text('Không tải được. Thử lại'),
+                    )
+                  else if (widget.id != null && snapshot.data!.items.isEmpty)
+                    const _Surface(
+                      children: [Text('Không tìm thấy quyết định vi phạm.')],
+                    )
+                  else if (widget.id != null)
+                    _detail(snapshot.data!.items.single)
+                  else
+                    ..._list(
+                      snapshot.data!.items,
+                      snapshot.data!.points,
+                      snapshot.data!.total,
+                    ),
+                ],
               ),
-            ],
+            ),
           ),
-        ),
+        ],
       ),
     ),
   );
@@ -135,8 +139,8 @@ class _DriverViolationsScreenState
       Padding(
         padding: const EdgeInsets.only(bottom: AppSpacing.sm),
         child: Material(
-          color: AppColors.bgCard,
-          borderRadius: AppRadius.lg,
+          color: DriverColors.bgCard,
+          borderRadius: DriverRadius.lg,
           child: ListTile(
             contentPadding: const EdgeInsets.all(AppSpacing.md),
             title: Text(
@@ -146,8 +150,8 @@ class _DriverViolationsScreenState
             subtitle: Text(violationStatus(row)),
             trailing: const Icon(Icons.chevron_right_rounded),
             shape: const RoundedRectangleBorder(
-              borderRadius: AppRadius.lg,
-              side: BorderSide(color: AppColors.border),
+              borderRadius: DriverRadius.lg,
+              side: BorderSide(color: DriverColors.border),
             ),
             onTap: () async {
               await context.push('$driverViolationsPath/${row['review_id']}');
@@ -266,7 +270,7 @@ class _DriverViolationsScreenState
                 Text(
                   _error!,
                   style: AppTextStyles.bodySmall.copyWith(
-                    color: AppColors.error,
+                    color: DriverColors.error,
                   ),
                 ),
             ],
@@ -277,7 +281,7 @@ class _DriverViolationsScreenState
           FilledButton(
             onPressed: () => _appeal(row),
             style: FilledButton.styleFrom(
-              backgroundColor: AppColors.accent,
+              backgroundColor: DriverColors.accent,
               minimumSize: const Size(48, 52),
             ),
             child: const Text('Gửi kháng cáo'),
@@ -296,9 +300,9 @@ class _Surface extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.all(AppSpacing.lg),
     decoration: BoxDecoration(
-      color: AppColors.bgCard,
-      borderRadius: AppRadius.lg,
-      border: Border.all(color: AppColors.border),
+      color: DriverColors.bgCard,
+      borderRadius: DriverRadius.lg,
+      border: Border.all(color: DriverColors.border),
     ),
     child: DefaultTextStyle.merge(
       style: AppTextStyles.bodyMedium,

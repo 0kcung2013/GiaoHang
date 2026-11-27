@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../widgets/driver_ui_tokens.dart';
 import 'package:giaohang_design/giaohang_design.dart';
 import 'package:giaohang_domain/giaohang_domain.dart';
 
@@ -82,15 +83,15 @@ class _FieldGroup extends StatelessWidget {
         Text(
           title,
           style: AppTextStyles.labelMedium.copyWith(
-            color: AppColors.textSecondary,
+            color: DriverColors.textSecondary,
           ),
         ),
         const SizedBox(height: AppSpacing.sm),
         DecoratedBox(
           decoration: BoxDecoration(
-            color: AppColors.bgCard,
-            borderRadius: AppRadius.lg,
-            border: Border.all(color: AppColors.border),
+            color: DriverColors.bgCard,
+            borderRadius: DriverRadius.lg,
+            border: Border.all(color: DriverColors.border),
           ),
           child: Column(
             children: [
@@ -101,7 +102,11 @@ class _FieldGroup extends StatelessWidget {
                   onTap: () => onToggle(fields[index]),
                 ),
                 if (index < fields.length - 1)
-                  const Divider(height: 1, indent: 52, color: AppColors.border),
+                  const Divider(
+                    height: 1,
+                    indent: 52,
+                    color: DriverColors.border,
+                  ),
               ],
             ],
           ),
@@ -129,12 +134,12 @@ class _SelectableFieldRow extends StatelessWidget {
       checked: selected,
       child: Material(
         color: selected
-            ? AppColors.accentLight.withValues(alpha: 0.65)
-            : AppColors.bgCard,
-        borderRadius: AppRadius.lg,
+            ? DriverColors.accentLight.withValues(alpha: 0.65)
+            : DriverColors.bgCard,
+        borderRadius: DriverRadius.lg,
         child: InkWell(
           onTap: onTap,
-          borderRadius: AppRadius.lg,
+          borderRadius: DriverRadius.lg,
           child: ConstrainedBox(
             constraints: const BoxConstraints(minHeight: 56),
             child: Padding(
@@ -147,8 +152,8 @@ class _SelectableFieldRow extends StatelessWidget {
                   Icon(
                     driverProfileChangeFieldIcon(field),
                     color: selected
-                        ? AppColors.accent
-                        : AppColors.textSecondary,
+                        ? DriverColors.accent
+                        : DriverColors.textSecondary,
                     size: 21,
                   ),
                   const SizedBox(width: AppSpacing.md),
@@ -156,7 +161,7 @@ class _SelectableFieldRow extends StatelessWidget {
                     child: Text(
                       driverProfileChangeFieldLabel(field),
                       style: AppTextStyles.bodyMedium.copyWith(
-                        color: AppColors.textPrimary,
+                        color: DriverColors.textPrimary,
                         fontWeight: selected
                             ? FontWeight.w600
                             : FontWeight.w400,
@@ -169,10 +174,14 @@ class _SelectableFieldRow extends StatelessWidget {
                     width: 24,
                     height: 24,
                     decoration: BoxDecoration(
-                      color: selected ? AppColors.accent : AppColors.bgCard,
-                      borderRadius: AppRadius.xs,
+                      color: selected
+                          ? DriverColors.accent
+                          : DriverColors.bgCard,
+                      borderRadius: DriverRadius.xs,
                       border: Border.all(
-                        color: selected ? AppColors.accent : AppColors.border,
+                        color: selected
+                            ? DriverColors.accent
+                            : DriverColors.border,
                         width: 1.5,
                       ),
                     ),
@@ -180,7 +189,7 @@ class _SelectableFieldRow extends StatelessWidget {
                         ? const Icon(
                             Icons.check_rounded,
                             size: 17,
-                            color: AppColors.textOnAccent,
+                            color: DriverColors.textOnAccent,
                           )
                         : null,
                   ),

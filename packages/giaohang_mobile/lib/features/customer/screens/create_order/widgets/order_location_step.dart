@@ -213,7 +213,7 @@ class _OrderLocationStepState extends State<OrderLocationStep> {
             DefaultTextStyle(
               style: AppTextStyles.labelSmall.copyWith(
                 fontSize: 9,
-                color: AppColors.textSecondary,
+                color: SoftMinimalismColors.muted,
               ),
               child: SimpleAttributionWidget(
                 source: const Text('OpenStreetMap'),
@@ -233,13 +233,9 @@ class _OrderLocationStepState extends State<OrderLocationStep> {
             ),
             child: _LocationStepHeader(
               onClose: () => Navigator.of(context).maybePop(),
+              onCenter: _focusPoints,
             ),
           ),
-        ),
-        Positioned(
-          right: AppSpacing.lg,
-          top: MediaQuery.paddingOf(context).top + 76,
-          child: _MapActionButton(onTap: _focusPoints),
         ),
         Align(
           alignment: Alignment.bottomCenter,
@@ -286,7 +282,7 @@ class _MapTopShade extends StatelessWidget {
               begin: Alignment.topCenter,
               end: Alignment.bottomCenter,
               colors: [
-                AppColors.primary.withValues(alpha: 0.18),
+                SoftMinimalismColors.ink.withValues(alpha: 0.18),
                 Colors.transparent,
               ],
             ),
@@ -298,9 +294,10 @@ class _MapTopShade extends StatelessWidget {
 }
 
 class _LocationStepHeader extends StatelessWidget {
-  const _LocationStepHeader({required this.onClose});
+  const _LocationStepHeader({required this.onClose, required this.onCenter});
 
   final VoidCallback onClose;
+  final VoidCallback onCenter;
 
   @override
   Widget build(BuildContext context) {
@@ -317,7 +314,7 @@ class _LocationStepHeader extends StatelessWidget {
               height: 48,
               child: Icon(
                 Icons.arrow_back_rounded,
-                color: AppColors.textPrimary,
+                color: SoftMinimalismColors.ink,
               ),
             ),
           ),
@@ -325,8 +322,11 @@ class _LocationStepHeader extends StatelessWidget {
         const SizedBox(width: AppSpacing.sm),
         Expanded(
           child: Container(
-            height: 48,
-            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+            constraints: const BoxConstraints(minHeight: 48),
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.md,
+              vertical: AppSpacing.xs,
+            ),
             decoration: BoxDecoration(
               color: AppColors.bgCard.withValues(alpha: 0.96),
               borderRadius: AppRadius.full,
@@ -334,32 +334,42 @@ class _LocationStepHeader extends StatelessWidget {
             ),
             child: Row(
               children: [
-                const Icon(
-                  Icons.route_rounded,
-                  size: 19,
-                  color: AppColors.accent,
-                ),
-                const SizedBox(width: AppSpacing.sm),
                 Expanded(
                   child: Text(
                     'Chọn vị trí',
                     style: AppTextStyles.headingSmall.copyWith(
-                      color: AppColors.textPrimary,
+                      color: SoftMinimalismColors.ink,
                       fontWeight: FontWeight.w800,
                     ),
                   ),
                 ),
-                Text(
-                  '1 / 4',
-                  style: AppTextStyles.labelMedium.copyWith(
-                    color: AppColors.accent,
-                    fontWeight: FontWeight.w800,
+                const SizedBox(width: AppSpacing.xs),
+                DecoratedBox(
+                  decoration: const BoxDecoration(
+                    color: SoftMinimalismColors.tint,
+                    borderRadius: AppRadius.full,
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.sm,
+                      vertical: AppSpacing.xs,
+                    ),
+                    child: Text(
+                      '1/4',
+                      semanticsLabel: 'Bước 1 trên 4',
+                      style: AppTextStyles.labelMedium.copyWith(
+                        color: SoftMinimalismColors.ink,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
                   ),
                 ),
               ],
             ),
           ),
         ),
+        const SizedBox(width: AppSpacing.sm),
+        _MapActionButton(onTap: onCenter),
       ],
     );
   }
@@ -386,7 +396,7 @@ class _MapActionButton extends StatelessWidget {
             height: 48,
             child: Icon(
               Icons.center_focus_strong_rounded,
-              color: AppColors.primary,
+              color: SoftMinimalismColors.ink,
             ),
           ),
         ),
@@ -442,7 +452,7 @@ class _LocationControlSheet extends StatelessWidget {
       decoration: BoxDecoration(
         color: AppColors.bgCard,
         borderRadius: AppRadius.xl2,
-        border: Border.all(color: AppColors.border),
+        border: Border.all(color: SoftMinimalismColors.outline),
         boxShadow: AppShadow.elevated,
       ),
       child: Column(
@@ -478,7 +488,7 @@ class _LocationControlSheet extends StatelessWidget {
                 child: Text(
                   routeText,
                   style: AppTextStyles.labelMedium.copyWith(
-                    color: AppColors.textSecondary,
+                    color: SoftMinimalismColors.muted,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
@@ -490,7 +500,9 @@ class _LocationControlSheet extends StatelessWidget {
             width: double.infinity,
             height: 54,
             child: Material(
-              color: onContinue == null ? AppColors.border : AppColors.accent,
+              color: onContinue == null
+                  ? SoftMinimalismColors.outline
+                  : SoftMinimalismColors.accent,
               borderRadius: AppRadius.full,
               clipBehavior: Clip.antiAlias,
               child: InkWell(
@@ -501,8 +513,8 @@ class _LocationControlSheet extends StatelessWidget {
                     'Xem giá giao hàng',
                     style: AppTextStyles.labelLarge.copyWith(
                       color: onContinue == null
-                          ? AppColors.textMuted
-                          : AppColors.textOnAccent,
+                          ? SoftMinimalismColors.muted
+                          : SoftMinimalismColors.ink,
                       fontWeight: FontWeight.w800,
                     ),
                   ),
@@ -539,7 +551,9 @@ class _LocationStopRow extends StatelessWidget {
       button: true,
       label: '$label, ${selected ? 'đã chọn' : 'chưa chọn'}',
       child: Material(
-        color: selected ? color.withValues(alpha: 0.06) : AppColors.bgLight,
+        color: selected
+            ? color.withValues(alpha: 0.06)
+            : SoftMinimalismColors.background,
         borderRadius: AppRadius.lg,
         child: InkWell(
           onTap: onTap,
@@ -583,8 +597,8 @@ class _LocationStopRow extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                         style: AppTextStyles.bodySmall.copyWith(
                           color: selected
-                              ? AppColors.textPrimary
-                              : AppColors.textMuted,
+                              ? SoftMinimalismColors.ink
+                              : SoftMinimalismColors.muted,
                           fontWeight: selected
                               ? FontWeight.w600
                               : FontWeight.w400,
@@ -595,7 +609,7 @@ class _LocationStopRow extends StatelessWidget {
                 ),
                 const Icon(
                   Icons.chevron_right_rounded,
-                  color: AppColors.textMuted,
+                  color: SoftMinimalismColors.muted,
                 ),
               ],
             ),

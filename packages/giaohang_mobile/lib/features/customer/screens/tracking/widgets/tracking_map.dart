@@ -485,6 +485,7 @@ class _TrackingMapState extends ConsumerState<_TrackingMap>
       completed: phase == TrackingMapPhase.completed,
       isFullscreen: widget.isFullscreen,
       phaseLegend: phase.legend,
+      routeLabel: '${order.pickupAddress} → ${order.deliveryAddress}',
       onOpenFullscreen: () => _openTrackingFullscreen(context, widget.order),
       onCloseFullscreen: () => Navigator.of(context).pop(),
     );
@@ -496,9 +497,9 @@ class _TrackingMapState extends ConsumerState<_TrackingMap>
     return Container(
       height: widget.height,
       decoration: BoxDecoration(
-        borderRadius: AppRadius.xl2,
-        border: Border.all(color: AppColors.accent.withValues(alpha: 0.14)),
-        boxShadow: AppShadow.card,
+        color: SoftMinimalismColors.tint,
+        borderRadius: AppRadius.lg,
+        border: Border.all(color: SoftMinimalismColors.outline),
       ),
       clipBehavior: Clip.antiAlias,
       child: map,

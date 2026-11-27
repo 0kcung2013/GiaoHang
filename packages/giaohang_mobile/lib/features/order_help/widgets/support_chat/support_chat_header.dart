@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../core/theme/mobile_ui_style.dart';
 import 'package:giaohang_design/giaohang_design.dart';
 
 class SupportChatHeader extends StatelessWidget {
@@ -97,7 +98,7 @@ class SupportChatHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: AppColors.bgCard,
+      color: MobileUiStyle.of(context).bgCard,
       child: Column(
         children: [
           const SizedBox(height: AppSpacing.sm),
@@ -105,9 +106,9 @@ class SupportChatHeader extends StatelessWidget {
             child: Container(
               width: AppSpacing.xl4,
               height: AppSpacing.xs,
-              decoration: const BoxDecoration(
-                color: AppColors.border,
-                borderRadius: AppRadius.full,
+              decoration: BoxDecoration(
+                color: MobileUiStyle.of(context).border,
+                borderRadius: MobileUiStyle.of(context).radius.full,
               ),
             ),
           ),
@@ -126,13 +127,13 @@ class SupportChatHeader extends StatelessWidget {
                     Container(
                       width: AppSpacing.xl5,
                       height: AppSpacing.xl5,
-                      decoration: const BoxDecoration(
-                        color: AppColors.accentLight,
-                        borderRadius: AppRadius.md,
+                      decoration: BoxDecoration(
+                        color: MobileUiStyle.of(context).accentLight,
+                        borderRadius: MobileUiStyle.of(context).radius.md,
                       ),
-                      child: const Icon(
+                      child: Icon(
                         Icons.support_agent_rounded,
-                        color: AppColors.accent,
+                        color: MobileUiStyle.of(context).accent,
                         size: 26,
                       ),
                     ),
@@ -144,10 +145,13 @@ class SupportChatHeader extends StatelessWidget {
                         height: AppSpacing.md,
                         decoration: BoxDecoration(
                           color: connected
-                              ? AppColors.success
-                              : AppColors.warning,
+                              ? MobileUiStyle.of(context).success
+                              : MobileUiStyle.of(context).warning,
                           shape: BoxShape.circle,
-                          border: Border.all(color: AppColors.bgCard, width: 2),
+                          border: Border.all(
+                            color: MobileUiStyle.of(context).bgCard,
+                            width: 2,
+                          ),
                         ),
                       ),
                     ),
@@ -163,13 +167,13 @@ class SupportChatHeader extends StatelessWidget {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: AppTextStyles.headingSmall.copyWith(
-                          color: AppColors.textPrimary,
+                          color: MobileUiStyle.of(context).textPrimary,
                         ),
                       ),
                       const SizedBox(height: AppSpacing.xs),
                       InkWell(
                         onTap: onRetry,
-                        borderRadius: AppRadius.sm,
+                        borderRadius: MobileUiStyle.of(context).radius.sm,
                         child: Padding(
                           padding: const EdgeInsets.symmetric(vertical: 2),
                           child: Text(
@@ -178,8 +182,8 @@ class SupportChatHeader extends StatelessWidget {
                             overflow: TextOverflow.ellipsis,
                             style: AppTextStyles.labelSmall.copyWith(
                               color: connected
-                                  ? AppColors.success
-                                  : AppColors.textSecondary,
+                                  ? MobileUiStyle.of(context).success
+                                  : MobileUiStyle.of(context).textSecondary,
                             ),
                           ),
                         ),
@@ -208,11 +212,11 @@ class SupportChatHeader extends StatelessWidget {
                 AppSpacing.screenH,
                 AppSpacing.md,
               ),
-              decoration: const BoxDecoration(
-                color: AppColors.bgWarm,
+              decoration: BoxDecoration(
+                color: MobileUiStyle.of(context).bgWarm,
                 border: Border(
-                  top: BorderSide(color: AppColors.border),
-                  bottom: BorderSide(color: AppColors.border),
+                  top: BorderSide(color: MobileUiStyle.of(context).border),
+                  bottom: BorderSide(color: MobileUiStyle.of(context).border),
                 ),
               ),
               child: LayoutBuilder(

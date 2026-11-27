@@ -51,3 +51,15 @@ và `location_acquisition_timeout_test.dart`: 22 test đạt. Analyze bốn file
 thay đổi không có lỗi. Các test timeout và session xác nhận tự thử lại/phục
 hồi GPS còn hoạt động. Không chạy full suite, build phát hành, E2E Chrome của
 người dùng hoặc kiểm chứng nguồn GPS ngoài thực địa.
+### Chẩn đoán timeout khi đứng yên
+
+Khi app tài xế có luồng định vị đang chạy, yêu cầu vị trí dùng mẫu mới từ
+luồng đó sau khi cache 5 giây hết hạn. Các luồng tài xế yêu cầu cập nhật cả khi
+đứng yên (distance filter 0). Trên Android, khoảng cập nhật mong muốn là 5 giây.
+Hệ điều hành quyết định khi nào có mẫu. Timeout 8 giây nghĩa là ứng dụng chưa
+nhận được mẫu trong lần đọc đó. Thời điểm đo và độ chính xác vẫn lấy từ thiết bị.
+
+Nếu timeout vẫn lặp lại, kiểm tra dịch vụ vị trí, quyền vị trí chính xác của app
+và thử ngoài trời. Với Android Emulator, gửi một vị trí trong Extended Controls
+→ Location. Kiểm tra hồi quy bằng `flutter test test/location_acquisition_timeout_test.dart`
+trong `packages/giaohang_mobile`. Thay đổi nằm trong client và cần chạy lại app tài xế.

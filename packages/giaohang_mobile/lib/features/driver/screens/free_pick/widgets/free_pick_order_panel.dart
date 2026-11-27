@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../widgets/driver_ui_tokens.dart';
 
 import 'package:giaohang_design/giaohang_design.dart';
 
@@ -35,9 +36,9 @@ class FreePickOrderPanel extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(AppSpacing.lg),
       decoration: BoxDecoration(
-        color: AppColors.bgCard,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
-        border: const Border(top: BorderSide(color: AppColors.border)),
+        color: DriverColors.bgCard,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(32)),
+        border: const Border(top: BorderSide(color: DriverColors.border)),
         boxShadow: AppShadow.elevated,
       ),
       child: SafeArea(
@@ -56,14 +57,14 @@ class FreePickOrderPanel extends StatelessWidget {
                           width: 42,
                           height: 42,
                           decoration: BoxDecoration(
-                            color: AppColors.markerPickup.withValues(
+                            color: DriverColors.markerPickup.withValues(
                               alpha: 0.12,
                             ),
-                            borderRadius: AppRadius.md,
+                            borderRadius: DriverRadius.md,
                           ),
                           child: const Icon(
                             Icons.inventory_2_rounded,
-                            color: AppColors.markerPickup,
+                            color: DriverColors.markerPickup,
                             size: 21,
                           ),
                         ),
@@ -75,7 +76,7 @@ class FreePickOrderPanel extends StatelessWidget {
                               Text(
                                 displayOrderCode(order),
                                 style: AppTextStyles.headingSmall.copyWith(
-                                  color: AppColors.textPrimary,
+                                  color: DriverColors.textPrimary,
                                   fontWeight: FontWeight.w800,
                                 ),
                               ),
@@ -86,7 +87,7 @@ class FreePickOrderPanel extends StatelessWidget {
                                     'Đến điểm lấy ${distanceKilometersText(distance)}',
                                 ].join(' • '),
                                 style: AppTextStyles.bodySmall.copyWith(
-                                  color: AppColors.textSecondary,
+                                  color: DriverColors.textSecondary,
                                 ),
                               ),
                             ],
@@ -95,7 +96,7 @@ class FreePickOrderPanel extends StatelessWidget {
                         Text(
                           formatVnd(order.netDriverIncome),
                           style: AppTextStyles.headingSmall.copyWith(
-                            color: AppColors.success,
+                            color: DriverColors.success,
                             fontWeight: FontWeight.w900,
                           ),
                         ),
@@ -105,7 +106,7 @@ class FreePickOrderPanel extends StatelessWidget {
                     Text(
                       '${PlatformFeeText.fee}: ${formatVnd(order.platformFeeAmount)}',
                       style: AppTextStyles.bodySmall.copyWith(
-                        color: AppColors.textSecondary,
+                        color: DriverColors.textSecondary,
                       ),
                     ),
                     const SizedBox(height: AppSpacing.sm),
@@ -117,26 +118,26 @@ class FreePickOrderPanel extends StatelessWidget {
                           icon: Icons.payments_rounded,
                           label:
                               'Thu ${formatVnd(order.receiverCollectionAmount)}',
-                          color: AppColors.accent,
+                          color: DriverColors.accent,
                         ),
                         if (isDemo)
                           const _MetricChip(
                             icon: Icons.all_inclusive_rounded,
                             label: 'Demo không hết hạn',
-                            color: AppColors.info,
+                            color: DriverColors.info,
                           ),
                       ],
                     ),
                     const SizedBox(height: AppSpacing.md),
                     _RouteLine(
                       icon: Icons.radio_button_checked_rounded,
-                      color: AppColors.markerPickup,
+                      color: DriverColors.markerPickup,
                       text: order.pickupAddress,
                     ),
                     const SizedBox(height: AppSpacing.sm),
                     _RouteLine(
                       icon: Icons.location_on_rounded,
-                      color: AppColors.markerDrop,
+                      color: DriverColors.markerDrop,
                       text: order.deliveryAddress,
                     ),
                   ],
@@ -156,12 +157,14 @@ class FreePickOrderPanel extends StatelessWidget {
                 ),
                 label: Text(isClaiming ? 'Đang nhận đơn' : 'Nhận đơn FreePick'),
                 style: FilledButton.styleFrom(
-                  backgroundColor: AppColors.accent,
-                  foregroundColor: AppColors.textOnAccent,
-                  disabledBackgroundColor: AppColors.accent.withValues(
+                  backgroundColor: DriverColors.accent,
+                  foregroundColor: DriverColors.textOnAccent,
+                  disabledBackgroundColor: DriverColors.accent.withValues(
                     alpha: 0.55,
                   ),
-                  shape: RoundedRectangleBorder(borderRadius: AppRadius.full),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: DriverRadius.full,
+                  ),
                   textStyle: AppTextStyles.labelLarge,
                 ),
               ),
@@ -193,7 +196,7 @@ class _MetricChip extends StatelessWidget {
       ),
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.1),
-        borderRadius: AppRadius.full,
+        borderRadius: DriverRadius.full,
         border: Border.all(color: color.withValues(alpha: 0.28)),
       ),
       child: Row(
@@ -238,7 +241,7 @@ class _RouteLine extends StatelessWidget {
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: AppTextStyles.bodySmall.copyWith(
-              color: AppColors.textSecondary,
+              color: DriverColors.textSecondary,
             ),
           ),
         ),

@@ -46,7 +46,8 @@ void main() {
     expect(find.text('Ví'), findsOneWidget);
     expect(find.text('Thu nhập'), findsOneWidget);
     expect(find.text('500.000đ'), findsOneWidget);
-    expect(find.text('Giữ 123.750đ'), findsOneWidget);
+    expect(find.text('Tiền đang giữ'), findsOneWidget);
+    expect(find.text('123.750đ'), findsOneWidget);
     expect(find.text('Nạp tiền'), findsOneWidget);
     expect(find.text('Rút tiền'), findsOneWidget);
 
@@ -65,7 +66,8 @@ void main() {
     expect(find.text('Tháng'), findsOneWidget);
     expect(find.text('17/08 – 23/08'), findsOneWidget);
     expect(find.byKey(const ValueKey('driver-income-chart')), findsOneWidget);
-    expect(find.text('21.250đ'), findsNWidgets(2));
+    expect(find.text('21.250đ'), findsOneWidget);
+    expect(find.byTooltip('T2, 21.250đ'), findsOneWidget);
     expect(find.text('+21.250đ'), findsOneWidget);
 
     await tester.tap(find.text('Ngày'));
@@ -125,7 +127,8 @@ void main() {
     await tester.tap(find.text('Thu nhập'));
     await tester.pumpAndSettle();
 
-    expect(find.text('54.000đ'), findsNWidgets(2));
+    expect(find.text('54.000đ'), findsOneWidget);
+    expect(find.byTooltip('T3, 54.000đ'), findsOneWidget);
     expect(find.text('Cước giao của đơn hoàn'), findsOneWidget);
     expect(find.text('Phí hoàn hàng'), findsOneWidget);
     expect(find.text('Giữ tiền COD'), findsNothing);

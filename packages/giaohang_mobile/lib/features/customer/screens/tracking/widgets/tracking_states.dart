@@ -1,12 +1,38 @@
 part of '../tracking_screen.dart';
 
+class _TrackingCard extends StatelessWidget {
+  const _TrackingCard({
+    required this.child,
+    this.padding = const EdgeInsets.all(AppSpacing.lg),
+    this.borderRadius = SoftMinimalismRadius.card,
+  });
+
+  final Widget child;
+  final EdgeInsets padding;
+  final BorderRadius borderRadius;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      padding: padding,
+      decoration: BoxDecoration(
+        color: SoftMinimalismColors.surface,
+        borderRadius: borderRadius,
+        border: Border.all(color: SoftMinimalismColors.outline),
+      ),
+      child: child,
+    );
+  }
+}
+
 class _TrackingExpandableCard extends StatefulWidget {
   const _TrackingExpandableCard({
     required this.title,
     required this.subtitle,
     required this.icon,
     required this.child,
-    this.iconColor = AppColors.accent,
+    this.iconColor = SoftMinimalismColors.ink,
     this.initiallyExpanded = false,
   });
 
@@ -27,13 +53,20 @@ class _TrackingExpandableCardState extends State<_TrackingExpandableCard> {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        color: AppColors.bgCard,
-        borderRadius: AppRadius.xl,
-        border: Border.all(color: AppColors.border),
-        boxShadow: AppShadow.card,
-      ),
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
+    final content = _expanded
+        ? Padding(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.lg,
+              0,
+              AppSpacing.lg,
+              AppSpacing.lg,
+            ),
+            child: widget.child,
+          )
+        : const SizedBox(width: double.infinity);
+    return _TrackingCard(
+      padding: EdgeInsets.zero,
       child: Column(
         children: [
           Semantics(
@@ -41,10 +74,10 @@ class _TrackingExpandableCardState extends State<_TrackingExpandableCard> {
             expanded: _expanded,
             child: Material(
               color: Colors.transparent,
-              borderRadius: AppRadius.xl,
+              borderRadius: SoftMinimalismRadius.card,
               child: InkWell(
                 onTap: () => setState(() => _expanded = !_expanded),
-                borderRadius: AppRadius.xl,
+                borderRadius: SoftMinimalismRadius.card,
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(minHeight: 72),
                   child: Padding(
@@ -55,8 +88,8 @@ class _TrackingExpandableCardState extends State<_TrackingExpandableCard> {
                           width: 42,
                           height: 42,
                           decoration: BoxDecoration(
-                            color: widget.iconColor.withValues(alpha: 0.1),
-                            borderRadius: AppRadius.md,
+                            color: SoftMinimalismColors.tint,
+                            shape: BoxShape.circle,
                           ),
                           child: Icon(
                             widget.icon,
@@ -72,31 +105,26 @@ class _TrackingExpandableCardState extends State<_TrackingExpandableCard> {
                               Text(
                                 widget.title,
                                 style: AppTextStyles.headingSmall.copyWith(
-                                  color: AppColors.textPrimary,
+                                  color: SoftMinimalismColors.ink,
                                   fontWeight: FontWeight.w700,
                                 ),
                               ),
                               const SizedBox(height: AppSpacing.xs),
                               Text(
                                 widget.subtitle,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
                                 style: AppTextStyles.bodySmall.copyWith(
-                                  color: AppColors.textSecondary,
+                                  color: SoftMinimalismColors.muted,
                                 ),
                               ),
                             ],
                           ),
                         ),
                         const SizedBox(width: AppSpacing.sm),
-                        AnimatedRotation(
-                          turns: _expanded ? 0.5 : 0,
-                          duration: AppDuration.normal,
-                          curve: AppCurve.standard,
-                          child: const Icon(
-                            Icons.keyboard_arrow_down_rounded,
-                            color: AppColors.accent,
-                          ),
+                        Icon(
+                          _expanded
+                              ? Icons.keyboard_arrow_up_rounded
+                              : Icons.keyboard_arrow_down_rounded,
+                          color: SoftMinimalismColors.muted,
                         ),
                       ],
                     ),
@@ -105,22 +133,15 @@ class _TrackingExpandableCardState extends State<_TrackingExpandableCard> {
               ),
             ),
           ),
-          AnimatedSize(
-            duration: AppDuration.normal,
-            curve: AppCurve.standard,
-            alignment: Alignment.topCenter,
-            child: _expanded
-                ? Padding(
-                    padding: const EdgeInsets.fromLTRB(
-                      AppSpacing.lg,
-                      0,
-                      AppSpacing.lg,
-                      AppSpacing.lg,
-                    ),
-                    child: widget.child,
-                  )
-                : const SizedBox(width: double.infinity),
-          ),
+          if (reduceMotion)
+            content
+          else
+            AnimatedSize(
+              duration: AppDuration.normal,
+              curve: AppCurve.standard,
+              alignment: Alignment.topCenter,
+              child: content,
+            ),
         ],
       ),
     );
@@ -150,7 +171,7 @@ class _InfoRow extends StatelessWidget {
             child: Text(
               label,
               style: AppTextStyles.bodySmall.copyWith(
-                color: AppColors.textMuted,
+                color: SoftMinimalismColors.muted,
                 fontWeight: FontWeight.w500,
               ),
             ),
@@ -159,7 +180,7 @@ class _InfoRow extends StatelessWidget {
             child: Text(
               value.isEmpty ? 'Chưa cập nhật' : value,
               style: AppTextStyles.bodySmall.copyWith(
-                color: AppColors.textPrimary,
+                color: SoftMinimalismColors.ink,
                 fontWeight: FontWeight.w600,
               ),
             ),
@@ -175,7 +196,7 @@ class _TrackingMessageCard extends StatelessWidget {
     required this.icon,
     required this.title,
     required this.message,
-    this.color = AppColors.accent,
+    this.color = SoftMinimalismColors.ink,
     this.showLoader = false,
     this.actionLabel,
     this.onAction,
@@ -191,23 +212,18 @@ class _TrackingMessageCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(AppSpacing.xl3),
-      decoration: BoxDecoration(
-        color: AppColors.bgCard,
-        borderRadius: AppRadius.xl2,
-        border: Border.all(color: AppColors.accent.withValues(alpha: 0.14)),
-        boxShadow: AppShadow.card,
-      ),
+    return _TrackingCard(
+      padding: const EdgeInsets.all(AppSpacing.xl2),
       child: Column(
         children: [
           Container(
             width: 64,
             height: 64,
             decoration: BoxDecoration(
-              color: color.withValues(alpha: 0.1),
-              borderRadius: AppRadius.xl,
+              color: color == AppColors.error
+                  ? color.withValues(alpha: 0.1)
+                  : SoftMinimalismColors.tint,
+              shape: BoxShape.circle,
             ),
             child: showLoader
                 ? Padding(
@@ -224,7 +240,7 @@ class _TrackingMessageCard extends StatelessWidget {
             title,
             textAlign: TextAlign.center,
             style: AppTextStyles.headingSmall.copyWith(
-              color: AppColors.textPrimary,
+              color: SoftMinimalismColors.ink,
               fontWeight: FontWeight.w700,
             ),
           ),
@@ -233,7 +249,7 @@ class _TrackingMessageCard extends StatelessWidget {
             message,
             textAlign: TextAlign.center,
             style: AppTextStyles.bodySmall.copyWith(
-              color: AppColors.textSecondary,
+              color: SoftMinimalismColors.muted,
             ),
           ),
           if (actionLabel != null && onAction != null) ...[
@@ -260,7 +276,7 @@ class _InlineLoading extends StatelessWidget {
           height: 18,
           child: CircularProgressIndicator(
             strokeWidth: 2,
-            color: AppColors.accent,
+            color: SoftMinimalismColors.accentInk,
           ),
         ),
         const SizedBox(width: AppSpacing.sm),
@@ -268,7 +284,7 @@ class _InlineLoading extends StatelessWidget {
           child: Text(
             label,
             style: AppTextStyles.bodySmall.copyWith(
-              color: AppColors.textSecondary,
+              color: SoftMinimalismColors.muted,
             ),
           ),
         ),
@@ -285,35 +301,15 @@ class _StateActionButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Semantics(
-      button: true,
-      label: label,
-      child: Material(
-        color: AppColors.accent,
-        borderRadius: AppRadius.full,
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: AppRadius.full,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 48),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: AppSpacing.xl,
-                vertical: AppSpacing.md,
-              ),
-              child: Center(
-                widthFactor: 1,
-                child: Text(
-                  label,
-                  style: AppTextStyles.labelMedium.copyWith(
-                    color: AppColors.textOnAccent,
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
+    return FilledButton(
+      onPressed: onTap,
+      style: FilledButton.styleFrom(
+        backgroundColor: SoftMinimalismColors.accent,
+        foregroundColor: SoftMinimalismColors.ink,
+        minimumSize: const Size(48, 48),
+        shape: const StadiumBorder(),
       ),
+      child: Text(label),
     );
   }
 }

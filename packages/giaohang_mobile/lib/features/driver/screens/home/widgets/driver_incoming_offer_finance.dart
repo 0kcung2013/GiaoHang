@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../widgets/driver_ui_tokens.dart';
 import 'package:giaohang_design/giaohang_design.dart';
 
 import '../../../../../core/models/order_model.dart';
@@ -16,8 +17,8 @@ class DriverIncomingOfferFinance extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.all(AppSpacing.lg),
     decoration: const BoxDecoration(
-      color: AppColors.bgLight,
-      borderRadius: AppRadius.md,
+      color: DriverColors.bgLight,
+      borderRadius: DriverRadius.md,
     ),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -67,7 +68,7 @@ class _FinanceRow extends StatelessWidget {
   Widget build(BuildContext context) => Row(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      Icon(icon, size: 20, color: AppColors.primary),
+      Icon(icon, size: 20, color: DriverColors.primary),
       const SizedBox(width: AppSpacing.sm),
       Expanded(
         child: Wrap(
@@ -78,14 +79,14 @@ class _FinanceRow extends StatelessWidget {
             Text(
               label,
               style: AppTextStyles.bodySmall.copyWith(
-                color: AppColors.textSecondary,
+                color: DriverColors.textSecondary,
               ),
             ),
             if (amount != null)
               Text(
                 amount!,
                 style: AppTextStyles.labelLarge.copyWith(
-                  color: AppColors.primary,
+                  color: DriverColors.primary,
                 ),
               ),
           ],

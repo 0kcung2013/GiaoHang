@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../core/theme/mobile_ui_style.dart';
 import 'package:giaohang_design/giaohang_design.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -89,14 +90,14 @@ class _SupportOrderPickerScreenState extends State<SupportOrderPickerScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    backgroundColor: AppColors.bgLight,
+    backgroundColor: MobileUiStyle.of(context).bgLight,
     appBar: AppBar(
       title: Text(
         HelpCenterStrings.selectOrder,
         style: AppTextStyles.headingSmall,
       ),
-      backgroundColor: AppColors.bgCard,
-      surfaceTintColor: AppColors.bgCard,
+      backgroundColor: MobileUiStyle.of(context).bgCard,
+      surfaceTintColor: MobileUiStyle.of(context).bgCard,
     ),
     body: SafeArea(
       top: false,
@@ -108,8 +109,10 @@ class _SupportOrderPickerScreenState extends State<SupportOrderPickerScreen> {
             builder: (context, snapshot) {
               if (_userId == null) return _message(HelpCenterStrings.signIn);
               if (snapshot.connectionState != ConnectionState.done) {
-                return const Center(
-                  child: CircularProgressIndicator(color: AppColors.accent),
+                return Center(
+                  child: CircularProgressIndicator(
+                    color: MobileUiStyle.of(context).accent,
+                  ),
                 );
               }
               if (snapshot.hasError) {
@@ -141,7 +144,7 @@ class _SupportOrderPickerScreenState extends State<SupportOrderPickerScreen> {
                     decoration: InputDecoration(
                       labelText: HelpCenterStrings.searchOrder,
                       labelStyle: AppTextStyles.bodyMedium.copyWith(
-                        color: AppColors.textSecondary,
+                        color: MobileUiStyle.of(context).textSecondary,
                       ),
                       prefixIcon: const Icon(Icons.search_rounded),
                       suffixIcon: _query.isEmpty
@@ -155,9 +158,9 @@ class _SupportOrderPickerScreenState extends State<SupportOrderPickerScreen> {
                               icon: const Icon(Icons.close_rounded),
                             ),
                       filled: true,
-                      fillColor: AppColors.bgCard,
-                      border: const OutlineInputBorder(
-                        borderRadius: AppRadius.md,
+                      fillColor: MobileUiStyle.of(context).bgCard,
+                      border: OutlineInputBorder(
+                        borderRadius: MobileUiStyle.of(context).radius.md,
                       ),
                     ),
                   ),
@@ -168,7 +171,7 @@ class _SupportOrderPickerScreenState extends State<SupportOrderPickerScreen> {
                       child: Text(
                         _chatError!,
                         style: AppTextStyles.bodyMedium.copyWith(
-                          color: AppColors.error,
+                          color: MobileUiStyle.of(context).error,
                         ),
                       ),
                     ),
@@ -201,7 +204,11 @@ class _SupportOrderPickerScreenState extends State<SupportOrderPickerScreen> {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Icon(Icons.forum_rounded, size: 40, color: AppColors.accent),
+          Icon(
+            Icons.forum_rounded,
+            size: 40,
+            color: MobileUiStyle.of(context).accent,
+          ),
           const SizedBox(height: AppSpacing.lg),
           Text(
             text,
@@ -211,7 +218,7 @@ class _SupportOrderPickerScreenState extends State<SupportOrderPickerScreen> {
           if (retry)
             TextButton(
               style: TextButton.styleFrom(
-                foregroundColor: AppColors.accent,
+                foregroundColor: MobileUiStyle.of(context).accentInk,
                 textStyle: AppTextStyles.labelMedium,
                 minimumSize: const Size(48, 48),
               ),

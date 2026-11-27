@@ -22,39 +22,24 @@ class OrderConfirmationAppBar extends StatelessWidget
       centerTitle: false,
       titleSpacing: 0,
       title: Text(
-        'Xác nhận đơn',
+        'Kiểm tra đơn hàng',
         style: AppTextStyles.headingMedium.copyWith(
-          color: AppColors.textPrimary,
+          color: SoftMinimalismColors.ink,
         ),
       ),
-      backgroundColor: AppColors.bgLight,
+      backgroundColor: SoftMinimalismColors.background,
       elevation: 0,
       surfaceTintColor: Colors.transparent,
-      iconTheme: const IconThemeData(color: AppColors.textPrimary),
+      iconTheme: const IconThemeData(color: SoftMinimalismColors.ink),
       actions: [
-        Container(
-          padding: const EdgeInsets.symmetric(
-            horizontal: AppSpacing.md,
-            vertical: AppSpacing.sm,
-          ),
-          decoration: const BoxDecoration(
-            color: AppColors.accentLight,
-            borderRadius: AppRadius.full,
-          ),
-          child: Text(
-            'Xác nhận',
-            style: AppTextStyles.labelSmall.copyWith(
-              color: AppColors.accent,
-              fontWeight: FontWeight.w800,
-            ),
-          ),
-        ),
-        const SizedBox(width: AppSpacing.sm),
         TextButton.icon(
           onPressed: canEdit ? onEdit : null,
           icon: const Icon(Icons.edit_outlined, size: 18),
           label: const Text('Sửa'),
-          style: TextButton.styleFrom(foregroundColor: AppColors.accent),
+          style: TextButton.styleFrom(
+            foregroundColor: SoftMinimalismColors.accentInk,
+            minimumSize: const Size(48, 48),
+          ),
         ),
         const SizedBox(width: AppSpacing.sm),
       ],

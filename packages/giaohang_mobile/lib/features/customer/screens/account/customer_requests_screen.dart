@@ -136,7 +136,7 @@ class _CustomerRequestsScreenState
               .map((n) => n.supportTicketId!)
               .toSet();
     return Scaffold(
-      backgroundColor: AppColors.bgLight,
+      backgroundColor: SoftMinimalismColors.background,
       appBar: AppBar(
         title: Text(
           CustomerAccountStrings.requests,
@@ -166,7 +166,7 @@ class _CustomerRequestsScreenState
                                 : CustomerAccountStrings.openRequests,
                           ),
                           selected: _closed == closed,
-                          selectedColor: AppColors.accentLight,
+                          selectedColor: SoftMinimalismColors.tint,
                           onSelected: (_) {
                             if (_closed == closed) return;
                             setState(() => _closed = closed);
@@ -187,7 +187,7 @@ class _CustomerRequestsScreenState
                       children: [
                         if (_loading)
                           const LinearProgressIndicator(
-                            color: AppColors.accent,
+                            color: SoftMinimalismColors.accent,
                           ),
                         if (_failed)
                           CustomerAccountState(
@@ -211,7 +211,7 @@ class _CustomerRequestsScreenState
                           ),
                         if (_more)
                           const LinearProgressIndicator(
-                            color: AppColors.accent,
+                            color: SoftMinimalismColors.accent,
                           ),
                         if (_hasMore && !_more && !_loading)
                           TextButton(
@@ -234,9 +234,10 @@ class _CustomerRequestsScreenState
           child: FilledButton.icon(
             onPressed: _newRequest,
             style: FilledButton.styleFrom(
-              backgroundColor: AppColors.accent,
-              foregroundColor: AppColors.textOnAccent,
+              backgroundColor: SoftMinimalismColors.accent,
+              foregroundColor: SoftMinimalismColors.ink,
               minimumSize: const Size.fromHeight(52),
+              shape: const StadiumBorder(),
             ),
             icon: const Icon(Icons.support_agent_rounded),
             label: const Text(CustomerAccountStrings.newRequest),

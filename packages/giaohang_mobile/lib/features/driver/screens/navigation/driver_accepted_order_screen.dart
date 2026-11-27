@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../widgets/driver_ui_tokens.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:giaohang_design/giaohang_design.dart';
 
@@ -63,10 +64,10 @@ class DriverAcceptedOrderScreen extends ConsumerWidget {
       return DriverNavigationScreen(order: accepted);
     }
     return Scaffold(
-      backgroundColor: AppColors.bgLight,
+      backgroundColor: DriverColors.bgLight,
       appBar: AppBar(
-        backgroundColor: AppColors.bgCard,
-        foregroundColor: AppColors.primary,
+        backgroundColor: DriverColors.bgCard,
+        foregroundColor: DriverColors.primary,
         title: Text(
           DriverOrderPresentationStrings.details,
           style: AppTextStyles.headingSmall,
@@ -77,8 +78,8 @@ class DriverAcceptedOrderScreen extends ConsumerWidget {
           padding: const EdgeInsets.all(AppSpacing.screenH),
           child: order.isLoading
               ? const LinearProgressIndicator(
-                  color: AppColors.accent,
-                  backgroundColor: AppColors.accentLight,
+                  color: DriverColors.accent,
+                  backgroundColor: DriverColors.accentLight,
                 )
               : Column(
                   mainAxisSize: MainAxisSize.min,
@@ -92,10 +93,10 @@ class DriverAcceptedOrderScreen extends ConsumerWidget {
                       onPressed: () =>
                           ref.invalidate(orderByIdProvider(orderId)),
                       style: OutlinedButton.styleFrom(
-                        foregroundColor: AppColors.primary,
+                        foregroundColor: DriverColors.primary,
                         minimumSize: const Size(48, 48),
                         shape: const RoundedRectangleBorder(
-                          borderRadius: AppRadius.md,
+                          borderRadius: DriverRadius.full,
                         ),
                         textStyle: AppTextStyles.labelLarge,
                       ),

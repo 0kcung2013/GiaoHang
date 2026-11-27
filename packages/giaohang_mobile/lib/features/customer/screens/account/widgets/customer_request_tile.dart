@@ -44,7 +44,7 @@ class CustomerRequestTile extends StatelessWidget {
                   if (unread)
                     const Icon(
                       Icons.mark_chat_unread_rounded,
-                      color: AppColors.accent,
+                      color: SoftMinimalismColors.accent,
                       semanticLabel: CustomerAccountStrings.viewConversation,
                     ),
                 ],
@@ -55,7 +55,7 @@ class CustomerRequestTile extends StatelessWidget {
               Text(
                 OrderHelpUi.dateTime(ticket.updatedAt),
                 style: AppTextStyles.bodySmall.copyWith(
-                  color: AppColors.textSecondary,
+                  color: SoftMinimalismColors.muted,
                 ),
               ),
               if (ticket.orderId != null)

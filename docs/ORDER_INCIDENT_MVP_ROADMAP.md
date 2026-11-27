@@ -9,7 +9,7 @@
 Agent mới phải thực hiện theo thứ tự:
 
 1. Đọc toàn bộ `AGENTS.md`.
-2. Đọc toàn bộ `DESIGN.md` và `docs/design/visual_first_ui.md` trước khi sửa UI.
+2. Với thay đổi UI Customer hoặc Driver, tra cứu phần liên quan trong `DESIGN.md` hoặc `docs/design/visual_first_ui.md`.
 3. Đọc toàn bộ file roadmap này.
 4. Kiểm tra `git status --short`; working tree hiện có thay đổi lớn từ quá trình tách monorepo, không được hoàn tác hoặc ghi đè thay đổi của người dùng.
 5. Dùng skill `supabase` trước mọi công việc liên quan schema, RPC, RLS hoặc Storage.
@@ -20,8 +20,8 @@ Agent mới phải thực hiện theo thứ tự:
 Prompt gợi ý cho phiên mới:
 
 ```text
-Đọc AGENTS.md, DESIGN.md, docs/design/visual_first_ui.md và
-docs/ORDER_INCIDENT_MVP_ROADMAP.md. Bắt đầu từ bước chưa hoàn thành đầu tiên.
+Đọc AGENTS.md và docs/ORDER_INCIDENT_MVP_ROADMAP.md.
+Bắt đầu từ bước chưa hoàn thành đầu tiên. Tra cứu hướng dẫn thiết kế khi sửa UI Customer hoặc Driver.
 Chỉ thực hiện đúng một bước nhỏ, kiểm thử, báo cáo kết quả và cập nhật checklist.
 Không apply Supabase migration lên remote.
 ```

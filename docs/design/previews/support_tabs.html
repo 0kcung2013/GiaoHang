@@ -1,0 +1,427 @@
+<!doctype html>
+<html lang="vi">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GiaoHang · Mẫu thiết kế CSKH</title>
+<style>
+  :root {
+    --ink: #0b1c30; --muted: #565e74; --paper: #fff; --canvas: #f8f9ff;
+    --tint: #eff4ff; --line: #e1e8f4; --action: #f97316; --warm: #fff0e7;
+    font: 14px/1.55 "Plus Jakarta Sans", "Segoe UI", sans-serif;
+    color: var(--ink); background: var(--canvas);
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100dvh; }
+  button, input, select, textarea { font: inherit; color: inherit; }
+  button, select, a { cursor: pointer; }
+  button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, a:focus-visible {
+    outline: 2px solid #315fa4; outline-offset: 2px;
+  }
+  button { border: 0; background: none; }
+  h1, h2, h3, p { margin: 0; }
+  h1 { font-size: 22px; line-height: 1.24; letter-spacing: -.45px; }
+  h2 { font-size: 18px; line-height: 1.35; letter-spacing: -.25px; }
+  h3 { font-size: 14px; }
+  small, .muted { color: var(--muted); }
+  .code { font: 600 12px/1.5 ui-monospace, Consolas, monospace; letter-spacing: .025em; }
+  .shell { display: grid; grid-template-columns: 205px minmax(0, 1fr); min-height: 100dvh; }
+  .nav { background: var(--paper); border-inline-end: 1px solid var(--line); padding: 22px 14px; }
+  .brand { display: flex; align-items: center; gap: 10px; padding: 0 8px 24px; font-size: 17px; font-weight: 700; }
+  .brand-mark { width: 34px; height: 34px; display: grid; place-items: center; border-radius: 11px; background: var(--warm); color: #943900; }
+  .nav nav { display: grid; gap: 4px; }
+  .nav button, .nav a {
+    display: block; width: 100%; min-height: 44px; border-radius: 9px; padding: 11px 12px;
+    text-align: start; color: var(--muted); text-decoration: none; white-space: nowrap;
+  }
+  .nav [aria-current="page"] { color: var(--ink); background: var(--tint); font-weight: 650; }
+  .nav button:hover, .nav a:hover { background: var(--canvas); }
+  .nav small { display: block; margin: 20px 12px 5px; font-size: 11px; }
+  .prototype-label { margin-top: 20px; border-top: 1px solid var(--line); padding-top: 10px; }
+  .split { display: grid; grid-template-columns: clamp(264px, 26vw, 330px) minmax(0, 1fr); min-height: 100dvh; }
+  .queue { background: var(--paper); border-inline-end: 1px solid var(--line); }
+  .queue-head, .table-head { padding: 26px 23px 17px; display: grid; gap: 14px; }
+  .tools { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  input[type="search"], select, textarea, .button {
+    min-height: 42px; border: 1px solid var(--line); border-radius: 10px;
+    padding: 8px 12px; background: var(--paper);
+  }
+  input[type="search"] { min-width: 0; width: min(100%, 320px); background: var(--canvas); }
+  .queue input[type="search"] { width: 100%; }
+  .button { font-weight: 620; }
+  .button:hover { background: var(--tint); }
+  .primary { border-color: transparent; background: var(--action); }
+  .primary:hover { background: #ff914c; }
+  .queue-list { border-top: 1px solid var(--line); }
+  .queue-row {
+    display: grid; width: 100%; gap: 5px; padding: 15px 18px;
+    border-inline-start: 3px solid transparent; border-bottom: 1px solid var(--line); text-align: start;
+  }
+  .queue-row:hover, tbody tr:hover { background: var(--canvas); }
+  .queue-row[aria-current="true"] { background: var(--tint); border-inline-start-color: var(--action); }
+  .queue-row .meta { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; color: var(--muted); font-size: 12px; }
+  .chip { display: inline-flex; width: fit-content; border-radius: 7px; padding: 2px 8px; background: var(--tint); color: #34465d; font-size: 12px; }
+  .warning { background: #fff0ef; color: #912923; }
+  .detail { min-width: 0; }
+  .detail-head { position: sticky; top: 0; z-index: 2; background: var(--paper); border-bottom: 1px solid var(--line);
+    min-height: 75px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 15px 25px; }
+  .detail-head .code { display: block; color: var(--muted); margin-top: 3px; }
+  .detail-body { max-width: 890px; padding: 24px; display: grid; align-content: start; gap: 12px; }
+  .block { background: var(--paper); border: 1px solid var(--line); border-radius: 15px; padding: 17px 18px; }
+  .block p { margin: 7px 0 0; font-size: 15px; }
+  details summary { cursor: pointer; font-weight: 650; }
+  details p, details dl { margin: 10px 0 0; }
+  dl { display: grid; grid-template-columns: minmax(105px, 1fr) minmax(0, 2fr); gap: 10px 12px; }
+  dt { color: var(--muted); }
+  dd { margin: 0; overflow-wrap: anywhere; }
+  .table-page { max-width: 1350px; padding: 6px 28px 30px; margin: 0 auto; }
+  .table-head { padding-inline: 0; }
+  .table-surface { background: var(--paper); border: 1px solid var(--line); border-radius: 14px; overflow-x: auto; }
+  table { min-width: 650px; width: 100%; border-collapse: collapse; text-align: start; }
+  th { font-weight: 600; color: var(--muted); background: #f5f7fc; font-size: 12px; }
+  th, td { text-align: start; padding: 13px 15px; border-bottom: 1px solid var(--line); }
+  tr:last-child td { border-bottom: 0; }
+  .number { text-align: end; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .record-link { color: #1c4678; font-weight: 650; text-align: start; padding: 7px 0; }
+  .empty { padding: 24px; color: var(--muted); text-align: center; }
+  dialog { border: 1px solid var(--line); max-width: min(490px, calc(100vw - 24px)); padding: 22px;
+    color: var(--ink); border-radius: 16px; background: var(--paper); }
+  dialog::backdrop { background: #0b1c3040; }
+  dialog.sheet { position: fixed; inset: 0 0 0 auto; margin: 0; width: min(475px, 100vw); max-width: 100vw; max-height: 100dvh;
+    height: 100dvh; border-radius: 16px 0 0 16px; overflow-y: auto; }
+  .sheet .block + .block, .sheet .button { margin-top: 10px; }
+  .sheet .button + .button { margin-inline-start: 8px; }
+  .dialog-head { display: flex; justify-content: space-between; gap: 12px; align-items: start; margin-bottom: 14px; }
+  .dialog-head button { min-width: 36px; min-height: 36px; border: 1px solid var(--line); border-radius: 9px; }
+  dialog form { display: grid; gap: 10px; }
+  dialog textarea { min-height: 88px; resize: vertical; }
+  .map { overflow: hidden; padding: 0; }
+  canvas { width: 100%; display: block; height: clamp(260px, 42vh, 480px); background: #edf3ee; }
+  .playback { display: flex; gap: 12px; padding: 12px; align-items: center; flex-wrap: wrap; }
+  .playback input { flex: 1; min-width: 95px; accent-color: #315fa4; }
+  .map-caption { padding: 7px 14px; border-bottom: 1px solid var(--line); color: var(--muted); font-size: 12px; }
+  .mobile-back { display: none; }
+  @media (max-width: 960px) {
+    .shell { grid-template-columns: 155px minmax(0, 1fr); }
+    .split { grid-template-columns: 220px minmax(0, 1fr); }
+    .detail-head, .detail-body { padding-inline: 16px; }
+    .table-page { padding-inline: 16px; }
+  }
+  @media (max-width: 780px) {
+    .shell, .split { display: block; }
+    .nav { position: sticky; top: 0; z-index: 3; padding: 6px 10px; border-inline-end: 0; border-bottom: 1px solid var(--line); }
+    .nav nav { display: flex; overflow-x: auto; }
+    .nav button, .nav a { width: auto; }
+    .nav .brand, .nav small { display: none; }
+    .split .detail { display: none; }
+    .split.open .queue { display: none; }
+    .split.open .detail { display: block; }
+    .mobile-back { display: inline-flex; }
+    .detail-head { top: 57px; }
+    .detail-body { padding-block: 14px; }
+  }
+</style>
+<div class="shell">
+  <aside class="nav">
+    <div class="brand"><span class="brand-mark" aria-hidden="true">GH</span>CSKH</div>
+    <nav aria-label="Các tab CSKH">
+      <a href="https://stitch.withgoogle.com/projects/14210413675234688454?screen=8bdb39aee3a643e7ab9fb1970d88b3f4" target="_blank" rel="noopener">Công việc</a>
+      <button type="button" data-tab="incidents">Sự cố</button>
+      <button type="button" data-tab="reviews">Đánh giá xấu</button>
+      <button type="button" data-tab="monitoring">Giám sát</button>
+      <button type="button" data-tab="orders">Tra cứu đơn</button>
+      <button type="button" data-tab="transactions">Giao dịch</button>
+      <button type="button" data-tab="accounts">Người dùng</button>
+    </nav>
+    <small class="prototype-label">Bản xem trước · Dữ liệu mẫu</small>
+  </aside>
+  <main id="app"></main>
+</div>
+<dialog id="panel" aria-labelledby="panel-title"></dialog>
+<script>
+const tabs = {
+  incidents: {
+    title: 'Sự cố', search: 'Tìm mã đơn hoặc sự cố', options: ['Cần xử lý', 'Tôi phụ trách', 'Đã kết thúc'],
+    rows: [
+      ['GH-10248', 'Không liên hệ được người nhận', 'Chưa nhận', 'Tài xế đã tới điểm giao nhưng gọi người nhận hai lần chưa được. Tài xế vẫn đang giữ kiện hàng.'],
+      ['GH-10255', 'Kiện hàng móp góc', 'Đang xác minh', 'Khách gửi ảnh góc thùng bị móp khi nhận hàng.'],
+      ['GH-10198', 'Đã xác nhận giao lại', 'Đã kết thúc', 'Khách xác nhận đã nhận hàng sau lần giao lại.'],
+    ],
+  },
+  reviews: {
+    title: 'Đánh giá xấu', search: 'Tìm mã đơn hoặc người đánh giá', options: ['Cần xử lý', 'Của tôi', 'Chưa nhận', 'Đã kết luận', 'Kháng cáo'],
+    rows: [
+      ['GH-10248', 'Đánh giá 1 sao', 'Đang xác minh', 'Giao muộn và tôi không nhận được cuộc gọi.', 'Khách → Tài xế'],
+      ['GH-10255', 'Đánh giá 2 sao', 'Chưa nhận', 'Tôi đã gọi hai lần nhưng người nhận không nghe máy.', 'Tài xế → Khách'],
+      ['GH-10187', 'Đánh giá 1 sao', 'Kháng cáo', 'Kiện hàng được để ở sảnh khi tôi chưa đồng ý.', 'Khách → Tài xế'],
+    ],
+  },
+  monitoring: {
+    title: 'Giám sát', search: 'Tìm mã đơn hoặc địa chỉ', options: ['14 ngày', '7 ngày'],
+    rows: [['GH-10248', 'Nguyễn Huệ → Lý Tự Trọng', 'Hôm nay'], ['GH-10255', 'Điện Biên Phủ → Pasteur', 'Hôm qua'], ['GH-10198', 'Hai Bà Trưng → Lê Lợi', '9 ngày trước']],
+  },
+  orders: {
+    title: 'Tra cứu đơn', search: 'Tìm mã đơn hoặc địa chỉ', options: ['Mọi trạng thái', 'Đang giao', 'Đã giao'],
+    heads: ['Mã đơn', 'Lấy → Giao', 'Tài xế', 'Trạng thái', 'Cập nhật'],
+    rows: [
+      ['GH-10248', 'Nguyễn Huệ → Lý Tự Trọng', 'Tài xế A', 'Đang giao', '10:28'],
+      ['GH-10255', 'Điện Biên Phủ → Pasteur', 'Tài xế B', 'Đã giao', '10:15'],
+      ['GH-10198', 'Hai Bà Trưng → Lê Lợi', 'Tài xế A', 'Đã giao', '09:42'],
+      ['GH-10187', 'Trần Hưng Đạo → Nguyễn Trãi', 'Tài xế B', 'Đã giao', '09:30'],
+    ],
+  },
+  transactions: {
+    title: 'Giao dịch', search: 'Tìm mã giao dịch hoặc mã đơn', options: ['Thanh toán đơn', 'Nạp tiền', 'Hoàn tiền'],
+    heads: ['Mã giao dịch', 'Mã đơn', 'Số tiền', 'Trạng thái', 'Thời điểm'],
+    rows: [['GD-0821', 'GH-10248', '−32.000 ₫', 'Thành công', '10:08', 'Thanh toán đơn'], ['GD-0823', 'GH-10255', '−41.000 ₫', 'Chờ xác nhận', '10:15', 'Thanh toán đơn'], ['GD-0810', '—', '+200.000 ₫', 'Thành công', '09:12', 'Nạp tiền'], ['GD-0812', 'GH-10198', '+30.000 ₫', 'Đã hoàn', '09:40', 'Hoàn tiền']],
+  },
+  accounts: {
+    title: 'Người dùng', search: 'Tìm tên, email, số điện thoại hoặc ID', options: ['Tất cả', 'Khách hàng', 'Tài xế', 'Đang vô hiệu hóa'],
+    heads: ['Tên', 'Vai trò', 'Liên hệ', 'Trạng thái'],
+    rows: [['Khách hàng A', 'Khách hàng', 'khach-a@example.invalid', 'Đang hoạt động'], ['Tài xế A', 'Tài xế', 'taixe-a@example.invalid', 'Đang hoạt động'], ['Khách hàng B', 'Khách hàng', 'khach-b@example.invalid', 'Đang vô hiệu hóa']],
+  },
+};
+const app = document.querySelector('#app');
+const panel = document.querySelector('#panel');
+const state = { tab: 'incidents', query: '', filter: 0, selected: 0, open: false };
+let stopPlayback = () => {};
+const html = value => String(value).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
+const button = (label, action, primary = false) =>
+  `<button type="button" class="button ${primary ? 'primary' : ''}" data-action="${action}">${label}</button>`;
+const facts = pairs => `<dl>${pairs.map(([k,v]) => `<dt>${html(k)}</dt><dd>${html(v)}</dd>`).join('')}</dl>`;
+function tabName() { return tabs[state.tab]; }
+function filterRows() {
+  const tab = tabName();
+  return tab.rows.map((row, i) => [row, i]).filter(([row]) => {
+    if (!row.join(' ').toLocaleLowerCase('vi').includes(state.query.toLocaleLowerCase('vi').trim())) return false;
+    const scope = tab.options[state.filter];
+    switch (state.tab) {
+      case 'incidents':
+        return state.filter === 0 ? row[2] !== 'Đã kết thúc' : state.filter === 1 ? row[2] === 'Đang xác minh' : row[2] === scope;
+      case 'reviews':
+        return state.filter === 0 ? !['Đã kết luận','Kháng cáo'].includes(row[2]) : state.filter === 1 ? row[2] === 'Đang xác minh' : row[2] === scope;
+      case 'monitoring': return state.filter === 0 || !row[2].startsWith('9');
+      case 'orders': return state.filter === 0 || row[3] === scope;
+      case 'transactions': return row[5] === scope;
+      case 'accounts': return state.filter === 0 || row[1] === scope || row[3] === scope;
+    }
+  });
+}
+function render() {
+  stopPlayback();
+  const tab = tabName();
+  document.querySelectorAll('[data-tab]').forEach(el => {
+    if (el.dataset.tab === state.tab) el.setAttribute('aria-current', 'page');
+    else el.removeAttribute('aria-current');
+  });
+  const tools = `<div class="tools"><input id="search" type="search" placeholder="${tab.search}" aria-label="${tab.search}" value="${html(state.query)}">
+    <select id="scope" aria-label="Lọc ${tab.title}">${tab.options.map((v,i) => `<option value="${i}" ${state.filter === i ? 'selected' : ''}>${v}</option>`).join('')}</select></div>`;
+  const rows = filterRows();
+  if (tab.heads) {
+    const table = rows.length ? `<div class="table-surface"><table><thead><tr>${tab.heads.map((head,i) => `<th scope="col" class="${state.tab === 'transactions' && i === 2 ? 'number' : ''}">${head}</th>`).join('')}</tr></thead>
+      <tbody>${rows.map(([row,i]) => `<tr>${row.slice(0, tab.heads.length).map((value,col) =>
+        `<td class="${state.tab === 'transactions' && col === 2 ? 'number' : ''}">${col === 0
+          ? `<button class="record-link" type="button" data-record="${i}">${html(value)}</button>`
+          : col === 3 ? `<span class="chip">${html(value)}</span>` : html(value)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>` : '<p class="empty">Không tìm thấy kết quả</p>';
+    app.innerHTML = `<section class="table-page"><div class="table-head"><h1>${tab.title}</h1>${tools}</div>${table}</section>`;
+  } else {
+    if (!rows.some(([,i]) => i === state.selected)) state.selected = rows[0]?.[1] ?? -1;
+    const row = tab.rows[state.selected];
+    const list = rows.length ? rows.map(([entry,i]) => `<button type="button" class="queue-row" data-record="${i}" aria-current="${state.selected === i}">
+      <strong>${html(entry[1])}</strong><span class="meta"><span class="code">${html(entry[0])}</span>
+      ${entry[4] ? html(entry[4]) : ''}<span class="chip">${html(entry[2])}</span></span></button>`).join('') : '<p class="empty">Không tìm thấy kết quả</p>';
+    app.innerHTML = `<section class="split ${state.open && row ? 'open' : ''}">
+      <div class="queue"><header class="queue-head"><h1>${tab.title}</h1>${tools}</header><div class="queue-list">${list}</div></div>
+      <section class="detail">${row ? caseDetail(row) : '<p class="empty">Chọn một hồ sơ</p>'}</section>
+    </section>`;
+    if (state.tab === 'monitoring' && row) activateMap(row);
+  }
+}
+function caseDetail(row) {
+  const page = state.tab;
+  const monitor = page === 'monitoring';
+  const mainAction = monitor
+    ? button('Hồ sơ giám sát', 'monitor-cases')
+    : row[2] === 'Chưa nhận'
+    ? button('Nhận xử lý', 'claim', true)
+    : page === 'reviews' && row[2] === 'Đang xác minh'
+    ? button('Lưu kết luận', 'conclude', true)
+    : page === 'incidents' && row[2] === 'Đang xác minh'
+    ? button('Kết thúc', 'resolve')
+    : '';
+  const title = monitor ? row[0] : row[1];
+  const info = monitor ? row[1] : [row[0], row[4]].filter(Boolean).join(' · ');
+  const header = `<header class="detail-head"><div><button type="button" class="mobile-back record-link" data-action="back">‹ Danh sách</button>
+    <h2 tabindex="-1">${html(title)}</h2><span class="code">${html(info)}</span></div>
+    <div class="tools">${monitor ? '' : button('Xem đơn', 'view-order')}${mainAction}</div></header>`;
+  if (monitor) {
+    return header + `<div class="detail-body">
+      <div class="block map"><div class="map-caption">GPS đã lưu · Tối đa 14 ngày</div>
+        <canvas id="map" role="img" aria-label="Tuyến GPS minh họa từ điểm lấy đến điểm giao"></canvas>
+        <div class="playback"><button class="button" id="play" type="button">Phát lại</button>
+          <input type="range" id="cursor" aria-label="Thời điểm phát lại" min="0" max="100" value="0"><output id="map-time" for="cursor">10:00</output></div>
+      </div><details class="block"><summary>Diễn biến đơn hàng</summary>${facts([['10:00','Đã lấy hàng'],['10:28','Đã giao hàng']])}</details>
+    </div>`;
+  }
+  const evidence = page === 'reviews'
+    ? '<details class="block"><summary>Bằng chứng và lịch sử</summary><p>Ảnh bàn giao · Chưa có kết luận.</p></details>'
+    : '<details class="block"><summary>Bằng chứng và trao đổi</summary><p>Người báo đã gửi thông tin vị trí. Chưa có phản hồi mới.</p></details>';
+  return header + `<div class="detail-body"><article class="block"><span class="chip">${html(row[2])}</span><p>${html(row[3])}</p></article>${evidence}</div>`;
+}
+function openPanel(title, content, sheet = false) {
+  panel.classList.toggle('sheet', sheet);
+  panel.innerHTML = `<div class="dialog-head"><h2 id="panel-title">${title}</h2><button type="button" data-close aria-label="Đóng">×</button></div>${content}`;
+  if (!panel.open) panel.showModal();
+}
+function orderSheet(row) {
+  openPanel(row[0], facts([['Tuyến', row[1]], ['Tài xế',row[2]], ['Trạng thái',row[3]], ['Cập nhật',row[4]]]) +
+    '<details class="block"><summary>Ảnh bàn giao</summary><p>Dữ liệu mẫu chưa có ảnh.</p></details>' +
+    '<details class="block"><summary>Thanh toán và giám sát</summary><p>Thanh toán qua ví · Có hành trình đã lưu.</p></details>', true);
+}
+function showRecord(index) {
+  const row = tabName().rows[index];
+  if (state.tab === 'orders') { orderSheet(row); return; }
+  if (state.tab === 'transactions') {
+    openPanel(row[0], facts([['Loại',row[5]],['Số tiền',row[2]],['Trạng thái',row[3]],['Thời điểm',row[4]],['Mã đơn',row[1]]]) +
+      (row[1] !== '—' ? button('Xem đơn', 'linked-order') : '') +
+      (row[3] === 'Chờ xác nhận' ? button('Ghi nhận yêu cầu', 'request', true) : ''), true);
+    panel.dataset.link = row[1];
+    return;
+  }
+  if (state.tab === 'accounts') {
+    panel.dataset.account = index;
+    openPanel(row[0], facts([['Vai trò',row[1]],['Liên hệ',row[2]],['Trạng thái',row[3]]]) +
+      '<details class="block"><summary>Lịch sử quyết định</summary><p>Thông tin hồ sơ được mở khi cần đối chiếu.</p></details>' +
+      (row[3] === 'Đang hoạt động' ? button('Vô hiệu hóa', 'disable') : ''), true);
+    return;
+  }
+  state.selected = index;
+  state.open = true;
+  render();
+  app.querySelector('.detail h2').focus({preventScroll: true});
+}
+function handleAction(action) {
+  const row = tabName().rows[state.selected];
+  if (action === 'back') {
+    state.open = false;
+    render();
+    app.querySelector(`[data-record="${state.selected}"]`)?.focus();
+    return;
+  }
+  if (action === 'claim') { row[2] = 'Đang xác minh'; render(); return; }
+  if (action === 'view-order' || action === 'linked-order') {
+    const id = action === 'view-order' ? row[0] : panel.dataset.link;
+    const order = tabs.orders.rows.find(record => record[0] === id);
+    if (order) orderSheet(order);
+    return;
+  }
+  if (action === 'monitor-cases') {
+    openPanel('Hồ sơ giám sát', facts([['GH-10248','Đã xác minh gián đoạn GPS']]));
+    return;
+  }
+  if (action === 'conclude') {
+    openPanel('Lưu kết luận', '<form method="dialog" data-form="conclude"><label for="outcome">Kết luận</label><select id="outcome"><option>Xác nhận phản ánh</option><option>Không xác nhận phản ánh</option><option>Chưa đủ căn cứ</option></select><label for="reason">Căn cứ</label><textarea id="reason" required></textarea><button class="button primary">Lưu</button></form>');
+    return;
+  }
+  if (action === 'resolve') {
+    openPanel('Kết thúc sự cố', '<form method="dialog" data-form="resolve"><label for="reason">Kết quả xử lý</label><textarea id="reason" required></textarea><button class="button">Kết thúc</button></form>');
+    return;
+  }
+  if (action === 'request') {
+    openPanel('Ghi nhận yêu cầu', '<form method="dialog" data-form="request"><label for="reason">Nội dung hỗ trợ</label><textarea id="reason" required></textarea><button class="button primary">Lưu yêu cầu</button></form>');
+    return;
+  }
+  if (action === 'disable') {
+    openPanel('Vô hiệu hóa tài khoản', '<form method="dialog" data-form="disable"><label for="duration">Thời hạn</label><select id="duration"><option>30 phút</option><option>1 giờ</option><option>1 ngày</option></select><label for="reason">Lý do</label><textarea id="reason" minlength="10" required></textarea><button class="button">Xác nhận</button></form>');
+  }
+}
+function activateMap(row) {
+  const map = document.querySelector('#map');
+  const cursor = document.querySelector('#cursor');
+  const play = document.querySelector('#play');
+  const out = document.querySelector('#map-time');
+  const ctx = map.getContext('2d');
+  const [pickup, dropoff] = row[1].split(' → ');
+  const route = [[14,72],[27,70],[34,56],[53,55],[58,39],[76,39],[85,24]];
+  let timer;
+  const draw = () => {
+    const w = map.clientWidth, h = map.clientHeight;
+    const ratio = window.devicePixelRatio || 1;
+    map.width = w * ratio; map.height = h * ratio; ctx.scale(ratio, ratio);
+    ctx.fillStyle = '#eef2ed'; ctx.fillRect(0, 0, w, h);
+    const point = ([x,y]) => [x*w/100,y*h/100];
+    const path = (points, color, width) => {
+      ctx.beginPath(); ctx.moveTo(...point(points[0]));
+      for (const p of points.slice(1)) ctx.lineTo(...point(p));
+      ctx.lineWidth = width; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = color; ctx.stroke();
+    };
+    path([[0,90],[13,85],[24,91],[40,85],[56,79],[72,82],[88,68],[100,56]], '#cbe2ee', 42);
+    for (const y of [20,32,47,58,70]) path([[0,y+9],[24,y+3],[42,y],[66,y+2],[100,y-15]], '#fff', 5);
+    for (const x of [12,25,37,53,66,80,92]) path([[x-8,0],[x,45],[x+5,74]], '#fff', 5);
+    path([[3,78],[32,73],[45,62],[79,58],[98,43]], '#d7c8a0', 6);
+    ctx.fillStyle = '#565e74'; ctx.font = '12px Segoe UI';
+    ctx.fillText(pickup, ...point([16,65])); ctx.fillText(dropoff, ...point([73,19]));
+    path(route, '#345f99', 4);
+    const t = Number(cursor.value) / 100 * (route.length-1);
+    const i = Math.min(Math.floor(t), route.length-2);
+    const p = route[i].map((v,k) => v + (route[i+1][k]-v)*(t-i));
+    for (const [loc,c,r] of [[route[0],'#345f99',6],[route.at(-1),'#f97316',6],[p,'#0b1c30',7]]) {
+      ctx.beginPath(); ctx.arc(...point(loc),r,0,2*Math.PI); ctx.fillStyle = c; ctx.fill();
+      ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke();
+    }
+    out.value = '10:' + String(Math.round(Number(cursor.value) * .28)).padStart(2,'0');
+  };
+  cursor.addEventListener('input', draw);
+  play.addEventListener('click', () => {
+    if (timer) { clearInterval(timer); timer = null; play.textContent = 'Phát lại'; return; }
+    if (cursor.value === '100') cursor.value = '0';
+    play.textContent = 'Tạm dừng';
+    timer = setInterval(() => {
+      cursor.value = Number(cursor.value)+2; draw();
+      if (cursor.value === '100') { clearInterval(timer); timer = null; play.textContent = 'Phát lại'; }
+    }, 100);
+  });
+  draw();
+  const observer = new ResizeObserver(draw); observer.observe(map);
+  stopPlayback = () => { clearInterval(timer); observer.disconnect(); stopPlayback = () => {}; };
+}
+document.addEventListener('click', event => {
+  const target = event.target.closest('button');
+  if (!target) return;
+  if (target.dataset.tab) {
+    Object.assign(state, { tab: target.dataset.tab, query:'', filter:0, selected:0, open:false });
+    render();
+  } else if (target.dataset.record) showRecord(Number(target.dataset.record));
+  else if (target.dataset.action) handleAction(target.dataset.action);
+  else if (target.hasAttribute('data-close')) panel.close();
+});
+app.addEventListener('input', event => {
+  if (event.target.id !== 'search' || event.isComposing) return;
+  const cursor = event.target.selectionStart;
+  state.query = event.target.value;
+  render();
+  const next = app.querySelector('#search');
+  next.focus();
+  if (cursor !== null) next.setSelectionRange(cursor,cursor);
+});
+app.addEventListener('change', event => {
+  if (event.target.id !== 'scope') return;
+  state.filter = Number(event.target.value); state.open = false;
+  render(); app.querySelector('#scope').focus();
+});
+panel.addEventListener('submit', event => {
+  const form = event.target.dataset.form;
+  if (!form) return;
+  event.preventDefault();
+  if (form === 'request') {
+    openPanel('Đã ghi nhận yêu cầu', '<p>Yêu cầu mẫu được gắn với giao dịch đang xem.</p>');
+    return;
+  }
+  if (form === 'conclude' || form === 'resolve')
+    tabName().rows[state.selected][2] = form === 'conclude' ? 'Đã kết luận' : 'Đã kết thúc';
+  if (form === 'disable')
+    tabs.accounts.rows[Number(panel.dataset.account)][3] = 'Đang vô hiệu hóa';
+  panel.close();
+  render();
+});
+render();
+</script>

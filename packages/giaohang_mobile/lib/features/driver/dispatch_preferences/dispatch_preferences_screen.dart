@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../screens/widgets/driver_ui_tokens.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:giaohang_design/giaohang_design.dart';
 import 'package:latlong2/latlong.dart';
@@ -169,7 +170,7 @@ class _DispatchPreferencesScreenState
                         child: Text(
                           DispatchPreferencesStrings.end,
                           style: AppTextStyles.labelMedium.copyWith(
-                            color: AppColors.textSecondary,
+                            color: DriverColors.textSecondary,
                           ),
                         ),
                       ),
@@ -180,8 +181,8 @@ class _DispatchPreferencesScreenState
           ),
           DecoratedBox(
             decoration: const BoxDecoration(
-              color: AppColors.bgCard,
-              border: Border(top: BorderSide(color: AppColors.border)),
+              color: DriverColors.bgCard,
+              border: Border(top: BorderSide(color: DriverColors.border)),
             ),
             child: Center(
               child: ConstrainedBox(
@@ -202,7 +203,7 @@ class _DispatchPreferencesScreenState
                             child: Text(
                               _error!,
                               style: AppTextStyles.bodySmall.copyWith(
-                                color: AppColors.error,
+                                color: DriverColors.error,
                               ),
                             ),
                           ),
@@ -210,12 +211,12 @@ class _DispatchPreferencesScreenState
                       FilledButton(
                         onPressed: canSave ? () => _save() : null,
                         style: FilledButton.styleFrom(
-                          backgroundColor: AppColors.accent,
-                          foregroundColor: AppColors.textOnAccent,
+                          backgroundColor: DriverColors.accent,
+                          foregroundColor: DriverColors.textOnAccent,
                           textStyle: AppTextStyles.labelLarge,
                           minimumSize: const Size.fromHeight(52),
                           shape: const RoundedRectangleBorder(
-                            borderRadius: AppRadius.lg,
+                            borderRadius: DriverRadius.full,
                           ),
                         ),
                         child: _saving
@@ -237,14 +238,14 @@ class _DispatchPreferencesScreenState
       ),
     );
     if (widget.embedded) {
-      return ColoredBox(color: AppColors.bgLight, child: content);
+      return ColoredBox(color: DriverColors.bgLight, child: content);
     }
     return PopScope(
       canPop: !_saving,
       child: Scaffold(
-        backgroundColor: AppColors.bgLight,
+        backgroundColor: DriverColors.bgLight,
         appBar: AppBar(
-          backgroundColor: AppColors.bgLight,
+          backgroundColor: DriverColors.bgLight,
           toolbarHeight: MediaQuery.textScalerOf(context).scale(18) > 24
               ? 80
               : 56,

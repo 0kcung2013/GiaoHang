@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../driver/screens/widgets/driver_ui_tokens.dart';
 import 'package:flutter/services.dart';
 import 'package:giaohang_design/giaohang_design.dart';
 import 'package:go_router/go_router.dart';
@@ -17,7 +18,7 @@ class DriverAuthScreen extends StatelessWidget {
   Widget build(BuildContext context) => AnnotatedRegion<SystemUiOverlayStyle>(
     value: SystemUiOverlayStyle.dark,
     child: Scaffold(
-      backgroundColor: AppColors.bgCard,
+      backgroundColor: DriverColors.bgLight,
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
@@ -36,7 +37,7 @@ class DriverAuthScreen extends StatelessWidget {
                         IconButton(
                           tooltip: DriverAuthStrings.backToLogin,
                           onPressed: () => context.go('/login'),
-                          color: AppColors.textPrimary,
+                          color: DriverColors.textPrimary,
                           constraints: const BoxConstraints(
                             minWidth: 48,
                             minHeight: 48,
@@ -50,7 +51,7 @@ class DriverAuthScreen extends StatelessWidget {
                             ? Text(
                                 DriverAuthStrings.registerTitle,
                                 style: AppTextStyles.headingSmall.copyWith(
-                                  color: AppColors.textPrimary,
+                                  color: DriverColors.textPrimary,
                                 ),
                               )
                             : const DriverAuthBrand(),

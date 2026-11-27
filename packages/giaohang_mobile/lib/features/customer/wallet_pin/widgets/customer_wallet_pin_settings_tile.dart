@@ -25,7 +25,10 @@ class _CustomerWalletPinSettingsTileState
       final status = snapshot.data;
       return ListTile(
         contentPadding: EdgeInsets.zero,
-        leading: const Icon(Icons.pin_outlined, color: AppColors.accent),
+        leading: const Icon(
+          Icons.pin_outlined,
+          color: SoftMinimalismColors.accent,
+        ),
         title: Text(
           CustomerWalletPinStrings.title,
           style: AppTextStyles.labelLarge,

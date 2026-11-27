@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
+import 'driver_ui_tokens.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:giaohang_design/giaohang_design.dart';
 import '../../../../core/services/auth_service.dart';
 import 'driver_drawer_availability.dart';
 import '../../dispatch_preferences/dispatch_preferences_strings.dart';
+import '../../violations/driver_violation_repository.dart';
 import '../../../help_center/help_center_strings.dart';
 
 class DriverDrawer extends StatelessWidget {
@@ -22,11 +24,11 @@ class DriverDrawer extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Drawer(
-      backgroundColor: AppColors.bgCard,
+      backgroundColor: DriverColors.bgCard,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.only(
-          topRight: Radius.circular(28),
-          bottomRight: Radius.circular(28),
+          topRight: Radius.circular(32),
+          bottomRight: Radius.circular(32),
         ),
       ),
       child: SafeArea(
@@ -44,17 +46,12 @@ class DriverDrawer extends StatelessWidget {
                           width: 50,
                           height: 50,
                           decoration: BoxDecoration(
-                            gradient: const LinearGradient(
-                              colors: [AppColors.accent, Color(0xFFFF945F)],
-                              begin: Alignment.topLeft,
-                              end: Alignment.bottomRight,
-                            ),
-                            borderRadius: AppRadius.lg,
-                            boxShadow: AppShadow.accentGlow,
+                            color: DriverColors.accentLight,
+                            shape: BoxShape.circle,
                           ),
                           child: const Icon(
                             Icons.local_shipping_rounded,
-                            color: AppColors.textOnAccent,
+                            color: DriverColors.accentInk,
                             size: 24,
                           ),
                         ),
@@ -66,7 +63,7 @@ class DriverDrawer extends StatelessWidget {
                               Text(
                                 'Không gian tài xế',
                                 style: AppTextStyles.headingSmall.copyWith(
-                                  color: AppColors.textPrimary,
+                                  color: DriverColors.textPrimary,
                                   fontWeight: FontWeight.w800,
                                 ),
                               ),
@@ -76,7 +73,7 @@ class DriverDrawer extends StatelessWidget {
                       ],
                     ),
                   ),
-                  const Divider(height: 1, color: AppColors.accentLight),
+                  const Divider(height: 1, color: DriverColors.accentLight),
                   if (userId != null)
                     Padding(
                       padding: const EdgeInsets.fromLTRB(
@@ -119,6 +116,12 @@ class DriverDrawer extends StatelessWidget {
                     onTap: () => _navigate(context, 2),
                   ),
                   _DrawerItem(
+                    icon: Icons.gavel_rounded,
+                    label: driverViolationsTitle,
+                    active: currentIndex == driverViolationsTabIndex,
+                    onTap: () => _navigate(context, driverViolationsTabIndex),
+                  ),
+                  _DrawerItem(
                     icon: Icons.person_rounded,
                     label: 'Tài khoản',
                     active: currentIndex == 3,
@@ -135,11 +138,11 @@ class DriverDrawer extends StatelessWidget {
                 ],
               ),
             ),
-            const Divider(height: 1, color: AppColors.border),
+            const Divider(height: 1, color: DriverColors.border),
             _DrawerItem(
               icon: Icons.logout_rounded,
               label: 'Đăng xuất',
-              color: AppColors.error,
+              color: DriverColors.error,
               onTap: () => _confirmSignOut(context),
             ),
             SizedBox(height: MediaQuery.of(context).padding.bottom),
@@ -183,18 +186,18 @@ class _DrawerItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final itemColor =
-        color ?? (active ? AppColors.accent : AppColors.textSecondary);
+        color ?? (active ? DriverColors.accentInk : DriverColors.textSecondary);
     return Padding(
       padding: const EdgeInsets.symmetric(
         horizontal: AppSpacing.md,
         vertical: AppSpacing.xs,
       ),
       child: Material(
-        color: active ? AppColors.accentLight : Colors.transparent,
-        borderRadius: AppRadius.lg,
+        color: active ? DriverColors.bgWarm : Colors.transparent,
+        borderRadius: DriverRadius.lg,
         child: InkWell(
           onTap: onTap,
-          borderRadius: AppRadius.lg,
+          borderRadius: DriverRadius.lg,
           child: ConstrainedBox(
             constraints: const BoxConstraints(minHeight: 48),
             child: Padding(
@@ -220,7 +223,7 @@ class _DrawerItem extends StatelessWidget {
                       width: 6,
                       height: 6,
                       decoration: const BoxDecoration(
-                        color: AppColors.accent,
+                        color: DriverColors.accent,
                         shape: BoxShape.circle,
                       ),
                     ),
@@ -244,8 +247,8 @@ class _LogoutSheet extends StatelessWidget {
         margin: const EdgeInsets.all(AppSpacing.lg),
         padding: const EdgeInsets.all(AppSpacing.xl2),
         decoration: BoxDecoration(
-          color: AppColors.bgCard,
-          borderRadius: AppRadius.xl2,
+          color: DriverColors.bgCard,
+          borderRadius: DriverRadius.xl2,
           boxShadow: AppShadow.elevated,
         ),
         child: Column(
@@ -255,7 +258,7 @@ class _LogoutSheet extends StatelessWidget {
             Text(
               'Đăng xuất?',
               style: AppTextStyles.headingMedium.copyWith(
-                color: AppColors.textPrimary,
+                color: DriverColors.textPrimary,
                 fontWeight: FontWeight.w800,
               ),
             ),
@@ -263,7 +266,7 @@ class _LogoutSheet extends StatelessWidget {
             Text(
               'Bạn có chắc muốn đăng xuất khỏi tài khoản tài xế này không?',
               style: AppTextStyles.bodyMedium.copyWith(
-                color: AppColors.textSecondary,
+                color: DriverColors.textSecondary,
               ),
             ),
             const SizedBox(height: AppSpacing.xl2),
@@ -272,8 +275,8 @@ class _LogoutSheet extends StatelessWidget {
                 Expanded(
                   child: _SheetButton(
                     label: 'Huỷ',
-                    foreground: AppColors.textPrimary,
-                    background: AppColors.bgLight,
+                    foreground: DriverColors.textPrimary,
+                    background: DriverColors.bgLight,
                     onTap: () => Navigator.of(context).pop(false),
                   ),
                 ),
@@ -281,8 +284,8 @@ class _LogoutSheet extends StatelessWidget {
                 Expanded(
                   child: _SheetButton(
                     label: 'Đăng xuất',
-                    foreground: AppColors.textOnAccent,
-                    background: AppColors.accent,
+                    foreground: DriverColors.textOnAccent,
+                    background: DriverColors.accent,
                     onTap: () => Navigator.of(context).pop(true),
                   ),
                 ),
@@ -314,10 +317,10 @@ class _SheetButton extends StatelessWidget {
       height: 48,
       child: Material(
         color: background,
-        borderRadius: AppRadius.full,
+        borderRadius: DriverRadius.full,
         child: InkWell(
           onTap: onTap,
-          borderRadius: AppRadius.full,
+          borderRadius: DriverRadius.full,
           child: Center(
             child: Text(
               label,

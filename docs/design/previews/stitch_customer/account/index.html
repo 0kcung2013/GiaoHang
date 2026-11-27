@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tài khoản · Thiết kế GiaoHang Customer</title>
+  <style>
+    :root { color-scheme:light; color:#0b1c30; background:#f8f9ff; font:16px/1.55 "Plus Jakarta Sans","Segoe UI",sans-serif; }
+    * { box-sizing:border-box; }
+    body { margin:0; }
+    main { max-width:1192px; margin:auto; padding:44px clamp(16px,4vw,42px) 64px; }
+    h1,h2,h3,p { margin:0; }
+    h1 { font-size:clamp(2.15rem,6vw,3.5rem); letter-spacing:-.045em; line-height:1.12; }
+    h2 { font-size:clamp(1.5rem,4vw,2rem); letter-spacing:-.025em; }
+    h3 { font-size:1rem; line-height:1.35; }
+    p { color:#565e74; }
+    header p { margin:8px 0 0; }
+    nav { display:flex; flex-wrap:wrap; gap:8px; margin:22px 0 12px; }
+    a { color:#0b1c30; text-underline-offset:3px; }
+    :where(a,summary):focus-visible { outline:3px solid #356dbc; outline-offset:4px; }
+    nav a { display:flex; min-height:46px; align-items:center; padding:8px 14px; border-radius:999px; background:#eff4ff; text-decoration:none; font-weight:650; }
+    nav a:hover { background:#e4edff; }
+    section { margin:40px 0 0; scroll-margin-top:18px; }
+    .purpose { margin:3px 0 14px; }
+    .screens { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:16px; align-items:start; }
+    .screens-single { grid-template-columns:minmax(0,390px); }
+    .screen { border:1px solid #e1e8f4; background:white; padding:15px; border-radius:24px; min-width:0; }
+    .screen p { margin:5px 0 13px; font-size:.88rem; }
+    .picture { display:block; aspect-ratio:390/884; background:#eff4ff; border-radius:16px; overflow:hidden; }
+    .picture img { width:100%; height:100%; object-fit:cover; object-position:top; display:block; }
+    .picture.sheet img { object-position:bottom; }
+    details { margin:12px 0 0; border:1px solid #e1e8f4; background:white; border-radius:16px; }
+    summary { cursor:pointer; padding:10px 14px; min-height:44px; font-weight:650; }
+    details p { padding:0 14px 13px; font-size:.91rem; }
+    .scope { padding:20px; border:1px solid #e1e8f4; background:#fff; border-radius:24px; }
+    .scope p { margin-top:7px; }
+    @media(max-width:850px) { .screens:not(.screens-single) { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+    @media(max-width:560px) { main { padding-top:26px; } .screens:not(.screens-single) { grid-template-columns:minmax(0,1fr); } }
+  </style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>UI Tài khoản</h1>
+    <p>GiaoHang Customer · Soft Minimalism</p>
+    <p>13 mẫu để duyệt phần Tài khoản và Ví. Chọn ảnh để xem toàn màn. Tên, địa chỉ và số tiền trong mẫu là minh họa.</p>
+    <nav aria-label="Các phần trong thiết kế Tài khoản">
+      <a href="#tai-khoan">Trang Tài khoản</a>
+      <a href="#ho-so">Hồ sơ và địa chỉ</a>
+      <a href="#vi">Ví và giao dịch</a>
+      <a href="#bao-mat">Bảo mật và cài đặt</a>
+      <a href="#ho-tro">Yêu cầu hỗ trợ</a>
+    </nav>
+    <p><a href="https://stitch.withgoogle.com/projects/14239747847941622484">Mở dự án Google Stitch</a></p>
+  </header>
+  <section id="tai-khoan" aria-labelledby="tai-khoan-title">
+    <h2 id="tai-khoan-title">Trang Tài khoản</h2>
+    <p class="purpose">Hồ sơ, Ví và phí sàn ở trên. Các lối tắt vẫn theo nhóm Thông tin của tôi, Hoạt động và Thiết lập.</p>
+    <div class="screens screens-single">
+      <article class="screen">
+        <h3><a href="tai_khoan.png">Tài khoản cá nhân</a></h3>
+        <p>Thẻ hồ sơ, Ví, phí sàn và lối tắt. Chủ doanh nghiệp có thêm Bảng kê và mục Hồ sơ kinh doanh.</p>
+        <a class="picture" href="tai_khoan.png" aria-label="Xem ảnh đầy đủ · Tài khoản cá nhân">
+          <img src="tai_khoan.png" alt="Mẫu giao diện Tài khoản cá nhân" loading="lazy">
+        </a>
+      </article>
+    </div>
+    <details>
+      <summary>Trạng thái cần giữ khi triển khai</summary>
+      <p>Giữ trạng thái hồ sơ thiếu thông tin, tải và thử lại. Lối bổ sung hồ sơ mở đúng trang hiện có. Tỷ lệ phí sàn theo cấu hình của loại khách hàng. Thanh điều hướng dùng bố cục hiện có.</p>
+    </details>
+  </section>
+  <section id="ho-so" aria-labelledby="ho-so-title">
+    <h2 id="ho-so-title">Hồ sơ và địa chỉ</h2>
+    <p class="purpose">Các thao tác chỉnh tên, số điện thoại, ảnh đại diện và địa chỉ có lối vào rõ.</p>
+    <div class="screens">
+      <article class="screen">
+        <h3><a href="thong_tin_ca_nhan.png">Thông tin cá nhân</a></h3>
+        <p>Đổi ảnh đại diện, họ tên, số điện thoại và Lưu thay đổi. Email đăng nhập là thông tin đọc.</p>
+        <a class="picture" href="thong_tin_ca_nhan.png" aria-label="Xem ảnh đầy đủ · Thông tin cá nhân">
+          <img src="thong_tin_ca_nhan.png" alt="Mẫu giao diện Thông tin cá nhân" loading="lazy">
+        </a>
+      </article>
+      <article class="screen">
+        <h3><a href="loai_khach_hang.png">Loại khách hàng</a></h3>
+        <p>Hiển thị loại Cá nhân đã xác nhận và lối liên hệ CSKH khi cần đính chính.</p>
+        <a class="picture" href="loai_khach_hang.png" aria-label="Xem ảnh đầy đủ · Loại khách hàng">
+          <img src="loai_khach_hang.png" alt="Mẫu giao diện Loại khách hàng" loading="lazy">
+        </a>
+      </article>
+      <article class="screen">
+        <h3><a href="ho_so_kinh_doanh.png">Hồ sơ kinh doanh</a></h3>
+        <p>Thông tin tự khai theo hồ sơ cùng lối mở Quản lý doanh nghiệp, Bảng kê và CSKH.</p>
+        <a class="picture" href="ho_so_kinh_doanh.png" aria-label="Xem ảnh đầy đủ · Hồ sơ kinh doanh">
+          <img src="ho_so_kinh_doanh.png" alt="Mẫu giao diện Hồ sơ kinh doanh" loading="lazy">
+        </a>
+      </article>
+      <article class="screen">
+        <h3><a href="dia_chi_da_luu.png">Địa chỉ đã lưu</a></h3>
+        <p>Chạm một dòng để chỉnh sửa. Menu từng địa chỉ có Chỉnh sửa, Đặt làm mặc định và Xóa.</p>
+        <a class="picture" href="dia_chi_da_luu.png" aria-label="Xem ảnh đầy đủ · Địa chỉ đã lưu">
+          <img src="dia_chi_da_luu.png" alt="Mẫu giao diện Địa chỉ đã lưu" loading="lazy">
+        </a>
+      </article>
+    </div>
+    <details>
+      <summary>Trạng thái cần giữ khi triển khai</summary>
+      <p>Lưu hồ sơ chỉ bật khi có thay đổi. Giữ trạng thái đang lưu, thông báo lỗi cạnh trường và xác nhận bỏ thay đổi. Danh sách địa chỉ có tải, rỗng, lỗi và xác nhận xóa. Dùng lại bố cục chọn và lưu địa chỉ từ bộ Tạo đơn. <a href="../create_order/index.html#chon-vi-tri">Xem bố cục chọn địa chỉ</a>.</p>
+    </details>
+  </section>
+  <section id="vi" aria-labelledby="vi-title">
+    <h2 id="vi-title">Ví và giao dịch</h2>
+    <p class="purpose">Số dư khả dụng và tổng COD đã nhận dễ nhìn, giao dịch có số tiền và nhãn rõ.</p>
+    <div class="screens">
+      <article class="screen">
+        <h3><a href="vi.png">Ví chính · Doanh nghiệp</a></h3>
+        <p>Thẻ Ví được dùng lại trong trang Tài khoản và màn Ví chính. Giữ Lịch sử và Rút tiền.</p>
+        <a class="picture" href="vi.png" aria-label="Xem ảnh đầy đủ · Ví chính · Doanh nghiệp">
+          <img src="vi.png" alt="Mẫu giao diện Ví chính · Doanh nghiệp" loading="lazy">
+        </a>
+      </article>
+      <article class="screen">
+        <h3><a href="lich_su_vi.png">Lịch sử giao dịch</a></h3>
+        <p>Ngày / Tuần / Tháng, chọn kỳ, tiền vào, tiền ra và giao dịch theo ngày.</p>
+        <a class="picture" href="lich_su_vi.png" aria-label="Xem ảnh đầy đủ · Lịch sử giao dịch">
+          <img src="lich_su_vi.png" alt="Mẫu giao diện Lịch sử giao dịch" loading="lazy">
+        </a>
+      </article>
+      <article class="screen">
+        <h3><a href="chi_tiet_giao_dich.png">Chi tiết giao dịch ví</a></h3>
+        <p>Số tiền giao dịch, mã và thời gian. Lối hỗ trợ mở hội thoại theo đúng giao dịch.</p>
+        <a class="picture sheet" href="chi_tiet_giao_dich.png" aria-label="Xem ảnh đầy đủ · Chi tiết giao dịch ví">
+          <img src="chi_tiet_giao_dich.png" alt="Mẫu giao diện Chi tiết giao dịch ví" loading="lazy">
+        </a>
+      </article>
+      <article class="screen">
+        <h3><a href="rut_tien_demo.png">Rút tiền mô phỏng</a></h3>
+        <p>Số dư khả dụng, số tiền, gợi ý và tài khoản nhận demo. Thông báo mô phỏng hiện trước xác nhận.</p>
+        <a class="picture sheet" href="rut_tien_demo.png" aria-label="Xem ảnh đầy đủ · Rút tiền mô phỏng">
+          <img src="rut_tien_demo.png" alt="Mẫu giao diện Rút tiền mô phỏng" loading="lazy">
+        </a>
+      </article>
+    </div>
+    <details>
+      <summary>Trạng thái cần giữ khi triển khai</summary>
+      <p>Khoản phí đang giữ thể hiện bằng nhãn giao dịch khi có dữ liệu. Giữ tải, thử lại và rỗng. Nút Rút tiền chỉ bật khi số dư dương. Xác nhận rút tiền là mô phỏng và không đổi số dư.</p>
+    </details>
+  </section>
+  <section id="bao-mat" aria-labelledby="bao-mat-title">
+    <h2 id="bao-mat-title">Bảo mật và cài đặt</h2>
+    <p class="purpose">Thông tin đăng nhập, quản lý mã PIN và quyền vị trí dùng cùng cách trình bày.</p>
+    <div class="screens">
+      <article class="screen">
+        <h3><a href="bao_mat_va_cai_dat.png">Bảo mật và cài đặt</a></h3>
+        <p>Giữ phương thức đăng nhập, hỗ trợ tài khoản, lối mở PIN, quyền vị trí và hộp thông báo.</p>
+        <a class="picture" href="bao_mat_va_cai_dat.png" aria-label="Xem ảnh đầy đủ · Bảo mật và cài đặt">
+          <img src="bao_mat_va_cai_dat.png" alt="Mẫu giao diện Bảo mật và cài đặt" loading="lazy">
+        </a>
+      </article>
+      <article class="screen">
+        <h3><a href="doi_pin.png">Đổi mã PIN</a></h3>
+        <p>Ba trường có nhãn. Nút Lưu mã PIN và lối Quên mã nằm sau form.</p>
+        <a class="picture" href="doi_pin.png" aria-label="Xem ảnh đầy đủ · Đổi mã PIN">
+          <img src="doi_pin.png" alt="Mẫu giao diện Đổi mã PIN" loading="lazy">
+        </a>
+      </article>
+      <article class="screen">
+        <h3><a href="dang_xuat.png">Xác nhận đăng xuất</a></h3>
+        <p>Sheet xác nhận ngắn với hai hành động Đăng xuất và Hủy.</p>
+        <a class="picture sheet" href="dang_xuat.png" aria-label="Xem ảnh đầy đủ · Xác nhận đăng xuất">
+          <img src="dang_xuat.png" alt="Mẫu giao diện Xác nhận đăng xuất" loading="lazy">
+        </a>
+      </article>
+    </div>
+    <details>
+      <summary>Trạng thái cần giữ khi triển khai</summary>
+      <p>Cài đặt đổi nội dung theo Email hoặc Google và theo thiết bị/trình duyệt. Nếu chưa thiết lập PIN, hiện Tạo mã PIN với hai trường mã mới, nhập lại mã mới. Giữ khôi phục qua email, lỗi và trạng thái khóa hiện có.</p>
+    </details>
+  </section>
+  <section id="ho-tro" aria-labelledby="ho-tro-title">
+    <h2 id="ho-tro-title">Yêu cầu hỗ trợ</h2>
+    <p class="purpose">Dễ phân biệt yêu cầu đang xử lý, đã kết thúc và có tin nhắn mới.</p>
+    <div class="screens screens-single">
+      <article class="screen">
+        <h3><a href="yeu_cau_ho_tro.png">Yêu cầu hỗ trợ</a></h3>
+        <p>Hai nhóm trạng thái. Chạm yêu cầu để mở hội thoại. Giữ Liên hệ CSKH ở cuối.</p>
+        <a class="picture" href="yeu_cau_ho_tro.png" aria-label="Xem ảnh đầy đủ · Yêu cầu hỗ trợ">
+          <img src="yeu_cau_ho_tro.png" alt="Mẫu giao diện Yêu cầu hỗ trợ" loading="lazy">
+        </a>
+      </article>
+    </div>
+    <details>
+      <summary>Trạng thái cần giữ khi triển khai</summary>
+      <p>Giữ nội dung liên quan đơn/giao dịch, kết quả xử lý nếu có, trạng thái tải, lỗi, rỗng và xem thêm.</p>
+    </details>
+  </section>
+  <section class="scope" aria-labelledby="giu-title">
+    <h2 id="giu-title">Bố cục dùng lại</h2>
+    <p>Lịch sử đơn, Đánh giá của tôi và các danh sách doanh nghiệp mở từ Tài khoản giữ bố cục hiện có. Thống kê giao dịch, Bảng kê, Trung tâm trợ giúp và hộp thông báo tiếp tục dùng các lối mở hiện tại.</p>
+    <p><a href="../../../../../artifacts/business_members_390.png">Xem Quản lý nhân viên hiện tại</a> · <a href="../create_order/index.html">Xem bộ Tạo đơn</a></p>
+  </section>
+</main>
+</body>
+</html>

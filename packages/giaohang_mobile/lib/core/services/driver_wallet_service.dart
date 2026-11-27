@@ -99,15 +99,19 @@ class DriverWalletService {
         'Số tiền nạp từ ${formatVnd(settings.topupMin)} đến ${formatVnd(settings.topupMax)}.',
       );
     }
-    final response = await _functionInvoker('vnpay-create-wallet-topup', {
+    final response = await _functionInvoker('payos-create-wallet-topup', {
       'amount': amount,
     });
     if (response is! Map) {
-      throw const DriverWalletException('Không nhận được liên kết VNPAY.');
+      throw const DriverWalletException('Không nhận được liên kết payOS.');
     }
     final url = Uri.tryParse(response['payment_url']?.toString() ?? '');
-    if (url == null || !url.hasScheme || url.host.isEmpty) {
-      throw const DriverWalletException('Liên kết VNPAY không hợp lệ.');
+    if (url == null ||
+        url.scheme != 'https' ||
+        url.host != 'pay.payos.vn' ||
+        url.port != 443 ||
+        url.userInfo.isNotEmpty) {
+      throw const DriverWalletException('Liên kết payOS không hợp lệ.');
     }
     return url;
   }
@@ -130,7 +134,9 @@ class DriverWalletService {
     return (name, body) async {
       final response = await supabase.functions.invoke(name, body: body);
       if (response.status < 200 || response.status >= 300) {
-        throw DriverWalletException('VNPAY trả về lỗi ${response.status}.');
+        throw const DriverWalletException(
+          'Chưa tạo được liên kết payOS. Hãy thử lại.',
+        );
       }
       return response.data;
     };

@@ -79,8 +79,13 @@ class _RiskJourneyMapState extends State<RiskJourneyMap> {
             children: [
               TileLayer(
                 tileProvider: widget.tileProvider,
-                urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                urlTemplate:
+                    'https://tile.openstreetmap.de/{z}/{x}/{y}.png',
+                fallbackUrl:
+                    'https://a.tile.openstreetmap.fr/osmfr/{z}/{x}/{y}.png',
                 userAgentPackageName: 'com.datn.giaohang.operations',
+                maxNativeZoom: 19,
+                evictErrorTileStrategy: EvictErrorTileStrategy.dispose,
               ),
               PolylineLayer(
                 polylines: [
@@ -120,7 +125,7 @@ class _RiskJourneyMapState extends State<RiskJourneyMap> {
               ),
               const RichAttributionWidget(
                 attributions: [
-                  TextSourceAttribution('OpenStreetMap contributors'),
+                  TextSourceAttribution('© OpenStreetMap contributors'),
                 ],
               ),
             ],

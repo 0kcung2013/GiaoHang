@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../driver/screens/widgets/driver_ui_tokens.dart';
 import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:giaohang_design/giaohang_design.dart';
@@ -66,7 +67,7 @@ class _DriverApprovalScreenState extends State<DriverApprovalScreen> {
   Widget build(BuildContext context) {
     if (_loading) {
       return const Scaffold(
-        backgroundColor: AppColors.bgLight,
+        backgroundColor: DriverColors.bgLight,
         body: Center(child: CircularProgressIndicator()),
       );
     }
@@ -74,7 +75,7 @@ class _DriverApprovalScreenState extends State<DriverApprovalScreen> {
     final isPending = _approvalStatus == 'pending';
 
     return Scaffold(
-      backgroundColor: AppColors.bgLight,
+      backgroundColor: DriverColors.bgLight,
       body: SafeArea(
         child: Center(
           child: Padding(
@@ -84,8 +85,8 @@ class _DriverApprovalScreenState extends State<DriverApprovalScreen> {
               constraints: const BoxConstraints(maxWidth: 440),
               padding: const EdgeInsets.all(AppSpacing.xl3),
               decoration: BoxDecoration(
-                color: AppColors.bgCard,
-                borderRadius: AppRadius.xl,
+                color: DriverColors.bgCard,
+                borderRadius: DriverRadius.xl,
                 boxShadow: AppShadow.card,
               ),
               child: Column(
@@ -95,23 +96,28 @@ class _DriverApprovalScreenState extends State<DriverApprovalScreen> {
                     width: 80,
                     height: 80,
                     decoration: BoxDecoration(
-                      color: (isPending ? AppColors.warning : AppColors.error)
-                          .withValues(alpha: 0.1),
-                      borderRadius: AppRadius.lg,
+                      color:
+                          (isPending
+                                  ? DriverColors.warning
+                                  : DriverColors.error)
+                              .withValues(alpha: 0.1),
+                      borderRadius: DriverRadius.lg,
                     ),
                     child: Icon(
                       isPending
                           ? Icons.hourglass_empty_rounded
                           : Icons.block_rounded,
                       size: 40,
-                      color: isPending ? AppColors.warning : AppColors.error,
+                      color: isPending
+                          ? DriverColors.warning
+                          : DriverColors.error,
                     ),
                   ),
                   const SizedBox(height: AppSpacing.xl2),
                   Text(
                     isPending ? 'Hồ sơ đang chờ duyệt' : 'Hồ sơ bị từ chối',
                     style: AppTextStyles.headingMedium.copyWith(
-                      color: AppColors.textPrimary,
+                      color: DriverColors.textPrimary,
                     ),
                     textAlign: TextAlign.center,
                   ),
@@ -121,7 +127,7 @@ class _DriverApprovalScreenState extends State<DriverApprovalScreen> {
                         ? 'Admin sẽ xem xét giấy tờ KYC và duyệt hồ sơ trong thời gian sớm nhất (thường 24–48h).'
                         : 'Hồ sơ tài xế của bạn bị từ chối. Bạn có thể đăng ký lại sau khi chỉnh sửa thông tin.',
                     style: AppTextStyles.bodyMedium.copyWith(
-                      color: AppColors.textSecondary,
+                      color: DriverColors.textSecondary,
                       height: 1.6,
                     ),
                     textAlign: TextAlign.center,
@@ -133,13 +139,13 @@ class _DriverApprovalScreenState extends State<DriverApprovalScreen> {
                       width: double.infinity,
                       padding: const EdgeInsets.all(AppSpacing.md),
                       decoration: BoxDecoration(
-                        color: AppColors.error.withValues(alpha: 0.08),
-                        borderRadius: AppRadius.md,
+                        color: DriverColors.error.withValues(alpha: 0.08),
+                        borderRadius: DriverRadius.md,
                       ),
                       child: Text(
                         'Lý do: ${_rejectionReason!.trim()}',
                         style: AppTextStyles.bodySmall.copyWith(
-                          color: AppColors.error,
+                          color: DriverColors.error,
                           height: 1.4,
                         ),
                         textAlign: TextAlign.center,
@@ -155,10 +161,10 @@ class _DriverApprovalScreenState extends State<DriverApprovalScreen> {
                       icon: const Icon(Icons.refresh, size: 20),
                       label: const Text('Kiểm tra lại'),
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: AppColors.primary,
+                        backgroundColor: DriverColors.primary,
                         foregroundColor: Colors.white,
                         shape: RoundedRectangleBorder(
-                          borderRadius: AppRadius.md,
+                          borderRadius: DriverRadius.md,
                         ),
                         elevation: 0,
                       ),
@@ -170,7 +176,7 @@ class _DriverApprovalScreenState extends State<DriverApprovalScreen> {
                     child: Text(
                       'Đăng xuất',
                       style: AppTextStyles.bodyMedium.copyWith(
-                        color: AppColors.textMuted,
+                        color: DriverColors.textMuted,
                       ),
                     ),
                   ),

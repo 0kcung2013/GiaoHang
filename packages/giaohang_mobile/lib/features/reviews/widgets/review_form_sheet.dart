@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../core/theme/mobile_ui_style.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:giaohang_design/giaohang_design.dart';
 
@@ -124,7 +125,7 @@ class _ReviewFormSheetState extends ConsumerState<ReviewFormSheet> {
                   : (_toDriver ? ReviewStrings.driver : ReviewStrings.customer),
               textAlign: TextAlign.center,
               style: AppTextStyles.bodyMedium.copyWith(
-                color: AppColors.textSecondary,
+                color: MobileUiStyle.of(context).textSecondary,
               ),
             ),
             if (widget.order.trackingCode.isNotEmpty) ...[
@@ -133,7 +134,7 @@ class _ReviewFormSheetState extends ConsumerState<ReviewFormSheet> {
                 widget.order.trackingCode,
                 textAlign: TextAlign.center,
                 style: AppTextStyles.mono.copyWith(
-                  color: AppColors.textMuted,
+                  color: MobileUiStyle.of(context).textMuted,
                   fontSize: 12,
                 ),
               ),
@@ -167,15 +168,21 @@ class _ReviewFormSheetState extends ConsumerState<ReviewFormSheet> {
                 helperText: ReviewStrings.optional,
                 alignLabelWithHint: true,
                 filled: true,
-                fillColor: AppColors.bgLight,
-                border: OutlineInputBorder(borderRadius: AppRadius.md),
+                fillColor: MobileUiStyle.of(context).bgLight,
+                border: OutlineInputBorder(
+                  borderRadius: MobileUiStyle.of(context).radius.md,
+                ),
                 enabledBorder: OutlineInputBorder(
-                  borderRadius: AppRadius.md,
-                  borderSide: const BorderSide(color: AppColors.border),
+                  borderRadius: MobileUiStyle.of(context).radius.md,
+                  borderSide: BorderSide(
+                    color: MobileUiStyle.of(context).border,
+                  ),
                 ),
                 focusedBorder: OutlineInputBorder(
-                  borderRadius: AppRadius.md,
-                  borderSide: const BorderSide(color: AppColors.borderFocus),
+                  borderRadius: MobileUiStyle.of(context).radius.md,
+                  borderSide: BorderSide(
+                    color: MobileUiStyle.of(context).borderFocus,
+                  ),
                 ),
               ),
             ),
@@ -186,7 +193,7 @@ class _ReviewFormSheetState extends ConsumerState<ReviewFormSheet> {
                 child: Text(
                   _error!,
                   style: AppTextStyles.bodySmall.copyWith(
-                    color: AppColors.error,
+                    color: MobileUiStyle.of(context).error,
                   ),
                 ),
               ),
@@ -195,23 +202,25 @@ class _ReviewFormSheetState extends ConsumerState<ReviewFormSheet> {
             ElevatedButton(
               onPressed: _submitting || _rating == 0 ? null : _submit,
               style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.accent,
-                foregroundColor: AppColors.textOnAccent,
+                backgroundColor: MobileUiStyle.of(context).accent,
+                foregroundColor: MobileUiStyle.of(context).textOnAccent,
                 minimumSize: const Size.fromHeight(48),
                 padding: const EdgeInsets.all(AppSpacing.md),
                 elevation: 0,
-                shape: RoundedRectangleBorder(borderRadius: AppRadius.md),
+                shape: RoundedRectangleBorder(
+                  borderRadius: MobileUiStyle.of(context).radius.md,
+                ),
               ),
               child: _submitting
                   ? Semantics(
                       label: ReviewStrings.submitting,
                       liveRegion: true,
-                      child: const SizedBox(
+                      child: SizedBox(
                         width: 22,
                         height: 22,
                         child: CircularProgressIndicator(
                           strokeWidth: 2,
-                          color: AppColors.textOnAccent,
+                          color: MobileUiStyle.of(context).textOnAccent,
                         ),
                       ),
                     )
@@ -222,7 +231,7 @@ class _ReviewFormSheetState extends ConsumerState<ReviewFormSheet> {
                   ? null
                   : () => Navigator.of(context).pop(false),
               style: TextButton.styleFrom(
-                foregroundColor: AppColors.textSecondary,
+                foregroundColor: MobileUiStyle.of(context).textSecondary,
                 minimumSize: const Size.fromHeight(48),
               ),
               child: const Text(ReviewStrings.skip),

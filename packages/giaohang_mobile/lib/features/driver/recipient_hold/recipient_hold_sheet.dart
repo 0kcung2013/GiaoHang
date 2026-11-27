@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../screens/widgets/driver_ui_tokens.dart';
 import 'package:giaohang_design/giaohang_design.dart';
 import 'recipient_hold_strings.dart';
 
@@ -6,9 +7,9 @@ Future<int?> showRecipientHoldSheet(BuildContext context) =>
     showModalBottomSheet<int>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: AppColors.bgCard,
+      backgroundColor: DriverColors.bgCard,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
       ),
       builder: (_) => const _HoldSheet(),
     );
@@ -62,7 +63,7 @@ class _HoldSheetState extends State<_HoldSheet> {
                           : '$value phút',
                     ),
                     selected: minutes == value,
-                    selectedColor: AppColors.accentLight,
+                    selectedColor: DriverColors.accentLight,
                     materialTapTargetSize: MaterialTapTargetSize.padded,
                     onSelected: (_) => setState(() => minutes = value),
                   ),
@@ -93,9 +94,11 @@ class _HoldSheetState extends State<_HoldSheet> {
             FilledButton(
               style: FilledButton.styleFrom(
                 textStyle: AppTextStyles.labelLarge,
-                backgroundColor: AppColors.accent,
+                backgroundColor: DriverColors.accent,
                 minimumSize: const Size.fromHeight(52),
-                shape: const RoundedRectangleBorder(borderRadius: AppRadius.lg),
+                shape: const RoundedRectangleBorder(
+                  borderRadius: DriverRadius.full,
+                ),
               ),
               onPressed: valid ? () => Navigator.pop(context, selected) : null,
               child: const Text(RecipientHoldStrings.confirm),

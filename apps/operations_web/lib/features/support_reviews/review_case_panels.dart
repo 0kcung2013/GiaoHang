@@ -21,6 +21,7 @@ class ReviewCaseActions extends StatelessWidget {
     required this.onConclude,
     required this.onDriverConversation,
     required this.onChange,
+    this.showPrimary = true,
     super.key,
   });
 
@@ -30,6 +31,7 @@ class ReviewCaseActions extends StatelessWidget {
   final VoidCallback onConclude;
   final VoidCallback onDriverConversation;
   final ReviewCaseChange onChange;
+  final bool showPrimary;
 
   @override
   Widget build(BuildContext context) {
@@ -99,17 +101,17 @@ class ReviewCaseActions extends StatelessWidget {
             ),
         ],
         const SizedBox(height: AppSpacing.md),
-        if (state == 'new')
+        if (showPrimary && state == 'new')
           FilledButton(
             onPressed: busy ? null : () => onClaim(),
             child: const Text('Nhận xử lý'),
           ),
-        if (mine && state == 'investigating')
+        if (showPrimary && mine && state == 'investigating')
           FilledButton(
             onPressed: busy ? null : () => onConclude(),
             child: const Text('Kết luận xử lý'),
           ),
-        if (pending)
+        if (showPrimary && pending)
           FilledButton(
             onPressed: busy
                 ? null

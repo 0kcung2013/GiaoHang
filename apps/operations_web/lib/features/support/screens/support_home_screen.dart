@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:giaohang_design/giaohang_design.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../support_digital_twin/twin_work_data.dart';
 import '../constants/support_ticket_strings.dart';
 import '../constants/support_monitoring_strings.dart';
 import '../data/support_ticket_repository.dart';
@@ -21,6 +22,8 @@ import '../widgets/support_queue_controls.dart';
 import '../widgets/support_ticket_header.dart';
 import '../widgets/support_ticket_states.dart';
 import '../widgets/support_work_queue.dart';
+import '../widgets/support_work_toolbar.dart';
+import '../widgets/support_work_dashboard.dart';
 import '../widgets/support_workspace_scaffold.dart';
 
 class SupportHomeScreen extends StatefulWidget {
@@ -31,6 +34,7 @@ class SupportHomeScreen extends StatefulWidget {
     this.monitoring = false,
     this.waitingAdminOnly = false,
     this.workQueue = false,
+    this.digitalTwin = false,
     this.onClearWaitingAdminFilter,
     super.key,
   });
@@ -41,6 +45,7 @@ class SupportHomeScreen extends StatefulWidget {
   final bool monitoring;
   final bool waitingAdminOnly;
   final bool workQueue;
+  final bool digitalTwin;
   final VoidCallback? onClearWaitingAdminFilter;
 
   @override
@@ -59,10 +64,11 @@ class _SupportHomeScreenState extends State<SupportHomeScreen>
   DateTime? _lastSync;
   bool _streamFailed = false;
   SupportTicket? _selectedTicket;
+  bool _showOverview = true;
   List<SupportTicket> _tickets = const [];
   String _query = '';
   late SupportQueueScope _scope = widget.workQueue
-      ? SupportQueueScope.unassigned
+      ? SupportQueueScope.workInbox
       : SupportQueueScope.active;
   SupportChatCategory _category = SupportChatCategory.general;
   bool _loading = true;
@@ -106,6 +112,10 @@ class _SupportHomeScreenState extends State<SupportHomeScreen>
           now,
         ).compareTo(_workPriority(right, now));
         if (deadline != 0) return deadline;
+        final response = _needsFirstAction(
+          left,
+        ).compareTo(_needsFirstAction(right));
+        if (response != 0) return response;
       }
       final priority = right.priority.index.compareTo(left.priority.index);
       if (priority != 0) return priority;
@@ -113,6 +123,9 @@ class _SupportHomeScreenState extends State<SupportHomeScreen>
     });
     return tickets;
   }
+
+  int _needsFirstAction(SupportTicket ticket) =>
+      ticket.needsReply || ticket.assignedTo == null ? 0 : 1;
 
   int _workPriority(SupportTicket ticket, DateTime now) {
     if (ticket.firstResponseAt == null && ticket.responseDueAt != null) {
@@ -276,7 +289,7 @@ class _SupportHomeScreenState extends State<SupportHomeScreen>
               ? SupportChatCategory.order
               : SupportChatCategory.general;
           _scope = widget.workQueue
-              ? SupportQueueScope.unassigned
+              ? SupportQueueScope.workInbox
               : SupportQueueScope.active;
           _query = '';
           _searchController.clear();
@@ -317,11 +330,37 @@ class _SupportHomeScreenState extends State<SupportHomeScreen>
       );
   }
 
+  void _inspectWorkTicket(String id) {
+    final ticket = _sectionTickets
+        .where((ticket) => ticket.id == id)
+        .firstOrNull;
+    if (ticket == null) return;
+    setState(() {
+      if (_selectedTicket?.id != id) _selectedTicket = ticket;
+      _showOverview = false;
+    });
+  }
+
   Widget _buildWorkQueue() {
     final filtered = _filteredTickets;
     final selected = _selectedTicket;
     void closeDetail() => setState(() => _selectedTicket = null);
-    return SupportWorkQueue(
+
+    final queue = SupportWorkQueue(
+      toolbar: SupportWorkToolbar(
+        search: _searchController,
+        scope: _scope,
+        onSearch: (value) => setState(() => _query = value),
+        onScope: (value) => setState(() => _scope = value),
+        onCreate: _createTicket,
+        onRefresh: _loading || _refreshing ? null : _refreshWorkQueue,
+        lastSync: _lastSync,
+      ),
+      syncStatus: SupportWorkSyncStatus(
+        updating: _loading || _refreshing,
+        failed: _streamFailed || _error != null,
+        onRetry: _refreshWorkQueue,
+      ),
       onBack: closeDetail,
       detail: selected == null
           ? null
@@ -339,60 +378,6 @@ class _SupportHomeScreenState extends State<SupportHomeScreen>
       queue: CustomScrollView(
         key: const PageStorageKey('support-work-scroll'),
         slivers: [
-          SliverPadding(
-            padding: const EdgeInsets.all(AppSpacing.lg),
-            sliver: SliverToBoxAdapter(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  SupportTicketHeader(
-                    title: SupportTicketStrings.workTitle,
-                    onCreate: _createTicket,
-                    onRefresh: _refreshWorkQueue,
-                    refreshing: _loading || _refreshing,
-                  ),
-                  const SizedBox(height: AppSpacing.lg),
-                  SupportQueueControls<SupportQueueScope>(
-                    wrapChoices: true,
-                    searchController: _searchController,
-                    searchKey: const Key('support-ticket-search'),
-                    searchHint: SupportTicketStrings.searchHint,
-                    onSearchChanged: (value) => setState(() => _query = value),
-                    choices: [
-                      for (final scope in const [
-                        SupportQueueScope.unassigned,
-                        SupportQueueScope.assignedWork,
-                        SupportQueueScope.waiting,
-                        SupportQueueScope.finished,
-                      ])
-                        SupportQueueChoice(
-                          value: scope,
-                          label: scope == SupportQueueScope.finished
-                              ? SupportTicketStrings.workFinished
-                              : scope.label,
-                          count: _sectionTickets
-                              .where(
-                                (ticket) =>
-                                    scope.includes(ticket, _currentUserId),
-                              )
-                              .length,
-                          key: ValueKey('support-queue-${scope.name}'),
-                        ),
-                    ],
-                    value: _scope,
-                    onChanged: (value) => setState(() => _scope = value),
-                  ),
-                  const SizedBox(height: AppSpacing.md),
-                  SupportWorkSyncStatus(
-                    updating: _loading || _refreshing,
-                    failed: _streamFailed || _error != null,
-                    lastSync: _lastSync,
-                    onRetry: _refreshWorkQueue,
-                  ),
-                ],
-              ),
-            ),
-          ),
           if (filtered.isEmpty && !_loading && (_hasLoaded || _error == null))
             SliverToBoxAdapter(
               child: SupportTicketEmpty(
@@ -404,32 +389,36 @@ class _SupportHomeScreenState extends State<SupportHomeScreen>
                     : SupportTicketStrings.noResultsHint,
               ),
             ),
-          SliverPadding(
-            padding: const EdgeInsets.fromLTRB(
-              AppSpacing.lg,
-              0,
-              AppSpacing.lg,
-              AppSpacing.xl2,
-            ),
-            sliver: SliverList.separated(
-              itemCount: filtered.length,
-              separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.sm),
-              itemBuilder: (_, index) {
-                final ticket = filtered[index];
-                return SupportWorkRow(
-                  ticket: ticket,
-                  selected: selected?.id == ticket.id,
-                  onOpen: () {
-                    if (selected?.id != ticket.id) {
-                      setState(() => _selectedTicket = ticket);
-                    }
-                  },
-                );
-              },
-            ),
+          SliverList.builder(
+            itemCount: filtered.length,
+            itemBuilder: (_, index) {
+              final ticket = filtered[index];
+              return SupportWorkRow(
+                ticket: ticket,
+                selected: selected?.id == ticket.id,
+                onOpen: () {
+                  if (selected?.id != ticket.id) {
+                    setState(() => _selectedTicket = ticket);
+                  }
+                },
+              );
+            },
           ),
         ],
       ),
+    );
+    if (!widget.digitalTwin) return queue;
+    return SupportWorkDashboard(
+      overview: _showOverview,
+      onViewChanged: (overview) => setState(() => _showOverview = overview),
+      data: TwinWorkData(
+        tickets: _tickets,
+        syncedAt: _lastSync,
+        failed: _streamFailed || _error != null,
+      ),
+      onRefresh: _refreshWorkQueue,
+      onCaseSelected: _inspectWorkTicket,
+      queue: queue,
     );
   }
 

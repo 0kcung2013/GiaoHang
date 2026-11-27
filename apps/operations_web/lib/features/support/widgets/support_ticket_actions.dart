@@ -17,6 +17,8 @@ class SupportTicketActions extends StatelessWidget {
     required this.onTransition,
     required this.onConvert,
     this.workQueue = false,
+    this.onRefresh,
+    this.onClose,
     super.key,
   });
 
@@ -31,6 +33,8 @@ class SupportTicketActions extends StatelessWidget {
   final ValueChanged<SupportTicketStatus> onTransition;
   final VoidCallback onConvert;
   final bool workQueue;
+  final VoidCallback? onRefresh;
+  final VoidCallback? onClose;
 
   @override
   Widget build(BuildContext context) {
@@ -45,6 +49,81 @@ class SupportTicketActions extends StatelessWidget {
         workQueue &&
         assignedToMe &&
         ticket.status == SupportTicketStatus.waitingCustomer;
+    if (workQueue) {
+      final canFinish = assignedToMe && transitions.isNotEmpty;
+      return PopupMenuButton<VoidCallback>(
+        key: const Key('support-work-case-menu'),
+        tooltip: SupportTicketStrings.caseActions,
+        icon: const Icon(Icons.more_horiz_rounded),
+        onSelected: (action) => action(),
+        itemBuilder: (_) => [
+          if (ticket.assignedTo == null && !ticket.status.isClosed)
+            PopupMenuItem(
+              key: const Key('accept-support-ticket'),
+              enabled: !busy,
+              value: onAccept,
+              child: const Text('Nhận xử lý'),
+            ),
+          if (!assignedToMe && ticket.assignedTo != null && isAdmin)
+            PopupMenuItem(
+              key: const Key('takeover-support-ticket'),
+              enabled: !busy,
+              value: onTakeOver,
+              child: const Text('Tiếp quản'),
+            ),
+          if (canWait || canResume)
+            PopupMenuItem(
+              key: const Key('support-ticket-wait-action'),
+              enabled: !busy,
+              value: () => onTransition(
+                canWait
+                    ? SupportTicketStatus.waitingCustomer
+                    : SupportTicketStatus.inProgress,
+              ),
+              child: Text(
+                canWait
+                    ? SupportTicketStrings.waitForRequester
+                    : SupportTicketStrings.resumeWork,
+              ),
+            ),
+          if (assignedToMe &&
+              !ticket.status.isClosed &&
+              ticket.riskReportId == null)
+            PopupMenuItem(
+              enabled: !busy,
+              value: onConvert,
+              child: const Text('Chuyển báo cáo sự cố'),
+            ),
+          if (canFinish && !ticket.status.isClosed && completionBlocked)
+            PopupMenuItem(
+              value: onShowContext,
+              child: const Text('Xem việc còn vướng'),
+            ),
+          if (canFinish)
+            PopupMenuItem(
+              key: const Key('finish-support-ticket'),
+              enabled: !busy && (ticket.status.isClosed || !completionBlocked),
+              value: () => onTransition(
+                ticket.status.isClosed
+                    ? SupportTicketStatus.inProgress
+                    : SupportTicketStatus.resolved,
+              ),
+              child: Text(ticket.status.isClosed ? 'Mở lại' : 'Kết thúc'),
+            ),
+          const PopupMenuDivider(),
+          PopupMenuItem(
+            enabled: onRefresh != null,
+            value: onRefresh,
+            child: const Text(SupportTicketStrings.refreshCase),
+          ),
+          if (onClose != null)
+            PopupMenuItem(
+              value: onClose,
+              child: const Text(SupportTicketStrings.closeCase),
+            ),
+        ],
+      );
+    }
     return Container(
       padding: const EdgeInsets.symmetric(
         horizontal: AppSpacing.xl,
@@ -73,25 +152,6 @@ class SupportTicketActions extends StatelessWidget {
               icon: const Icon(Icons.shield_outlined, size: 18),
               label: const Text('Chuyển báo cáo sự cố'),
             ),
-          if (canWait || canResume)
-            OutlinedButton.icon(
-              key: const Key('support-ticket-wait-action'),
-              onPressed: busy
-                  ? null
-                  : () => onTransition(
-                      canWait
-                          ? SupportTicketStatus.waitingCustomer
-                          : SupportTicketStatus.inProgress,
-                    ),
-              icon: Icon(
-                canWait ? Icons.schedule_rounded : Icons.play_arrow_rounded,
-              ),
-              label: Text(
-                canWait
-                    ? SupportTicketStrings.waitForRequester
-                    : SupportTicketStrings.resumeWork,
-              ),
-            ),
           if (ticket.assignedTo == null && !ticket.status.isClosed)
             FilledButton.icon(
               key: const Key('accept-support-ticket'),
@@ -116,13 +176,6 @@ class SupportTicketActions extends StatelessWidget {
           else if (assignedToMe && transitions.isNotEmpty)
             FilledButton.icon(
               key: const Key('finish-support-ticket'),
-              style: workQueue && ticket.needsReply
-                  ? FilledButton.styleFrom(
-                      backgroundColor: AppColors.bgLight,
-                      foregroundColor: AppColors.primary,
-                      side: const BorderSide(color: AppColors.border),
-                    )
-                  : null,
               onPressed: busy || (!ticket.status.isClosed && completionBlocked)
                   ? null
                   : () => onTransition(

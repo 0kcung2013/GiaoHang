@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tạo đơn · Thiết kế GiaoHang Customer</title>
+  <style>
+    :root { color-scheme:light; color:#0b1c30; background:#f8f9ff; font:16px/1.55 "Plus Jakarta Sans","Segoe UI",sans-serif; }
+    * { box-sizing:border-box; }
+    body { margin:0; }
+    main { max-width:1192px; margin:auto; padding:44px clamp(16px,4vw,42px) 64px; }
+    h1,h2,h3,p { margin:0; }
+    h1 { font-size:clamp(2.15rem,6vw,3.5rem); letter-spacing:-.045em; line-height:1.12; }
+    h2 { font-size:clamp(1.5rem,4vw,2rem); letter-spacing:-.025em; }
+    h3 { font-size:1rem; line-height:1.35; }
+    p { color:#565e74; }
+    header p { margin:8px 0 0; }
+    nav { display:flex; flex-wrap:wrap; gap:8px; margin:22px 0 12px; }
+    a { color:#0b1c30; text-underline-offset:3px; }
+    :where(a,summary):focus-visible { outline:3px solid #356dbc; outline-offset:4px; }
+    nav a { display:flex; min-height:46px; align-items:center; padding:8px 14px; border-radius:999px; background:#eff4ff; text-decoration:none; font-weight:650; }
+    nav a:hover { background:#e4edff; }
+    section { margin:40px 0 0; scroll-margin-top:18px; }
+    .section-heading { display:flex; align-items:center; flex-wrap:wrap; gap:12px; }
+    .step { padding:4px 9px; border-radius:999px; background:#eff4ff; font-size:.83rem; font-weight:700; }
+    .purpose { margin:3px 0 14px; }
+    .screens { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:16px; align-items:start; }
+    .screen { border:1px solid #e1e8f4; background:white; padding:15px; border-radius:24px; min-width:0; }
+    .screen p { margin:5px 0 13px; font-size:.88rem; }
+    .picture { display:block; aspect-ratio:390/884; background:#eff4ff; border-radius:16px; overflow:hidden; }
+    .picture img { width:100%; height:100%; object-fit:cover; object-position:top; display:block; }
+    .picture.sheet img { object-position:bottom; }
+    details { margin:12px 0 0; border:1px solid #e1e8f4; background:white; border-radius:16px; }
+    summary { cursor:pointer; padding:10px 14px; min-height:44px; font-weight:650; }
+    details p { padding:0 14px 13px; font-size:.91rem; }
+    @media(max-width:850px) { .screens { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+    @media(max-width:560px) { main { padding-top:26px; } .screens { grid-template-columns:minmax(0,1fr); } }
+  </style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>UI Tạo đơn</h1>
+    <p>GiaoHang Customer · Soft Minimalism</p>
+    <p>16 bản xem để duyệt luồng Tạo đơn. Chọn ảnh để xem toàn màn. Địa chỉ, số tiền và thời gian trong mẫu là minh họa.</p>
+    <nav aria-label="Các phần trong luồng Tạo đơn">
+      <a href="#chon-vi-tri">Chọn vị trí</a>
+      <a href="#bao-gia">Báo giá</a>
+      <a href="#thong-tin">Thông tin</a>
+      <a href="#thanh-toan">Thanh toán</a>
+      <a href="#kiem-tra">Kiểm tra đơn hàng</a>
+      <a href="#ket-qua">Kết quả</a>
+    </nav>
+    <p><a href="https://stitch.withgoogle.com/projects/14239747847941622484">Mở dự án Google Stitch</a></p>
+  </header>
+  <section id="chon-vi-tri" aria-labelledby="chon-vi-tri-title">
+    <div class="section-heading">
+      <h2 id="chon-vi-tri-title">Chọn vị trí</h2><span class="step">1 / 4</span>
+    </div>
+    <p class="purpose">Bản đồ là vùng chính. Hai điểm lấy và giao luôn đọc được ở chân màn.</p>
+    <div class="screens">
+      <article class="screen">
+        <h3><a href="chon_vi_tri_trong.png">Chưa chọn điểm</a></h3>
+        <p>Tiếp tục bật khi đã chọn đủ hai điểm và quá trình tải tuyến kết thúc.</p>
+        <a class="picture" href="chon_vi_tri_trong.png" aria-label="Xem ảnh đầy đủ · Chưa chọn điểm">
+          <img src="chon_vi_tri_trong.png" alt="Mẫu giao diện Chưa chọn điểm" loading="lazy">
+        </a>
+      </article>
+      <article class="screen">
+        <h3><a href="chon_vi_tri.png">Đã chọn hai điểm</a></h3>
+        <p>Điểm lấy màu xanh, điểm giao màu cam. Tuyến mẫu và giờ demo dùng kiểu nút phụ.</p>
+        <a class="picture" href="chon_vi_tri.png" aria-label="Xem ảnh đầy đủ · Đã chọn hai điểm">
+          <img src="chon_vi_tri.png" alt="Mẫu giao diện Đã chọn hai điểm" loading="lazy">
+        </a>
+      </article>
+      <article class="screen">
+        <h3><a href="chon_diem_giao.png">Chọn địa chỉ trên bản đồ</a></h3>
+        <p>Giữ vị trí điểm lấy đã chọn, ô tìm và ba tab. Chọn điểm lấy dùng cùng bố cục.</p>
+        <a class="picture sheet" href="chon_diem_giao.png" aria-label="Xem ảnh đầy đủ · Chọn địa chỉ trên bản đồ">
+          <img src="chon_diem_giao.png" alt="Mẫu giao diện Chọn địa chỉ trên bản đồ" loading="lazy">
+        </a>
+      </article>
+      <article class="screen">
+        <h3><a href="da_luu.png">Địa chỉ đã lưu</a></h3>
+        <p>Chạm vào một dòng để chọn. Tùy chọn chỉnh sửa, đặt mặc định và xóa nằm trong menu từng địa chỉ.</p>
+        <a class="picture sheet" href="da_luu.png" aria-label="Xem ảnh đầy đủ · Địa chỉ đã lưu">
+          <img src="da_luu.png" alt="Mẫu giao diện Địa chỉ đã lưu" loading="lazy">
+        </a>
+      </article>
+      <article class="screen">
+        <h3><a href="gan_day.png">Địa chỉ gần đây</a></h3>
+        <p>Chạm để dùng lại. Menu từng dòng có lưu hoặc xóa, Xóa lịch sử có hộp thoại xác nhận.</p>
+        <a class="picture sheet" href="gan_day.png" aria-label="Xem ảnh đầy đủ · Địa chỉ gần đây">
+          <img src="gan_day.png" alt="Mẫu giao diện Địa chỉ gần đây" loading="lazy">
+        </a>
+      </article>
+    </div>
+    <details>
+      <summary>Trạng thái cần giữ khi triển khai</summary>
+      <p>Khi bản đồ tải lỗi, dùng thông báo và Tải lại ngay trên bản đồ. Giữ điểm đã chọn và camera. Tìm kiếm địa chỉ có trạng thái đang tải, không có kết quả và thử lại. Các tab danh sách có trạng thái rỗng và lỗi.</p>
+    </details>
+  </section>
+  <section id="bao-gia" aria-labelledby="bao-gia-title">
+    <div class="section-heading">
+      <h2 id="bao-gia-title">Báo giá</h2><span class="step">2 / 4</span>
+    </div>
+    <p class="purpose">Đọc cước trước, rồi quãng đường, thời gian dự kiến và hai địa chỉ.</p>
+    <div class="screens">
+      <article class="screen">
+        <h3><a href="../bao_gia.png">Báo giá</a></h3>
+        <p>Cước giao ở bước này chưa gồm phí sàn. Phụ phí kiện hàng được cập nhật sau khai báo khi cấu hình áp dụng.</p>
+        <a class="picture" href="../bao_gia.png" aria-label="Xem ảnh đầy đủ · Báo giá">
+          <img src="../bao_gia.png" alt="Mẫu giao diện Báo giá" loading="lazy">
+        </a>
+      </article>
+    </div>
+    <details>
+      <summary>Trạng thái cần giữ khi triển khai</summary>
+      <p>Trong lúc tính quãng đường, dùng hộp thoại tiến trình đang có. Nếu phát sinh lỗi, giữ hai điểm để người dùng thử lại. Giá mới chỉ hiện qua thao tác Xem giá mới hiện có.</p>
+    </details>
+  </section>
+  <section id="thong-tin" aria-labelledby="thong-tin-title">
+    <div class="section-heading">
+      <h2 id="thong-tin-title">Thông tin</h2><span class="step">3 / 4</span>
+    </div>
+    <p class="purpose">Giữ thứ tự Người nhận → Kiện hàng → Ảnh kiện hàng → Liên hệ người gửi.</p>
+    <div class="screens">
+      <article class="screen">
+        <h3><a href="thong_tin.png">Form thông tin mặc định</a></h3>
+        <p>Chọn danh mục bằng các ô có nhãn. Ảnh kiện hàng là một ảnh bắt buộc.</p>
+        <a class="picture" href="thong_tin.png" aria-label="Xem ảnh đầy đủ · Form thông tin mặc định">
+          <img src="thong_tin.png" alt="Mẫu giao diện Form thông tin mặc định" loading="lazy">
+        </a>
+      </article>
+      <article class="screen">
+        <h3><a href="thong_tin_kien_hang.png">Khi áp dụng phụ phí kiện hàng</a></h3>
+        <p>Hiện tổng cân nặng cả bao bì, số kiện và nhóm kích thước xếp chung. Phụ phí lấy từ cấu hình.</p>
+        <a class="picture" href="thong_tin_kien_hang.png" aria-label="Xem ảnh đầy đủ · Khi áp dụng phụ phí kiện hàng">
+          <img src="thong_tin_kien_hang.png" alt="Mẫu giao diện Khi áp dụng phụ phí kiện hàng" loading="lazy">
+        </a>
+      </article>
+      <article class="screen">
+        <h3><a href="thong_tin_nguoi_gui.png">Cập nhật người gửi</a></h3>
+        <p>Sheet có họ tên, số điện thoại, Lưu thông tin và Hủy. Lưu vào tài khoản cho các đơn sau.</p>
+        <a class="picture sheet" href="thong_tin_nguoi_gui.png" aria-label="Xem ảnh đầy đủ · Cập nhật người gửi">
+          <img src="thong_tin_nguoi_gui.png" alt="Mẫu giao diện Cập nhật người gửi" loading="lazy">
+        </a>
+      </article>
+    </div>
+    <details>
+      <summary>Trạng thái cần giữ khi triển khai</summary>
+      <p>Lỗi hiện cạnh trường cần sửa. Khi đã có ảnh, giữ Xem, Đổi và Xóa. Dùng trình chọn ảnh hệ điều hành hiện có, nút Chụp ảnh chỉ hiện trên thiết bị hỗ trợ.</p>
+    </details>
+  </section>
+  <section id="thanh-toan" aria-labelledby="thanh-toan-title">
+    <div class="section-heading">
+      <h2 id="thanh-toan-title">Thanh toán</h2><span class="step">4 / 4</span>
+    </div>
+    <p class="purpose">Tách rõ tiền hàng và cước. Số tiền thu từ người nhận luôn là một dòng riêng.</p>
+    <div class="screens">
+      <article class="screen">
+        <h3><a href="../thanh_toan.png">Tiền hàng đã thanh toán</a></h3>
+        <p>Người gửi trả phí giao và phí sàn. Giá trị hàng dùng cho tiền làm tin của tài xế.</p>
+        <a class="picture" href="../thanh_toan.png" aria-label="Xem ảnh đầy đủ · Tiền hàng đã thanh toán">
+          <img src="../thanh_toan.png" alt="Mẫu giao diện Tiền hàng đã thanh toán" loading="lazy">
+        </a>
+      </article>
+      <article class="screen">
+        <h3><a href="thanh_toan_cod.png">Thanh toán khi nhận hàng</a></h3>
+        <p>Minh họa thu người nhận 289.000đ gồm tiền hàng 250.000đ, cước 36.000đ và phí sàn 3.000đ.</p>
+        <a class="picture" href="thanh_toan_cod.png" aria-label="Xem ảnh đầy đủ · Thanh toán khi nhận hàng">
+          <img src="thanh_toan_cod.png" alt="Mẫu giao diện Thanh toán khi nhận hàng" loading="lazy">
+        </a>
+      </article>
+    </div>
+    <details>
+      <summary>Trạng thái cần giữ khi triển khai</summary>
+      <p>Giữ trạng thái đang đọc số dư, lỗi/thử lại và không đủ số dư cho nhánh trả trước. Khi thiết lập giá đổi, thay nút cuối bằng Xem giá mới.</p>
+    </details>
+  </section>
+  <section id="kiem-tra" aria-labelledby="kiem-tra-title">
+    <div class="section-heading">
+      <h2 id="kiem-tra-title">Kiểm tra đơn hàng</h2>
+    </div>
+    <p class="purpose">Đối chiếu lộ trình, liên hệ, kiện hàng và tổng tiền trước khi đặt.</p>
+    <div class="screens">
+      <article class="screen">
+        <h3><a href="../kiem_tra.png">Kiểm tra và trả bằng Ví</a></h3>
+        <p>Giữ nút Sửa trước xác nhận. Nhánh người gửi trả có lối chọn VNPAY tại đây.</p>
+        <a class="picture" href="../kiem_tra.png" aria-label="Xem ảnh đầy đủ · Kiểm tra và trả bằng Ví">
+          <img src="../kiem_tra.png" alt="Mẫu giao diện Kiểm tra và trả bằng Ví" loading="lazy">
+        </a>
+      </article>
+      <article class="screen">
+        <h3><a href="kiem_tra_cod.png">Kiểm tra đơn COD</a></h3>
+        <p>Tổng thu người nhận nhất quán với bước Thanh toán. Nút chính là Xác nhận đặt đơn.</p>
+        <a class="picture" href="kiem_tra_cod.png" aria-label="Xem ảnh đầy đủ · Kiểm tra đơn COD">
+          <img src="kiem_tra_cod.png" alt="Mẫu giao diện Kiểm tra đơn COD" loading="lazy">
+        </a>
+      </article>
+      <article class="screen">
+        <h3><a href="../cho_vnpay.png">Chờ VNPAY</a></h3>
+        <p>Thời hạn phiên, Kiểm tra thanh toán và Mở thanh toán dùng trạng thái hiện có.</p>
+        <a class="picture" href="../cho_vnpay.png" aria-label="Xem ảnh đầy đủ · Chờ VNPAY">
+          <img src="../cho_vnpay.png" alt="Mẫu giao diện Chờ VNPAY" loading="lazy">
+        </a>
+      </article>
+    </div>
+    <details>
+      <summary>Trạng thái cần giữ khi triển khai</summary>
+      <p>Xác nhận Ví giữ sheet PIN 6 số hiện có. Giữ hành động Quên mã, các trạng thái lỗi/khóa mã và điều kiện chặn sửa trong phiên VNPAY đang xử lý. <a href="../../../../../artifacts/wallet_pin/payment_pin.png">Xem bố cục PIN hiện tại</a>.</p>
+    </details>
+  </section>
+  <section id="ket-qua" aria-labelledby="ket-qua-title">
+    <div class="section-heading">
+      <h2 id="ket-qua-title">Kết quả</h2>
+    </div>
+    <p class="purpose">Xác nhận mã vận đơn và cho khách đi thẳng đến nơi xem phù hợp.</p>
+    <div class="screens">
+      <article class="screen">
+        <h3><a href="dang_cho_tai_xe.png">Đặt đơn thành công, đang tìm tài xế</a></h3>
+        <p>Đồng hồ thuộc phiên tìm tài xế. Thao tác Tìm lại và Hủy đơn xuất hiện khi hết thời gian.</p>
+        <a class="picture" href="dang_cho_tai_xe.png" aria-label="Xem ảnh đầy đủ · Đặt đơn thành công, đang tìm tài xế">
+          <img src="dang_cho_tai_xe.png" alt="Mẫu giao diện Đặt đơn thành công, đang tìm tài xế" loading="lazy">
+        </a>
+      </article>
+      <article class="screen">
+        <h3><a href="../thanh_cong.png">Đặt đơn thành công, đã có tài xế</a></h3>
+        <p>Giữ mã và Sao chép, phí giao, quãng đường, Theo dõi đơn hàng, Xem danh sách đơn và Về trang chủ.</p>
+        <a class="picture" href="../thanh_cong.png" aria-label="Xem ảnh đầy đủ · Đặt đơn thành công, đã có tài xế">
+          <img src="../thanh_cong.png" alt="Mẫu giao diện Đặt đơn thành công, đã có tài xế" loading="lazy">
+        </a>
+      </article>
+    </div>
+    <details>
+      <summary>Trạng thái cần giữ khi triển khai</summary>
+      <p>Khi hết thời gian tìm, dùng thẻ Chưa tìm thấy tài xế. Thông báo hoàn phí chỉ hiện khi trạng thái Ví của đơn cho biết đã hoàn.</p>
+    </details>
+  </section>
+</main>
+</body>
+</html>

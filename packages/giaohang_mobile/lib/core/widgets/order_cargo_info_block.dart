@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../theme/mobile_ui_style.dart';
 
 import 'package:giaohang_design/giaohang_design.dart';
 import '../models/order_model.dart';
@@ -30,9 +31,11 @@ class OrderCargoInfoBlock extends StatelessWidget {
     return Container(
       padding: EdgeInsets.all(compact ? AppSpacing.md : AppSpacing.lg),
       decoration: BoxDecoration(
-        color: compact ? AppColors.bgLight : AppColors.bgCard,
-        borderRadius: AppRadius.lg,
-        border: Border.all(color: AppColors.border),
+        color: compact
+            ? MobileUiStyle.of(context).bgLight
+            : MobileUiStyle.of(context).bgCard,
+        borderRadius: MobileUiStyle.of(context).radius.lg,
+        border: Border.all(color: MobileUiStyle.of(context).border),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -52,7 +55,7 @@ class OrderCargoInfoBlock extends StatelessWidget {
                               ? AppTextStyles.labelMedium
                               : AppTextStyles.labelLarge)
                           .copyWith(
-                            color: AppColors.textPrimary,
+                            color: MobileUiStyle.of(context).textPrimary,
                             fontWeight: FontWeight.w700,
                           ),
                 ),
@@ -60,7 +63,7 @@ class OrderCargoInfoBlock extends StatelessWidget {
                 Text(
                   cargoCategoryLabel(order.itemCategory),
                   style: AppTextStyles.bodySmall.copyWith(
-                    color: AppColors.accent,
+                    color: MobileUiStyle.of(context).accentInk,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
@@ -78,7 +81,7 @@ class OrderCargoInfoBlock extends StatelessWidget {
                     maxLines: compact ? 1 : 3,
                     overflow: TextOverflow.ellipsis,
                     style: AppTextStyles.bodySmall.copyWith(
-                      color: AppColors.textSecondary,
+                      color: MobileUiStyle.of(context).textSecondary,
                       height: 1.35,
                     ),
                   ),
@@ -104,23 +107,23 @@ class _CargoImage extends StatelessWidget {
     final imageUrl = url;
 
     return ClipRRect(
-      borderRadius: AppRadius.md,
+      borderRadius: MobileUiStyle.of(context).radius.md,
       child: Container(
         width: size,
         height: size,
-        color: AppColors.accentLight,
+        color: MobileUiStyle.of(context).accentLight,
         child: imageUrl == null
-            ? const Icon(
+            ? Icon(
                 Icons.inventory_2_rounded,
-                color: AppColors.accent,
+                color: MobileUiStyle.of(context).accent,
                 size: 24,
               )
             : StoredMediaImage(
                 storedValue: imageUrl,
                 fit: BoxFit.cover,
-                fallback: const Icon(
+                fallback: Icon(
                   Icons.broken_image_rounded,
-                  color: AppColors.textMuted,
+                  color: MobileUiStyle.of(context).textMuted,
                   size: 24,
                 ),
               ),

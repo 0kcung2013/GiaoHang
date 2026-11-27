@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../widgets/driver_ui_tokens.dart';
 import '../../../recipient_hold/driver_held_order_card.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -20,6 +21,7 @@ import '../utils/driver_home_formatters.dart';
 import '../driver_home_strings.dart';
 import '../providers/driver_offer_acceptance_provider.dart';
 import 'driver_dashboard_order_card.dart';
+import '../../orders/widgets/driver_orders_summary_card.dart';
 import 'driver_order_card_components.dart';
 import 'driver_order_distance_summary.dart';
 import 'driver_order_finance_panel.dart';
@@ -48,6 +50,7 @@ class DriverOrderCard extends ConsumerStatefulWidget {
     this.driverPosition,
     this.showCancelAction = false,
     this.showDashboardSummary = false,
+    this.showOrdersSummary = false,
   });
 
   final OrderModel order;
@@ -55,6 +58,7 @@ class DriverOrderCard extends ConsumerStatefulWidget {
   final LatLng? driverPosition;
   final bool showCancelAction;
   final bool showDashboardSummary;
+  final bool showOrdersSummary;
 
   @override
   ConsumerState<DriverOrderCard> createState() => _DriverOrderCardState();
@@ -108,7 +112,7 @@ class _DriverOrderCardState extends ConsumerState<DriverOrderCard> {
         messenger.showSnackBar(
           SnackBar(
             content: Text(e.toString().replaceAll('Exception: ', '')),
-            backgroundColor: AppColors.error,
+            backgroundColor: DriverColors.error,
             behavior: SnackBarBehavior.floating,
           ),
         );
@@ -157,7 +161,7 @@ class _DriverOrderCardState extends ConsumerState<DriverOrderCard> {
         messenger.showSnackBar(
           const SnackBar(
             content: Text(DriverOfferTransferStrings.lockedMessage),
-            backgroundColor: AppColors.warning,
+            backgroundColor: DriverColors.warning,
             behavior: SnackBarBehavior.floating,
           ),
         );
@@ -184,7 +188,7 @@ class _DriverOrderCardState extends ConsumerState<DriverOrderCard> {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(message),
-        backgroundColor: isError ? AppColors.error : AppColors.success,
+        backgroundColor: isError ? DriverColors.error : DriverColors.success,
         behavior: SnackBarBehavior.floating,
       ),
     );
@@ -255,6 +259,35 @@ class _DriverOrderCardState extends ConsumerState<DriverOrderCard> {
       );
     }
     final color = statusColor(order.status);
+    if (widget.showOrdersSummary && isActive) {
+      return DriverOrdersSummaryCard(
+        order: order,
+        onOpen: _openNavigation,
+        distance: DriverOrderDistanceSummary(
+          order: order,
+          driverPosition: widget.driverPosition,
+        ),
+        footer: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (_monitoringPanel() case final monitoring?) ...[
+              monitoring,
+              const SizedBox(height: AppSpacing.md),
+            ],
+            DriverContinueDeliveryButton(
+              status: order.status,
+              onTap: _openNavigation,
+              prominent: true,
+              soft: true,
+            ),
+            if (widget.showCancelAction) ...[
+              const SizedBox(height: AppSpacing.sm),
+              DriverCancelOrderAction(order: order),
+            ],
+          ],
+        ),
+      );
+    }
     final canAccept = widget.acceptDriverId != null && isAvailableOrder(order);
     final acceptance = canAccept
         ? ref
@@ -281,6 +314,7 @@ class _DriverOrderCardState extends ConsumerState<DriverOrderCard> {
       return DriverAvailableOrderCard(
         order: order,
         driverId: widget.acceptDriverId,
+        soft: widget.showOrdersSummary,
         driverPosition: widget.driverPosition,
         now: acceptance?.now,
         actions: !canAccept
@@ -293,6 +327,7 @@ class _DriverOrderCardState extends ConsumerState<DriverOrderCard> {
                   children: [
                     DriverAcceptOrderButton(
                       isLoading: _isAccepting,
+                      soft: widget.showOrdersSummary,
                       label: acceptance == null
                           ? DriverHomeStrings.acceptanceChecking
                           : acceptanceBlocked
@@ -331,16 +366,16 @@ class _DriverOrderCardState extends ConsumerState<DriverOrderCard> {
       color: Colors.transparent,
       child: InkWell(
         onTap: canTap ? _onCardTap : null,
-        borderRadius: AppRadius.lg,
+        borderRadius: DriverRadius.lg,
         child: Container(
           clipBehavior: Clip.antiAlias,
           decoration: BoxDecoration(
-            color: AppColors.bgCard,
-            borderRadius: AppRadius.lg,
+            color: DriverColors.bgCard,
+            borderRadius: DriverRadius.lg,
             border: Border.all(
               color: canAccept
-                  ? AppColors.accent.withValues(alpha: 0.28)
-                  : AppColors.border,
+                  ? DriverColors.accent.withValues(alpha: 0.28)
+                  : DriverColors.border,
             ),
             boxShadow: AppShadow.subtle,
           ),
@@ -387,7 +422,7 @@ class _DriverOrderCardState extends ConsumerState<DriverOrderCard> {
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: AppTextStyles.labelMedium.copyWith(
-                              color: AppColors.textPrimary,
+                              color: DriverColors.textPrimary,
                               fontWeight: FontWeight.w800,
                             ),
                           ),
@@ -399,13 +434,13 @@ class _DriverOrderCardState extends ConsumerState<DriverOrderCard> {
                     const SizedBox(height: AppSpacing.md),
                     DriverOrderInfoRow(
                       icon: Icons.storefront_rounded,
-                      iconColor: AppColors.accent,
+                      iconColor: DriverColors.accent,
                       text: order.pickupAddress,
                     ),
                     const SizedBox(height: AppSpacing.sm),
                     DriverOrderInfoRow(
                       icon: Icons.location_on_rounded,
-                      iconColor: AppColors.markerDrop,
+                      iconColor: DriverColors.markerDrop,
                       text: order.deliveryAddress,
                     ),
                     const SizedBox(height: AppSpacing.md),

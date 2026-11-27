@@ -65,14 +65,14 @@ class OrderPaymentPendingCard extends StatelessWidget {
                       Text(
                         OrderPaymentText.awaitingPayment,
                         style: AppTextStyles.labelLarge.copyWith(
-                          color: AppColors.textPrimary,
+                          color: SoftMinimalismColors.ink,
                         ),
                       ),
                       const SizedBox(height: AppSpacing.xs),
                       Text(
                         '${formatDeliveryFee(amount.toDouble())} · còn khoảng $minutes phút',
                         style: AppTextStyles.bodySmall.copyWith(
-                          color: AppColors.textSecondary,
+                          color: SoftMinimalismColors.muted,
                         ),
                       ),
                     ],

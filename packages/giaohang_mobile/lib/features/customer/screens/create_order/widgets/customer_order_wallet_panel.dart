@@ -95,7 +95,7 @@ class CustomerOrderWalletPanel extends ConsumerWidget {
           Text(
             OrderPaymentText.walletTiming,
             style: AppTextStyles.bodySmall.copyWith(
-              color: AppColors.textSecondary,
+              color: SoftMinimalismColors.muted,
             ),
           ),
         ],

@@ -1,14 +1,27 @@
 import 'package:flutter/material.dart';
 import 'package:giaohang_design/giaohang_design.dart';
+import '../../support/widgets/support_lookup_rows.dart';
 import '../constants/account_strings.dart';
 import '../constants/customer_dossier_strings.dart';
 import '../models/staff_account.dart';
 import '../utils/account_ui.dart';
 
 class AccountList extends StatelessWidget {
-  const AccountList({super.key, required this.accounts, required this.onOpen});
+  const AccountList({
+    super.key,
+    required this.accounts,
+    required this.onOpen,
+    this.compact = false,
+  });
   final List<StaffAccount> accounts;
   final ValueChanged<StaffAccount> onOpen;
+  final bool compact;
+  static const _columns = [
+    SupportLookupColumn('Tên', flex: 3),
+    SupportLookupColumn('Vai trò', flex: 2),
+    SupportLookupColumn('Liên hệ', flex: 4),
+    SupportLookupColumn('Trạng thái', flex: 2),
+  ];
   @override
   Widget build(BuildContext context) => Container(
     decoration: BoxDecoration(
@@ -19,15 +32,41 @@ class AccountList extends StatelessWidget {
     clipBehavior: Clip.antiAlias,
     child: Column(
       children: [
+        if (compact) const SupportLookupHeader(columns: _columns),
         for (var index = 0; index < accounts.length; index++) ...[
-          if (index > 0) const Divider(height: 1, color: AppColors.border),
-          _AccountRow(
-            account: accounts[index],
-            onTap: () => onOpen(accounts[index]),
-          ),
+          if (compact)
+            _compactRow(accounts[index])
+          else ...[
+            if (index > 0) const Divider(height: 1, color: AppColors.border),
+            _AccountRow(
+              account: accounts[index],
+              onTap: () => onOpen(accounts[index]),
+            ),
+          ],
         ],
       ],
     ),
+  );
+
+  Widget _compactRow(StaffAccount account) => SupportLookupRow(
+    columns: _columns,
+    onOpen: () => onOpen(account),
+    cells: [
+      Text(
+        account.name.isEmpty ? AccountStrings.missing : account.name,
+        style: AppTextStyles.labelMedium,
+      ),
+      Text(AccountStrings.role(account.role), style: AppTextStyles.bodySmall),
+      Text(
+        account.phone ?? account.email ?? AccountStrings.missing,
+        style: AppTextStyles.bodySmall,
+        overflow: TextOverflow.ellipsis,
+      ),
+      Text(
+        account.disabled ? AccountStrings.disabledOnly : AccountStrings.enabled,
+        style: AppTextStyles.labelSmall,
+      ),
+    ],
   );
 }
 

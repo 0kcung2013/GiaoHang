@@ -107,23 +107,23 @@ void main() {
     expect(transactions.single.signedAmount, 500000);
   });
 
-  test('creates a VNPAY payment URL for a valid top-up', () async {
+  test('creates a payOS payment URL for a valid top-up', () async {
     final service = DriverWalletService(
       settingsLoader: () async => BusinessSettings(),
       rpcInvoker: (_, _) async => const [],
       functionInvoker: (name, body) async {
-        expect(name, 'vnpay-create-wallet-topup');
+        expect(name, 'payos-create-wallet-topup');
         expect(body, {'amount': 200000});
-        return {'payment_url': 'https://sandbox.vnpayment.vn/pay'};
+        return {'payment_url': 'https://pay.payos.vn/web/fixture'};
       },
     );
 
     final url = await service.createTopupPaymentUrl(200000);
 
-    expect(url.host, 'sandbox.vnpayment.vn');
+    expect(url.host, 'pay.payos.vn');
   });
 
-  test('rejects top-up below VNPAY minimum before network call', () async {
+  test('rejects top-up below the minimum before a network call', () async {
     var called = false;
     final service = DriverWalletService(
       settingsLoader: () async => BusinessSettings(),

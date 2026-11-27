@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../widgets/driver_ui_tokens.dart';
 
 import 'package:giaohang_design/giaohang_design.dart';
 import '../../../../../core/models/order_model.dart';
@@ -52,8 +53,8 @@ class _DriverCompletedOrderDetailSheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: AppColors.bgLight,
-      borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+      color: DriverColors.bgLight,
+      borderRadius: const BorderRadius.vertical(top: Radius.circular(32)),
       clipBehavior: Clip.antiAlias,
       child: ListView(
         controller: scrollController,
@@ -69,8 +70,8 @@ class _DriverCompletedOrderDetailSheet extends StatelessWidget {
               width: 44,
               height: 4,
               decoration: BoxDecoration(
-                color: AppColors.border,
-                borderRadius: AppRadius.full,
+                color: DriverColors.border,
+                borderRadius: DriverRadius.full,
               ),
             ),
           ),
@@ -142,7 +143,10 @@ class _DriverCompletedOrderDetailSheet extends StatelessWidget {
                   label: DriverOrdersStrings.paymentMethodLabel,
                   value: _paymentLabel(order.paymentMethod),
                 ),
-                const Divider(height: AppSpacing.xl, color: AppColors.border),
+                const Divider(
+                  height: AppSpacing.xl,
+                  color: DriverColors.border,
+                ),
                 _ValueRow(
                   label: DriverOrdersStrings.driverIncomeLabel,
                   value: formatVnd(order.netDriverIncome),
@@ -159,7 +163,7 @@ class _DriverCompletedOrderDetailSheet extends StatelessWidget {
               child: Text(
                 order.note!.trim(),
                 style: AppTextStyles.bodyMedium.copyWith(
-                  color: AppColors.textPrimary,
+                  color: DriverColors.textPrimary,
                 ),
               ),
             ),
@@ -172,11 +176,11 @@ class _DriverCompletedOrderDetailSheet extends StatelessWidget {
               label: const Text(DriverOrdersStrings.rateCustomerLabel),
               style: FilledButton.styleFrom(
                 minimumSize: const Size.fromHeight(52),
-                backgroundColor: AppColors.accent,
-                foregroundColor: AppColors.textOnAccent,
+                backgroundColor: DriverColors.accent,
+                foregroundColor: DriverColors.textOnAccent,
                 textStyle: AppTextStyles.labelLarge,
                 shape: const RoundedRectangleBorder(
-                  borderRadius: AppRadius.full,
+                  borderRadius: DriverRadius.full,
                 ),
               ),
             ),
@@ -214,12 +218,12 @@ class _DetailHeader extends StatelessWidget {
           width: 48,
           height: 48,
           decoration: const BoxDecoration(
-            color: AppColors.accentLight,
-            borderRadius: AppRadius.lg,
+            color: DriverColors.accentLight,
+            borderRadius: DriverRadius.lg,
           ),
           child: const Icon(
             Icons.local_shipping_rounded,
-            color: AppColors.accent,
+            color: DriverColors.accent,
           ),
         ),
         const SizedBox(width: AppSpacing.md),
@@ -230,7 +234,7 @@ class _DetailHeader extends StatelessWidget {
               Text(
                 DriverOrdersStrings.detailTitle,
                 style: AppTextStyles.headingMedium.copyWith(
-                  color: AppColors.textPrimary,
+                  color: DriverColors.textPrimary,
                   fontWeight: FontWeight.w800,
                 ),
               ),
@@ -239,14 +243,16 @@ class _DetailHeader extends StatelessWidget {
                 displayOrderCode(order),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: AppTextStyles.mono.copyWith(color: AppColors.accent),
+                style: AppTextStyles.mono.copyWith(
+                  color: DriverColors.accentInk,
+                ),
               ),
               const SizedBox(height: AppSpacing.xs),
               Text(
                 '${DriverOrdersStrings.completedLabel} lúc '
                 '${deliveredTimeText(order)}',
                 style: AppTextStyles.bodySmall.copyWith(
-                  color: AppColors.success,
+                  color: DriverColors.success,
                   fontWeight: FontWeight.w600,
                 ),
               ),
@@ -257,7 +263,7 @@ class _DetailHeader extends StatelessWidget {
           onPressed: () => Navigator.of(context).pop(),
           tooltip: 'Đóng',
           icon: const Icon(Icons.close_rounded),
-          color: AppColors.textSecondary,
+          color: DriverColors.textSecondary,
         ),
       ],
     );
@@ -274,7 +280,7 @@ class _RouteDetails extends StatelessWidget {
     return Column(
       children: [
         _RouteStop(
-          color: AppColors.markerPickup,
+          color: DriverColors.markerPickup,
           icon: Icons.storefront_rounded,
           label: DriverOrdersStrings.pickupLabel,
           address: order.pickupAddress,
@@ -288,13 +294,13 @@ class _RouteDetails extends StatelessWidget {
               child: VerticalDivider(
                 width: 1,
                 thickness: 2,
-                color: AppColors.border,
+                color: DriverColors.border,
               ),
             ),
           ),
         ),
         _RouteStop(
-          color: AppColors.markerDrop,
+          color: DriverColors.markerDrop,
           icon: Icons.location_on_rounded,
           label: DriverOrdersStrings.deliveryLabel,
           address: order.deliveryAddress,
@@ -347,7 +353,7 @@ class _RouteStop extends StatelessWidget {
               Text(
                 address,
                 style: AppTextStyles.bodyMedium.copyWith(
-                  color: AppColors.textPrimary,
+                  color: DriverColors.textPrimary,
                 ),
               ),
             ],
@@ -375,9 +381,9 @@ class _DetailSection extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.all(AppSpacing.lg),
       decoration: BoxDecoration(
-        color: AppColors.bgCard,
-        borderRadius: AppRadius.lg,
-        border: Border.all(color: AppColors.border),
+        color: DriverColors.bgCard,
+        borderRadius: DriverRadius.lg,
+        border: Border.all(color: DriverColors.border),
         boxShadow: AppShadow.subtle,
       ),
       child: Column(
@@ -385,13 +391,13 @@ class _DetailSection extends StatelessWidget {
         children: [
           Row(
             children: [
-              Icon(icon, color: AppColors.accent, size: 20),
+              Icon(icon, color: DriverColors.accent, size: 20),
               const SizedBox(width: AppSpacing.sm),
               Expanded(
                 child: Text(
                   title,
                   style: AppTextStyles.headingSmall.copyWith(
-                    color: AppColors.textPrimary,
+                    color: DriverColors.textPrimary,
                     fontWeight: FontWeight.w800,
                   ),
                 ),
@@ -428,7 +434,7 @@ class _ValueRow extends StatelessWidget {
             child: Text(
               label,
               style: AppTextStyles.bodySmall.copyWith(
-                color: AppColors.textSecondary,
+                color: DriverColors.textSecondary,
               ),
             ),
           ),
@@ -438,7 +444,9 @@ class _ValueRow extends StatelessWidget {
               value,
               textAlign: TextAlign.right,
               style: AppTextStyles.labelMedium.copyWith(
-                color: emphasized ? AppColors.success : AppColors.textPrimary,
+                color: emphasized
+                    ? DriverColors.success
+                    : DriverColors.textPrimary,
                 fontWeight: emphasized ? FontWeight.w800 : FontWeight.w600,
               ),
             ),

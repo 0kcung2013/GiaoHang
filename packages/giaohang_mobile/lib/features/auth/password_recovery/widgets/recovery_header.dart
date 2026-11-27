@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../core/theme/mobile_ui_style.dart';
 import 'package:giaohang_design/giaohang_design.dart';
 
 import '../password_recovery_controller.dart';
@@ -52,9 +53,11 @@ class RecoveryHeader extends StatelessWidget {
                             height: AppSpacing.xs,
                             decoration: BoxDecoration(
                               color: i <= step.index
-                                  ? AppColors.accent
-                                  : AppColors.border,
-                              borderRadius: AppRadius.full,
+                                  ? MobileUiStyle.of(context).accent
+                                  : MobileUiStyle.of(context).border,
+                              borderRadius: MobileUiStyle.of(
+                                context,
+                              ).radius.full,
                             ),
                           ),
                           const SizedBox(height: AppSpacing.sm),
@@ -67,8 +70,8 @@ class RecoveryHeader extends StatelessWidget {
                             textAlign: TextAlign.center,
                             style: AppTextStyles.labelSmall.copyWith(
                               color: i == step.index
-                                  ? AppColors.primary
-                                  : AppColors.textSecondary,
+                                  ? MobileUiStyle.of(context).primary
+                                  : MobileUiStyle.of(context).textSecondary,
                             ),
                           ),
                         ],
@@ -86,14 +89,16 @@ class RecoveryHeader extends StatelessWidget {
           height: 72,
           decoration: BoxDecoration(
             color: success
-                ? AppColors.success.withValues(alpha: 0.1)
-                : AppColors.accentLight,
-            borderRadius: AppRadius.xl2,
+                ? MobileUiStyle.of(context).success.withValues(alpha: 0.1)
+                : MobileUiStyle.of(context).accentLight,
+            borderRadius: MobileUiStyle.of(context).radius.xl2,
           ),
           child: Icon(
             icon,
             size: 36,
-            color: success ? AppColors.success : AppColors.primary,
+            color: success
+                ? MobileUiStyle.of(context).success
+                : MobileUiStyle.of(context).primary,
           ),
         ),
         const SizedBox(height: AppSpacing.xl2),
@@ -103,7 +108,7 @@ class RecoveryHeader extends StatelessWidget {
           child: Text(
             title,
             style: AppTextStyles.displayMedium.copyWith(
-              color: AppColors.primary,
+              color: MobileUiStyle.of(context).primary,
             ),
           ),
         ),
@@ -111,7 +116,7 @@ class RecoveryHeader extends StatelessWidget {
         Text(
           hint,
           style: AppTextStyles.bodyMedium.copyWith(
-            color: AppColors.textSecondary,
+            color: MobileUiStyle.of(context).textSecondary,
           ),
         ),
         if (step == PasswordRecoveryStep.code ||
@@ -125,14 +130,14 @@ class RecoveryHeader extends StatelessWidget {
                     ? Icons.verified_user_outlined
                     : Icons.alternate_email_rounded,
                 size: 20,
-                color: AppColors.primary,
+                color: MobileUiStyle.of(context).primary,
               ),
               const SizedBox(width: AppSpacing.sm),
               Expanded(
                 child: Text(
                   email,
                   style: AppTextStyles.labelMedium.copyWith(
-                    color: AppColors.primary,
+                    color: MobileUiStyle.of(context).primary,
                   ),
                 ),
               ),
@@ -143,7 +148,7 @@ class RecoveryHeader extends StatelessWidget {
             Text(
               PasswordRecoveryStrings.verified,
               style: AppTextStyles.bodySmall.copyWith(
-                color: AppColors.textSecondary,
+                color: MobileUiStyle.of(context).textSecondary,
               ),
             ),
           ],

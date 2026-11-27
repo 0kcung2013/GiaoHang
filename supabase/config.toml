@@ -27,6 +27,13 @@ verify_jwt = false
 [functions.vnpay-wallet-return]
 verify_jwt = false
 
+[functions.payos-create-wallet-topup]
+verify_jwt = true
+
+[functions.payos-wallet-webhook]
+# payOS authenticates POST callbacks with an HMAC signature.
+verify_jwt = false
+
 [functions.vnpay-create-order-payment]
 verify_jwt = true
 

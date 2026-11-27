@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../screens/widgets/driver_ui_tokens.dart';
 import 'package:giaohang_design/giaohang_design.dart';
 
 import '../driver_offer_transfer_strings.dart';
@@ -21,8 +22,8 @@ class DriverTransferLimitHint extends StatelessWidget {
         textAlign: TextAlign.center,
         style: AppTextStyles.bodySmall.copyWith(
           color: state.isLastTransfer
-              ? AppColors.accent
-              : AppColors.textSecondary,
+              ? DriverColors.accentInk
+              : DriverColors.textSecondary,
         ),
       ),
     ),

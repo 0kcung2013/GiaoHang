@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../core/theme/mobile_ui_style.dart';
 import 'package:giaohang_design/giaohang_design.dart';
 
 import '../order_contact_strings.dart';
@@ -36,8 +37,8 @@ Future<OrderCallContact?> showCallContactPickerSheet({
         AppSpacing.xl,
         AppSpacing.xl2,
       ),
-      decoration: const BoxDecoration(
-        color: AppColors.bgCard,
+      decoration: BoxDecoration(
+        color: MobileUiStyle.of(context).bgCard,
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
       child: SingleChildScrollView(
@@ -50,8 +51,8 @@ Future<OrderCallContact?> showCallContactPickerSheet({
                 width: 42,
                 height: 4,
                 decoration: BoxDecoration(
-                  color: AppColors.border,
-                  borderRadius: AppRadius.full,
+                  color: MobileUiStyle.of(context).border,
+                  borderRadius: MobileUiStyle.of(context).radius.full,
                 ),
               ),
             ),
@@ -62,13 +63,15 @@ Future<OrderCallContact?> showCallContactPickerSheet({
                 vertical: AppSpacing.xs,
               ),
               decoration: BoxDecoration(
-                color: AppColors.warning.withValues(alpha: 0.12),
-                borderRadius: AppRadius.full,
+                color: MobileUiStyle.of(
+                  context,
+                ).warning.withValues(alpha: 0.12),
+                borderRadius: MobileUiStyle.of(context).radius.full,
               ),
               child: Text(
                 OrderContactStrings.demoMode,
                 style: AppTextStyles.labelSmall.copyWith(
-                  color: AppColors.warning,
+                  color: MobileUiStyle.of(context).warning,
                   fontWeight: FontWeight.w800,
                 ),
               ),
@@ -77,7 +80,7 @@ Future<OrderCallContact?> showCallContactPickerSheet({
             Text(
               OrderContactStrings.chooseCallTarget,
               style: AppTextStyles.headingMedium.copyWith(
-                color: AppColors.textPrimary,
+                color: MobileUiStyle.of(context).textPrimary,
                 fontWeight: FontWeight.w800,
               ),
             ),
@@ -85,7 +88,7 @@ Future<OrderCallContact?> showCallContactPickerSheet({
             Text(
               OrderContactStrings.chooseCallTargetHint,
               style: AppTextStyles.bodySmall.copyWith(
-                color: AppColors.textSecondary,
+                color: MobileUiStyle.of(context).textSecondary,
               ),
             ),
             const SizedBox(height: AppSpacing.lg),
@@ -93,7 +96,7 @@ Future<OrderCallContact?> showCallContactPickerSheet({
               key: const Key('call-order-sender'),
               contact: sender,
               icon: Icons.storefront_rounded,
-              color: AppColors.markerPickup,
+              color: MobileUiStyle.of(context).markerPickup,
               onTap: () => Navigator.pop(context, sender),
             ),
             const SizedBox(height: AppSpacing.md),
@@ -101,7 +104,7 @@ Future<OrderCallContact?> showCallContactPickerSheet({
               key: const Key('call-order-recipient'),
               contact: recipient,
               icon: Icons.person_pin_circle_rounded,
-              color: AppColors.markerDrop,
+              color: MobileUiStyle.of(context).markerDrop,
               onTap: () => Navigator.pop(context, recipient),
             ),
           ],
@@ -128,7 +131,7 @@ class _CallContactChoice extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final enabled = contact.canCall;
-    final foreground = enabled ? color : AppColors.textMuted;
+    final foreground = enabled ? color : MobileUiStyle.of(context).textMuted;
     return Semantics(
       button: true,
       enabled: enabled,
@@ -138,20 +141,22 @@ class _CallContactChoice extends StatelessWidget {
         name: contact.name,
       ),
       child: Material(
-        color: enabled ? color.withValues(alpha: 0.08) : AppColors.bgLight,
-        borderRadius: AppRadius.lg,
+        color: enabled
+            ? color.withValues(alpha: 0.08)
+            : MobileUiStyle.of(context).bgLight,
+        borderRadius: MobileUiStyle.of(context).radius.lg,
         child: InkWell(
           onTap: enabled ? onTap : null,
-          borderRadius: AppRadius.lg,
+          borderRadius: MobileUiStyle.of(context).radius.lg,
           child: Container(
             constraints: const BoxConstraints(minHeight: 88),
             padding: const EdgeInsets.all(AppSpacing.md),
             decoration: BoxDecoration(
-              borderRadius: AppRadius.lg,
+              borderRadius: MobileUiStyle.of(context).radius.lg,
               border: Border.all(
                 color: enabled
                     ? color.withValues(alpha: 0.28)
-                    : AppColors.border,
+                    : MobileUiStyle.of(context).border,
               ),
             ),
             child: Row(
@@ -161,7 +166,7 @@ class _CallContactChoice extends StatelessWidget {
                   height: 48,
                   decoration: BoxDecoration(
                     color: foreground.withValues(alpha: 0.12),
-                    borderRadius: AppRadius.md,
+                    borderRadius: MobileUiStyle.of(context).radius.md,
                   ),
                   child: Icon(icon, color: foreground, size: 24),
                 ),
@@ -185,8 +190,8 @@ class _CallContactChoice extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                         style: AppTextStyles.labelLarge.copyWith(
                           color: enabled
-                              ? AppColors.textPrimary
-                              : AppColors.textMuted,
+                              ? MobileUiStyle.of(context).textPrimary
+                              : MobileUiStyle.of(context).textMuted,
                           fontWeight: FontWeight.w800,
                         ),
                       ),
@@ -197,7 +202,7 @@ class _CallContactChoice extends StatelessWidget {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: AppTextStyles.bodySmall.copyWith(
-                          color: AppColors.textSecondary,
+                          color: MobileUiStyle.of(context).textSecondary,
                         ),
                       ),
                       const SizedBox(height: AppSpacing.xs),
@@ -206,7 +211,7 @@ class _CallContactChoice extends StatelessWidget {
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: AppTextStyles.labelSmall.copyWith(
-                          color: AppColors.textMuted,
+                          color: MobileUiStyle.of(context).textMuted,
                           letterSpacing: 0,
                         ),
                       ),

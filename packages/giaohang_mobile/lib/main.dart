@@ -13,6 +13,7 @@ import 'core/location/driver_location_mode_store.dart';
 import 'core/providers/location_providers.dart';
 import 'core/router.dart';
 import 'core/mobile_app_role.dart';
+import 'features/driver/screens/widgets/driver_stitch_theme.dart';
 
 Future<void> runMobileApp(MobileAppRole role) async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -112,14 +113,16 @@ class _DeliveryAppState extends State<DeliveryApp> {
       debugShowCheckedModeBanner: false,
       title: widget.role.appName,
       locale: DevicePreview.locale(context),
-      theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: AppColors.accent,
-          brightness: Brightness.light,
-        ),
-        useMaterial3: true,
-        scaffoldBackgroundColor: AppColors.bgLight,
-      ),
+      theme: widget.role == MobileAppRole.driver
+          ? DriverStitchTheme.build()
+          : ThemeData(
+              colorScheme: ColorScheme.fromSeed(
+                seedColor: AppColors.accent,
+                brightness: Brightness.light,
+              ),
+              useMaterial3: true,
+              scaffoldBackgroundColor: AppColors.bgLight,
+            ),
       builder: DevicePreview.appBuilder,
       routerConfig: _router,
     );

@@ -7,124 +7,115 @@ class _TrackingHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     return Semantics(
       header: true,
-      child: Row(
-        children: [
-          Container(
-            width: 52,
-            height: 52,
-            decoration: BoxDecoration(
-              color: AppColors.accentLight,
-              borderRadius: AppRadius.lg,
-            ),
-            child: const Icon(
-              Icons.near_me_rounded,
-              color: AppColors.accent,
-              size: 25,
-            ),
-          ),
-          const SizedBox(width: AppSpacing.md),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Theo dõi đơn',
-                  style: AppTextStyles.headingLarge.copyWith(
-                    color: AppColors.textPrimary,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-                const SizedBox(height: AppSpacing.xs),
-                Text(
-                  'Biết chính xác đơn hàng đang ở đâu',
-                  style: AppTextStyles.bodySmall.copyWith(
-                    color: AppColors.textSecondary,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
+      child: Text(
+        'Theo dõi đơn',
+        style: AppTextStyles.headingLarge.copyWith(
+          color: SoftMinimalismColors.ink,
+          fontWeight: FontWeight.w800,
+        ),
       ),
     );
   }
 }
 
 class _SearchCard extends StatelessWidget {
-  const _SearchCard({required this.controller, required this.onSearch});
+  const _SearchCard({
+    required this.controller,
+    required this.onSearch,
+    required this.hasLookup,
+  });
 
   final TextEditingController controller;
   final VoidCallback onSearch;
+  final bool hasLookup;
 
   @override
   Widget build(BuildContext context) {
-    return Semantics(
-      textField: true,
-      label: 'Nhập mã đơn hàng để tra cứu',
-      child: Container(
-        padding: const EdgeInsets.fromLTRB(
-          AppSpacing.md,
-          AppSpacing.xs,
-          AppSpacing.xs,
-          AppSpacing.xs,
-        ),
-        decoration: BoxDecoration(
-          color: AppColors.bgCard,
-          borderRadius: AppRadius.xl,
-          border: Border.all(color: AppColors.accent.withValues(alpha: 0.2)),
-          boxShadow: AppShadow.card,
-        ),
-        child: Row(
-          children: [
-            const Icon(Icons.search_rounded, color: AppColors.accent, size: 22),
-            const SizedBox(width: AppSpacing.sm),
-            Expanded(
-              child: TextField(
-                controller: controller,
-                onSubmitted: (_) => onSearch(),
-                textInputAction: TextInputAction.search,
-                style: AppTextStyles.bodyLarge.copyWith(
-                  color: AppColors.textPrimary,
-                  fontWeight: FontWeight.w600,
-                ),
-                decoration: InputDecoration(
-                  hintText: 'Nhập mã vận đơn',
-                  hintStyle: AppTextStyles.bodyLarge.copyWith(
-                    color: AppColors.textMuted,
-                  ),
-                  border: InputBorder.none,
-                  isDense: true,
-                  contentPadding: const EdgeInsets.symmetric(
-                    vertical: AppSpacing.lg,
-                  ),
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final scale = MediaQuery.textScalerOf(context).scale(1);
+        final inline = hasLookup && constraints.maxWidth / scale >= 285;
+        final input = TextField(
+          controller: controller,
+          onSubmitted: (_) => onSearch(),
+          textInputAction: TextInputAction.search,
+          style: AppTextStyles.labelLarge.copyWith(
+            color: SoftMinimalismColors.ink,
+          ),
+          decoration: InputDecoration(
+            hintText: 'Nhập mã vận đơn',
+            labelText: inline ? 'Mã vận đơn' : null,
+            floatingLabelBehavior: FloatingLabelBehavior.never,
+            prefixIcon: const Icon(Icons.search_rounded, size: 20),
+            prefixIconColor: SoftMinimalismColors.muted,
+            hintStyle: AppTextStyles.bodyMedium.copyWith(
+              color: SoftMinimalismColors.muted,
+            ),
+            labelStyle: AppTextStyles.bodySmall.copyWith(
+              color: SoftMinimalismColors.muted,
+            ),
+            filled: true,
+            fillColor: inline
+                ? SoftMinimalismColors.surface
+                : SoftMinimalismColors.tint,
+            border: const OutlineInputBorder(
+              borderRadius: AppRadius.lg,
+              borderSide: BorderSide.none,
+            ),
+            focusedBorder: const OutlineInputBorder(
+              borderRadius: AppRadius.lg,
+              borderSide: BorderSide(color: SoftMinimalismColors.accentInk),
+            ),
+          ),
+        );
+        final button = FilledButton(
+          onPressed: onSearch,
+          style: FilledButton.styleFrom(
+            backgroundColor: SoftMinimalismColors.accent,
+            foregroundColor: SoftMinimalismColors.ink,
+            minimumSize: const Size(48, 48),
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.lg,
+              vertical: AppSpacing.md,
+            ),
+            shape: const StadiumBorder(),
+            textStyle: AppTextStyles.labelLarge,
+          ),
+          child: const Text('Tra cứu'),
+        );
+
+        if (inline) {
+          return _TrackingCard(
+            padding: const EdgeInsets.all(AppSpacing.xs),
+            borderRadius: AppRadius.full,
+            child: Row(
+              children: [
+                Expanded(child: input),
+                const SizedBox(width: AppSpacing.xs),
+                button,
+              ],
+            ),
+          );
+        }
+
+        return _TrackingCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                'Mã vận đơn',
+                style: AppTextStyles.headingSmall.copyWith(
+                  color: SoftMinimalismColors.ink,
                 ),
               ),
-            ),
-            const SizedBox(width: AppSpacing.sm),
-            Semantics(
-              button: true,
-              label: 'Tra cứu đơn hàng',
-              child: Material(
-                color: AppColors.accent,
-                borderRadius: AppRadius.lg,
-                child: InkWell(
-                  onTap: onSearch,
-                  borderRadius: AppRadius.lg,
-                  child: const SizedBox(
-                    width: 48,
-                    height: 48,
-                    child: Icon(
-                      Icons.arrow_forward_rounded,
-                      color: AppColors.textOnAccent,
-                      size: 22,
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
+              const SizedBox(height: AppSpacing.md),
+              Semantics(label: 'Mã vận đơn', child: input),
+              const SizedBox(height: AppSpacing.md),
+              button,
+            ],
+          ),
+        );
+      },
     );
   }
 }

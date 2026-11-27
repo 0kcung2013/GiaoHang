@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../core/theme/mobile_ui_style.dart';
 import 'package:giaohang_design/giaohang_design.dart';
 
 import '../models/order_help_option.dart';
@@ -13,7 +14,7 @@ Future<OrderHelpOption?> showOrderHelpCategorySheet(
     isScrollControlled: true,
     useSafeArea: true,
     backgroundColor: Colors.transparent,
-    barrierColor: AppColors.primary.withValues(alpha: 0.42),
+    barrierColor: MobileUiStyle.of(context).primary.withValues(alpha: 0.42),
     builder: (_) => _OrderHelpCategorySheet(options: options),
   );
 }
@@ -33,8 +34,8 @@ class _OrderHelpCategorySheet extends StatelessWidget {
     return FractionallySizedBox(
       heightFactor: 0.86,
       child: DecoratedBox(
-        decoration: const BoxDecoration(
-          color: AppColors.bgLight,
+        decoration: BoxDecoration(
+          color: MobileUiStyle.of(context).bgLight,
           borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
           boxShadow: AppShadow.elevated,
         ),
@@ -50,11 +51,11 @@ class _OrderHelpCategorySheet extends StatelessWidget {
                   AppSpacing.xl2,
                 ),
                 children: [
-                  const _ChannelHeader(
+                  _ChannelHeader(
                     icon: Icons.support_agent_rounded,
                     title: OrderHelpStrings.supportChannel,
                     subtitle: OrderHelpStrings.supportChannelHint,
-                    color: AppColors.info,
+                    color: MobileUiStyle.of(context).info,
                   ),
                   const SizedBox(height: AppSpacing.sm),
                   for (final option in supportOptions) ...[
@@ -66,11 +67,11 @@ class _OrderHelpCategorySheet extends StatelessWidget {
                   ],
                   if (riskOptions.isNotEmpty) ...[
                     const SizedBox(height: AppSpacing.md),
-                    const _ChannelHeader(
+                    _ChannelHeader(
                       icon: Icons.report_problem_outlined,
                       title: OrderHelpStrings.reportChannel,
                       subtitle: OrderHelpStrings.reportChannelHint,
-                      color: AppColors.error,
+                      color: MobileUiStyle.of(context).error,
                     ),
                     const SizedBox(height: AppSpacing.sm),
                     for (final option in riskOptions) ...[
@@ -112,7 +113,7 @@ class _ChannelHeader extends StatelessWidget {
         height: 40,
         decoration: BoxDecoration(
           color: color.withValues(alpha: 0.1),
-          borderRadius: AppRadius.md,
+          borderRadius: MobileUiStyle.of(context).radius.md,
         ),
         child: Icon(icon, color: color, size: 21),
       ),
@@ -125,7 +126,7 @@ class _ChannelHeader extends StatelessWidget {
             Text(
               subtitle,
               style: AppTextStyles.bodySmall.copyWith(
-                color: AppColors.textSecondary,
+                color: MobileUiStyle.of(context).textSecondary,
               ),
             ),
           ],
@@ -149,19 +150,21 @@ class _Header extends StatelessWidget {
         AppSpacing.sm,
         AppSpacing.md,
       ),
-      decoration: const BoxDecoration(
-        color: AppColors.bgCard,
+      decoration: BoxDecoration(
+        color: MobileUiStyle.of(context).bgCard,
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-        border: Border(bottom: BorderSide(color: AppColors.border)),
+        border: Border(
+          bottom: BorderSide(color: MobileUiStyle.of(context).border),
+        ),
       ),
       child: Column(
         children: [
           Container(
             width: 40,
             height: 4,
-            decoration: const BoxDecoration(
-              color: AppColors.border,
-              borderRadius: AppRadius.full,
+            decoration: BoxDecoration(
+              color: MobileUiStyle.of(context).border,
+              borderRadius: MobileUiStyle.of(context).radius.full,
             ),
           ),
           const SizedBox(height: AppSpacing.sm),
@@ -179,7 +182,7 @@ class _Header extends StatelessWidget {
                     Text(
                       OrderHelpStrings.chooseSubtitle,
                       style: AppTextStyles.bodySmall.copyWith(
-                        color: AppColors.textSecondary,
+                        color: MobileUiStyle.of(context).textSecondary,
                       ),
                     ),
                   ],
@@ -211,20 +214,20 @@ class _OptionTile extends StatelessWidget {
       button: true,
       label: option.label,
       child: Material(
-        color: AppColors.bgCard,
-        borderRadius: AppRadius.lg,
+        color: MobileUiStyle.of(context).bgCard,
+        borderRadius: MobileUiStyle.of(context).radius.lg,
         child: InkWell(
           onTap: onTap,
-          borderRadius: AppRadius.lg,
+          borderRadius: MobileUiStyle.of(context).radius.lg,
           child: Container(
             constraints: const BoxConstraints(minHeight: 76),
             padding: const EdgeInsets.all(AppSpacing.md),
             decoration: BoxDecoration(
-              borderRadius: AppRadius.lg,
+              borderRadius: MobileUiStyle.of(context).radius.lg,
               border: Border.all(
                 color: urgent
-                    ? AppColors.warning.withValues(alpha: 0.5)
-                    : AppColors.border,
+                    ? MobileUiStyle.of(context).warning.withValues(alpha: 0.5)
+                    : MobileUiStyle.of(context).border,
               ),
               boxShadow: AppShadow.subtle,
             ),
@@ -234,12 +237,16 @@ class _OptionTile extends StatelessWidget {
                   width: 44,
                   height: 44,
                   decoration: BoxDecoration(
-                    color: urgent ? AppColors.accentLight : AppColors.bgLight,
-                    borderRadius: AppRadius.md,
+                    color: urgent
+                        ? MobileUiStyle.of(context).accentLight
+                        : MobileUiStyle.of(context).bgLight,
+                    borderRadius: MobileUiStyle.of(context).radius.md,
                   ),
                   child: Icon(
                     option.icon,
-                    color: urgent ? AppColors.accent : AppColors.primary,
+                    color: urgent
+                        ? MobileUiStyle.of(context).accent
+                        : MobileUiStyle.of(context).primary,
                   ),
                 ),
                 const SizedBox(width: AppSpacing.md),
@@ -252,16 +259,16 @@ class _OptionTile extends StatelessWidget {
                       Text(
                         option.description,
                         style: AppTextStyles.bodySmall.copyWith(
-                          color: AppColors.textSecondary,
+                          color: MobileUiStyle.of(context).textSecondary,
                         ),
                       ),
                     ],
                   ),
                 ),
                 const SizedBox(width: AppSpacing.sm),
-                const Icon(
+                Icon(
                   Icons.chevron_right_rounded,
-                  color: AppColors.textMuted,
+                  color: MobileUiStyle.of(context).textMuted,
                 ),
               ],
             ),

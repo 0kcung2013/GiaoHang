@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../widgets/driver_ui_tokens.dart';
 import 'package:giaohang_design/giaohang_design.dart';
 import 'package:giaohang_domain/giaohang_domain.dart';
 
@@ -28,10 +29,10 @@ class DriverProfileChangeReview extends StatelessWidget {
           width: double.infinity,
           padding: const EdgeInsets.all(AppSpacing.md),
           decoration: BoxDecoration(
-            color: AppColors.warning.withValues(alpha: 0.09),
-            borderRadius: AppRadius.md,
+            color: DriverColors.warning.withValues(alpha: 0.09),
+            borderRadius: DriverRadius.md,
             border: Border.all(
-              color: AppColors.warning.withValues(alpha: 0.24),
+              color: DriverColors.warning.withValues(alpha: 0.24),
             ),
           ),
           child: Row(
@@ -39,7 +40,7 @@ class DriverProfileChangeReview extends StatelessWidget {
             children: [
               const Icon(
                 Icons.admin_panel_settings_outlined,
-                color: AppColors.warning,
+                color: DriverColors.warning,
                 size: 21,
               ),
               const SizedBox(width: AppSpacing.sm),
@@ -47,7 +48,7 @@ class DriverProfileChangeReview extends StatelessWidget {
                 child: Text(
                   'Admin sẽ duyệt toàn bộ yêu cầu. Không có thay đổi nào được áp dụng trước khi được duyệt.',
                   style: AppTextStyles.bodySmall.copyWith(
-                    color: AppColors.textPrimary,
+                    color: DriverColors.textPrimary,
                   ),
                 ),
               ),
@@ -58,7 +59,7 @@ class DriverProfileChangeReview extends StatelessWidget {
         Text(
           '${changes.length} thông tin cần thay đổi',
           style: AppTextStyles.headingSmall.copyWith(
-            color: AppColors.textPrimary,
+            color: DriverColors.textPrimary,
           ),
         ),
         const SizedBox(height: AppSpacing.md),
@@ -73,7 +74,7 @@ class DriverProfileChangeReview extends StatelessWidget {
         Text(
           'Lý do thay đổi',
           style: AppTextStyles.labelMedium.copyWith(
-            color: AppColors.textSecondary,
+            color: DriverColors.textSecondary,
           ),
         ),
         const SizedBox(height: AppSpacing.xs),
@@ -81,14 +82,14 @@ class DriverProfileChangeReview extends StatelessWidget {
           width: double.infinity,
           padding: const EdgeInsets.all(AppSpacing.md),
           decoration: BoxDecoration(
-            color: AppColors.bgCard,
-            borderRadius: AppRadius.md,
-            border: Border.all(color: AppColors.border),
+            color: DriverColors.bgCard,
+            borderRadius: DriverRadius.md,
+            border: Border.all(color: DriverColors.border),
           ),
           child: Text(
             reason,
             style: AppTextStyles.bodyMedium.copyWith(
-              color: AppColors.textPrimary,
+              color: DriverColors.textPrimary,
             ),
           ),
         ),
@@ -115,9 +116,9 @@ class _ChangeReviewRow extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.all(AppSpacing.md),
       decoration: BoxDecoration(
-        color: AppColors.bgCard,
-        borderRadius: AppRadius.lg,
-        border: Border.all(color: AppColors.border),
+        color: DriverColors.bgCard,
+        borderRadius: DriverRadius.lg,
+        border: Border.all(color: DriverColors.border),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -126,7 +127,7 @@ class _ChangeReviewRow extends StatelessWidget {
             children: [
               Icon(
                 driverProfileChangeFieldIcon(field),
-                color: AppColors.accent,
+                color: DriverColors.accent,
                 size: 20,
               ),
               const SizedBox(width: AppSpacing.sm),
@@ -134,7 +135,7 @@ class _ChangeReviewRow extends StatelessWidget {
                 child: Text(
                   driverProfileChangeFieldLabel(field),
                   style: AppTextStyles.labelMedium.copyWith(
-                    color: AppColors.textPrimary,
+                    color: DriverColors.textPrimary,
                   ),
                 ),
               ),
@@ -148,7 +149,7 @@ class _ChangeReviewRow extends StatelessWidget {
                       ? 'Chưa cập nhật'
                       : 'Đã có ảnh'
                 : _display(field, currentValue),
-            color: AppColors.textSecondary,
+            color: DriverColors.textSecondary,
           ),
           const SizedBox(height: AppSpacing.sm),
           _ValueLine(
@@ -156,7 +157,7 @@ class _ChangeReviewRow extends StatelessWidget {
             value: isFile
                 ? 'Ảnh mới đã tải lên'
                 : _display(field, requestedValue),
-            color: AppColors.accent,
+            color: DriverColors.accent,
           ),
         ],
       ),
@@ -193,7 +194,7 @@ class _ValueLine extends StatelessWidget {
           child: Text(
             label,
             style: AppTextStyles.bodySmall.copyWith(
-              color: AppColors.textSecondary,
+              color: DriverColors.textSecondary,
             ),
           ),
         ),

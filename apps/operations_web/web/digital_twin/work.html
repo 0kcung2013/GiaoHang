@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Toàn cảnh công việc · GiaoHang</title>
+  <link rel="stylesheet" href="dashboard.css">
+  <link rel="stylesheet" href="work_dashboard.css">
+  <script defer src="geography.js"></script>
+  <script defer src="provinces.js"></script>
+  <script defer src="map_regions.js"></script>
+  <script defer src="map_canvas.js"></script>
+  <script defer src="province_map.js"></script>
+  <script defer src="camera.js"></script>
+  <script defer src="vector_decoder.js"></script>
+  <script defer src="detail_tiles.js"></script>
+  <script defer src="work_model.js"></script>
+  <script defer src="work_map.js"></script>
+  <script defer src="work_dashboard.js"></script>
+</head>
+<body>
+  <main>
+    <header class="work-header">
+      <div>
+        <p class="work-kicker">DIGITAL TWIN · CSKH</p>
+        <h1>Toàn cảnh công việc</h1>
+      </div>
+      <div class="sync"><span id="sync" role="status">Đang tải hồ sơ…</span><button id="refresh" type="button">Làm mới</button></div>
+    </header>
+
+    <section class="work-metrics" id="workMetrics" aria-label="Lọc hồ sơ theo hạn phản hồi">
+      <button type="button" class="work-metric" data-filter="all" aria-pressed="true"><span>Hồ sơ đang mở</span><strong>—</strong></button>
+      <button type="button" class="work-metric tone-late" data-filter="late" aria-pressed="false"><span>Quá hạn phản hồi</span><strong>—</strong></button>
+      <button type="button" class="work-metric tone-wait" data-filter="waiting" aria-pressed="false"><span>Chưa phản hồi</span><strong>—</strong></button>
+      <button type="button" class="work-metric tone-done" data-filter="responded" aria-pressed="false"><span>Đã phản hồi</span><strong>—</strong></button>
+    </section>
+
+    <div class="work-layout">
+      <section class="panel work-atlas" aria-labelledby="mapTitle">
+        <div class="panelhead work-map-head">
+          <div>
+            <h2 id="mapTitle">Bản đồ công việc</h2>
+            <small id="mapSummary">Đang tải vị trí…</small>
+          </div>
+          <div class="tools">
+            <select id="province" aria-label="Khu vực quan sát"><option value="">Toàn quốc</option></select>
+            <button id="urban" type="button" aria-pressed="false" hidden>Bản đồ 3D</button>
+          </div>
+        </div>
+        <div class="scene work-scene">
+          <canvas id="map" tabindex="0" aria-label="Bản đồ hồ sơ. Có thể chọn hồ sơ bằng danh sách hoặc chọn khu vực bằng bộ lọc."></canvas>
+          <div class="work-legend" aria-label="Chú giải">
+            <span class="tone-late">Quá hạn</span><span class="tone-wait">Chờ phản hồi</span><span class="tone-done">Đã phản hồi</span>
+          </div>
+          <div class="camera-controls" role="group" aria-label="Điều khiển bản đồ">
+            <button type="button" id="zoomIn" aria-label="Phóng to">+</button>
+            <button type="button" id="zoomOut" aria-label="Thu nhỏ">−</button>
+            <button type="button" id="resetMap">Đặt lại</button>
+          </div>
+          <small id="mapfoot"></small>
+        </div>
+        <section class="work-time" aria-labelledby="timeTitle">
+          <div class="work-time-heading">
+            <div>
+              <h2 id="timeTitle">Mốc quan sát</h2>
+              <output id="clock" for="scrub">Hiện tại</output>
+            </div>
+            <div class="tools">
+              <select id="period" aria-label="Khoảng thời gian">
+                <option value="1440">24 giờ</option>
+                <option value="10080">7 ngày</option>
+              </select>
+              <button type="button" id="present" disabled>Về hiện tại</button>
+            </div>
+          </div>
+          <div class="work-track">
+            <div class="work-activity" id="activity" aria-hidden="true"></div>
+            <input id="scrub" type="range" min="0" max="1440" value="1440" aria-label="Mốc quan sát hồ sơ" aria-describedby="timeHint" disabled>
+          </div>
+          <div class="work-time-labels"><span id="timeStart"></span><span id="timeEnd"></span></div>
+          <small id="timeHint">Các mốc đã ghi nhận của hồ sơ hiện đang mở.</small>
+        </section>
+      </section>
+
+      <section class="panel work-records" aria-labelledby="listTitle">
+        <div class="work-record-head">
+          <div class="work-record-heading"><h2 id="listTitle">Hồ sơ theo mốc</h2><output id="count" aria-label="Số hồ sơ">—</output></div>
+          <input type="search" id="query" placeholder="Tìm mã đơn hoặc nội dung" aria-label="Tìm hồ sơ">
+        </div>
+        <p class="work-empty" id="listEmpty">Đang tải hồ sơ…</p>
+        <ul id="caseList" class="work-list"></ul>
+        <section class="work-focus" id="caseFocus" aria-labelledby="focusTitle" hidden>
+          <div class="work-record-heading"><h3 id="focusTitle">Mốc của hồ sơ</h3><span id="focusCode"></span></div>
+          <p id="focusSubject"></p>
+          <small id="focusPlace"></small>
+          <ol id="milestones" class="work-milestones"></ol>
+          <button type="button" class="work-open" id="openCase">Mở hồ sơ</button>
+        </section>
+      </section>
+    </div>
+  </main>
+</body>
+</html>

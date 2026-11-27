@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:giaohang_design/giaohang_design.dart';
 import '../../support_orders/models/support_order.dart';
 import '../../support_orders/utils/support_order_ui.dart';
+import '../constants/journey_palette.dart';
 import '../constants/journey_strings.dart';
 
 class JourneyEvents extends StatelessWidget {
@@ -13,8 +14,14 @@ class JourneyEvents extends StatelessWidget {
     tilePadding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
     shape: const Border(),
     collapsedShape: const Border(),
-    leading: const Icon(Icons.timeline_rounded, color: AppColors.textSecondary),
-    title: Text(JourneyStrings.events, style: AppTextStyles.headingSmall),
+    leading: const Icon(
+      Icons.timeline_rounded,
+      color: JourneyPalette.inkSecondary,
+    ),
+    title: Text(
+      JourneyStrings.events,
+      style: AppTextStyles.headingSmall.copyWith(color: JourneyPalette.ink),
+    ),
     childrenPadding: const EdgeInsets.fromLTRB(
       AppSpacing.lg,
       0,
@@ -26,14 +33,16 @@ class JourneyEvents extends StatelessWidget {
         future: future,
         builder: (context, snapshot) {
           if (snapshot.connectionState != ConnectionState.done) {
-            return const LinearProgressIndicator(color: AppColors.info);
+            return const LinearProgressIndicator(color: JourneyPalette.accent);
           }
           if (snapshot.hasError) {
             return Column(
               children: [
                 Text(
                   JourneyStrings.eventsError,
-                  style: AppTextStyles.bodySmall,
+                  style: AppTextStyles.bodySmall.copyWith(
+                    color: JourneyPalette.ink,
+                  ),
                 ),
                 TextButton(
                   onPressed: onRetry,
@@ -46,7 +55,9 @@ class JourneyEvents extends StatelessWidget {
           if (events.isEmpty) {
             return Text(
               JourneyStrings.eventsEmpty,
-              style: AppTextStyles.bodySmall,
+              style: AppTextStyles.bodySmall.copyWith(
+                color: JourneyPalette.ink,
+              ),
             );
           }
           return Column(
@@ -62,7 +73,7 @@ class JourneyEvents extends StatelessWidget {
                         child: Icon(
                           Icons.circle,
                           size: 8,
-                          color: AppColors.info,
+                          color: JourneyPalette.accent,
                         ),
                       ),
                       const SizedBox(width: AppSpacing.md),
@@ -73,18 +84,22 @@ class JourneyEvents extends StatelessWidget {
                             Text(
                               event.displayTitle ??
                                   SupportOrderUi.statusLabel(event.status),
-                              style: AppTextStyles.labelMedium,
+                              style: AppTextStyles.labelMedium.copyWith(
+                                color: JourneyPalette.ink,
+                              ),
                             ),
                             Text(
                               SupportOrderUi.formatDateTime(event.createdAt),
                               style: AppTextStyles.bodySmall.copyWith(
-                                color: AppColors.textSecondary,
+                                color: JourneyPalette.inkSecondary,
                               ),
                             ),
                             if (event.displayDescription?.isNotEmpty == true)
                               Text(
                                 event.displayDescription!,
-                                style: AppTextStyles.bodySmall,
+                                style: AppTextStyles.bodySmall.copyWith(
+                                  color: JourneyPalette.ink,
+                                ),
                               ),
                           ],
                         ),

@@ -1,4 +1,5 @@
 abstract final class SupportOrderInformationStrings {
+  static const lookupMore = 'Hàng hóa, thanh toán và thời gian';
   static const cargo = 'Hàng hóa đã khai báo';
   static const category = 'Danh mục';
   static const weight = 'Khối lượng khai báo';

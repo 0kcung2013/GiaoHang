@@ -1,5 +1,10 @@
 import 'driver_account_strings.dart';
 
+String driverDeliveryCount(int value) => value.toString().replaceAllMapped(
+  RegExp(r'(\d)(?=(\d{3})+(?!\d))'),
+  (match) => '${match[1]}.',
+);
+
 String driverAccountValue(String value) =>
     value.isEmpty ? DriverAccountStrings.notUpdated : value;
 

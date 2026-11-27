@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../screens/widgets/driver_ui_tokens.dart';
 import 'package:giaohang_design/giaohang_design.dart';
 
 import '../driver_cancellation_strings.dart';
@@ -24,19 +25,19 @@ class DriverAcceptanceLockCard extends StatelessWidget {
     width: double.infinity,
     padding: const EdgeInsets.all(AppSpacing.xl2),
     decoration: BoxDecoration(
-      color: AppColors.bgDarkCard,
-      borderRadius: AppRadius.xl,
-      border: Border.all(color: AppColors.warning.withValues(alpha: 0.4)),
+      color: DriverColors.bgDarkCard,
+      borderRadius: DriverRadius.xl,
+      border: Border.all(color: DriverColors.warning.withValues(alpha: 0.4)),
     ),
     child: Column(
       children: [
-        const Icon(Icons.lock_clock_rounded, color: AppColors.warning),
+        const Icon(Icons.lock_clock_rounded, color: DriverColors.warning),
         const SizedBox(height: AppSpacing.md),
         Text(
           DriverCancellationStrings.lockTitle,
           textAlign: TextAlign.center,
           style: AppTextStyles.headingMedium.copyWith(
-            color: AppColors.textOnDark,
+            color: DriverColors.textOnDark,
           ),
         ),
         const SizedBox(height: AppSpacing.xl),
@@ -50,7 +51,9 @@ class DriverAcceptanceLockCard extends StatelessWidget {
         Text(
           description,
           textAlign: TextAlign.center,
-          style: AppTextStyles.bodySmall.copyWith(color: AppColors.textOnDark),
+          style: AppTextStyles.bodySmall.copyWith(
+            color: DriverColors.textOnDark,
+          ),
         ),
       ],
     ),

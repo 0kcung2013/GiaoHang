@@ -24,7 +24,7 @@ class _TrackingTimeline extends ConsumerWidget {
             loading: () =>
                 const _InlineLoading(label: 'Đang tải trạng thái...'),
             error: (_, _) =>
-                _TimelineStepList(steps: _fallbackTimelineSteps(order)),
+                _TimelineStepList(steps: _timelineSteps(order, const [])),
             data: (logs) =>
                 _TimelineStepList(steps: _timelineSteps(order, logs)),
           );
@@ -50,6 +50,9 @@ class _TimelineStepList extends StatelessWidget {
       children: List.generate(steps.length, (index) {
         final step = steps[index];
         final isLast = index == steps.length - 1;
+        final markerColor = step.current
+            ? SoftMinimalismColors.accentInk
+            : AppColors.success;
         return IntrinsicHeight(
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -63,22 +66,19 @@ class _TimelineStepList extends StatelessWidget {
                       height: AppSpacing.lg,
                       margin: const EdgeInsets.only(top: AppSpacing.xs),
                       decoration: BoxDecoration(
-                        color: step.done ? AppColors.accent : AppColors.bgCard,
+                        color: step.current
+                            ? SoftMinimalismColors.surface
+                            : markerColor,
                         shape: BoxShape.circle,
-                        border: Border.all(
-                          color: step.done
-                              ? AppColors.accent
-                              : AppColors.border,
-                          width: 2,
-                        ),
+                        border: Border.all(color: markerColor, width: 2),
                       ),
-                      child: step.done
-                          ? const Icon(
+                      child: step.current
+                          ? null
+                          : const Icon(
                               Icons.check_rounded,
-                              color: AppColors.textOnAccent,
+                              color: SoftMinimalismColors.ink,
                               size: AppSpacing.sm,
-                            )
-                          : null,
+                            ),
                     ),
                     if (!isLast)
                       Expanded(
@@ -87,9 +87,7 @@ class _TimelineStepList extends StatelessWidget {
                           margin: const EdgeInsets.symmetric(
                             vertical: AppSpacing.xs,
                           ),
-                          color: step.done
-                              ? AppColors.accent.withValues(alpha: 0.35)
-                              : AppColors.border,
+                          color: SoftMinimalismColors.outline,
                         ),
                       ),
                   ],
@@ -98,35 +96,58 @@ class _TimelineStepList extends StatelessWidget {
               const SizedBox(width: AppSpacing.md),
               Expanded(
                 child: Padding(
-                  padding: EdgeInsets.only(bottom: isLast ? 0 : AppSpacing.xl),
+                  padding: EdgeInsets.only(bottom: isLast ? 0 : AppSpacing.lg),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        step.title,
-                        style: AppTextStyles.labelMedium.copyWith(
-                          color: step.done
-                              ? AppColors.textPrimary
-                              : AppColors.textMuted,
-                          fontWeight: FontWeight.w700,
-                          letterSpacing: 0,
-                        ),
+                      Wrap(
+                        spacing: AppSpacing.sm,
+                        runSpacing: AppSpacing.xs,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          Text(
+                            step.title,
+                            style: AppTextStyles.labelMedium.copyWith(
+                              color: SoftMinimalismColors.ink,
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: 0,
+                            ),
+                          ),
+                          if (step.current)
+                            DecoratedBox(
+                              decoration: const BoxDecoration(
+                                color: SoftMinimalismColors.accentTint,
+                                borderRadius: AppRadius.full,
+                              ),
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: AppSpacing.sm,
+                                  vertical: AppSpacing.xs,
+                                ),
+                                child: Text(
+                                  'Hiện tại',
+                                  style: AppTextStyles.labelSmall.copyWith(
+                                    color: SoftMinimalismColors.accentInk,
+                                  ),
+                                ),
+                              ),
+                            ),
+                        ],
                       ),
                       const SizedBox(height: AppSpacing.xs),
                       Text(
                         step.time,
                         style: AppTextStyles.bodySmall.copyWith(
-                          color: step.done
-                              ? AppColors.accent
-                              : AppColors.textMuted,
+                          color: SoftMinimalismColors.muted,
                           fontWeight: FontWeight.w600,
+                          fontFeatures: const [FontFeature.tabularFigures()],
                         ),
                       ),
                       const SizedBox(height: AppSpacing.xs),
                       Text(
                         step.description,
                         style: AppTextStyles.bodySmall.copyWith(
-                          color: AppColors.textSecondary,
+                          color: SoftMinimalismColors.muted,
                         ),
                       ),
                     ],

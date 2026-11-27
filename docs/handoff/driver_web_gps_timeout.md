@@ -80,6 +80,36 @@ người dùng, GPS ngoài thực địa hoặc full suite/build phát hành.
 
 ## Vận hành và giới hạn
 
+Khi nhập đủ sáu số, hộp thoại PIN nhả focus trước khi khóa trường để xác thực.
+Lỗi GPS giữ nguyên PIN cho thao tác **Thử lại vị trí**. Nếu cần sửa PIN do xác
+thực thất bại, focus quay về sau khi trường nhập đã bật trở lại. Có thể kiểm
+tra riêng bằng hai test `driver_online_pin_sheet_test.dart` và
+`driver_online_pin_verification_sheet_test.dart`.
+
+Trong Flutter Web, thao tác **Kiểm tra vị trí / Thử lại** gọi trực tiếp
+`navigator.geolocation.getCurrentPosition` với `maximumAge: 0`,
+`enableHighAccuracy: true` và timeout 8.000 ms. Khi cần lấy mẫu mới ở bước
+PIN Online, phép đọc trực tiếp chạy cùng luồng theo dõi; các bên dùng chung
+yêu cầu trực tiếp đang chờ. Sai số và timestamp giữ nguyên từ trình duyệt.
+Quy tắc bật Online vẫn kiểm tra độ mới và sai số tối đa 200 m. Kiểm thử lớp
+kết nối trình duyệt bằng `flutter test --platform chrome test/browser_fix_chrome_probe_test.dart`
+trong `packages/giaohang_mobile`.
+
+Với geolocator_web 4.1.4, thông báo `POSITION_UNAVAILABLE (code 2, no details)`
+nghĩa là browser báo nguồn vị trí không khả dụng và không gửi mô tả bổ sung.
+Watch nền vẫn có thể phát tọa độ sau lỗi này. Khi watch tạm và watch nền
+cùng chạy, một lỗi nguồn tạm thời ở một bên vẫn cho phép bên kia trả mẫu
+trong deadline hiện tại. Lỗi quyền tiếp tục được trả ngay.
+
+Với Flutter Web ở mobile preview, nguồn vị trí vẫn là trình duyệt. Khi watch đã
+trả mẫu đầu và cache 5 giây hết hạn, lần đọc tiếp theo mở một watch tạm với
+`maximumAge: 0` và đồng thời nghe watch nền. Các caller chia sẻ cùng lần đọc.
+App giữ nguyên timestamp, chỉ nhận mẫu mới hơn và còn hạn, hủy watch tạm khi
+xong. Nếu trình duyệt tiếp tục im lặng, trạng thái vẫn timeout; log timeout
+chỉ ghi ở đầu mỗi đợt lỗi liên tục. Chrome Sensors với một tọa độ cố định có
+thể chỉ phát một mẫu. Để kiểm tra phục hồi trên tài khoản thử nghiệm, đổi vị
+trí trong Sensors và đối chiếu thời điểm đo mới ở màn Kiểm tra vị trí.
+
 Sau restart, mở **Kiểm tra vị trí**. Báo lỗi quyền thì kiểm tra quyền; timeout
 hoặc nguồn định vị không trả kết quả thì kiểm tra hệ thống định vị/browser;
 lỗi profile/sync thì kiểm tra kết nối server. Không thay GPS bằng demo hoặc

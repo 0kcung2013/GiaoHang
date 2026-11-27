@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
+import '../../widgets/driver_ui_tokens.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:latlong2/latlong.dart';
 
-import 'package:giaohang_design/giaohang_design.dart';
 import '../../../../../core/models/order_model.dart';
 import '../../../../../core/providers/customer_providers.dart';
 import '../../navigation/driver_accepted_order_screen.dart';
@@ -99,7 +99,7 @@ class _DriverIncomingOfferOverlayState
         messenger.showSnackBar(
           SnackBar(
             content: Text(_errorMessage(error)),
-            backgroundColor: AppColors.error,
+            backgroundColor: DriverColors.error,
             behavior: SnackBarBehavior.floating,
           ),
         );
@@ -149,7 +149,7 @@ class _DriverIncomingOfferOverlayState
         messenger.showSnackBar(
           const SnackBar(
             content: Text(DriverOfferTransferStrings.lockedMessage),
-            backgroundColor: AppColors.warning,
+            backgroundColor: DriverColors.warning,
             behavior: SnackBarBehavior.floating,
           ),
         );
@@ -183,7 +183,7 @@ class _DriverIncomingOfferOverlayState
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(message),
-        backgroundColor: isError ? AppColors.error : AppColors.success,
+        backgroundColor: isError ? DriverColors.error : DriverColors.success,
         behavior: SnackBarBehavior.floating,
       ),
     );

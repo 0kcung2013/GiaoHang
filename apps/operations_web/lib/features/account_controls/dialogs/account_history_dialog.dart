@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:giaohang_design/giaohang_design.dart';
+import '../../support/widgets/support_lookup_panel.dart';
 import 'package:go_router/go_router.dart';
 import '../constants/account_strings.dart';
 import '../data/account_control_repository.dart';
@@ -16,10 +17,12 @@ class AccountHistoryDialog extends StatefulWidget {
     required this.isAdmin,
     this.riskReportId,
     this.ticketId,
+    this.asPanel = false,
   });
   final StaffAccount account;
   final AccountControlRepository repository;
   final bool isAdmin;
+  final bool asPanel;
   final String? riskReportId, ticketId;
   @override
   State<AccountHistoryDialog> createState() => _AccountHistoryDialogState();
@@ -82,164 +85,162 @@ class _AccountHistoryDialogState extends State<AccountHistoryDialog> {
   }
 
   @override
-  Widget build(BuildContext context) => Dialog(
-    backgroundColor: AppColors.bgCard,
-    shape: const RoundedRectangleBorder(borderRadius: AppRadius.xl),
-    insetPadding: const EdgeInsets.all(AppSpacing.lg),
-    child: ConstrainedBox(
-      constraints: const BoxConstraints(maxWidth: 720),
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.all(AppSpacing.xl2),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    AccountStrings.history,
-                    style: AppTextStyles.headingMedium,
-                  ),
+  Widget build(BuildContext context) {
+    final content = SingleChildScrollView(
+      padding: const EdgeInsets.all(AppSpacing.xl2),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  AccountStrings.history,
+                  style: AppTextStyles.headingMedium,
                 ),
-                IconButton(
-                  tooltip: AccountStrings.close,
-                  onPressed: () => Navigator.pop(context),
-                  icon: const Icon(Icons.close_rounded),
+              ),
+              IconButton(
+                tooltip: AccountStrings.close,
+                onPressed: () => Navigator.pop(context),
+                icon: const Icon(Icons.close_rounded),
+              ),
+            ],
+          ),
+          Text(widget.account.name, style: AppTextStyles.headingSmall),
+          SelectableText(
+            widget.account.id,
+            style: AppTextStyles.bodySmall.copyWith(
+              color: AppColors.textSecondary,
+            ),
+          ),
+          if (widget.account.email != null)
+            SelectableText(
+              widget.account.email!,
+              style: AppTextStyles.bodyMedium,
+            ),
+          if (widget.account.phone != null)
+            SelectableText(
+              widget.account.phone!,
+              style: AppTextStyles.bodyMedium,
+            ),
+          const SizedBox(height: AppSpacing.lg),
+          AccountStatus(account: widget.account),
+          if (widget.account.activeOrders > 0)
+            Padding(
+              padding: const EdgeInsets.only(top: AppSpacing.sm),
+              child: Text(
+                AccountStrings.activeOrders(widget.account.activeOrders),
+                style: AppTextStyles.labelMedium,
+              ),
+            ),
+          const SizedBox(height: AppSpacing.lg),
+          if (widget.account.controllable)
+            Wrap(
+              spacing: AppSpacing.sm,
+              runSpacing: AppSpacing.sm,
+              children: [
+                if (!widget.account.disabled)
+                  OutlinedButton.icon(
+                    onPressed: () => _decide('disable'),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: AppColors.error,
+                    ),
+                    icon: const Icon(Icons.lock_outline_rounded),
+                    label: Text(AccountStrings.action('disable')),
+                  ),
+                if (widget.account.disabled && widget.isAdmin) ...[
+                  OutlinedButton(
+                    onPressed: () => _decide('adjust'),
+                    child: Text(AccountStrings.action('adjust')),
+                  ),
+                  FilledButton(
+                    onPressed: () => _decide('release'),
+                    style: FilledButton.styleFrom(
+                      backgroundColor: AppColors.primary,
+                    ),
+                    child: Text(AccountStrings.action('release')),
+                  ),
+                ],
+              ],
+            )
+          else
+            Text(AccountStrings.staffReadOnly, style: AppTextStyles.bodySmall),
+          const Padding(
+            padding: EdgeInsets.symmetric(vertical: AppSpacing.xl),
+            child: Divider(height: 1, color: AppColors.border),
+          ),
+          for (final event in _events)
+            Padding(
+              padding: const EdgeInsets.only(bottom: AppSpacing.xl),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    AccountStrings.action(event.action),
+                    style: AppTextStyles.labelLarge,
+                  ),
+                  Text(
+                    '${AccountUi.date(event.createdAt)} · ${event.actorName ?? ''} · ${AccountStrings.role(event.actorRole)}',
+                    style: AppTextStyles.bodySmall,
+                  ),
+                  if (event.action != 'release')
+                    Text(
+                      AccountUi.until(event.disabledUntil),
+                      style: AppTextStyles.labelMedium,
+                    ),
+                  const SizedBox(height: AppSpacing.sm),
+                  SelectableText(event.reason, style: AppTextStyles.bodyMedium),
+                  if (event.riskReportId != null || event.ticketId != null)
+                    Wrap(
+                      spacing: AppSpacing.sm,
+                      children: [
+                        if (event.riskReportId != null)
+                          TextButton(
+                            onPressed: () => _openCase(event, true),
+                            child: const Text(AccountStrings.viewIncident),
+                          ),
+                        if (event.ticketId != null)
+                          TextButton(
+                            onPressed: () => _openCase(event, false),
+                            child: const Text(AccountStrings.viewTicket),
+                          ),
+                      ],
+                    ),
+                ],
+              ),
+            ),
+          if (_loading)
+            const LinearProgressIndicator(color: AppColors.accent)
+          else if (_failed)
+            Column(
+              children: [
+                Text(AccountStrings.error, style: AppTextStyles.bodyMedium),
+                OutlinedButton(
+                  onPressed: _load,
+                  child: const Text(AccountStrings.retry),
                 ),
               ],
+            )
+          else if (_events.isEmpty)
+            Text(AccountStrings.historyEmpty, style: AppTextStyles.bodyMedium)
+          else if (_hasMore)
+            OutlinedButton(
+              onPressed: _load,
+              child: const Text(AccountStrings.more),
             ),
-            Text(widget.account.name, style: AppTextStyles.headingSmall),
-            SelectableText(
-              widget.account.id,
-              style: AppTextStyles.bodySmall.copyWith(
-                color: AppColors.textSecondary,
-              ),
-            ),
-            if (widget.account.email != null)
-              SelectableText(
-                widget.account.email!,
-                style: AppTextStyles.bodyMedium,
-              ),
-            if (widget.account.phone != null)
-              SelectableText(
-                widget.account.phone!,
-                style: AppTextStyles.bodyMedium,
-              ),
-            const SizedBox(height: AppSpacing.lg),
-            AccountStatus(account: widget.account),
-            if (widget.account.activeOrders > 0)
-              Padding(
-                padding: const EdgeInsets.only(top: AppSpacing.sm),
-                child: Text(
-                  AccountStrings.activeOrders(widget.account.activeOrders),
-                  style: AppTextStyles.labelMedium,
-                ),
-              ),
-            const SizedBox(height: AppSpacing.lg),
-            if (widget.account.controllable)
-              Wrap(
-                spacing: AppSpacing.sm,
-                runSpacing: AppSpacing.sm,
-                children: [
-                  if (!widget.account.disabled)
-                    OutlinedButton.icon(
-                      onPressed: () => _decide('disable'),
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: AppColors.error,
-                      ),
-                      icon: const Icon(Icons.lock_outline_rounded),
-                      label: Text(AccountStrings.action('disable')),
-                    ),
-                  if (widget.account.disabled && widget.isAdmin) ...[
-                    OutlinedButton(
-                      onPressed: () => _decide('adjust'),
-                      child: Text(AccountStrings.action('adjust')),
-                    ),
-                    FilledButton(
-                      onPressed: () => _decide('release'),
-                      style: FilledButton.styleFrom(
-                        backgroundColor: AppColors.primary,
-                      ),
-                      child: Text(AccountStrings.action('release')),
-                    ),
-                  ],
-                ],
-              )
-            else
-              Text(
-                AccountStrings.staffReadOnly,
-                style: AppTextStyles.bodySmall,
-              ),
-            const Padding(
-              padding: EdgeInsets.symmetric(vertical: AppSpacing.xl),
-              child: Divider(height: 1, color: AppColors.border),
-            ),
-            for (final event in _events)
-              Padding(
-                padding: const EdgeInsets.only(bottom: AppSpacing.xl),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      AccountStrings.action(event.action),
-                      style: AppTextStyles.labelLarge,
-                    ),
-                    Text(
-                      '${AccountUi.date(event.createdAt)} · ${event.actorName ?? ''} · ${AccountStrings.role(event.actorRole)}',
-                      style: AppTextStyles.bodySmall,
-                    ),
-                    if (event.action != 'release')
-                      Text(
-                        AccountUi.until(event.disabledUntil),
-                        style: AppTextStyles.labelMedium,
-                      ),
-                    const SizedBox(height: AppSpacing.sm),
-                    SelectableText(
-                      event.reason,
-                      style: AppTextStyles.bodyMedium,
-                    ),
-                    if (event.riskReportId != null || event.ticketId != null)
-                      Wrap(
-                        spacing: AppSpacing.sm,
-                        children: [
-                          if (event.riskReportId != null)
-                            TextButton(
-                              onPressed: () => _openCase(event, true),
-                              child: const Text(AccountStrings.viewIncident),
-                            ),
-                          if (event.ticketId != null)
-                            TextButton(
-                              onPressed: () => _openCase(event, false),
-                              child: const Text(AccountStrings.viewTicket),
-                            ),
-                        ],
-                      ),
-                  ],
-                ),
-              ),
-            if (_loading)
-              const LinearProgressIndicator(color: AppColors.accent)
-            else if (_failed)
-              Column(
-                children: [
-                  Text(AccountStrings.error, style: AppTextStyles.bodyMedium),
-                  OutlinedButton(
-                    onPressed: _load,
-                    child: const Text(AccountStrings.retry),
-                  ),
-                ],
-              )
-            else if (_events.isEmpty)
-              Text(AccountStrings.historyEmpty, style: AppTextStyles.bodyMedium)
-            else if (_hasMore)
-              OutlinedButton(
-                onPressed: _load,
-                child: const Text(AccountStrings.more),
-              ),
-          ],
-        ),
+        ],
       ),
-    ),
-  );
+    );
+    if (widget.asPanel) return SupportLookupPanel(width: 520, child: content);
+    return Dialog(
+      backgroundColor: AppColors.bgCard,
+      shape: const RoundedRectangleBorder(borderRadius: AppRadius.xl),
+      insetPadding: const EdgeInsets.all(AppSpacing.lg),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 720),
+        child: content,
+      ),
+    );
+  }
 }

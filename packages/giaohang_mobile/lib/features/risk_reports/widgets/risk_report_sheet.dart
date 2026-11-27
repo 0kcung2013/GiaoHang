@@ -1,4 +1,5 @@
 import 'dart:async';
+import '../../../core/theme/mobile_ui_style.dart';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
@@ -36,7 +37,7 @@ Future<RiskReportSubmissionResult?> showRiskReportSheet(
     isScrollControlled: true,
     useSafeArea: true,
     backgroundColor: Colors.transparent,
-    barrierColor: AppColors.primary.withValues(alpha: 0.42),
+    barrierColor: MobileUiStyle.of(context).primary.withValues(alpha: 0.42),
     builder: (_) => RiskReportSheet(
       order: order,
       role: role,
@@ -149,8 +150,8 @@ class _RiskReportSheetState extends State<RiskReportSheet> {
           child: FractionallySizedBox(
             heightFactor: 0.92,
             child: DecoratedBox(
-              decoration: const BoxDecoration(
-                color: AppColors.bgCard,
+              decoration: BoxDecoration(
+                color: MobileUiStyle.of(context).bgCard,
                 borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
                 boxShadow: AppShadow.elevated,
               ),

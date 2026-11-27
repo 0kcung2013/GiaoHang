@@ -1,4 +1,5 @@
 import 'package:device_frame/device_frame.dart';
+import '../theme/mobile_ui_style.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:giaohang_design/giaohang_design.dart';
@@ -21,7 +22,7 @@ class MobileBrowserViewport extends StatelessWidget {
 
     final keyboardInset = MediaQuery.viewInsetsOf(context).bottom;
     return ColoredBox(
-      color: AppColors.border,
+      color: MobileUiStyle.of(context).border,
       child: Padding(
         padding: EdgeInsets.fromLTRB(
           AppSpacing.lg,

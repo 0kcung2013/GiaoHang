@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../widgets/driver_ui_tokens.dart';
 import 'package:giaohang_design/giaohang_design.dart';
 
 import '../../../../../core/models/order_model.dart';
@@ -61,10 +62,10 @@ class DriverDashboardOrderCard extends StatelessWidget {
     );
 
     return Material(
-      color: AppColors.bgCard,
+      color: DriverColors.bgCard,
       shape: const RoundedRectangleBorder(
-        borderRadius: AppRadius.xl,
-        side: BorderSide(color: AppColors.border),
+        borderRadius: DriverRadius.xl,
+        side: BorderSide(color: DriverColors.border),
       ),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
@@ -82,7 +83,7 @@ class DriverDashboardOrderCard extends StatelessWidget {
                 Text(
                   delivery ? _delivery : _pickup,
                   style: AppTextStyles.labelMedium.copyWith(
-                    color: AppColors.textSecondary,
+                    color: DriverColors.textSecondary,
                   ),
                 ),
                 const SizedBox(height: AppSpacing.xs),
@@ -91,7 +92,7 @@ class DriverDashboardOrderCard extends StatelessWidget {
                   maxLines: 3,
                   overflow: TextOverflow.ellipsis,
                   style: AppTextStyles.headingMedium.copyWith(
-                    color: AppColors.primary,
+                    color: DriverColors.primary,
                     height: 1.35,
                   ),
                 ),
@@ -106,7 +107,7 @@ class DriverDashboardOrderCard extends StatelessWidget {
                     children: [
                       const Icon(
                         Icons.warning_amber_rounded,
-                        color: AppColors.primary,
+                        color: DriverColors.primary,
                         size: 18,
                       ),
                       const SizedBox(width: AppSpacing.xs),
@@ -116,7 +117,7 @@ class DriverDashboardOrderCard extends StatelessWidget {
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                           style: AppTextStyles.bodySmall.copyWith(
-                            color: AppColors.textSecondary,
+                            color: DriverColors.textSecondary,
                             height: 1.35,
                           ),
                         ),
@@ -128,8 +129,8 @@ class DriverDashboardOrderCard extends StatelessWidget {
                 Container(
                   padding: const EdgeInsets.all(AppSpacing.md),
                   decoration: const BoxDecoration(
-                    color: AppColors.bgLight,
-                    borderRadius: AppRadius.md,
+                    color: DriverColors.bgLight,
+                    borderRadius: DriverRadius.md,
                   ),
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -188,7 +189,7 @@ class _OrderHeader extends StatelessWidget {
         DecoratedBox(
           decoration: BoxDecoration(
             color: statusColor(order.status).withValues(alpha: 0.12),
-            borderRadius: AppRadius.sm,
+            borderRadius: DriverRadius.sm,
           ),
           child: Padding(
             padding: const EdgeInsets.symmetric(
@@ -198,7 +199,7 @@ class _OrderHeader extends StatelessWidget {
             child: Text(
               statusLabel(order.status),
               style: AppTextStyles.labelMedium.copyWith(
-                color: AppColors.primary,
+                color: DriverColors.primary,
                 fontWeight: FontWeight.w800,
               ),
             ),
@@ -206,7 +207,7 @@ class _OrderHeader extends StatelessWidget {
         ),
         Text(
           displayOrderCode(order),
-          style: AppTextStyles.mono.copyWith(color: AppColors.textSecondary),
+          style: AppTextStyles.mono.copyWith(color: DriverColors.textSecondary),
         ),
       ],
     );
@@ -232,7 +233,7 @@ class _Amount extends StatelessWidget {
         Text(
           label,
           style: AppTextStyles.labelMedium.copyWith(
-            color: AppColors.textSecondary,
+            color: DriverColors.textSecondary,
             height: 1.2,
             letterSpacing: 0,
           ),
@@ -244,7 +245,7 @@ class _Amount extends StatelessWidget {
           child: Text(
             formatVnd(amount),
             style: AppTextStyles.headingMedium.copyWith(
-              color: AppColors.primary,
+              color: DriverColors.primary,
               fontWeight: prominent ? FontWeight.w800 : FontWeight.w600,
             ),
           ),

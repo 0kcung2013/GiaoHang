@@ -15,7 +15,6 @@ class OrderFinanceDetailsSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return CreateOrderSection(
-      step: '03',
       icon: Icons.price_check_rounded,
       title: 'Thu tiền hộ',
       accentColor: AppColors.accent,

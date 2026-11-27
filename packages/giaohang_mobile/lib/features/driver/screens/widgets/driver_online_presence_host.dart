@@ -42,7 +42,19 @@ class _DriverOnlinePresenceHostState
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) _retry();
+    if (state == AppLifecycleState.resumed) unawaited(_refreshOnResume());
+  }
+
+  Future<void> _refreshOnResume() async {
+    final userId = widget.userId;
+    try {
+      final driver = await ref.refresh(driverByUserIdProvider(userId).future);
+      if (mounted && widget.userId == userId && driver?.isAvailable == true) {
+        _retry();
+      }
+    } catch (_) {
+      // The profile provider reports its own errors to the existing screen.
+    }
   }
 
   void _retry() {
@@ -54,6 +66,7 @@ class _DriverOnlinePresenceHostState
 
   @override
   Widget build(BuildContext context) {
+    ref.watch(driverAvailabilityRealtimeProvider(widget.userId));
     final driver = ref.watch(driverByUserIdProvider(widget.userId)).valueOrNull;
     final orders = ref.watch(driverOrdersProvider(widget.userId));
     final owner = ref.watch(driverLocationOwnerProvider(widget.userId));

@@ -1,4 +1,5 @@
 import 'dart:async';
+import '../../../core/theme/mobile_ui_style.dart';
 
 import 'package:flutter/material.dart';
 import 'package:giaohang_design/giaohang_design.dart';
@@ -113,10 +114,10 @@ class _OrderMessageAlertListenerState extends State<OrderMessageAlertListener> {
           ),
           padding: EdgeInsets.zero,
           elevation: 10,
-          backgroundColor: AppColors.bgCard,
+          backgroundColor: MobileUiStyle.of(context).bgCard,
           shape: RoundedRectangleBorder(
-            borderRadius: AppRadius.lg,
-            side: const BorderSide(color: AppColors.border),
+            borderRadius: MobileUiStyle.of(context).radius.lg,
+            side: BorderSide(color: MobileUiStyle.of(context).border),
           ),
           content: _IncomingMessageCard(
             message: message.body,
@@ -207,12 +208,12 @@ class _IncomingMessageCard extends StatelessWidget {
               width: 44,
               height: 44,
               decoration: BoxDecoration(
-                color: AppColors.info.withValues(alpha: 0.12),
-                borderRadius: AppRadius.md,
+                color: MobileUiStyle.of(context).info.withValues(alpha: 0.12),
+                borderRadius: MobileUiStyle.of(context).radius.md,
               ),
-              child: const Icon(
+              child: Icon(
                 Icons.forum_rounded,
-                color: AppColors.info,
+                color: MobileUiStyle.of(context).info,
                 size: 22,
               ),
             ),
@@ -227,7 +228,7 @@ class _IncomingMessageCard extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: AppTextStyles.labelMedium.copyWith(
-                      color: AppColors.textPrimary,
+                      color: MobileUiStyle.of(context).textPrimary,
                       fontWeight: FontWeight.w800,
                     ),
                   ),
@@ -237,7 +238,7 @@ class _IncomingMessageCard extends StatelessWidget {
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: AppTextStyles.bodySmall.copyWith(
-                      color: AppColors.textSecondary,
+                      color: MobileUiStyle.of(context).textSecondary,
                     ),
                   ),
                   const SizedBox(height: 2),
@@ -246,7 +247,7 @@ class _IncomingMessageCard extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: AppTextStyles.labelSmall.copyWith(
-                      color: AppColors.textMuted,
+                      color: MobileUiStyle.of(context).textMuted,
                       letterSpacing: 0,
                     ),
                   ),
@@ -257,7 +258,7 @@ class _IncomingMessageCard extends StatelessWidget {
             TextButton(
               onPressed: onOpen,
               style: TextButton.styleFrom(
-                foregroundColor: AppColors.accent,
+                foregroundColor: MobileUiStyle.of(context).accentInk,
                 minimumSize: const Size(48, 48),
                 textStyle: AppTextStyles.labelMedium,
               ),

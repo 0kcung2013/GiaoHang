@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../screens/widgets/driver_ui_tokens.dart';
 import 'package:giaohang_design/giaohang_design.dart';
 
 class DriverCancellationReasonCard extends StatelessWidget {
@@ -24,8 +25,8 @@ class DriverCancellationReasonCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final foreground = available
-        ? AppColors.textPrimary
-        : AppColors.textSecondary;
+        ? DriverColors.textPrimary
+        : DriverColors.textSecondary;
     return Semantics(
       selected: selected,
       enabled: available && onPressed != null,
@@ -37,15 +38,15 @@ class DriverCancellationReasonCard extends StatelessWidget {
           foregroundColor: foreground,
           disabledForegroundColor: foreground,
           backgroundColor: selected
-              ? AppColors.accentLight
+              ? DriverColors.accentLight
               : available
-              ? AppColors.bgCard
-              : AppColors.bgLight,
+              ? DriverColors.bgCard
+              : DriverColors.bgLight,
           side: BorderSide(
-            color: selected ? AppColors.accent : AppColors.border,
+            color: selected ? DriverColors.accent : DriverColors.border,
             width: selected ? 1.5 : 1,
           ),
-          shape: const RoundedRectangleBorder(borderRadius: AppRadius.lg),
+          shape: const RoundedRectangleBorder(borderRadius: DriverRadius.full),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -60,13 +61,13 @@ class DriverCancellationReasonCard extends StatelessWidget {
                     height: 44,
                     decoration: BoxDecoration(
                       color: selected
-                          ? AppColors.accent.withValues(alpha: 0.12)
-                          : AppColors.bgLight,
-                      borderRadius: AppRadius.md,
+                          ? DriverColors.accent.withValues(alpha: 0.12)
+                          : DriverColors.bgLight,
+                      borderRadius: DriverRadius.md,
                     ),
                     child: Icon(
                       icon,
-                      color: selected ? AppColors.accent : foreground,
+                      color: selected ? DriverColors.accent : foreground,
                       size: 24,
                     ),
                   ),
@@ -86,7 +87,7 @@ class DriverCancellationReasonCard extends StatelessWidget {
                       Text(
                         subtitle,
                         style: AppTextStyles.bodySmall.copyWith(
-                          color: AppColors.textSecondary,
+                          color: DriverColors.textSecondary,
                         ),
                       ),
                     ],
@@ -100,7 +101,9 @@ class DriverCancellationReasonCard extends StatelessWidget {
                       ? Icons.check_circle_rounded
                       : Icons.radio_button_unchecked_rounded,
                   size: 22,
-                  color: selected ? AppColors.accent : AppColors.textMuted,
+                  color: selected
+                      ? DriverColors.accent
+                      : DriverColors.textMuted,
                 ),
               ],
             ),

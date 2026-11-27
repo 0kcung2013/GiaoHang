@@ -16,7 +16,12 @@ import 'package:giaohang_mobile/core/location/location_ingest_service.dart';
 import 'package:giaohang_mobile/core/models/order_model.dart';
 import 'package:giaohang_mobile/core/providers/customer_providers.dart';
 import 'package:giaohang_mobile/core/providers/driver_online_presence_provider.dart';
+import 'package:giaohang_mobile/core/services/realtime_service.dart';
+import 'package:giaohang_mobile/features/driver/screens/home/driver_home_strings.dart';
+import 'package:giaohang_mobile/features/driver/screens/widgets/driver_cold_start_gate.dart';
 import 'package:giaohang_mobile/features/driver/screens/widgets/driver_online_presence_host.dart';
+import 'package:giaohang_mobile/features/driver/violations/driver_violation_repository.dart';
+import 'package:giaohang_mobile/features/driver/violations/driver_violations_screen.dart';
 
 import 'driver_presence_session_test.dart' show Gps, fix;
 import 'helpers/utraffic_capture_fonts.dart';
@@ -40,6 +45,7 @@ class _Transport implements LocationIngestService {
     double? speed,
     double? accuracy,
     DateTime? capturedAt,
+    bool isWeb = false,
     LocationIngestCoordinateSpace coordinateSpace =
         LocationIngestCoordinateSpace.rawGps,
   }) async {
@@ -51,8 +57,110 @@ class _Transport implements LocationIngestService {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
+class _AvailabilityChannel implements RealtimeService {
+  late ValueChanged<bool> availabilityChanged;
+  late VoidCallback subscribed;
+  bool closed = false;
+  int subscriptions = 0;
+
+  @override
+  VoidCallback subscribeToDriverAvailability(
+    String userId, {
+    required ValueChanged<bool> onAvailability,
+    required VoidCallback onSubscribed,
+  }) {
+    subscriptions++;
+    availabilityChanged = onAvailability;
+    subscribed = onSubscribed;
+    return () => closed = true;
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class _ViolationSummary implements DriverViolationRepository {
+  int reads = 0;
+
+  @override
+  Future<({List<ViolationRow> items, int points, int total})> fetch({
+    String? id,
+    int offset = 0,
+  }) async {
+    reads++;
+    return (items: <ViolationRow>[], points: 0, total: 0);
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
 void main() {
   setUpAll(prepareUtrafficCaptureFonts);
+
+  testWidgets('Realtime profile refresh keeps the violations tab mounted', (
+    tester,
+  ) async {
+    final availability = _AvailabilityChannel();
+    final profileReads = <Completer<DriverModel?>>[];
+    final violations = _ViolationSummary();
+    final profile = DriverModel(
+      id: 'profile',
+      userId: 'driver',
+      isAvailable: false,
+      updatedAt: DateTime.now(),
+      totalDeliveries: 0,
+    );
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          realtimeServiceProvider.overrideWithValue(availability),
+          driverByUserIdProvider('driver').overrideWith((_) {
+            final response = Completer<DriverModel?>();
+            profileReads.add(response);
+            return response.future;
+          }),
+          driverOrdersProvider('driver').overrideWith((_) => Stream.value([])),
+          driverViolationRepositoryProvider.overrideWithValue(violations),
+        ],
+        child: const MaterialApp(
+          home: Scaffold(
+            body: DriverColdStartGate(
+              userId: 'driver',
+              child: DriverOnlinePresenceHost(
+                userId: 'driver',
+                child: DriverViolationsContent(),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    final preparing = find.text(DriverHomeStrings.coldStartLoading);
+    final summary = find.text('0 điểm còn hiệu lực');
+    expect(preparing, findsOneWidget);
+    profileReads.single.complete(profile);
+    await tester.pumpAndSettle();
+    expect(summary, findsOneWidget);
+
+    for (final reconnect in [false, true]) {
+      availability.subscribed();
+      await tester.pump();
+      await tester.pump();
+      expect(preparing, findsNothing);
+      expect(summary, findsOneWidget);
+      if (reconnect) {
+        profileReads.last.completeError(StateError('Temporary network error'));
+      } else {
+        profileReads.last.complete(profile);
+      }
+      await tester.pumpAndSettle();
+      expect(summary, findsOneWidget);
+    }
+    expect(availability.subscriptions, 1);
+    expect(profileReads, hasLength(3));
+    expect(violations.reads, 1);
+  });
 
   testWidgets(
     'session survives tab content errors; resume syncs; active task stops only idle GPS',
@@ -60,19 +168,24 @@ void main() {
       final gps = Gps(() async => fix(DateTime.now()));
       final transport = _Transport();
       final orders = StreamController<List<OrderModel>>();
+      final availability = _AvailabilityChannel();
+      var isAvailable = true;
+      var profileReads = 0;
       final container = ProviderContainer(
         overrides: [
+          realtimeServiceProvider.overrideWithValue(availability),
           driverOnlineLocationServiceProvider.overrideWithValue(gps),
           locationIngestServiceProvider.overrideWithValue(transport),
-          driverByUserIdProvider('driver').overrideWith(
-            (_) async => DriverModel(
+          driverByUserIdProvider('driver').overrideWith((_) async {
+            profileReads++;
+            return DriverModel(
               id: 'profile',
               userId: 'driver',
-              isAvailable: true,
+              isAvailable: isAvailable,
               updatedAt: DateTime.now(),
               totalDeliveries: 0,
-            ),
-          ),
+            );
+          }),
           driverOrdersProvider('driver').overrideWith((_) => orders.stream),
         ],
       );
@@ -133,8 +246,37 @@ void main() {
       await tester.pump();
       expect(gps.tracking, isTrue);
       expect(gps.starts, 2);
+      final readsBeforeGpsUpdate = profileReads;
+      availability.availabilityChanged(true);
+      await tester.pump();
+      expect(profileReads, readsBeforeGpsUpdate);
+
+      isAvailable = false;
+      availability.availabilityChanged(false);
+      await tester.pumpAndSettle();
+      expect(gps.tracking, isFalse);
+      expect(
+        container.read(driverByUserIdProvider('driver')).value?.isAvailable,
+        isFalse,
+      );
+
+      isAvailable = true;
+      availability.subscribed();
+      await tester.pumpAndSettle();
+      expect(gps.tracking, isTrue);
+
+      final beforeMissedOffline = transport.calls;
+      isAvailable = false;
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pumpAndSettle();
+      expect(gps.tracking, isFalse);
+      expect(transport.calls, beforeMissedOffline);
+
       await tester.pumpWidget(const SizedBox.shrink());
       container.dispose();
+      expect(availability.closed, isTrue);
+      availability.availabilityChanged(false);
       unawaited(orders.close());
     },
   );
@@ -167,6 +309,7 @@ void main() {
         )..status = status;
         final container = ProviderContainer(
           overrides: [
+            driverAvailabilityRealtimeProvider('driver').overrideWith((_) {}),
             driverByUserIdProvider('driver').overrideWith(
               (_) async => DriverModel(
                 id: 'profile',

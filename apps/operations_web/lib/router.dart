@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'features/admin/screens/admin_shell_screen.dart';
+import 'features/support_digital_twin/support_digital_twin_screen.dart';
 import 'features/admin/models/admin_section.dart';
 import 'features/account_controls/screens/account_controls_screen.dart';
 import 'features/auth/operations_login_screen.dart';
@@ -19,6 +20,8 @@ import 'features/support_transactions/screens/support_transactions_screen.dart';
 import 'features/support_monitoring/screens/support_monitoring_screen.dart';
 import 'features/support_reviews/support_review_case_screen.dart';
 import 'features/support_reviews/support_reviews_screen.dart';
+import 'features/support/widgets/support_workspace_scaffold.dart';
+import 'features/system_announcements/screens/system_announcements_screen.dart';
 
 class _OperationsAuthNotifier extends ChangeNotifier {
   _OperationsAuthNotifier() {
@@ -93,6 +96,7 @@ GoRouter createOperationsRouter() {
           '/support-orders' => AdminSection.orders,
           '/support-reviews' => AdminSection.reviews,
           '/support-transactions' => AdminSection.transactions,
+          '/support-announcements' => AdminSection.announcements,
           '/support-monitoring' => AdminSection.journeys,
           '/support-monitoring/cases' => AdminSection.monitoring,
           _ => AdminSection.overview,
@@ -191,14 +195,26 @@ GoRouter createOperationsRouter() {
             ),
           ),
           GoRoute(
+            path: '/support-digital-twin',
+            redirect: (_, state) =>
+                state.uri.replace(path: '/support-monitoring').toString(),
+          ),
+          GoRoute(
             path: '/support-home',
-            builder: (_, _) => const SupportHomeScreen(workQueue: true),
+            builder: (_, _) =>
+                const SupportHomeScreen(workQueue: true, digitalTwin: true),
           ),
           GoRoute(
             path: '/support-monitoring',
-            builder: (_, state) => SupportMonitoringScreen(
-              initialOrderId: state.uri.queryParameters['order'],
-            ),
+            builder: (_, state) {
+              final query = state.uri.queryParameters;
+              final orderId = query['order'];
+              if (query['view'] == 'archives' ||
+                  (orderId?.isNotEmpty ?? false)) {
+                return SupportMonitoringScreen(initialOrderId: orderId);
+              }
+              return const SupportDigitalTwinScreen();
+            },
           ),
           GoRoute(
             path: '/support-monitoring/cases',
@@ -211,6 +227,13 @@ GoRouter createOperationsRouter() {
           GoRoute(
             path: '/support-transactions',
             builder: (_, _) => const SupportTransactionsScreen(),
+          ),
+          GoRoute(
+            path: '/support-announcements',
+            builder: (_, _) => const SupportWorkspaceScaffold(
+              activeSection: SupportWorkspaceSection.announcements,
+              body: SystemAnnouncementsScreen(),
+            ),
           ),
           GoRoute(
             path: '/support-accounts',

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../widgets/driver_ui_tokens.dart';
 import 'package:giaohang_design/giaohang_design.dart';
 
 import '../../../../order_handoff/pickup_handoff_strings.dart';
@@ -31,8 +32,8 @@ class DriverPickupConfirmationForm extends StatelessWidget {
     return Padding(
       padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
       child: Material(
-        color: AppColors.bgCard,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+        color: DriverColors.bgCard,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(32)),
         clipBehavior: Clip.antiAlias,
         child: SafeArea(
           top: false,
@@ -82,7 +83,7 @@ class DriverPickupConfirmationForm extends StatelessWidget {
                       Text(
                         PickupHandoffStrings.driverCustodyNotice,
                         style: AppTextStyles.bodySmall.copyWith(
-                          color: AppColors.textSecondary,
+                          color: DriverColors.textSecondary,
                         ),
                       ),
                       if (error != null) ...[
@@ -93,7 +94,7 @@ class DriverPickupConfirmationForm extends StatelessWidget {
                           child: Text(
                             error!,
                             style: AppTextStyles.bodySmall.copyWith(
-                              color: AppColors.error,
+                              color: DriverColors.error,
                             ),
                           ),
                         ),
@@ -102,7 +103,7 @@ class DriverPickupConfirmationForm extends StatelessWidget {
                   ),
                 ),
               ),
-              const Divider(height: 1, color: AppColors.border),
+              const Divider(height: 1, color: DriverColors.border),
               Padding(
                 padding: const EdgeInsets.fromLTRB(
                   AppSpacing.xl,
@@ -113,13 +114,13 @@ class DriverPickupConfirmationForm extends StatelessWidget {
                 child: FilledButton(
                   onPressed: onConfirm,
                   style: FilledButton.styleFrom(
-                    backgroundColor: AppColors.accent,
-                    foregroundColor: AppColors.primary,
-                    disabledBackgroundColor: AppColors.border,
-                    disabledForegroundColor: AppColors.textSecondary,
+                    backgroundColor: DriverColors.accent,
+                    foregroundColor: DriverColors.primary,
+                    disabledBackgroundColor: DriverColors.border,
+                    disabledForegroundColor: DriverColors.textSecondary,
                     minimumSize: const Size.fromHeight(52),
                     shape: const RoundedRectangleBorder(
-                      borderRadius: AppRadius.md,
+                      borderRadius: DriverRadius.full,
                     ),
                     textStyle: AppTextStyles.labelLarge,
                   ),

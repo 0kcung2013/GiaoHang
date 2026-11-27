@@ -8,6 +8,7 @@ import 'package:giaohang_mobile/core/location/driver_presence_session.dart';
 import 'driver_presence_session_test.dart' show fix;
 
 class WebGpsPlatform extends GeolocatorPlatform {
+  LocationSettings? settings;
   int watches = 0, cancellations = 0, oneShots = 0;
   final controllers = <StreamController<Position>>[];
   @override
@@ -21,6 +22,7 @@ class WebGpsPlatform extends GeolocatorPlatform {
 
   @override
   Stream<Position> getPositionStream({LocationSettings? locationSettings}) {
+    settings = locationSettings;
     watches++;
     final c = StreamController<Position>(onCancel: () => cancellations++);
     controllers.add(c);
@@ -45,6 +47,171 @@ class PendingGpsPlatform extends GeolocatorPlatform {
 }
 
 void main() {
+  test(
+    'web tracking recovers when both watches report transient GPS errors',
+    () {
+      fakeAsync((time) {
+        final previous = GeolocatorPlatform.instance;
+        final platform = WebGpsPlatform();
+        GeolocatorPlatform.instance = platform;
+        final start = DateTime.now();
+        DateTime now() => start.add(time.elapsed);
+        final service = LocationService(isWeb: true, now: now);
+        try {
+          final tracked = <Position>[];
+          service.startTracking(onPosition: tracked.add);
+          platform.controllers.first.add(fix(now()));
+          time.elapse(const Duration(seconds: 6));
+          Position? received;
+          service.getCurrentPosition().then((p) => received = p);
+          platform.controllers.last.addError(const PositionUpdateException(''));
+          time.flushMicrotasks();
+          final next = fix(now());
+          platform.controllers.first.add(next);
+          time.flushMicrotasks();
+          expect(received, same(next));
+          platform.controllers.first.addError(
+            const PositionUpdateException(''),
+          );
+          time.flushMicrotasks();
+          expect(service.lastFailure, LocationFailure.unavailable);
+          time.elapse(const Duration(seconds: 1));
+          final recovered = fix(now());
+          platform.controllers.first.add(recovered);
+          time.flushMicrotasks();
+          expect(tracked.last, same(recovered));
+          expect(service.lastFailure, isNull);
+        } finally {
+          service.dispose();
+          time.flushMicrotasks();
+          GeolocatorPlatform.instance = previous;
+        }
+      });
+    },
+  );
+  test(
+    'web rejects a repeated timestamp and recovers on the background watch',
+    () {
+      fakeAsync((time) {
+        final previous = GeolocatorPlatform.instance;
+        final platform = WebGpsPlatform();
+        GeolocatorPlatform.instance = platform;
+        final start = DateTime.now();
+        DateTime now() => start.add(time.elapsed);
+        final service = LocationService(isWeb: true, now: now);
+        try {
+          service.startTracking(onPosition: (_) {});
+          final old = fix(now());
+          platform.controllers.first.add(old);
+          time.elapse(const Duration(seconds: 6));
+          for (var i = 0; i < 2; i++) {
+            var completed = false;
+            service.getCurrentPosition().then((p) {
+              expect(p, isNull);
+              completed = true;
+            });
+            platform.controllers.last.add(old);
+            time.elapse(LocationService.acquisitionTimeout);
+            expect(completed, isTrue);
+            expect(service.lastFailure, LocationFailure.timeout);
+          }
+          final measured = fix(now());
+          Position? next;
+          service.getCurrentPosition().then((p) => next = p);
+          platform.controllers.first.add(measured);
+          time.flushMicrotasks();
+          expect(next, same(measured));
+          expect(service.lastFailure, isNull);
+          expect(platform.cancellations, 3);
+        } finally {
+          service.dispose();
+          time.flushMicrotasks();
+          GeolocatorPlatform.instance = previous;
+        }
+      });
+    },
+  );
+  test(
+    'stationary browser refreshes an expired measurement without stopping tracking',
+    () {
+      fakeAsync((time) {
+        final previous = GeolocatorPlatform.instance;
+        final platform = WebGpsPlatform();
+        GeolocatorPlatform.instance = platform;
+        final start = DateTime.now();
+        DateTime now() => start.add(time.elapsed);
+        final service = LocationService(isWeb: true, now: now);
+        try {
+          service.startTracking(onPosition: (_) {});
+          platform.controllers.first.add(fix(now()));
+          time.flushMicrotasks();
+          for (var i = 0; i < 3; i++) {
+            time.elapse(const Duration(seconds: 9));
+            Position? received;
+            final request = service.getCurrentPosition();
+            expect(service.getCurrentPosition(), same(request));
+            request.then((p) => received = p);
+            final sample = fix(now());
+            // A stationary browser watch is silent after its initial callback.
+            // Each fresh browser request can still return a measured position.
+            if (platform.watches == i + 2) {
+              platform.controllers.last.add(sample);
+            }
+            time.elapse(LocationService.acquisitionTimeout);
+            expect(received, same(sample));
+            expect(platform.cancellations, i + 1);
+            expect(service.isTracking, isTrue);
+          }
+        } finally {
+          service.dispose();
+          time.flushMicrotasks();
+          GeolocatorPlatform.instance = previous;
+        }
+      });
+    },
+  );
+  test(
+    'stationary native driver receives a fresh measurement on the same watch',
+    () {
+      fakeAsync((time) {
+        final previous = GeolocatorPlatform.instance;
+        final platform = WebGpsPlatform();
+        GeolocatorPlatform.instance = platform;
+        final start = DateTime.now();
+        DateTime now() => start.add(time.elapsed);
+        final service = LocationService(isWeb: false, now: now);
+        final session = DriverPresenceSession(
+          location: service,
+          clock: now,
+          publish: (_) async => true,
+          onPosition: (_) {},
+        );
+        try {
+          session.start();
+          time.flushMicrotasks();
+          platform.controllers.single.add(fix(now(), accuracy: 10));
+          time.flushMicrotasks();
+          time.elapse(const Duration(seconds: 6));
+          Position? next;
+          service.getCurrentPosition().then((value) => next = value);
+          time.flushMicrotasks();
+          final stationary = fix(now(), accuracy: 10);
+          // Both fixes have the same coordinates; emulate a native movement filter.
+          if (platform.settings!.distanceFilter == 0) {
+            platform.controllers.single.add(stationary);
+          }
+          time.elapse(LocationService.acquisitionTimeout);
+          expect(next, same(stationary));
+          expect(platform.watches, 1);
+        } finally {
+          session.dispose();
+          service.dispose();
+          time.flushMicrotasks();
+          GeolocatorPlatform.instance = previous;
+        }
+      });
+    },
+  );
   test(
     'idle session restarts a silently stalled browser watch and accepts its next capture',
     () {

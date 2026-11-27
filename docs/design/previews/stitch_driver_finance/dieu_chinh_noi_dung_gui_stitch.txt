@@ -1,0 +1,10 @@
+Chỉnh lại tính CHÍNH XÁC NỘI DUNG trên 2 màn vừa tạo, không thiết kế lại phong cách. Giữ tự do thiết kế của bạn, màu, kiểu component và cách tổ chức nhìn chung. Các thông tin thêm ngoài brief chưa có dữ liệu nghiệp vụ nên phải bỏ:
+- Cả hai header đang là "Tai Khoan": sửa thành "Ví & Thu nhập", đúng dấu tiếng Việt.
+- App thật dùng menu ứng dụng, không có thanh điều hướng dưới. Bỏ thanh "Đơn hàng / Hoạt động / Thông báo / Tài khoản" ở dưới của cả hai mẫu; đảm bảo có nút menu ở header truy cập menu thật. Không thêm trang hoặc menu mới.
+- Màn Ví: bỏ "Sẵn sàng chi trả" vì Rút tiền đang bị vô hiệu hóa; giữ chỉ nhãn "Số dư khả dụng". Bỏ mô tả suy diễn "Đang ký quỹ hoặc tạm khóa" dưới tiền đang giữ. Chỉ ghi "Tiền đang giữ" và 300.000 ₫.
+- Khoản nạp 200.000 ₫: giữ "Đang xử lý", bỏ "Chờ VNPAY duyệt" (không có quy trình duyệt được cung cấp). Giữ không có dấu +.
+- Bỏ các mô tả không được cung cấp như "Khấu trừ dịch vụ 5%", "Tạm ứng cho Shop", "Đơn Hỏa Tốc" và mã đơn tự tạo. Giữ đúng nhãn giao dịch, thời gian, số tiền và trạng thái.
+- Màn Thu nhập: có 7 KHOẢN thu nhập đã hoàn tất, không biết số chuyến giao. Đổi "Đã bao gồm 7 chuyến hoàn tất" thành "7 khoản thu nhập". Bỏ câu "Đã đối soát toàn bộ đơn hàng trong kỳ" vì không có dữ liệu đối soát.
+- Bỏ chip phân loại "Tiền mặt"/"Ví điện tử" và mô tả loại giao hàng tự suy diễn ở từng giao dịch. Chỉ dùng các nhãn trong brief: "Thu nhập COD" / "Thu nhập trả trước", số tiền, ngày giờ. Nhãn phải đọc đủ trên màn hình mobile.
+- Biểu đồ phải thể hiện đúng TỈ LỆ: T2=125.000, T3=180.000 (cao nhất), T4=95.000, T5=160.000, T6=142.000, T7=68.000, CN=0; tổng 770.000 ₫. Không để cột 160 cao hơn cột 180. Mọi số phải đọc được, nhãn "Cao nhất" không che giá trị 180k.
+Giữ 6 giao dịch ví, 7 khoản thu nhập, các số tiền và ngày giờ đã cung cấp, trạng thái disabled của Rút tiền và nút kỳ sau. Không thêm dữ liệu mới. Trả về 2 màn đã sửa.

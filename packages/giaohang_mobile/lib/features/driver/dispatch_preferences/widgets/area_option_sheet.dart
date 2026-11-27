@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../screens/widgets/driver_ui_tokens.dart';
 import 'package:giaohang_design/giaohang_design.dart';
 
 import '../dispatch_preferences_strings.dart';
@@ -14,10 +15,10 @@ Future<String?> showAreaOptionSheet(
   context: context,
   isScrollControlled: true,
   useSafeArea: true,
-  backgroundColor: AppColors.bgCard,
+  backgroundColor: DriverColors.bgCard,
   constraints: const BoxConstraints(maxWidth: 640),
   shape: const RoundedRectangleBorder(
-    borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+    borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
   ),
   builder: (_) =>
       _AreaOptionSheet(title: title, options: options, selected: selected),
@@ -114,15 +115,15 @@ class _AreaOptionSheetState extends State<_AreaOptionSheet> {
                         final selected = widget.selected == entry.key;
                         return Material(
                           color: selected
-                              ? AppColors.accentLight
-                              : AppColors.bgCard,
-                          borderRadius: AppRadius.md,
+                              ? DriverColors.accentLight
+                              : DriverColors.bgCard,
+                          borderRadius: DriverRadius.md,
                           child: ListTile(
                             shape: const RoundedRectangleBorder(
-                              borderRadius: AppRadius.md,
+                              borderRadius: DriverRadius.md,
                             ),
                             selected: selected,
-                            selectedColor: AppColors.textPrimary,
+                            selectedColor: DriverColors.textPrimary,
                             title: Text(
                               entry.value,
                               style: AppTextStyles.bodyLarge.copyWith(
@@ -136,8 +137,8 @@ class _AreaOptionSheetState extends State<_AreaOptionSheet> {
                                   ? Icons.check_circle_rounded
                                   : Icons.radio_button_unchecked_rounded,
                               color: selected
-                                  ? AppColors.accent
-                                  : AppColors.border,
+                                  ? DriverColors.accent
+                                  : DriverColors.border,
                             ),
                             onTap: () => Navigator.pop(context, entry.key),
                           ),

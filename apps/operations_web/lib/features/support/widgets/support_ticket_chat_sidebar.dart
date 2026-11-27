@@ -21,6 +21,7 @@ class SupportTicketChatSidebar extends StatelessWidget {
     this.onCheckCompletion,
     this.scrollController,
     this.automaticMonitoring,
+    this.workQueue = false,
     super.key,
   });
 
@@ -32,16 +33,52 @@ class SupportTicketChatSidebar extends StatelessWidget {
   final VoidCallback? onCheckCompletion;
   final ScrollController? scrollController;
   final bool? automaticMonitoring;
+  final bool workQueue;
 
   @override
   Widget build(BuildContext context) {
     final automatic = automaticMonitoring ?? ticket.isAutomaticMonitoringNotice;
+    final nextSteps = SupportNextSteps(
+      ticket: ticket,
+      completion: completion,
+      loading: completionLoading,
+      error: completionError,
+      onRetry: onCheckCompletion,
+    );
+    final orderId = ticket.orderId;
+    final orderDetails = showOrderContext && orderId != null
+        ? ExpansionTile(
+            initiallyExpanded: automatic || workQueue,
+            tilePadding: EdgeInsets.zero,
+            shape: const Border(),
+            collapsedShape: const Border(),
+            title: Text(
+              SupportTicketStrings.orderDetails,
+              style: AppTextStyles.labelMedium,
+            ),
+            children: [
+              SupportOrderContext(
+                orderId: orderId,
+                currentTicketId: ticket.id,
+                subject: ticket.subject,
+              ),
+            ],
+          )
+        : null;
     return ColoredBox(
       color: AppColors.bgCard,
       child: ListView(
         controller: scrollController,
         padding: const EdgeInsets.all(AppSpacing.xl),
         children: [
+          if (workQueue && !automatic) ...[
+            nextSteps,
+            const SizedBox(height: AppSpacing.lg),
+          ],
+          if (workQueue && orderDetails != null) ...[
+            orderDetails,
+            const SizedBox(height: AppSpacing.lg),
+          ],
           Text(
             SupportTicketStrings.requester,
             style: AppTextStyles.labelSmall.copyWith(
@@ -82,14 +119,7 @@ class SupportTicketChatSidebar extends StatelessWidget {
             ),
           ],
           const SizedBox(height: AppSpacing.lg),
-          if (!automatic)
-            SupportNextSteps(
-              ticket: ticket,
-              completion: completion,
-              loading: completionLoading,
-              error: completionError,
-              onRetry: onCheckCompletion,
-            ),
+          if (!workQueue && !automatic) nextSteps,
           const SizedBox(height: AppSpacing.lg),
           if (ticket.riskReportId != null)
             OutlinedButton.icon(
@@ -119,24 +149,25 @@ class SupportTicketChatSidebar extends StatelessWidget {
                 : ticket.assignedToName ??
                       SupportTicketUi.shortId(ticket.assignedTo!),
           ),
-          const SizedBox(height: AppSpacing.xl),
-          ExpansionTile(
-            tilePadding: EdgeInsets.zero,
-            shape: const Border(),
-            collapsedShape: const Border(),
-            title: Text(
-              SupportTicketStrings.initialMessage,
-              style: AppTextStyles.labelMedium,
-            ),
-            children: [
-              Text(
-                CaseMessageContent.decode(ticket.message).text,
-                style: AppTextStyles.bodySmall.copyWith(
-                  color: AppColors.textSecondary,
-                ),
+          if (!workQueue) const SizedBox(height: AppSpacing.xl),
+          if (!workQueue)
+            ExpansionTile(
+              tilePadding: EdgeInsets.zero,
+              shape: const Border(),
+              collapsedShape: const Border(),
+              title: Text(
+                SupportTicketStrings.initialMessage,
+                style: AppTextStyles.labelMedium,
               ),
-            ],
-          ),
+              children: [
+                Text(
+                  CaseMessageContent.decode(ticket.message).text,
+                  style: AppTextStyles.bodySmall.copyWith(
+                    color: AppColors.textSecondary,
+                  ),
+                ),
+              ],
+            ),
           if ((ticket.resolution ?? '').trim().isNotEmpty) ...[
             const SizedBox(height: AppSpacing.lg),
             Text(
@@ -148,24 +179,7 @@ class SupportTicketChatSidebar extends StatelessWidget {
             const SizedBox(height: AppSpacing.xs),
             Text(ticket.resolution!, style: AppTextStyles.bodySmall),
           ],
-          if (showOrderContext && ticket.orderId != null)
-            ExpansionTile(
-              initiallyExpanded: automatic,
-              tilePadding: EdgeInsets.zero,
-              shape: const Border(),
-              collapsedShape: const Border(),
-              title: Text(
-                SupportTicketStrings.orderDetails,
-                style: AppTextStyles.labelMedium,
-              ),
-              children: [
-                SupportOrderContext(
-                  orderId: ticket.orderId!,
-                  currentTicketId: ticket.id,
-                  subject: ticket.subject,
-                ),
-              ],
-            ),
+          if (!workQueue && orderDetails != null) orderDetails,
         ],
       ),
     );

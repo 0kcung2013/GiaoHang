@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../screens/widgets/driver_ui_tokens.dart';
 import 'package:giaohang_design/giaohang_design.dart';
 import 'package:latlong2/latlong.dart';
 
@@ -47,9 +48,9 @@ class DispatchModeForm extends StatelessWidget {
     };
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: AppColors.bgCard,
-        borderRadius: AppRadius.xl,
-        border: Border.all(color: AppColors.border),
+        color: DriverColors.bgCard,
+        borderRadius: DriverRadius.xl,
+        border: Border.all(color: DriverColors.border),
       ),
       child: Padding(
         padding: const EdgeInsets.all(AppSpacing.xl),
@@ -59,12 +60,12 @@ class DispatchModeForm extends StatelessWidget {
             Container(
               padding: const EdgeInsets.all(AppSpacing.md),
               decoration: const BoxDecoration(
-                color: AppColors.accentLight,
-                borderRadius: AppRadius.md,
+                color: DriverColors.accentLight,
+                borderRadius: DriverRadius.md,
               ),
               child: Icon(
                 dispatchModeIcon(mode),
-                color: AppColors.accent,
+                color: DriverColors.accent,
                 size: 26,
               ),
             ),
@@ -72,7 +73,7 @@ class DispatchModeForm extends StatelessWidget {
             Text(
               title,
               style: AppTextStyles.headingMedium.copyWith(
-                color: AppColors.textPrimary,
+                color: DriverColors.textPrimary,
               ),
             ),
             const SizedBox(height: AppSpacing.xl),
@@ -80,7 +81,7 @@ class DispatchModeForm extends StatelessWidget {
               Text(
                 DispatchPreferencesStrings.deliveryRange,
                 style: AppTextStyles.labelMedium.copyWith(
-                  color: AppColors.textPrimary,
+                  color: DriverColors.textPrimary,
                 ),
               ),
               const SizedBox(height: AppSpacing.md),
@@ -100,17 +101,17 @@ class DispatchModeForm extends StatelessWidget {
                           ? null
                           : (_) => onLimitChanged(option.key),
                       labelStyle: AppTextStyles.labelMedium.copyWith(
-                        color: AppColors.textPrimary,
+                        color: DriverColors.textPrimary,
                       ),
-                      backgroundColor: AppColors.bgLight,
-                      selectedColor: AppColors.accentLight,
+                      backgroundColor: DriverColors.bgLight,
+                      selectedColor: DriverColors.accentLight,
                       side: BorderSide(
                         color: deliveryLimit == option.key
-                            ? AppColors.accent
-                            : AppColors.border,
+                            ? DriverColors.accent
+                            : DriverColors.border,
                       ),
                       shape: const RoundedRectangleBorder(
-                        borderRadius: AppRadius.md,
+                        borderRadius: DriverRadius.md,
                       ),
                       padding: const EdgeInsets.symmetric(
                         horizontal: AppSpacing.sm,
@@ -151,7 +152,7 @@ class DispatchModeForm extends StatelessWidget {
                 Text(
                   DispatchPreferencesStrings.expired,
                   style: AppTextStyles.bodySmall.copyWith(
-                    color: AppColors.error,
+                    color: DriverColors.error,
                   ),
                 ),
               ],

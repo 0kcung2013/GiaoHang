@@ -92,6 +92,59 @@ void main() {
       () => loader.loadBytes(null),
     );
   });
+
+  _testWithMapTiles('tracking map opens and closes on a phone viewport', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(390, 844);
+    addTearDown(tester.view.reset);
+    final client = (await tester.runAsync(() async => _createClient()))!;
+    final realtime = _FakeLocationRealtime(client);
+    final order = _order.copyWith(status: 'delivering');
+    final container = _motionContainer(client, realtime, order: order);
+    addTearDown(() async {
+      await tester.pumpWidget(const SizedBox.shrink());
+      container.dispose();
+      await tester.runAsync(client.dispose);
+    });
+    final capture = GlobalKey();
+    await tester.pumpWidget(
+      RepaintBoundary(
+        key: capture,
+        child: UncontrolledProviderScope(
+          container: container,
+          child: const MaterialApp(
+            debugShowCheckedModeBanner: false,
+            home: Scaffold(
+              body: TrackingScreen(initialTrackingCode: 'GH-10191'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await _capture(tester, capture, 'tracking-overview');
+
+    await tester.tap(find.byTooltip('Xem bản đồ'));
+    await tester.pumpAndSettle();
+    expect(
+      tester
+          .widget<TrackingMapCanvas>(find.byType(TrackingMapCanvas))
+          .isFullscreen,
+      isTrue,
+    );
+    expect(
+      find.text('${order.pickupAddress} → ${order.deliveryAddress}'),
+      findsOneWidget,
+    );
+    await _capture(tester, capture, 'tracking-fullscreen');
+
+    await tester.tap(find.byTooltip('Theo dõi đơn'));
+    await tester.pumpAndSettle();
+    expect(find.byTooltip('Xem bản đồ'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
   test(
     'a delayed database write must not rewind an active broadcast',
     () async {

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../widgets/driver_ui_tokens.dart';
 import 'package:giaohang_design/giaohang_design.dart';
 import 'package:giaohang_domain/giaohang_domain.dart';
 
@@ -29,7 +30,7 @@ class DriverProfileChangeStatusCard extends StatelessWidget {
                   height: 44,
                   decoration: BoxDecoration(
                     color: visual.color.withValues(alpha: 0.1),
-                    borderRadius: AppRadius.md,
+                    borderRadius: DriverRadius.md,
                   ),
                   child: Icon(visual.icon, color: visual.color, size: 22),
                 ),
@@ -41,14 +42,14 @@ class DriverProfileChangeStatusCard extends StatelessWidget {
                       Text(
                         driverProfileChangeStatusLabel(request.status),
                         style: AppTextStyles.headingSmall.copyWith(
-                          color: AppColors.textPrimary,
+                          color: DriverColors.textPrimary,
                         ),
                       ),
                       const SizedBox(height: AppSpacing.xs),
                       Text(
                         _description(request.status, changeCount),
                         style: AppTextStyles.bodySmall.copyWith(
-                          color: AppColors.textSecondary,
+                          color: DriverColors.textSecondary,
                         ),
                       ),
                     ],
@@ -63,12 +64,12 @@ class DriverProfileChangeStatusCard extends StatelessWidget {
                 padding: const EdgeInsets.all(AppSpacing.md),
                 decoration: BoxDecoration(
                   color: visual.color.withValues(alpha: 0.07),
-                  borderRadius: AppRadius.md,
+                  borderRadius: DriverRadius.md,
                 ),
                 child: Text(
                   'Phản hồi từ Admin: ${request.decisionReason!.trim()}',
                   style: AppTextStyles.bodySmall.copyWith(
-                    color: AppColors.textPrimary,
+                    color: DriverColors.textPrimary,
                   ),
                 ),
               ),
@@ -108,31 +109,31 @@ class _StatusVisual {
     return switch (status) {
       DriverProfileChangeStatus.draft => const _StatusVisual(
         Icons.edit_document,
-        AppColors.info,
+        DriverColors.info,
       ),
       DriverProfileChangeStatus.pending => const _StatusVisual(
         Icons.schedule_rounded,
-        AppColors.warning,
+        DriverColors.warning,
       ),
       DriverProfileChangeStatus.applying => const _StatusVisual(
         Icons.sync_rounded,
-        AppColors.info,
+        DriverColors.info,
       ),
       DriverProfileChangeStatus.approved => const _StatusVisual(
         Icons.verified_rounded,
-        AppColors.success,
+        DriverColors.success,
       ),
       DriverProfileChangeStatus.rejected => const _StatusVisual(
         Icons.cancel_outlined,
-        AppColors.error,
+        DriverColors.error,
       ),
       DriverProfileChangeStatus.cancelled => const _StatusVisual(
         Icons.block_rounded,
-        AppColors.textMuted,
+        DriverColors.textMuted,
       ),
       DriverProfileChangeStatus.conflicted => const _StatusVisual(
         Icons.warning_amber_rounded,
-        AppColors.warning,
+        DriverColors.warning,
       ),
     };
   }

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../widgets/driver_ui_tokens.dart';
 import 'package:giaohang_design/giaohang_design.dart';
 
 import '../../../../../core/models/order_model.dart';
@@ -62,7 +63,7 @@ class DriverOrderDetailsContent extends StatelessWidget {
                   ),
                   const Divider(
                     height: AppSpacing.xl2,
-                    color: AppColors.border,
+                    color: DriverColors.border,
                   ),
                   if (!hasCargoInfo(order))
                     Text(
@@ -74,14 +75,14 @@ class DriverOrderDetailsContent extends StatelessWidget {
                   if (order.note?.trim().isNotEmpty == true) ...[
                     const Divider(
                       height: AppSpacing.xl2,
-                      color: AppColors.border,
+                      color: DriverColors.border,
                     ),
                     Row(
                       children: [
                         const Icon(
                           Icons.info_rounded,
                           size: 20,
-                          color: AppColors.accent,
+                          color: DriverColors.accent,
                         ),
                         const SizedBox(width: AppSpacing.sm),
                         Expanded(
@@ -119,8 +120,8 @@ class _Section extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.all(AppSpacing.lg),
     decoration: const BoxDecoration(
-      color: AppColors.bgCard,
-      borderRadius: AppRadius.md,
+      color: DriverColors.bgCard,
+      borderRadius: DriverRadius.md,
     ),
     child: child,
   );

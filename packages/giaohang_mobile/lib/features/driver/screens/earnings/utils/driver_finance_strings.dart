@@ -1,0 +1,50 @@
+abstract final class DriverFinanceStrings {
+  static const title = 'Ví & Thu nhập';
+  static const wallet = 'Ví';
+  static const income = 'Thu nhập';
+  static const available = 'Số dư khả dụng';
+  static const held = 'Tiền đang giữ';
+  static const topUp = 'Nạp tiền';
+  static const viaPayos = 'Qua payOS';
+  static const continueWithPayos = 'Tiếp tục với payOS';
+  static const openPayos = 'Mở trang thanh toán';
+  static const closeCheckout = 'Đóng';
+  static const checkoutHelp =
+      'Quét QR trên trang payOS, sau đó quay lại Ví để xem số dư.';
+  static const checkoutError = 'Chưa mở được trang payOS. Hãy thử lại.';
+  static const withdraw = 'Rút tiền';
+  static const demo = 'Mô phỏng';
+  static const demoWithdraw = 'Rút tiền mô phỏng';
+  static const demoWithdrawNotice =
+      'Chỉ dùng số dư demo. Không chuyển tiền qua ngân hàng.';
+  static const demoBalance = 'Số dư demo';
+  static const demoBalanceAfter = 'Số dư demo sau khi rút';
+  static const demoWithdrawAmount = 'Số tiền muốn rút';
+  static const demoInsufficientBalance = 'Số tiền rút vượt quá số dư demo.';
+  static const demoInvalidAmount = 'Nhập số tiền lớn hơn 0.';
+  static const demoWithdrawConfirm = 'Xác nhận rút mô phỏng';
+  static const demoHistory = 'Lịch sử ví mô phỏng';
+  static const demoWithdrawDone = 'Đã ghi giao dịch rút mô phỏng.';
+  static const unsupported = 'Chưa hỗ trợ';
+  static const history = 'Lịch sử ví';
+  static const noTransactions = 'Chưa có giao dịch';
+  static const pending = 'Đang xử lý';
+  static const failed = 'Thất bại';
+  static const completed = 'Hoàn tất';
+  static const periodIncome = 'Tổng thu nhập trong kỳ';
+  static const chart = 'Thu nhập theo ngày';
+  static const chartDay = 'Thu nhập theo giờ';
+  static const chartMonth = 'Thu nhập theo tuần';
+  static const incomeTransactions = 'Thu nhập theo giao dịch';
+  static const noIncome = 'Chưa có thu nhập trong kỳ này';
+  static const thousandUnit = 'Đơn vị: Nghìn đồng';
+  static const previous = 'Kỳ trước';
+  static const next = 'Kỳ sau';
+  static const pickDate = 'Chọn ngày';
+  static const day = 'Ngày';
+  static const week = 'Tuần';
+  static const month = 'Tháng';
+  static String transactionCount(int count) => '$count giao dịch';
+  static String incomeCount(int count) => '$count khoản';
+  static String incomeSummaryCount(int count) => '$count khoản thu nhập';
+}

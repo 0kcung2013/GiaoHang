@@ -11,29 +11,29 @@ class CustomerWalletPinTheme extends StatelessWidget {
       appBarTheme: AppBarTheme(
         backgroundColor: AppColors.bgCard,
         surfaceTintColor: AppColors.bgCard,
-        foregroundColor: AppColors.textPrimary,
+        foregroundColor: SoftMinimalismColors.ink,
         titleTextStyle: AppTextStyles.headingMedium.copyWith(
-          color: AppColors.textPrimary,
+          color: SoftMinimalismColors.ink,
         ),
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
-          backgroundColor: AppColors.accent,
-          foregroundColor: AppColors.textOnAccent,
+          backgroundColor: SoftMinimalismColors.accent,
+          foregroundColor: SoftMinimalismColors.ink,
           minimumSize: const Size.fromHeight(52),
           textStyle: AppTextStyles.labelLarge,
-          shape: const RoundedRectangleBorder(borderRadius: AppRadius.md),
+          shape: const StadiumBorder(),
         ),
       ),
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
-          foregroundColor: AppColors.primary,
+          foregroundColor: SoftMinimalismColors.ink,
           minimumSize: const Size(48, 48),
           textStyle: AppTextStyles.labelMedium,
         ),
       ),
       progressIndicatorTheme: const ProgressIndicatorThemeData(
-        color: AppColors.accent,
+        color: SoftMinimalismColors.accent,
       ),
     ),
     child: child,

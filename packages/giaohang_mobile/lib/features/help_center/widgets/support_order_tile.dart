@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../core/theme/mobile_ui_style.dart';
 import 'package:giaohang_design/giaohang_design.dart';
 
 import '../../../core/models/order_model.dart';
@@ -17,10 +18,10 @@ class SupportOrderTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Material(
-    color: AppColors.bgCard,
-    shape: const RoundedRectangleBorder(
-      borderRadius: AppRadius.lg,
-      side: BorderSide(color: AppColors.border),
+    color: MobileUiStyle.of(context).bgCard,
+    shape: RoundedRectangleBorder(
+      borderRadius: MobileUiStyle.of(context).radius.lg,
+      side: BorderSide(color: MobileUiStyle.of(context).border),
     ),
     clipBehavior: Clip.antiAlias,
     child: InkWell(
@@ -29,7 +30,10 @@ class SupportOrderTile extends StatelessWidget {
         padding: const EdgeInsets.all(AppSpacing.lg),
         child: Row(
           children: [
-            const Icon(Icons.inventory_2_rounded, color: AppColors.accent),
+            Icon(
+              Icons.inventory_2_rounded,
+              color: MobileUiStyle.of(context).accent,
+            ),
             const SizedBox(width: AppSpacing.md),
             Expanded(
               child: Column(
@@ -39,7 +43,7 @@ class SupportOrderTile extends StatelessWidget {
                   Text(
                     helpOrderStatus(order.status),
                     style: AppTextStyles.labelSmall.copyWith(
-                      color: AppColors.textSecondary,
+                      color: MobileUiStyle.of(context).textSecondary,
                     ),
                   ),
                   const SizedBox(height: AppSpacing.sm),
@@ -48,7 +52,7 @@ class SupportOrderTile extends StatelessWidget {
                     maxLines: 3,
                     overflow: TextOverflow.ellipsis,
                     style: AppTextStyles.bodySmall.copyWith(
-                      color: AppColors.textSecondary,
+                      color: MobileUiStyle.of(context).textSecondary,
                     ),
                   ),
                 ],
@@ -56,18 +60,18 @@ class SupportOrderTile extends StatelessWidget {
             ),
             const SizedBox(width: AppSpacing.sm),
             if (loading)
-              const SizedBox(
+              SizedBox(
                 width: 20,
                 height: 20,
                 child: CircularProgressIndicator(
                   strokeWidth: 2,
-                  color: AppColors.accent,
+                  color: MobileUiStyle.of(context).accent,
                 ),
               )
             else
-              const Icon(
+              Icon(
                 Icons.chevron_right_rounded,
-                color: AppColors.textSecondary,
+                color: MobileUiStyle.of(context).textSecondary,
               ),
           ],
         ),

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../widgets/driver_ui_tokens.dart';
 
 import 'package:giaohang_design/giaohang_design.dart';
 
@@ -29,26 +30,26 @@ class FreePickStatusOverlay extends StatelessWidget {
         ? (
             Icons.lock_outline_rounded,
             'Cần online, không có đơn hoặc lời mời đang chạy',
-            AppColors.warning,
+            DriverColors.warning,
           )
         : error != null
-        ? (Icons.error_outline_rounded, error!, AppColors.error)
+        ? (Icons.error_outline_rounded, error!, DriverColors.error)
         : isLoading
         ? (
             Icons.search_rounded,
             FreePickStrings.loadingWithinRadius(radiusMeters),
-            AppColors.info,
+            DriverColors.info,
           )
         : radiusMeters <= minimumRadiusMeters
         ? (
             Icons.radar_rounded,
             FreePickStrings.radiusBadge(radiusMeters),
-            AppColors.info,
+            DriverColors.info,
           )
         : (
             Icons.inventory_2_rounded,
             FreePickStrings.manualOrderCount(count, radiusMeters),
-            AppColors.success,
+            DriverColors.success,
           );
 
     return Container(
@@ -58,8 +59,8 @@ class FreePickStatusOverlay extends StatelessWidget {
         vertical: AppSpacing.sm,
       ),
       decoration: BoxDecoration(
-        color: AppColors.bgCard.withValues(alpha: 0.96),
-        borderRadius: AppRadius.full,
+        color: DriverColors.bgCard.withValues(alpha: 0.96),
+        borderRadius: DriverRadius.full,
         border: Border.all(color: color.withValues(alpha: 0.24)),
         boxShadow: AppShadow.card,
       ),
@@ -74,7 +75,7 @@ class FreePickStatusOverlay extends StatelessWidget {
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
               style: AppTextStyles.labelSmall.copyWith(
-                color: AppColors.textPrimary,
+                color: DriverColors.textPrimary,
                 fontWeight: FontWeight.w800,
                 letterSpacing: 0,
               ),

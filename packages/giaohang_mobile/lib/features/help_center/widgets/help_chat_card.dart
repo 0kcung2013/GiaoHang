@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../core/theme/mobile_ui_style.dart';
 import 'package:giaohang_design/giaohang_design.dart';
 
 import '../help_center_strings.dart';
@@ -11,9 +12,9 @@ class HelpChatCard extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.all(AppSpacing.xl),
     decoration: BoxDecoration(
-      color: AppColors.bgWarm,
-      borderRadius: AppRadius.xl,
-      border: Border.all(color: AppColors.accentLight),
+      color: MobileUiStyle.of(context).bgWarm,
+      borderRadius: MobileUiStyle.of(context).radius.xl,
+      border: Border.all(color: MobileUiStyle.of(context).accentLight),
     ),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -22,13 +23,13 @@ class HelpChatCard extends StatelessWidget {
           children: [
             Container(
               padding: const EdgeInsets.all(AppSpacing.md),
-              decoration: const BoxDecoration(
-                color: AppColors.accentLight,
-                borderRadius: AppRadius.lg,
+              decoration: BoxDecoration(
+                color: MobileUiStyle.of(context).accentLight,
+                borderRadius: MobileUiStyle.of(context).radius.lg,
               ),
-              child: const Icon(
+              child: Icon(
                 Icons.support_agent_rounded,
-                color: AppColors.accent,
+                color: MobileUiStyle.of(context).accent,
               ),
             ),
             const SizedBox(width: AppSpacing.md),
@@ -36,7 +37,7 @@ class HelpChatCard extends StatelessWidget {
               child: Text(
                 HelpCenterStrings.chatTitle,
                 style: AppTextStyles.headingMedium.copyWith(
-                  color: AppColors.primary,
+                  color: MobileUiStyle.of(context).primary,
                 ),
               ),
             ),
@@ -46,7 +47,7 @@ class HelpChatCard extends StatelessWidget {
         Text(
           HelpCenterStrings.chatHint,
           style: AppTextStyles.bodyMedium.copyWith(
-            color: AppColors.textSecondary,
+            color: MobileUiStyle.of(context).textSecondary,
           ),
         ),
         const SizedBox(height: AppSpacing.lg),
@@ -54,11 +55,13 @@ class HelpChatCard extends StatelessWidget {
           key: const Key('help-center-chat'),
           onPressed: onChat,
           style: FilledButton.styleFrom(
-            backgroundColor: AppColors.accent,
-            foregroundColor: AppColors.textOnAccent,
+            backgroundColor: MobileUiStyle.of(context).accent,
+            foregroundColor: MobileUiStyle.of(context).textOnAccent,
             minimumSize: const Size(48, 52),
             padding: const EdgeInsets.all(AppSpacing.md),
-            shape: const RoundedRectangleBorder(borderRadius: AppRadius.md),
+            shape: RoundedRectangleBorder(
+              borderRadius: MobileUiStyle.of(context).radius.md,
+            ),
             textStyle: AppTextStyles.labelLarge,
           ),
           icon: const Icon(Icons.forum_rounded, size: 20),

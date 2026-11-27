@@ -1,0 +1,127 @@
+{
+  "provider": "Google Stitch",
+  "projectId": "14239747847941622484",
+  "designSystem": "assets/13899034189387288204",
+  "sampleData": true,
+  "screens": [
+    {
+      "file": "lo_trinh.png",
+      "title": "Tạo đơn · Lộ trình (Chuẩn hóa)",
+      "name": "projects/14239747847941622484/screens/dba34c802a99408687498819edc52965",
+      "stitchScreenshot": "projects/14239747847941622484/files/1706e9ea45884198b2206e9cb5ea04dd",
+      "preview": "local_render_from_stitch_html"
+    },
+    {
+      "file": "bao_gia.png",
+      "title": "Tạo đơn · Báo giá (Chuẩn hóa)",
+      "name": "projects/14239747847941622484/screens/581ca60229664ecdac6dbdba2aff8476",
+      "stitchScreenshot": "projects/14239747847941622484/files/5fc11631568c4b2285f30973e421013c",
+      "preview": "local_render_from_stitch_html"
+    },
+    {
+      "file": "thong_tin.png",
+      "title": "Tạo đơn · Thông tin (Chuẩn hóa)",
+      "name": "projects/14239747847941622484/screens/9ff23b056e864b3dac2694ebb4a51dcd",
+      "stitchScreenshot": "projects/14239747847941622484/files/7922d4fb85474c209bbc4fff9952b5d1",
+      "preview": "local_render_from_stitch_html"
+    },
+    {
+      "file": "thanh_toan.png",
+      "title": "Tạo đơn · Thanh toán (Chuẩn hóa)",
+      "name": "projects/14239747847941622484/screens/2bd62f1dc26545c686fa82c583bd912a",
+      "stitchScreenshot": "projects/14239747847941622484/files/68f1f2ccd3714c29854ae440b93171b5",
+      "preview": "stitch_screenshot"
+    },
+    {
+      "file": "kiem_tra.png",
+      "title": "Tạo đơn · Kiểm tra đơn hàng (Chuẩn hóa)",
+      "name": "projects/14239747847941622484/screens/abe4225f434442e583ddcdee7771bed9",
+      "stitchScreenshot": "projects/14239747847941622484/files/fec1ad5c28f6427195a65f5582568ee4",
+      "preview": "stitch_screenshot"
+    },
+    {
+      "file": "cho_vnpay.png",
+      "title": "Tạo đơn · Chờ VNPAY (Chuẩn hóa)",
+      "name": "projects/14239747847941622484/screens/36d09c807c1746089a8ab1c128eba97b",
+      "stitchScreenshot": "projects/14239747847941622484/files/ff2725e7e8764abda357bb668e77468d",
+      "preview": "local_render_from_stitch_html"
+    },
+    {
+      "file": "thanh_cong.png",
+      "title": "Tạo đơn · Thành công (Chuẩn hóa)",
+      "name": "projects/14239747847941622484/screens/228770c2f1d946219b8704e62e086fbd",
+      "stitchScreenshot": "projects/14239747847941622484/files/54b22f42a1ca4b99a211365788a08ae1",
+      "preview": "stitch_screenshot"
+    },
+    {
+      "file": "tra_cuu.png",
+      "title": "Theo dõi · Tra cứu (Chuẩn hóa)",
+      "name": "projects/14239747847941622484/screens/73c7d6be209f4a299ba41164f414e02d",
+      "stitchScreenshot": "projects/14239747847941622484/files/541bd73311514b38a8d13c16c7148d8a",
+      "preview": "local_render_from_stitch_html"
+    },
+    {
+      "file": "tim_tai_xe.png",
+      "title": "Theo dõi · Đang tìm tài xế (Chuẩn hóa)",
+      "name": "projects/14239747847941622484/screens/f92a3d83b6874fa286267ce7fec10c60",
+      "stitchScreenshot": "projects/14239747847941622484/files/aa9b178b91044bbe99aa86b81c3d1a68",
+      "preview": "local_render_from_stitch_html"
+    },
+    {
+      "file": "dang_giao.png",
+      "title": "Theo dõi · Đang giao (Chuẩn hóa)",
+      "name": "projects/14239747847941622484/screens/b5c1c9c5eb76425382fb98cca0d66250",
+      "stitchScreenshot": "projects/14239747847941622484/files/566de7b063fc42a48f946fd6395f3f8d",
+      "preview": "local_render_from_stitch_html"
+    },
+    {
+      "file": "ban_do.png",
+      "title": "Theo dõi · Bản đồ toàn màn hình (Chuẩn hóa)",
+      "name": "projects/14239747847941622484/screens/020279de074d42a2961936de38f0d0ef",
+      "stitchScreenshot": "projects/14239747847941622484/files/4dd12ec4fa80428c9ed97e64970d112d",
+      "preview": "local_render_from_stitch_html"
+    },
+    {
+      "file": "tai_khoan.png",
+      "title": "Tài khoản · Khách hàng (Chuẩn hóa)",
+      "name": "projects/14239747847941622484/screens/0295cd28896044b190f654a3e6183ec6",
+      "stitchScreenshot": "projects/14239747847941622484/files/84bedede246a4143bf7a06cd10068612",
+      "preview": "local_render_from_stitch_html"
+    },
+    {
+      "file": "vi.png",
+      "title": "Tài khoản · Ví giao hàng (Chuẩn hóa)",
+      "name": "projects/14239747847941622484/screens/c54ed01778ac42fdbf3217d92d59248e",
+      "stitchScreenshot": "projects/14239747847941622484/files/1884956d659a497eb0a63d9dda454f1c",
+      "preview": "stitch_screenshot"
+    },
+    {
+      "file": "lich_su_vi.png",
+      "title": "Tài khoản · Lịch sử ví (Chuẩn hóa)",
+      "name": "projects/14239747847941622484/screens/5e5d605b6dcb4959b7a9af341469525e",
+      "stitchScreenshot": "projects/14239747847941622484/files/0a7f496b686d420fbe692634ecaf0a02",
+      "preview": "local_render_from_stitch_html"
+    },
+    {
+      "file": "dang_nhap.png",
+      "title": "Đăng nhập · Khách hàng (Chuẩn hóa)",
+      "name": "projects/14239747847941622484/screens/affdc8fa057f4265abb4411945b5fbb9",
+      "stitchScreenshot": "projects/14239747847941622484/files/c83c05d261b94996a3a410409c2c3283",
+      "preview": "stitch_screenshot"
+    },
+    {
+      "file": "dang_ky.png",
+      "title": "Đăng ký · Khách hàng (Chuẩn hóa)",
+      "name": "projects/14239747847941622484/screens/7cf26ee3774a46359f886df8d7f7e34f",
+      "stitchScreenshot": "projects/14239747847941622484/files/87ebdce6d66c4d38856b8ecb94b9b8e5",
+      "preview": "local_render_from_stitch_html"
+    },
+    {
+      "file": "sai_ung_dung.png",
+      "title": "Đăng nhập · Sai ứng dụng (Chuẩn hóa)",
+      "name": "projects/14239747847941622484/screens/f2529053b4a6497a92c17153606d6845",
+      "stitchScreenshot": "projects/14239747847941622484/files/143d4ea13f144933a8cc9ef3d68140af",
+      "preview": "stitch_screenshot"
+    }
+  ]
+}

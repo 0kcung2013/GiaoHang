@@ -51,7 +51,9 @@ class _Choice extends StatelessWidget {
     selected: selected,
     button: true,
     child: Material(
-      color: selected ? AppColors.accentLight : AppColors.bgLight,
+      color: selected
+          ? SoftMinimalismColors.tint
+          : SoftMinimalismColors.background,
       borderRadius: AppRadius.md,
       child: InkWell(
         onTap: onTap,
@@ -62,7 +64,9 @@ class _Choice extends StatelessWidget {
           decoration: BoxDecoration(
             borderRadius: AppRadius.md,
             border: Border.all(
-              color: selected ? AppColors.accent : AppColors.border,
+              color: selected
+                  ? SoftMinimalismColors.ink
+                  : SoftMinimalismColors.outline,
             ),
           ),
           child: Column(
@@ -72,7 +76,9 @@ class _Choice extends StatelessWidget {
                 selected
                     ? Icons.check_circle_rounded
                     : Icons.radio_button_unchecked_rounded,
-                color: selected ? AppColors.accent : AppColors.textSecondary,
+                color: selected
+                    ? SoftMinimalismColors.ink
+                    : SoftMinimalismColors.muted,
               ),
               const SizedBox(height: AppSpacing.sm),
               Text(

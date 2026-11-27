@@ -36,7 +36,7 @@ class OrderConfirmationWalletCard extends StatelessWidget {
             : businessWallet
             ? BusinessText.mainWallet
             : OrderPaymentText.prepaidPayer,
-        accentColor: AppColors.accent,
+        accentColor: SoftMinimalismColors.accent,
       ),
       if (!useVnpay) ...[
         const SizedBox(height: AppSpacing.md),
@@ -59,7 +59,7 @@ class OrderConfirmationWalletCard extends StatelessWidget {
           TextButton(
             onPressed: onVnpaySelected,
             style: TextButton.styleFrom(
-              foregroundColor: AppColors.primary,
+              foregroundColor: SoftMinimalismColors.ink,
               minimumSize: const Size(48, 48),
             ),
             child: const Text(OrderPaymentText.vnpayAlternative),

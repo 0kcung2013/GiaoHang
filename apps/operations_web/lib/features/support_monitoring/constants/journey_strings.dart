@@ -1,4 +1,8 @@
 abstract final class JourneyStrings {
+  static const catalogTitle = 'Kho hành trình';
+  static const pickupMap = 'Bản đồ điểm lấy hàng';
+  static String playbackPosition(int index, int total, String time) =>
+      '$time · $index/$total';
   static const title = 'Giám sát hành trình';
   static const subtitle = 'Tra cứu GPS đã lưu trong 14 ngày';
   static const search = 'Tìm mã đơn hoặc địa chỉ';

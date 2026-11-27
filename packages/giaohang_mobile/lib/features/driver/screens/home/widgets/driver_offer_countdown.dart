@@ -1,4 +1,5 @@
 import 'dart:async';
+import '../../widgets/driver_ui_tokens.dart';
 
 import 'package:flutter/material.dart';
 import 'package:giaohang_design/giaohang_design.dart';
@@ -86,23 +87,23 @@ class _DriverOfferCountdownState extends State<DriverOfferCountdown> {
               vertical: AppSpacing.sm,
             ),
             decoration: BoxDecoration(
-              color: AppColors.bgLight,
-              borderRadius: AppRadius.md,
-              border: Border.all(color: AppColors.border),
+              color: DriverColors.bgLight,
+              borderRadius: DriverRadius.md,
+              border: Border.all(color: DriverColors.border),
             ),
             child: Row(
               children: [
                 const Icon(
                   Icons.sync_rounded,
                   size: 20,
-                  color: AppColors.warning,
+                  color: DriverColors.warning,
                 ),
                 const SizedBox(width: AppSpacing.sm),
                 Expanded(
                   child: Text(
                     DriverHomeStrings.offerExpiredLabel,
                     style: AppTextStyles.labelMedium.copyWith(
-                      color: AppColors.textPrimary,
+                      color: DriverColors.textPrimary,
                     ),
                   ),
                 ),
@@ -123,9 +124,11 @@ class _DriverOfferCountdownState extends State<DriverOfferCountdown> {
         child: Container(
           padding: const EdgeInsets.all(AppSpacing.md),
           decoration: BoxDecoration(
-            color: AppColors.accentLight,
-            borderRadius: AppRadius.md,
-            border: Border.all(color: AppColors.accent.withValues(alpha: 0.35)),
+            color: DriverColors.accentLight,
+            borderRadius: DriverRadius.md,
+            border: Border.all(
+              color: DriverColors.accent.withValues(alpha: 0.35),
+            ),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -135,14 +138,14 @@ class _DriverOfferCountdownState extends State<DriverOfferCountdown> {
                   const Icon(
                     Icons.timer_outlined,
                     size: 20,
-                    color: AppColors.accent,
+                    color: DriverColors.accent,
                   ),
                   const SizedBox(width: AppSpacing.sm),
                   Expanded(
                     child: Text(
                       DriverHomeStrings.offerCountdownLabel,
                       style: AppTextStyles.labelMedium.copyWith(
-                        color: AppColors.textPrimary,
+                        color: DriverColors.textPrimary,
                         fontWeight: FontWeight.w700,
                       ),
                     ),
@@ -150,7 +153,7 @@ class _DriverOfferCountdownState extends State<DriverOfferCountdown> {
                   Text(
                     _formatDuration(remainingSeconds),
                     style: AppTextStyles.mono.copyWith(
-                      color: AppColors.accent,
+                      color: DriverColors.accentInk,
                       fontWeight: FontWeight.w800,
                     ),
                   ),
@@ -158,14 +161,14 @@ class _DriverOfferCountdownState extends State<DriverOfferCountdown> {
               ),
               const SizedBox(height: AppSpacing.sm),
               ClipRRect(
-                borderRadius: AppRadius.full,
+                borderRadius: DriverRadius.full,
                 child: Container(
                   height: 5,
-                  color: AppColors.bgCard,
+                  color: DriverColors.bgCard,
                   alignment: Alignment.centerLeft,
                   child: FractionallySizedBox(
                     widthFactor: progress,
-                    child: const ColoredBox(color: AppColors.accent),
+                    child: const ColoredBox(color: DriverColors.accent),
                   ),
                 ),
               ),
@@ -173,7 +176,7 @@ class _DriverOfferCountdownState extends State<DriverOfferCountdown> {
               Text(
                 DriverHomeStrings.offerAutoTransferHint,
                 style: AppTextStyles.labelSmall.copyWith(
-                  color: AppColors.textSecondary,
+                  color: DriverColors.textSecondary,
                 ),
               ),
             ],

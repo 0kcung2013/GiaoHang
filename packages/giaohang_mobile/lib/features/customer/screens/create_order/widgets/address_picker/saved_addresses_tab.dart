@@ -64,9 +64,9 @@ class SavedAddressesTab extends ConsumerWidget {
                 icon: const Icon(Icons.add_location_alt_rounded),
                 label: const Text(AddressPickerStrings.addNewAddress),
                 style: OutlinedButton.styleFrom(
-                  foregroundColor: AppColors.accent,
+                  foregroundColor: SoftMinimalismColors.accentInk,
                   minimumSize: const Size.fromHeight(50),
-                  side: const BorderSide(color: AppColors.accent),
+                  side: const BorderSide(color: SoftMinimalismColors.accent),
                   shape: const RoundedRectangleBorder(
                     borderRadius: AppRadius.full,
                   ),
@@ -100,7 +100,7 @@ class SavedAddressesTab extends ConsumerWidget {
                           height: 48,
                           child: Icon(
                             Icons.hourglass_top_rounded,
-                            color: AppColors.accent,
+                            color: SoftMinimalismColors.accent,
                           ),
                         )
                       : PopupMenuButton<SavedAddressAction>(
@@ -108,7 +108,7 @@ class SavedAddressesTab extends ConsumerWidget {
                           onSelected: (action) => onAction(address, action),
                           icon: const Icon(
                             Icons.more_vert_rounded,
-                            color: AppColors.textSecondary,
+                            color: SoftMinimalismColors.muted,
                           ),
                           itemBuilder: (_) => [
                             const PopupMenuItem(
@@ -150,7 +150,7 @@ class _MenuRow extends StatelessWidget {
   const _MenuRow({
     required this.icon,
     required this.label,
-    this.color = AppColors.textPrimary,
+    this.color = SoftMinimalismColors.ink,
   });
 
   final IconData icon;

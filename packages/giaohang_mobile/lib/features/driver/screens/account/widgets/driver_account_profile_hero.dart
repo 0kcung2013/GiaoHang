@@ -1,11 +1,14 @@
 import 'package:flutter/material.dart';
-
+import '../../widgets/driver_ui_tokens.dart';
+import 'package:flutter/services.dart';
 import 'package:giaohang_design/giaohang_design.dart';
 
 import '../../../../../core/widgets/stored_media_image.dart';
-
 import '../models/driver_account_view_data.dart';
+import '../utils/driver_account_formatters.dart';
 import '../utils/driver_account_strings.dart';
+import '../utils/driver_account_style.dart';
+import 'driver_account_section_primitives.dart';
 
 class DriverAccountProfileHero extends StatelessWidget {
   const DriverAccountProfileHero({
@@ -14,237 +17,301 @@ class DriverAccountProfileHero extends StatelessWidget {
     this.isLoading = false,
     this.hasError = false,
   });
-
   final DriverAccountViewData data;
   final bool isLoading;
   final bool hasError;
 
   @override
   Widget build(BuildContext context) {
-    final badge = _ApprovalBadgeData.from(data.approvalStatus);
-
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(AppSpacing.xl),
-      decoration: const BoxDecoration(
-        color: AppColors.primary,
-        borderRadius: AppRadius.xl,
+    final ready = !isLoading && !hasError;
+    final badge = switch (data.approvalStatus) {
+      'approved' => (
+        DriverAccountStrings.verified,
+        Icons.check_circle_outline_rounded,
+        DriverAccountStyle.success,
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              _ProfileAvatar(data: data),
-              const SizedBox(width: AppSpacing.lg),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+      'rejected' => (
+        DriverAccountStrings.rejected,
+        Icons.info_outline_rounded,
+        DriverColors.error,
+      ),
+      _ => (
+        DriverAccountStrings.pending,
+        Icons.schedule_rounded,
+        DriverAccountStyle.accentInk,
+      ),
+    };
+    return DriverAccountSectionCard(
+      child: Padding(
+        padding: const EdgeInsets.all(AppSpacing.lg),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                _ProfileAvatar(
+                  data: data,
+                  verified: ready && data.approvalStatus == 'approved',
+                ),
+                const SizedBox(width: AppSpacing.md),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(data.name, style: DriverAccountStyle.heading),
+                      const SizedBox(height: AppSpacing.xs),
+                      if (ready)
+                        Wrap(
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          spacing: AppSpacing.xs,
+                          children: [
+                            Text(
+                              '${DriverAccountStrings.profileCode}:',
+                              style: DriverAccountStyle.caption,
+                            ),
+                            _ProfileCode(data: data),
+                          ],
+                        )
+                      else
+                        Text(
+                          isLoading
+                              ? DriverAccountStrings.loadingProfile
+                              : DriverAccountStrings.loadError,
+                          style: DriverAccountStyle.small,
+                        ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            if (ready) ...[
+              const SizedBox(height: AppSpacing.lg),
+              Wrap(
+                spacing: AppSpacing.xs,
+                runSpacing: AppSpacing.sm,
+                children: [
+                  _StatusPill(label: badge.$1, icon: badge.$2, color: badge.$3),
+                  _StatusPill(
+                    label: data.isAvailable
+                        ? DriverAccountStrings.availabilityEnabled
+                        : DriverAccountStrings.availabilityDisabled,
+                    icon: Icons.circle,
+                    color: data.isAvailable
+                        ? DriverAccountStyle.success
+                        : DriverAccountStyle.accent,
+                    neutral: true,
+                  ),
+                ],
+              ),
+              const SizedBox(height: AppSpacing.lg),
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(AppSpacing.md),
+                decoration: const BoxDecoration(
+                  color: DriverAccountStyle.tintLow,
+                  borderRadius: DriverRadius.lg,
+                ),
+                child: Row(
                   children: [
-                    Text(
-                      data.name,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppTextStyles.headingMedium.copyWith(
-                        color: AppColors.textOnDark,
-                        fontWeight: FontWeight.w700,
+                    const CircleAvatar(
+                      radius: 20,
+                      backgroundColor: DriverColors.bgCard,
+                      child: Icon(
+                        Icons.two_wheeler_rounded,
+                        color: DriverAccountStyle.accentInk,
+                        size: 20,
                       ),
                     ),
-                    const SizedBox(height: AppSpacing.sm),
-                    if (isLoading || hasError)
-                      Text(
-                        isLoading
-                            ? DriverAccountStrings.loadingProfile
-                            : DriverAccountStrings.loadError,
-                        style: AppTextStyles.bodySmall.copyWith(
-                          color: AppColors.textOnDark,
-                        ),
-                      )
-                    else
-                      _ApprovalBadge(data: badge),
+                    const SizedBox(width: AppSpacing.sm),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            DriverAccountStrings.totalDeliveries,
+                            style: DriverAccountStyle.caption,
+                          ),
+                          const SizedBox(height: AppSpacing.xs),
+                          Text(
+                            driverDeliveryCount(data.totalDeliveries),
+                            style: DriverAccountStyle.heading.copyWith(
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
                   ],
                 ),
               ),
             ],
-          ),
-          if (!isLoading && !hasError) ...[
-            const SizedBox(height: AppSpacing.lg),
-            Divider(color: AppColors.bgCard.withValues(alpha: 0.16), height: 1),
-            const SizedBox(height: AppSpacing.md),
-            Wrap(
-              spacing: AppSpacing.xl2,
-              runSpacing: AppSpacing.sm,
-              children: [
-                _Fact(
-                  icon: Icons.local_shipping_outlined,
-                  label:
-                      '${data.totalDeliveries} ${DriverAccountStrings.deliveries}',
-                ),
-                _Fact(
-                  icon: data.isAvailable
-                      ? Icons.radio_button_checked_rounded
-                      : Icons.radio_button_unchecked_rounded,
-                  label: data.isAvailable
-                      ? DriverAccountStrings.availabilityEnabled
-                      : DriverAccountStrings.availabilityDisabled,
-                  color: data.isAvailable
-                      ? AppColors.success
-                      : AppColors.textOnDark,
-                ),
-              ],
-            ),
-          ],
-          if (isLoading) ...[
-            const SizedBox(height: AppSpacing.md),
-            ClipRRect(
-              borderRadius: AppRadius.full,
-              child: const LinearProgressIndicator(
+            if (isLoading) ...[
+              const SizedBox(height: AppSpacing.md),
+              const LinearProgressIndicator(
                 minHeight: 2,
-                backgroundColor: Color(0x24FFFFFF),
-                color: AppColors.accent,
+                color: DriverAccountStyle.accent,
+                backgroundColor: DriverAccountStyle.tint,
               ),
-            ),
+            ],
           ],
-        ],
+        ),
       ),
     );
   }
 }
 
-class _ProfileAvatar extends StatelessWidget {
-  const _ProfileAvatar({required this.data});
-
+class _ProfileCode extends StatelessWidget {
+  const _ProfileCode({required this.data});
   final DriverAccountViewData data;
+
+  @override
+  Widget build(BuildContext context) => Tooltip(
+    message: DriverAccountStrings.copyProfileCode,
+    child: Material(
+      color: Colors.transparent,
+      borderRadius: DriverRadius.full,
+      child: InkWell(
+        borderRadius: DriverRadius.full,
+        onTap: () => Clipboard.setData(
+          ClipboardData(text: driverProfileCode(data.driverId)),
+        ),
+        child: Semantics(
+          button: true,
+          label: DriverAccountStrings.copyProfileCode,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 48, minWidth: 48),
+            child: Center(
+              widthFactor: 1,
+              child: Ink(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.sm,
+                  vertical: 3,
+                ),
+                decoration: const BoxDecoration(
+                  color: DriverAccountStyle.tint,
+                  borderRadius: DriverRadius.full,
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      driverProfileCode(data.driverId),
+                      style: DriverAccountStyle.caption.copyWith(
+                        color: DriverAccountStyle.foreground,
+                        letterSpacing: 1,
+                      ),
+                    ),
+                    const SizedBox(width: AppSpacing.xs),
+                    const Icon(
+                      Icons.copy_rounded,
+                      size: 14,
+                      color: DriverAccountStyle.secondary,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+class _ProfileAvatar extends StatelessWidget {
+  const _ProfileAvatar({required this.data, required this.verified});
+  final DriverAccountViewData data;
+  final bool verified;
 
   @override
   Widget build(BuildContext context) {
     final fallback = Center(
       child: Text(
         data.initials,
-        style: AppTextStyles.headingLarge.copyWith(
-          color: AppColors.textOnAccent,
+        style: DriverAccountStyle.heading.copyWith(
+          color: DriverAccountStyle.accentInk,
+          fontSize: 22,
         ),
       ),
     );
-
     return Semantics(
       image: true,
-      label: 'Ảnh đại diện của ${data.name}',
-      child: Container(
-        width: 56,
-        height: 56,
-        decoration: BoxDecoration(
-          color: AppColors.bgDarkCard,
-          shape: BoxShape.circle,
-        ),
-        child: ClipOval(
-          child: ColoredBox(
-            color: AppColors.bgDarkCard,
-            child: data.avatarUrl == null
-                ? fallback
-                : StoredMediaImage(
-                    storedValue: data.avatarUrl,
-                    fit: BoxFit.cover,
-                    fallback: fallback,
-                  ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _ApprovalBadge extends StatelessWidget {
-  const _ApprovalBadge({required this.data});
-
-  final _ApprovalBadgeData data;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.sm,
-        vertical: AppSpacing.xs,
-      ),
-      decoration: BoxDecoration(
-        color: data.color.withValues(alpha: 0.16),
-        borderRadius: AppRadius.full,
-        border: Border.all(color: data.color.withValues(alpha: 0.38)),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
+      label: '${DriverAccountStrings.avatarLabel} ${data.name}',
+      child: Stack(
+        clipBehavior: Clip.none,
         children: [
-          Icon(data.icon, color: data.color, size: 14),
-          const SizedBox(width: AppSpacing.xs),
-          Flexible(
-            child: Text(
-              data.label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: AppTextStyles.labelSmall.copyWith(
-                color: data.color,
-                fontWeight: FontWeight.w700,
-                letterSpacing: 0.7,
+          ClipOval(
+            child: SizedBox(
+              width: 64,
+              height: 64,
+              child: ColoredBox(
+                color: DriverAccountStyle.avatar,
+                child: data.avatarUrl == null
+                    ? fallback
+                    : StoredMediaImage(
+                        storedValue: data.avatarUrl,
+                        fit: BoxFit.cover,
+                        fallback: fallback,
+                      ),
               ),
             ),
           ),
+          if (verified)
+            const Positioned(
+              right: -4,
+              bottom: -4,
+              child: CircleAvatar(
+                radius: 12,
+                backgroundColor: DriverAccountStyle.success,
+                child: Icon(
+                  Icons.verified_outlined,
+                  color: DriverColors.bgCard,
+                  size: 15,
+                ),
+              ),
+            ),
         ],
       ),
     );
   }
 }
 
-class _Fact extends StatelessWidget {
-  const _Fact({required this.icon, required this.label, this.color});
-
-  final IconData icon;
-  final String label;
-  final Color? color;
-
-  @override
-  Widget build(BuildContext context) {
-    final foreground = color ?? AppColors.textOnDark;
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Icon(icon, color: foreground, size: 17),
-        const SizedBox(width: AppSpacing.sm),
-        Flexible(
-          child: Text(
-            label,
-            style: AppTextStyles.labelMedium.copyWith(color: foreground),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _ApprovalBadgeData {
-  const _ApprovalBadgeData(this.label, this.icon, this.color);
-
+class _StatusPill extends StatelessWidget {
+  const _StatusPill({
+    required this.label,
+    required this.icon,
+    required this.color,
+    this.neutral = false,
+  });
   final String label;
   final IconData icon;
   final Color color;
+  final bool neutral;
 
-  factory _ApprovalBadgeData.from(String status) {
-    return switch (status) {
-      'approved' => const _ApprovalBadgeData(
-        DriverAccountStrings.verified,
-        Icons.verified_rounded,
-        AppColors.success,
-      ),
-      'rejected' => const _ApprovalBadgeData(
-        DriverAccountStrings.rejected,
-        Icons.info_outline_rounded,
-        AppColors.error,
-      ),
-      _ => const _ApprovalBadgeData(
-        DriverAccountStrings.pending,
-        Icons.schedule_rounded,
-        AppColors.warning,
-      ),
-    };
-  }
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(
+      horizontal: AppSpacing.sm,
+      vertical: AppSpacing.xs,
+    ),
+    decoration: BoxDecoration(
+      color: neutral ? DriverAccountStyle.tint : color.withValues(alpha: .1),
+      borderRadius: DriverRadius.full,
+    ),
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, size: neutral ? 8 : 15, color: color),
+        const SizedBox(width: AppSpacing.xs),
+        Flexible(
+          child: Text(
+            label,
+            style: DriverAccountStyle.caption.copyWith(
+              color: neutral ? DriverAccountStyle.secondary : color,
+            ),
+          ),
+        ),
+      ],
+    ),
+  );
 }

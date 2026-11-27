@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../screens/widgets/driver_ui_tokens.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:giaohang_design/giaohang_design.dart';
 
@@ -59,9 +60,9 @@ class _LedgerFeedback extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.all(AppSpacing.lg),
     decoration: BoxDecoration(
-      color: AppColors.bgCard,
-      borderRadius: AppRadius.lg,
-      border: Border.all(color: AppColors.border),
+      color: DriverColors.bgCard,
+      borderRadius: DriverRadius.lg,
+      border: Border.all(color: DriverColors.border),
     ),
     child: Row(
       children: [
@@ -70,11 +71,11 @@ class _LedgerFeedback extends StatelessWidget {
             dimension: 20,
             child: CircularProgressIndicator(
               strokeWidth: 2,
-              color: AppColors.accent,
+              color: DriverColors.accent,
             ),
           )
         else
-          const Icon(Icons.info_outline_rounded, color: AppColors.primary),
+          const Icon(Icons.info_outline_rounded, color: DriverColors.primary),
         const SizedBox(width: AppSpacing.md),
         Expanded(
           child: Text(
@@ -89,10 +90,12 @@ class _LedgerFeedback extends StatelessWidget {
             onPressed: onRetry,
             tooltip: DriverGoodsDepositText.retry,
             style: IconButton.styleFrom(
-              foregroundColor: AppColors.primary,
-              backgroundColor: AppColors.accentLight,
+              foregroundColor: DriverColors.primary,
+              backgroundColor: DriverColors.accentLight,
               minimumSize: const Size(48, 48),
-              shape: const RoundedRectangleBorder(borderRadius: AppRadius.md),
+              shape: const RoundedRectangleBorder(
+                borderRadius: DriverRadius.full,
+              ),
             ),
             icon: const Icon(Icons.refresh_rounded),
           ),

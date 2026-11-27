@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import '../../widgets/driver_ui_tokens.dart';
 import 'package:giaohang_design/giaohang_design.dart';
+import '../../widgets/driver_stitch_style.dart';
 
 import '../utils/driver_orders_strings.dart';
 
@@ -27,22 +29,23 @@ class DriverOrdersOverview extends StatelessWidget {
         vertical: AppSpacing.sm,
       ),
       decoration: BoxDecoration(
-        color: AppColors.bgCard,
-        borderRadius: AppRadius.md,
-        border: Border.all(color: AppColors.border),
+        color: DriverColors.bgCard,
+        borderRadius: DriverRadius.full,
+        border: Border.all(color: DriverStitchStyle.tint),
       ),
       child: Row(
         children: [
-          Icon(icon, size: 20, color: AppColors.primary),
-          const SizedBox(width: AppSpacing.sm),
-          Expanded(
-            child: Text(
-              label,
-              style: AppTextStyles.labelMedium.copyWith(
-                color: AppColors.primary,
-              ),
-            ),
+          Icon(
+            icon,
+            size: 20,
+            color: hasActiveOrder
+                ? DriverStitchStyle.accentInk
+                : isAvailable
+                ? DriverStitchStyle.success
+                : DriverStitchStyle.secondary,
           ),
+          const SizedBox(width: AppSpacing.sm),
+          Expanded(child: Text(label, style: DriverStitchStyle.small)),
         ],
       ),
     );

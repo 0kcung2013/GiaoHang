@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../widgets/driver_ui_tokens.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:giaohang_design/giaohang_design.dart';
 
@@ -76,16 +77,16 @@ class _EmptyPriorityState extends StatelessWidget {
         vertical: AppSpacing.xl2,
       ),
       decoration: BoxDecoration(
-        color: AppColors.bgCard,
-        borderRadius: AppRadius.xl,
-        border: Border.all(color: AppColors.border),
+        color: DriverColors.bgCard,
+        borderRadius: DriverRadius.xl,
+        border: Border.all(color: DriverColors.border),
       ),
       child: Column(
         spacing: AppSpacing.sm,
         children: [
           const Icon(
             Icons.inbox_outlined,
-            color: AppColors.textSecondary,
+            color: DriverColors.textSecondary,
             size: 24,
           ),
           Text(

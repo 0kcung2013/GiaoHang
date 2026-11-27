@@ -7,9 +7,6 @@ class _PackageInfoCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final displayCode = order.trackingCode.isEmpty
-        ? '#${order.id.substring(0, order.id.length >= 8 ? 8 : order.id.length)}'
-        : order.trackingCode;
     final recipient = _joinNonEmpty([
       order.recipientName,
       order.recipientPhone,
@@ -22,9 +19,9 @@ class _PackageInfoCard extends StatelessWidget {
       iconColor: AppColors.info,
       child: Column(
         children: [
-          const Divider(color: AppColors.border, height: 1),
+          const Divider(color: SoftMinimalismColors.outline, height: 1),
           const SizedBox(height: AppSpacing.md),
-          _InfoRow(label: 'Mã đơn', value: displayCode),
+          _InfoRow(label: 'Mã đơn', value: _trackingCodeLabel(order)),
           _InfoRow(
             label: 'Trạng thái',
             value: _statusLabel(order.effectiveStatusAt(DateTime.now())),
@@ -51,7 +48,7 @@ class _PackageInfoCard extends StatelessWidget {
           ),
           _InfoRow(label: 'Phí giao', value: _priceText(order), isLast: true),
           const SizedBox(height: AppSpacing.md),
-          const Divider(color: AppColors.border, height: 1),
+          const Divider(color: SoftMinimalismColors.outline, height: 1),
           const SizedBox(height: AppSpacing.md),
           CustomerTrackingRiskAction(order: order),
         ],

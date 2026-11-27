@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'driver_ui_tokens.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:giaohang_design/giaohang_design.dart';
 
@@ -30,9 +31,9 @@ class DriverDrawerAvailability extends ConsumerWidget {
       return Container(
         padding: const EdgeInsets.all(AppSpacing.lg),
         decoration: BoxDecoration(
-          color: AppColors.bgLight,
-          borderRadius: AppRadius.lg,
-          border: Border.all(color: AppColors.border),
+          color: DriverColors.bgLight,
+          borderRadius: DriverRadius.lg,
+          border: Border.all(color: DriverColors.border),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -42,7 +43,7 @@ class DriverDrawerAvailability extends ConsumerWidget {
                   ? DriverHomeStrings.coldStartErrorTitle
                   : DriverHomeStrings.coldStartLoading,
               style: AppTextStyles.labelMedium.copyWith(
-                color: AppColors.textSecondary,
+                color: DriverColors.textSecondary,
               ),
             ),
             if (hasError)
@@ -54,7 +55,7 @@ class DriverDrawerAvailability extends ConsumerWidget {
                 },
                 style: TextButton.styleFrom(
                   minimumSize: const Size(48, 48),
-                  foregroundColor: AppColors.accent,
+                  foregroundColor: DriverColors.accentInk,
                 ),
                 icon: const Icon(Icons.refresh_rounded, size: 20),
                 label: const Text(DriverHomeStrings.retryAction),

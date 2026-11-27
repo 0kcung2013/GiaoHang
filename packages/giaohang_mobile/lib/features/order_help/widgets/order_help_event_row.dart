@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../core/theme/mobile_ui_style.dart';
 import 'package:giaohang_design/giaohang_design.dart';
 import 'package:giaohang_domain/giaohang_domain.dart';
 
@@ -27,14 +28,14 @@ class OrderHelpEventRow extends StatelessWidget {
           Container(
             width: 32,
             height: 32,
-            decoration: const BoxDecoration(
-              color: AppColors.bgCard,
+            decoration: BoxDecoration(
+              color: MobileUiStyle.of(context).bgCard,
               shape: BoxShape.circle,
             ),
-            child: const Icon(
+            child: Icon(
               Icons.check_rounded,
               size: 17,
-              color: AppColors.success,
+              color: MobileUiStyle.of(context).success,
             ),
           ),
           const SizedBox(width: AppSpacing.md),
@@ -46,7 +47,7 @@ class OrderHelpEventRow extends StatelessWidget {
                 Text(
                   OrderHelpUi.dateTime(event.createdAt),
                   style: AppTextStyles.bodySmall.copyWith(
-                    color: AppColors.textMuted,
+                    color: MobileUiStyle.of(context).textMuted,
                   ),
                 ),
               ],

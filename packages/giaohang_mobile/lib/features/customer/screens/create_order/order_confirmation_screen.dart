@@ -126,7 +126,7 @@ class _OrderConfirmationScreenState
     return PopScope(
       canPop: canEdit,
       child: Scaffold(
-        backgroundColor: AppColors.bgLight,
+        backgroundColor: SoftMinimalismColors.background,
         appBar: OrderConfirmationAppBar(
           canEdit: canEdit,
           onEdit: () => context.pop(),

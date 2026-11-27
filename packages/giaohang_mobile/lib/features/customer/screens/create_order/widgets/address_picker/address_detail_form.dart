@@ -66,7 +66,7 @@ class AddressDetailForm extends StatelessWidget {
             decoration: BoxDecoration(
               color: AppColors.bgCard,
               borderRadius: AppRadius.xl,
-              border: Border.all(color: AppColors.border),
+              border: Border.all(color: SoftMinimalismColors.outline),
               boxShadow: AppShadow.subtle,
             ),
             child: isResolving
@@ -83,12 +83,12 @@ class AddressDetailForm extends StatelessWidget {
                             width: 40,
                             height: 40,
                             decoration: const BoxDecoration(
-                              color: AppColors.accentLight,
+                              color: SoftMinimalismColors.accentTint,
                               borderRadius: AppRadius.md,
                             ),
                             child: const Icon(
                               Icons.location_on_rounded,
-                              color: AppColors.accent,
+                              color: SoftMinimalismColors.accent,
                               size: 21,
                             ),
                           ),
@@ -98,7 +98,7 @@ class AddressDetailForm extends StatelessWidget {
                               resolvedAddress?.displayAddress ??
                                   AddressPickerStrings.unresolvedAddress,
                               style: AppTextStyles.headingSmall.copyWith(
-                                color: AppColors.textPrimary,
+                                color: SoftMinimalismColors.ink,
                                 fontWeight: FontWeight.w800,
                               ),
                             ),
@@ -189,7 +189,7 @@ class _AddressTextField extends StatelessWidget {
         Text(
           label,
           style: AppTextStyles.labelMedium.copyWith(
-            color: AppColors.textPrimary,
+            color: SoftMinimalismColors.ink,
             fontWeight: FontWeight.w800,
           ),
         ),
@@ -203,22 +203,25 @@ class _AddressTextField extends StatelessWidget {
               ? TextInputAction.newline
               : TextInputAction.next,
           style: AppTextStyles.bodyMedium.copyWith(
-            color: AppColors.textPrimary,
+            color: SoftMinimalismColors.ink,
           ),
           decoration: InputDecoration(
             hintText: hint,
             errorText: errorText,
             errorMaxLines: 3,
             counterText: '',
-            prefixIcon: Icon(icon, color: AppColors.textSecondary),
+            prefixIcon: Icon(icon, color: SoftMinimalismColors.muted),
             filled: true,
-            fillColor: AppColors.bgLight,
+            fillColor: SoftMinimalismColors.background,
             hintStyle: AppTextStyles.bodyMedium.copyWith(
-              color: AppColors.textMuted,
+              color: SoftMinimalismColors.muted,
             ),
-            border: _fieldBorder(AppColors.border),
-            enabledBorder: _fieldBorder(AppColors.border),
-            focusedBorder: _fieldBorder(AppColors.accent, width: 1.5),
+            border: _fieldBorder(SoftMinimalismColors.outline),
+            enabledBorder: _fieldBorder(SoftMinimalismColors.outline),
+            focusedBorder: _fieldBorder(
+              SoftMinimalismColors.accent,
+              width: 1.5,
+            ),
             errorBorder: _fieldBorder(AppColors.error),
             focusedErrorBorder: _fieldBorder(AppColors.error, width: 1.5),
           ),
@@ -250,7 +253,7 @@ class _InlineNotice extends StatelessWidget {
           child: Text(
             message,
             style: AppTextStyles.bodySmall.copyWith(
-              color: AppColors.textSecondary,
+              color: SoftMinimalismColors.muted,
               fontWeight: FontWeight.w600,
             ),
           ),

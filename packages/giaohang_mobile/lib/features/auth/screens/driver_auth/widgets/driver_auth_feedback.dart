@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../driver/screens/widgets/driver_ui_tokens.dart';
 import 'package:giaohang_design/giaohang_design.dart';
 
 class DriverAuthNotice extends StatelessWidget {
@@ -12,16 +13,16 @@ class DriverAuthNotice extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = error ? AppColors.error : AppColors.textSecondary;
+    final color = error ? DriverColors.error : DriverColors.textSecondary;
     return Semantics(
       liveRegion: error,
       child: Container(
         padding: const EdgeInsets.all(AppSpacing.md),
         decoration: BoxDecoration(
           color: error
-              ? AppColors.error.withValues(alpha: 0.06)
-              : AppColors.bgLight,
-          borderRadius: AppRadius.md,
+              ? DriverColors.error.withValues(alpha: 0.06)
+              : DriverColors.bgLight,
+          borderRadius: DriverRadius.md,
         ),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -36,7 +37,7 @@ class DriverAuthNotice extends StatelessWidget {
               child: Text(
                 message,
                 style: AppTextStyles.bodySmall.copyWith(
-                  color: AppColors.textSecondary,
+                  color: DriverColors.textSecondary,
                 ),
               ),
             ),
@@ -64,13 +65,13 @@ class DriverAuthButton extends StatelessWidget {
   Widget build(BuildContext context) => FilledButton(
     onPressed: loading ? null : onPressed,
     style: FilledButton.styleFrom(
-      backgroundColor: AppColors.accent,
-      foregroundColor: AppColors.primary,
-      disabledBackgroundColor: AppColors.accent.withValues(alpha: 0.5),
-      disabledForegroundColor: AppColors.textPrimary,
+      backgroundColor: DriverColors.accent,
+      foregroundColor: DriverColors.primary,
+      disabledBackgroundColor: DriverColors.accent.withValues(alpha: 0.5),
+      disabledForegroundColor: DriverColors.textPrimary,
       minimumSize: const Size.fromHeight(52),
       padding: const EdgeInsets.all(AppSpacing.lg),
-      shape: const RoundedRectangleBorder(borderRadius: AppRadius.md),
+      shape: const RoundedRectangleBorder(borderRadius: DriverRadius.full),
       textStyle: AppTextStyles.labelLarge,
     ),
     child: Row(
@@ -81,7 +82,7 @@ class DriverAuthButton extends StatelessWidget {
             dimension: 18,
             child: CircularProgressIndicator(
               strokeWidth: 2,
-              color: AppColors.primary,
+              color: DriverColors.primary,
               semanticsLabel: loadingLabel ?? label,
             ),
           ),

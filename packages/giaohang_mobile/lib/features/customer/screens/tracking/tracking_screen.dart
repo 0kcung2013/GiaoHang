@@ -16,6 +16,7 @@ import '../../../../core/models/order_status_log_model.dart';
 import '../../../../core/providers/customer_providers.dart';
 import '../../../../core/providers/location_providers.dart';
 import '../../../../core/services/osrm_service.dart';
+import '../../../../core/theme/mobile_ui_style.dart';
 import '../../../../core/utils/delivery_traffic_route_analyzer.dart';
 import '../../../delivery_eta/widgets/order_eta_panel.dart';
 import '../../../delivery_eta/order_eta_strings.dart';
@@ -94,49 +95,85 @@ class _TrackingScreenState extends ConsumerState<TrackingScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final layout = _TrackingLayout.fromWidth(constraints.maxWidth);
-        final trackingCode = _trackingCode;
+    return Theme(
+      data: _trackingTheme(context),
+      child: ColoredBox(
+        color: SoftMinimalismColors.background,
+        child: SizedBox.expand(
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final layout = _TrackingLayout.fromWidth(constraints.maxWidth);
+              final trackingCode = _trackingCode;
 
-        return SingleChildScrollView(
-          physics: const BouncingScrollPhysics(),
-          padding: EdgeInsets.fromLTRB(
-            layout.horizontalPadding,
-            layout.topPadding,
-            layout.horizontalPadding,
-            AppSpacing.xl2,
-          ),
-          child: Center(
-            child: ConstrainedBox(
-              constraints: BoxConstraints(maxWidth: layout.maxContentWidth),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const _TrackingHeader(),
-                  SizedBox(height: layout.headerGap),
-                  _SearchCard(
-                    controller: _searchController,
-                    onSearch: _submitSearch,
+              return SingleChildScrollView(
+                physics: const BouncingScrollPhysics(),
+                padding: EdgeInsets.fromLTRB(
+                  layout.horizontalPadding,
+                  layout.topPadding,
+                  layout.horizontalPadding,
+                  AppSpacing.xl2,
+                ),
+                child: Center(
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(
+                      maxWidth: layout.maxContentWidth,
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const _TrackingHeader(),
+                        SizedBox(height: layout.headerGap),
+                        _SearchCard(
+                          controller: _searchController,
+                          onSearch: _submitSearch,
+                          hasLookup: trackingCode != null,
+                        ),
+                        SizedBox(height: layout.sectionGap),
+                        if (trackingCode == null)
+                          const _TrackingMessageCard(
+                            icon: Icons.inventory_2_outlined,
+                            title: 'Nhập mã đơn hàng',
+                            message:
+                                'Tra cứu bằng mã vận đơn để xem trạng thái giao hàng hiện tại.',
+                          )
+                        else
+                          _TrackingLookupResult(trackingCode: trackingCode),
+                      ],
+                    ),
                   ),
-                  SizedBox(height: layout.sectionGap),
-                  if (trackingCode == null)
-                    const _TrackingMessageCard(
-                      icon: Icons.search_rounded,
-                      title: 'Nhập mã đơn hàng',
-                      message:
-                          'Tra cứu bằng mã vận đơn để xem trạng thái giao hàng hiện tại.',
-                    )
-                  else
-                    _TrackingLookupResult(trackingCode: trackingCode),
-                ],
-              ),
-            ),
+                ),
+              );
+            },
           ),
-        );
-      },
+        ),
+      ),
     );
   }
+}
+
+ThemeData _trackingTheme(BuildContext context) {
+  final theme = Theme.of(context);
+  return theme.copyWith(
+    extensions: [
+      ...theme.extensions.values.where(
+        (extension) => extension is! MobileUiStyle,
+      ),
+      const MobileUiStyle(
+        primary: SoftMinimalismColors.ink,
+        bgLight: SoftMinimalismColors.background,
+        bgWarm: SoftMinimalismColors.tint,
+        border: SoftMinimalismColors.outline,
+        borderFocus: SoftMinimalismColors.ink,
+        textPrimary: SoftMinimalismColors.ink,
+        textSecondary: SoftMinimalismColors.muted,
+        textMuted: SoftMinimalismColors.muted,
+        accent: SoftMinimalismColors.accent,
+        accentInk: SoftMinimalismColors.accentInk,
+        accentLight: SoftMinimalismColors.accentTint,
+        textOnAccent: SoftMinimalismColors.ink,
+      ),
+    ],
+  );
 }
 
 class _TrackingLookupResult extends ConsumerWidget {
@@ -218,21 +255,21 @@ class _TrackingLookupResult extends ConsumerWidget {
           isRefreshing: isRefreshing,
           onRefresh: refresh,
         ),
-        const SizedBox(height: AppSpacing.xl2),
+        const SizedBox(height: AppSpacing.md),
         if (order.canWaitForDriver) ...[
-          OrderAssignmentStatusCard(order: order),
-          const SizedBox(height: AppSpacing.xl2),
+          OrderAssignmentStatusCard(order: order, useSoftMinimalism: true),
+          const SizedBox(height: AppSpacing.md),
         ],
         if (shouldShowAssignedDriverForOrder(order)) ...[
-          AssignedDriverCard(orderId: order.id),
-          const SizedBox(height: AppSpacing.xl2),
+          AssignedDriverCard(orderId: order.id, compact: true),
+          const SizedBox(height: AppSpacing.md),
         ],
         if (CustomerPickupCodeCard.isRelevant(order)) ...[
           CustomerPickupCodeCard(
             key: ValueKey('handoff-${order.id}'),
             order: order,
           ),
-          const SizedBox(height: AppSpacing.xl2),
+          const SizedBox(height: AppSpacing.md),
         ],
         _TrackingTimeline(order: order),
         if (const {
@@ -240,17 +277,17 @@ class _TrackingLookupResult extends ConsumerWidget {
           'delivering',
           'delivered',
         }.contains(order.status)) ...[
-          const SizedBox(height: AppSpacing.xl2),
+          const SizedBox(height: AppSpacing.md),
           CustomerDeliveryProofSection(
             orderId: order.id,
             orderStatus: order.status,
           ),
         ],
         if (order.status == 'delivered') ...[
-          const SizedBox(height: AppSpacing.xl2),
+          const SizedBox(height: AppSpacing.md),
           OrderReviewSection(order: order),
         ],
-        const SizedBox(height: AppSpacing.xl2),
+        const SizedBox(height: AppSpacing.md),
         _PackageInfoCard(order: order),
       ],
     );
@@ -300,9 +337,9 @@ class _TrackingLayout {
 
     return const _TrackingLayout(
       horizontalPadding: AppSpacing.screenH,
-      topPadding: AppSpacing.xl2,
-      headerGap: AppSpacing.lg,
-      sectionGap: AppSpacing.xl2 + AppSpacing.xs,
+      topPadding: AppSpacing.md,
+      headerGap: AppSpacing.xl,
+      sectionGap: AppSpacing.lg,
       maxContentWidth: double.infinity,
     );
   }

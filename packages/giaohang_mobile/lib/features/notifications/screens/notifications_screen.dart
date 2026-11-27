@@ -1,4 +1,5 @@
 import 'dart:async';
+import '../../../core/theme/mobile_ui_style.dart';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -42,20 +43,20 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
         notificationsAsync.valueOrNull?.any((item) => !item.isRead) ?? false;
 
     return Scaffold(
-      backgroundColor: AppColors.bgLight,
+      backgroundColor: MobileUiStyle.of(context).bgLight,
       appBar: AppBar(
         title: Text(
           NotificationStrings.screenTitle,
           style: AppTextStyles.headingMedium.copyWith(
-            color: AppColors.textPrimary,
+            color: MobileUiStyle.of(context).textPrimary,
             fontWeight: FontWeight.w700,
           ),
         ),
-        backgroundColor: AppColors.bgCard,
-        surfaceTintColor: AppColors.bgCard,
+        backgroundColor: MobileUiStyle.of(context).bgCard,
+        surfaceTintColor: MobileUiStyle.of(context).bgCard,
         elevation: 0,
         scrolledUnderElevation: 0,
-        iconTheme: const IconThemeData(color: AppColors.textPrimary),
+        iconTheme: IconThemeData(color: MobileUiStyle.of(context).textPrimary),
         actions: [
           if (hasUnread)
             TextButton(
@@ -68,16 +69,16 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                 child: Text(
                   NotificationStrings.markAllRead,
                   style: AppTextStyles.labelMedium.copyWith(
-                    color: AppColors.accent,
+                    color: MobileUiStyle.of(context).accentInk,
                   ),
                 ),
               ),
             ),
           const SizedBox(width: AppSpacing.sm),
         ],
-        bottom: const PreferredSize(
+        bottom: PreferredSize(
           preferredSize: Size.fromHeight(1),
-          child: Divider(height: 1, color: AppColors.border),
+          child: Divider(height: 1, color: MobileUiStyle.of(context).border),
         ),
       ),
       body: notificationsAsync.when(
@@ -158,12 +159,14 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           behavior: SnackBarBehavior.floating,
-          backgroundColor: AppColors.primary,
-          shape: const RoundedRectangleBorder(borderRadius: AppRadius.md),
+          backgroundColor: MobileUiStyle.of(context).primary,
+          shape: RoundedRectangleBorder(
+            borderRadius: MobileUiStyle.of(context).radius.md,
+          ),
           content: Text(
             NotificationStrings.markReadError,
             style: AppTextStyles.bodySmall.copyWith(
-              color: AppColors.textOnDark,
+              color: MobileUiStyle.of(context).textOnDark,
             ),
           ),
         ),
@@ -223,7 +226,7 @@ class _NotificationInboxBody extends StatelessWidget {
             : AppSpacing.xl;
 
         return RefreshIndicator(
-          color: AppColors.accent,
+          color: MobileUiStyle.of(context).accent,
           onRefresh: onRefresh,
           child: ListView(
             physics: const AlwaysScrollableScrollPhysics(),
@@ -303,13 +306,19 @@ class _InboxSectionHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = emphasized ? AppColors.accent : AppColors.textSecondary;
+    final color = emphasized
+        ? MobileUiStyle.of(context).accent
+        : MobileUiStyle.of(context).textSecondary;
     return Semantics(
       header: true,
       child: Row(
         children: [
           if (emphasized) ...[
-            const Icon(Icons.bolt_rounded, color: AppColors.accent, size: 20),
+            Icon(
+              Icons.bolt_rounded,
+              color: MobileUiStyle.of(context).accent,
+              size: 20,
+            ),
             const SizedBox(width: AppSpacing.xs),
           ],
           Expanded(
@@ -324,7 +333,7 @@ class _InboxSectionHeader extends StatelessWidget {
           Text(
             '$count',
             style: AppTextStyles.labelSmall.copyWith(
-              color: AppColors.textMuted,
+              color: MobileUiStyle.of(context).textMuted,
               fontWeight: FontWeight.w700,
               letterSpacing: 0,
             ),
@@ -341,19 +350,19 @@ class _SignedOutNotificationsView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.bgLight,
+      backgroundColor: MobileUiStyle.of(context).bgLight,
       appBar: AppBar(
         title: Text(
           NotificationStrings.screenTitle,
           style: AppTextStyles.headingMedium,
         ),
-        backgroundColor: AppColors.bgCard,
+        backgroundColor: MobileUiStyle.of(context).bgCard,
       ),
       body: Center(
         child: Text(
           NotificationStrings.signInRequired,
           style: AppTextStyles.bodyMedium.copyWith(
-            color: AppColors.textSecondary,
+            color: MobileUiStyle.of(context).textSecondary,
           ),
         ),
       ),

@@ -1,4 +1,5 @@
 import 'dart:async';
+import '../../../core/theme/mobile_ui_style.dart';
 import 'package:flutter/material.dart';
 import 'package:giaohang_design/giaohang_design.dart';
 import 'package:giaohang_domain/giaohang_domain.dart';
@@ -205,8 +206,8 @@ class _ProgressSheet extends StatelessWidget {
     return FractionallySizedBox(
       heightFactor: 0.86,
       child: DecoratedBox(
-        decoration: const BoxDecoration(
-          color: AppColors.bgLight,
+        decoration: BoxDecoration(
+          color: MobileUiStyle.of(context).bgLight,
           borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
           boxShadow: AppShadow.elevated,
         ),
@@ -219,10 +220,12 @@ class _ProgressSheet extends StatelessWidget {
                 AppSpacing.sm,
                 AppSpacing.md,
               ),
-              decoration: const BoxDecoration(
-                color: AppColors.bgCard,
+              decoration: BoxDecoration(
+                color: MobileUiStyle.of(context).bgCard,
                 borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-                border: Border(bottom: BorderSide(color: AppColors.border)),
+                border: Border(
+                  bottom: BorderSide(color: MobileUiStyle.of(context).border),
+                ),
               ),
               child: Row(
                 children: [
@@ -231,7 +234,7 @@ class _ProgressSheet extends StatelessWidget {
                     height: 44,
                     decoration: BoxDecoration(
                       color: statusColor.withValues(alpha: 0.1),
-                      borderRadius: AppRadius.md,
+                      borderRadius: MobileUiStyle.of(context).radius.md,
                     ),
                     child: Icon(statusIcon, color: statusColor),
                   ),
@@ -270,7 +273,7 @@ class _ProgressSheet extends StatelessWidget {
                     _ContentCard(
                       title: 'Kết quả xử lý',
                       body: resolution!,
-                      color: AppColors.success,
+                      color: MobileUiStyle.of(context).success,
                     ),
                   ],
                   if (events != null) ...[
@@ -311,7 +314,7 @@ class _StatusCard extends StatelessWidget {
       padding: const EdgeInsets.all(AppSpacing.lg),
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.08),
-        borderRadius: AppRadius.lg,
+        borderRadius: MobileUiStyle.of(context).radius.lg,
         border: Border.all(color: color.withValues(alpha: 0.24)),
       ),
       child: Row(
@@ -322,7 +325,7 @@ class _StatusCard extends StatelessWidget {
           Text(
             OrderHelpUi.dateTime(updatedAt),
             style: AppTextStyles.labelSmall.copyWith(
-              color: AppColors.textSecondary,
+              color: MobileUiStyle.of(context).textSecondary,
             ),
           ),
         ],
@@ -343,10 +346,11 @@ class _ContentCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(AppSpacing.lg),
       decoration: BoxDecoration(
-        color: AppColors.bgCard,
-        borderRadius: AppRadius.lg,
+        color: MobileUiStyle.of(context).bgCard,
+        borderRadius: MobileUiStyle.of(context).radius.lg,
         border: Border.all(
-          color: color?.withValues(alpha: 0.3) ?? AppColors.border,
+          color:
+              color?.withValues(alpha: 0.3) ?? MobileUiStyle.of(context).border,
         ),
       ),
       child: Column(
@@ -357,7 +361,7 @@ class _ContentCard extends StatelessWidget {
           Text(
             body,
             style: AppTextStyles.bodyMedium.copyWith(
-              color: AppColors.textSecondary,
+              color: MobileUiStyle.of(context).textSecondary,
             ),
           ),
         ],

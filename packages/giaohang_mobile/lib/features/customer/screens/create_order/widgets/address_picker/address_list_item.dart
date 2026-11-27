@@ -16,7 +16,7 @@ class AddressListItem extends StatelessWidget {
     this.note,
     this.badge,
     this.trailing,
-    this.accentColor = AppColors.accent,
+    this.accentColor = SoftMinimalismColors.accent,
   });
 
   final IconData icon;
@@ -44,7 +44,7 @@ class AddressListItem extends StatelessWidget {
             padding: const EdgeInsets.all(AppSpacing.lg),
             decoration: BoxDecoration(
               borderRadius: AppRadius.xl,
-              border: Border.all(color: AppColors.border),
+              border: Border.all(color: SoftMinimalismColors.outline),
               boxShadow: AppShadow.subtle,
             ),
             child: Row(
@@ -70,7 +70,7 @@ class AddressListItem extends StatelessWidget {
                             child: Text(
                               title,
                               style: AppTextStyles.labelLarge.copyWith(
-                                color: AppColors.textPrimary,
+                                color: SoftMinimalismColors.ink,
                                 fontWeight: FontWeight.w800,
                               ),
                             ),
@@ -82,13 +82,13 @@ class AddressListItem extends StatelessWidget {
                                 vertical: AppSpacing.xs,
                               ),
                               decoration: const BoxDecoration(
-                                color: AppColors.accentLight,
+                                color: SoftMinimalismColors.accentTint,
                                 borderRadius: AppRadius.full,
                               ),
                               child: Text(
                                 badge!,
                                 style: AppTextStyles.labelSmall.copyWith(
-                                  color: AppColors.accent,
+                                  color: SoftMinimalismColors.accent,
                                   fontWeight: FontWeight.w800,
                                 ),
                               ),
@@ -101,7 +101,7 @@ class AddressListItem extends StatelessWidget {
                         maxLines: 3,
                         overflow: TextOverflow.ellipsis,
                         style: AppTextStyles.bodyMedium.copyWith(
-                          color: AppColors.textPrimary,
+                          color: SoftMinimalismColors.ink,
                           height: 1.4,
                         ),
                       ),
@@ -112,7 +112,7 @@ class AddressListItem extends StatelessWidget {
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                           style: AppTextStyles.bodySmall.copyWith(
-                            color: AppColors.textSecondary,
+                            color: SoftMinimalismColors.muted,
                           ),
                         ),
                       ],
@@ -124,7 +124,7 @@ class AddressListItem extends StatelessWidget {
                             const Icon(
                               Icons.notes_rounded,
                               size: 16,
-                              color: AppColors.textMuted,
+                              color: SoftMinimalismColors.muted,
                             ),
                             const SizedBox(width: AppSpacing.xs),
                             Expanded(
@@ -133,7 +133,7 @@ class AddressListItem extends StatelessWidget {
                                 maxLines: 2,
                                 overflow: TextOverflow.ellipsis,
                                 style: AppTextStyles.bodySmall.copyWith(
-                                  color: AppColors.textSecondary,
+                                  color: SoftMinimalismColors.muted,
                                 ),
                               ),
                             ),

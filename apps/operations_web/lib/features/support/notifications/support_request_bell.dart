@@ -8,7 +8,8 @@ import 'support_request_alerts_controller.dart';
 import 'support_request_inbox.dart';
 
 class SupportRequestBell extends StatelessWidget {
-  const SupportRequestBell({super.key});
+  const SupportRequestBell({super.key, this.foregroundColor});
+  final Color? foregroundColor;
 
   @override
   Widget build(BuildContext context) {
@@ -20,7 +21,7 @@ class SupportRequestBell extends StatelessWidget {
           : SupportRequestAlertStrings.title,
       style: IconButton.styleFrom(
         minimumSize: const Size(48, 48),
-        foregroundColor: AppColors.primary,
+        foregroundColor: foregroundColor ?? AppColors.primary,
       ),
       onPressed: controller == null
           ? null

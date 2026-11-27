@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:giaohang_design/giaohang_design.dart';
+import '../constants/journey_palette.dart';
 import '../constants/journey_strings.dart';
 
 class JourneyEmptyState extends StatelessWidget {
@@ -23,20 +24,22 @@ class JourneyEmptyState extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(AppSpacing.lg),
             decoration: BoxDecoration(
-              color: AppColors.info.withValues(alpha: .08),
+              color: JourneyPalette.accent.withValues(alpha: .08),
               borderRadius: AppRadius.lg,
             ),
             child: const Icon(
               Icons.route_rounded,
               size: 32,
-              color: AppColors.info,
+              color: JourneyPalette.accent,
             ),
           ),
           const SizedBox(height: AppSpacing.lg),
           Text(
             title,
             textAlign: TextAlign.center,
-            style: AppTextStyles.headingSmall,
+            style: AppTextStyles.headingSmall.copyWith(
+              color: JourneyPalette.ink,
+            ),
           ),
           if (subtitle != null) ...[
             const SizedBox(height: AppSpacing.sm),
@@ -44,7 +47,7 @@ class JourneyEmptyState extends StatelessWidget {
               subtitle!,
               textAlign: TextAlign.center,
               style: AppTextStyles.bodySmall.copyWith(
-                color: AppColors.textSecondary,
+                color: JourneyPalette.inkSecondary,
               ),
             ),
           ],

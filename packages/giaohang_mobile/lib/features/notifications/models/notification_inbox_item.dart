@@ -85,7 +85,7 @@ bool _isActionRequired(
   NotificationModel notification,
   NotificationAudience audience,
 ) {
-  if (notification.isRead) {
+  if (notification.isRead || notification.type == NotificationTypes.system) {
     return false;
   }
 
@@ -107,6 +107,9 @@ NotificationVisualKind _visualKindFor(NotificationModel notification) {
   if (notification.reviewCaseId != null) {
     return NotificationVisualKind.caseManagement;
   }
+  if (notification.type == NotificationTypes.system) {
+    return NotificationVisualKind.system;
+  }
   final title = notification.title.toLowerCase();
 
   if (title.contains('huỷ') || title.contains('hủy')) {
@@ -124,7 +127,6 @@ NotificationVisualKind _visualKindFor(NotificationModel notification) {
   return switch (notification.type) {
     final value when NotificationTypes.isCaseManagement(value) =>
       NotificationVisualKind.caseManagement,
-    NotificationTypes.system => NotificationVisualKind.system,
     NotificationTypes.promotion => NotificationVisualKind.promotion,
     _ => NotificationVisualKind.orderProgress,
   };

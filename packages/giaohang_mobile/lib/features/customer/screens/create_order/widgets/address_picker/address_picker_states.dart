@@ -18,7 +18,7 @@ class AddressLoadingList extends StatelessWidget {
         decoration: BoxDecoration(
           color: AppColors.bgCard,
           borderRadius: AppRadius.xl,
-          border: Border.all(color: AppColors.border),
+          border: Border.all(color: SoftMinimalismColors.outline),
         ),
         child: const Center(child: AddressInlineLoading()),
       ),
@@ -41,14 +41,14 @@ class AddressInlineLoading extends StatelessWidget {
         children: [
           const Icon(
             Icons.more_horiz_rounded,
-            color: AppColors.accent,
+            color: SoftMinimalismColors.accent,
             size: 24,
           ),
           const SizedBox(width: AppSpacing.sm),
           Text(
             label ?? AddressPickerStrings.loadingList,
             style: AppTextStyles.bodySmall.copyWith(
-              color: AppColors.textSecondary,
+              color: SoftMinimalismColors.muted,
               fontWeight: FontWeight.w600,
             ),
           ),
@@ -86,17 +86,17 @@ class AddressEmptyState extends StatelessWidget {
               width: 72,
               height: 72,
               decoration: const BoxDecoration(
-                color: AppColors.accentLight,
+                color: SoftMinimalismColors.accentTint,
                 shape: BoxShape.circle,
               ),
-              child: Icon(icon, color: AppColors.accent, size: 32),
+              child: Icon(icon, color: SoftMinimalismColors.accent, size: 32),
             ),
             const SizedBox(height: AppSpacing.lg),
             Text(
               title,
               textAlign: TextAlign.center,
               style: AppTextStyles.headingSmall.copyWith(
-                color: AppColors.textPrimary,
+                color: SoftMinimalismColors.ink,
                 fontWeight: FontWeight.w800,
               ),
             ),
@@ -105,7 +105,7 @@ class AddressEmptyState extends StatelessWidget {
               description,
               textAlign: TextAlign.center,
               style: AppTextStyles.bodyMedium.copyWith(
-                color: AppColors.textSecondary,
+                color: SoftMinimalismColors.muted,
               ),
             ),
             if (actionLabel != null && onAction != null) ...[
@@ -115,9 +115,9 @@ class AddressEmptyState extends StatelessWidget {
                 icon: const Icon(Icons.add_location_alt_rounded),
                 label: Text(actionLabel!),
                 style: OutlinedButton.styleFrom(
-                  foregroundColor: AppColors.accent,
+                  foregroundColor: SoftMinimalismColors.accentInk,
                   minimumSize: const Size(180, 50),
-                  side: const BorderSide(color: AppColors.accent),
+                  side: const BorderSide(color: SoftMinimalismColors.accent),
                   shape: const RoundedRectangleBorder(
                     borderRadius: AppRadius.full,
                   ),
@@ -176,7 +176,7 @@ class AddressCacheWarning extends StatelessWidget {
             child: Text(
               message,
               style: AppTextStyles.bodySmall.copyWith(
-                color: AppColors.textSecondary,
+                color: SoftMinimalismColors.muted,
                 fontWeight: FontWeight.w600,
               ),
             ),

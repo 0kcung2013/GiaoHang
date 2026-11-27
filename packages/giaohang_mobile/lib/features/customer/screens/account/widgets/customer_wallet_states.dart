@@ -16,7 +16,7 @@ class CustomerWalletLoadingCard extends StatelessWidget {
         decoration: BoxDecoration(
           color: AppColors.bgCard,
           borderRadius: AppRadius.xl2,
-          border: Border.all(color: AppColors.border),
+          border: Border.all(color: SoftMinimalismColors.outline),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -47,7 +47,7 @@ class _Skeleton extends StatelessWidget {
       width: width,
       height: height,
       decoration: const BoxDecoration(
-        color: AppColors.border,
+        color: SoftMinimalismColors.outline,
         borderRadius: AppRadius.sm,
       ),
     );
@@ -80,7 +80,7 @@ class CustomerWalletErrorCard extends StatelessWidget {
           Text(
             'Chưa tải được số dư',
             style: AppTextStyles.labelLarge.copyWith(
-              color: AppColors.textPrimary,
+              color: SoftMinimalismColors.ink,
             ),
           ),
           const SizedBox(height: AppSpacing.sm),
@@ -88,7 +88,9 @@ class CustomerWalletErrorCard extends StatelessWidget {
             onPressed: onRetry,
             icon: const Icon(Icons.refresh_rounded),
             label: const Text('Thử lại'),
-            style: TextButton.styleFrom(foregroundColor: AppColors.accent),
+            style: TextButton.styleFrom(
+              foregroundColor: SoftMinimalismColors.accent,
+            ),
           ),
         ],
       ),

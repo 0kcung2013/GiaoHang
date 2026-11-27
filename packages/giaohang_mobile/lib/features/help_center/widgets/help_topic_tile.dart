@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../core/theme/mobile_ui_style.dart';
 import 'package:giaohang_design/giaohang_design.dart';
 
 import '../help_center_strings.dart';
@@ -12,10 +13,10 @@ class HelpTopicTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Material(
-    color: AppColors.bgCard,
-    shape: const RoundedRectangleBorder(
-      borderRadius: AppRadius.lg,
-      side: BorderSide(color: AppColors.border),
+    color: MobileUiStyle.of(context).bgCard,
+    shape: RoundedRectangleBorder(
+      borderRadius: MobileUiStyle.of(context).radius.lg,
+      side: BorderSide(color: MobileUiStyle.of(context).border),
     ),
     clipBehavior: Clip.antiAlias,
     child: ExpansionTile(
@@ -32,11 +33,13 @@ class HelpTopicTile extends StatelessWidget {
       ),
       shape: const Border(),
       collapsedShape: const Border(),
-      iconColor: AppColors.accent,
-      collapsedIconColor: AppColors.textSecondary,
+      iconColor: MobileUiStyle.of(context).accent,
+      collapsedIconColor: MobileUiStyle.of(context).textSecondary,
       title: Text(
         topic.question,
-        style: AppTextStyles.labelLarge.copyWith(color: AppColors.textPrimary),
+        style: AppTextStyles.labelLarge.copyWith(
+          color: MobileUiStyle.of(context).textPrimary,
+        ),
       ),
       children: [
         Align(
@@ -44,7 +47,7 @@ class HelpTopicTile extends StatelessWidget {
           child: Text(
             topic.answer,
             style: AppTextStyles.bodyMedium.copyWith(
-              color: AppColors.textSecondary,
+              color: MobileUiStyle.of(context).textSecondary,
             ),
           ),
         ),
@@ -54,7 +57,7 @@ class HelpTopicTile extends StatelessWidget {
           child: Text(
             HelpCenterStrings.stillNeedHelp,
             style: AppTextStyles.labelSmall.copyWith(
-              color: AppColors.textSecondary,
+              color: MobileUiStyle.of(context).textSecondary,
             ),
           ),
         ),
@@ -63,7 +66,7 @@ class HelpTopicTile extends StatelessWidget {
           child: TextButton.icon(
             onPressed: onChat,
             style: TextButton.styleFrom(
-              foregroundColor: AppColors.accent,
+              foregroundColor: MobileUiStyle.of(context).accentInk,
               textStyle: AppTextStyles.labelMedium,
               minimumSize: const Size(48, 48),
             ),

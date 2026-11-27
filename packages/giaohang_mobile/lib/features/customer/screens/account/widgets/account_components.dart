@@ -10,9 +10,9 @@ class CustomerAccountSurface extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
     decoration: BoxDecoration(
-      color: AppColors.bgCard,
-      borderRadius: AppRadius.lg,
-      border: Border.all(color: AppColors.border),
+      color: SoftMinimalismColors.surface,
+      borderRadius: SoftMinimalismRadius.card,
+      border: Border.all(color: SoftMinimalismColors.outline),
     ),
     clipBehavior: Clip.antiAlias,
     child: child,
@@ -42,14 +42,25 @@ class CustomerAccountAction extends StatelessWidget {
         vertical: AppSpacing.xs,
       ),
       minVerticalPadding: AppSpacing.md,
-      leading: Icon(
-        icon,
-        color: destructive ? AppColors.error : AppColors.primary,
+      leading: Container(
+        width: 40,
+        height: 40,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          color: destructive
+              ? AppColors.error.withValues(alpha: 0.08)
+              : SoftMinimalismColors.tint,
+        ),
+        child: Icon(
+          icon,
+          size: 20,
+          color: destructive ? AppColors.error : SoftMinimalismColors.ink,
+        ),
       ),
       title: Text(
         label,
         style: AppTextStyles.bodyMedium.copyWith(
-          color: destructive ? AppColors.error : AppColors.textPrimary,
+          color: destructive ? AppColors.error : SoftMinimalismColors.ink,
         ),
       ),
       subtitle: subtitle == null
@@ -59,7 +70,7 @@ class CustomerAccountAction extends StatelessWidget {
           ? null
           : const Icon(
               Icons.chevron_right_rounded,
-              color: AppColors.textSecondary,
+              color: SoftMinimalismColors.muted,
             ),
       onTap: onTap,
     ),
@@ -90,11 +101,13 @@ class CustomerAccountAvatar extends StatelessWidget {
         : (parts.first.characters.first + parts.last.characters.first)
               .toUpperCase();
     final fallback = ColoredBox(
-      color: AppColors.accentLight,
+      color: SoftMinimalismColors.tint,
       child: Center(
         child: Text(
           initials,
-          style: AppTextStyles.headingLarge.copyWith(color: AppColors.accent),
+          style: AppTextStyles.headingLarge.copyWith(
+            color: SoftMinimalismColors.ink,
+          ),
         ),
       ),
     );
@@ -128,7 +141,7 @@ class CustomerAccountState extends StatelessWidget {
       children: [
         const Icon(
           Icons.person_outline_rounded,
-          color: AppColors.textSecondary,
+          color: SoftMinimalismColors.muted,
           size: 32,
         ),
         const SizedBox(height: AppSpacing.md),
@@ -159,7 +172,7 @@ Future<bool> confirmCustomerAccountAction(
       isScrollControlled: true,
       backgroundColor: AppColors.bgCard,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+        borderRadius: SoftMinimalismRadius.sheet,
       ),
       builder: (context) => SafeArea(
         top: false,
@@ -177,9 +190,10 @@ Future<bool> confirmCustomerAccountAction(
               const SizedBox(height: AppSpacing.xl),
               FilledButton(
                 style: FilledButton.styleFrom(
-                  backgroundColor: AppColors.accent,
-                  foregroundColor: AppColors.textOnAccent,
+                  backgroundColor: SoftMinimalismColors.accent,
+                  foregroundColor: SoftMinimalismColors.ink,
                   minimumSize: const Size.fromHeight(52),
+                  shape: const StadiumBorder(),
                 ),
                 onPressed: () => Navigator.pop(context, true),
                 child: Text(confirm),

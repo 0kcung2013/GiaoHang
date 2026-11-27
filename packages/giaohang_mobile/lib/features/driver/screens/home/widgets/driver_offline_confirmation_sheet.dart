@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../widgets/driver_ui_tokens.dart';
 import 'package:giaohang_design/giaohang_design.dart';
 
 import '../driver_home_strings.dart';
@@ -9,10 +10,10 @@ Future<bool?> showDriverOfflineConfirmationSheet(
 }) => showModalBottomSheet<bool>(
   context: context,
   isScrollControlled: true,
-  backgroundColor: AppColors.bgCard,
+  backgroundColor: DriverColors.bgCard,
   constraints: const BoxConstraints(maxWidth: 560),
   shape: const RoundedRectangleBorder(
-    borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+    borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
   ),
   clipBehavior: Clip.antiAlias,
   builder: (_) =>
@@ -42,12 +43,12 @@ class DriverOfflineConfirmationSheet extends StatelessWidget {
               width: 56,
               height: 56,
               decoration: const BoxDecoration(
-                color: AppColors.accentLight,
-                borderRadius: AppRadius.lg,
+                color: DriverColors.accentLight,
+                borderRadius: DriverRadius.lg,
               ),
               child: const Icon(
                 Icons.power_settings_new_rounded,
-                color: AppColors.accent,
+                color: DriverColors.accent,
                 size: 28,
               ),
             ),
@@ -56,7 +57,7 @@ class DriverOfflineConfirmationSheet extends StatelessWidget {
           Text(
             DriverHomeStrings.offlineConfirmTitle,
             style: AppTextStyles.headingLarge.copyWith(
-              color: AppColors.textPrimary,
+              color: DriverColors.textPrimary,
             ),
           ),
           const SizedBox(height: AppSpacing.sm),
@@ -65,7 +66,7 @@ class DriverOfflineConfirmationSheet extends StatelessWidget {
                 ? DriverHomeStrings.offlineActiveOrderConfirmMessage
                 : DriverHomeStrings.offlineConfirmMessage,
             style: AppTextStyles.bodyMedium.copyWith(
-              color: AppColors.textSecondary,
+              color: DriverColors.textSecondary,
             ),
           ),
           const SizedBox(height: AppSpacing.xl2),
@@ -74,10 +75,12 @@ class DriverOfflineConfirmationSheet extends StatelessWidget {
             style: FilledButton.styleFrom(
               minimumSize: const Size.fromHeight(52),
               padding: const EdgeInsets.all(AppSpacing.lg),
-              backgroundColor: AppColors.primary,
-              foregroundColor: AppColors.textOnDark,
+              backgroundColor: DriverColors.primary,
+              foregroundColor: DriverColors.textOnDark,
               textStyle: AppTextStyles.labelLarge,
-              shape: const RoundedRectangleBorder(borderRadius: AppRadius.lg),
+              shape: const RoundedRectangleBorder(
+                borderRadius: DriverRadius.full,
+              ),
             ),
             child: const Text(DriverHomeStrings.offlineConfirmAction),
           ),
@@ -86,7 +89,7 @@ class DriverOfflineConfirmationSheet extends StatelessWidget {
             onPressed: () => Navigator.of(context).pop(false),
             style: TextButton.styleFrom(
               minimumSize: const Size.fromHeight(48),
-              foregroundColor: AppColors.textPrimary,
+              foregroundColor: DriverColors.textPrimary,
               textStyle: AppTextStyles.labelLarge,
             ),
             child: const Text(DriverHomeStrings.offlineKeepAction),

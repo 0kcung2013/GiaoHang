@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../driver/screens/widgets/driver_ui_tokens.dart';
 import 'package:giaohang_design/giaohang_design.dart';
 import '../driver_auth_strings.dart';
 
@@ -27,17 +28,17 @@ class DriverRegistrationProgress extends StatelessWidget {
         Text(
           '${DriverAuthStrings.step(current, total)} · $title',
           style: AppTextStyles.labelMedium.copyWith(
-            color: AppColors.textSecondary,
+            color: DriverColors.textSecondary,
           ),
         ),
         const SizedBox(height: AppSpacing.md),
         ClipRRect(
-          borderRadius: AppRadius.full,
+          borderRadius: DriverRadius.full,
           child: LinearProgressIndicator(
             value: current / total,
             minHeight: 3,
-            color: AppColors.accent,
-            backgroundColor: AppColors.border,
+            color: DriverColors.accent,
+            backgroundColor: DriverColors.border,
             semanticsLabel: DriverAuthStrings.step(current, total),
           ),
         ),

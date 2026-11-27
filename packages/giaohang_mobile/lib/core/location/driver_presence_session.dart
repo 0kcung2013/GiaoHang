@@ -78,7 +78,7 @@ class DriverPresenceSession {
     if (_disposed || location.isTracking) return;
     try {
       location.startTracking(
-        distanceFilterMeters: 10,
+        distanceFilterMeters: 0,
         onPosition: (p) => unawaited(_accept(p)),
         onError: (_) {
           if (!_disposed) {
@@ -156,7 +156,8 @@ class DriverPresenceSession {
         p.longitude.abs() > 180 ||
         !p.accuracy.isFinite ||
         p.accuracy < 0 ||
-        p.accuracy > PhysicalGpsPolicy.onlineAccuracyMeters) {
+        p.accuracy >
+            PhysicalGpsPolicy.onlineAccuracyLimit(isWeb: location.isWeb)) {
       _set(DriverPresenceStatus.inaccurate);
       _healthGeneration++;
       return;
@@ -166,6 +167,7 @@ class DriverPresenceSession {
       capturedAt: p.timestamp,
       accuracy: p.accuracy,
       onlinePresence: true,
+      isWeb: location.isWeb,
     )) {
       _set(DriverPresenceStatus.stale);
       _healthGeneration++;
@@ -193,6 +195,7 @@ class DriverPresenceSession {
             capturedAt: p.timestamp,
             accuracy: p.accuracy,
             onlinePresence: true,
+            isWeb: location.isWeb,
           )) {
         syncedAt = _clock();
         _set(DriverPresenceStatus.ready);

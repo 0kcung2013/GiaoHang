@@ -12,12 +12,16 @@ import '../../../../order_contact/widgets/order_contact_chat_sheet.dart';
 import 'assigned_driver_detail_sheet.dart';
 import 'driver_card_actions.dart';
 
-/// Card tài xế kiểu Grab/ShopeeFood trên màn tracking.
-/// Dùng [assignedDriverProvider] (RPC public profile + fallback).
+/// Hồ sơ tài xế đang phụ trách đơn hàng.
 class AssignedDriverCard extends ConsumerWidget {
-  const AssignedDriverCard({super.key, required this.orderId});
+  const AssignedDriverCard({
+    super.key,
+    required this.orderId,
+    this.compact = false,
+  });
 
   final String orderId;
+  final bool compact;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -25,27 +29,49 @@ class AssignedDriverCard extends ConsumerWidget {
     final cached = driverAsync.valueOrNull;
 
     if (cached != null) {
-      return _DriverProfileCard(driver: cached, orderId: orderId);
+      return _DriverProfileCard(
+        driver: cached,
+        orderId: orderId,
+        compact: compact,
+      );
     }
 
     return driverAsync.when(
-      loading: () => const _DriverCardShell(child: _DriverCardSkeleton()),
-      error: (_, _) => const _DriverCardShell(child: _DriverWaitingMessage()),
+      loading: () => _DriverCardShell(
+        compact: compact,
+        child: const _DriverCardSkeleton(),
+      ),
+      error: (_, _) => _DriverCardShell(
+        compact: compact,
+        child: const _DriverWaitingMessage(),
+      ),
       data: (driver) {
         if (driver == null) {
-          return const _DriverCardShell(child: _DriverWaitingMessage());
+          return _DriverCardShell(
+            compact: compact,
+            child: const _DriverWaitingMessage(),
+          );
         }
-        return _DriverProfileCard(driver: driver, orderId: orderId);
+        return _DriverProfileCard(
+          driver: driver,
+          orderId: orderId,
+          compact: compact,
+        );
       },
     );
   }
 }
 
 class _DriverProfileCard extends StatelessWidget {
-  const _DriverProfileCard({required this.driver, required this.orderId});
+  const _DriverProfileCard({
+    required this.driver,
+    required this.orderId,
+    required this.compact,
+  });
 
   final DriverModel driver;
   final String orderId;
+  final bool compact;
 
   @override
   Widget build(BuildContext context) {
@@ -66,7 +92,18 @@ class _DriverProfileCard extends StatelessWidget {
       stage: OrderContactStage.general,
     );
 
+    final displayName = Text(
+      name,
+      style: AppTextStyles.headingSmall.copyWith(
+        color: compact ? SoftMinimalismColors.ink : AppColors.textPrimary,
+      ),
+      maxLines: compact ? null : 1,
+      overflow: compact ? null : TextOverflow.ellipsis,
+    );
+
     return _DriverCardShell(
+      compact: compact,
+      showHeading: !compact,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -75,6 +112,7 @@ class _DriverProfileCard extends StatelessWidget {
               context,
               driver,
               onChat: openChat,
+              useSoftMinimalism: compact,
             ),
             borderRadius: AppRadius.md,
             child: Row(
@@ -86,22 +124,24 @@ class _DriverProfileCard extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Row(
-                        children: [
-                          Expanded(
-                            child: Text(
-                              name,
-                              style: AppTextStyles.headingSmall.copyWith(
-                                color: AppColors.textPrimary,
-                              ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ),
-                          const SizedBox(width: AppSpacing.sm),
-                          _RatingChip(driver: driver),
-                        ],
-                      ),
+                      if (compact)
+                        Wrap(
+                          spacing: AppSpacing.sm,
+                          runSpacing: AppSpacing.xs,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          children: [
+                            displayName,
+                            _RatingChip(driver: driver),
+                          ],
+                        )
+                      else
+                        Row(
+                          children: [
+                            Expanded(child: displayName),
+                            const SizedBox(width: AppSpacing.sm),
+                            _RatingChip(driver: driver),
+                          ],
+                        ),
                       const SizedBox(height: AppSpacing.xs),
                       if (vehicleLine.isNotEmpty)
                         Text(
@@ -156,6 +196,7 @@ class _DriverProfileCard extends StatelessWidget {
                   icon: Icons.phone_rounded,
                   label: 'Gọi',
                   filled: true,
+                  toned: compact,
                   enabled: hasPhone,
                   onTap: hasPhone
                       ? () => launchDriverTel(context, phone)
@@ -168,6 +209,7 @@ class _DriverProfileCard extends StatelessWidget {
                   icon: Icons.chat_bubble_outline_rounded,
                   label: 'Nhắn tin',
                   filled: false,
+                  toned: compact,
                   enabled: true,
                   onTap: openChat,
                 ),
@@ -181,9 +223,15 @@ class _DriverProfileCard extends StatelessWidget {
 }
 
 class _DriverCardShell extends StatelessWidget {
-  const _DriverCardShell({required this.child});
+  const _DriverCardShell({
+    required this.child,
+    required this.compact,
+    this.showHeading = true,
+  });
 
   final Widget child;
+  final bool compact;
+  final bool showHeading;
 
   @override
   Widget build(BuildContext context) {
@@ -192,38 +240,44 @@ class _DriverCardShell extends StatelessWidget {
       padding: const EdgeInsets.all(AppSpacing.lg),
       decoration: BoxDecoration(
         color: AppColors.bgCard,
-        borderRadius: AppRadius.lg,
-        border: Border.all(color: AppColors.border),
-        boxShadow: AppShadow.card,
+        borderRadius: compact ? SoftMinimalismRadius.card : AppRadius.lg,
+        border: Border.all(
+          color: compact ? SoftMinimalismColors.outline : AppColors.border,
+        ),
+        boxShadow: compact ? null : AppShadow.card,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Container(
-                width: 36,
-                height: 36,
-                decoration: BoxDecoration(
-                  color: AppColors.info.withValues(alpha: 0.12),
-                  borderRadius: AppRadius.sm,
+          if (showHeading) ...[
+            Row(
+              children: [
+                Container(
+                  width: 36,
+                  height: 36,
+                  decoration: BoxDecoration(
+                    color: AppColors.info.withValues(alpha: 0.12),
+                    borderRadius: AppRadius.sm,
+                  ),
+                  child: const Icon(
+                    Icons.delivery_dining_rounded,
+                    color: AppColors.info,
+                    size: 20,
+                  ),
                 ),
-                child: const Icon(
-                  Icons.delivery_dining_rounded,
-                  color: AppColors.info,
-                  size: 20,
+                const SizedBox(width: AppSpacing.md),
+                Expanded(
+                  child: Text(
+                    'Tài xế của bạn',
+                    style: AppTextStyles.headingSmall.copyWith(
+                      color: AppColors.textPrimary,
+                    ),
+                  ),
                 ),
-              ),
-              const SizedBox(width: AppSpacing.md),
-              Text(
-                'Tài xế của bạn',
-                style: AppTextStyles.headingSmall.copyWith(
-                  color: AppColors.textPrimary,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: AppSpacing.lg),
+              ],
+            ),
+            const SizedBox(height: AppSpacing.lg),
+          ],
           child,
         ],
       ),

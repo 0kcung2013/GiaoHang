@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../widgets/driver_ui_tokens.dart';
 import 'package:giaohang_design/giaohang_design.dart';
 
 import '../driver_home_strings.dart';
@@ -17,14 +18,14 @@ class DriverHomeBanner extends StatelessWidget {
         : DriverHomeStrings.bannerOfflineSubtitle;
 
     return Material(
-      color: AppColors.bgCard,
+      color: DriverColors.bgCard,
       shape: const RoundedRectangleBorder(
-        borderRadius: AppRadius.lg,
-        side: BorderSide(color: AppColors.border),
+        borderRadius: DriverRadius.lg,
+        side: BorderSide(color: DriverColors.border),
       ),
       child: InkWell(
         onTap: canOpenMenu ? scaffold!.openDrawer : null,
-        borderRadius: AppRadius.lg,
+        borderRadius: DriverRadius.lg,
         child: Padding(
           padding: const EdgeInsets.symmetric(
             horizontal: AppSpacing.md,
@@ -37,13 +38,15 @@ class DriverHomeBanner extends StatelessWidget {
                 height: AppSpacing.xl3,
                 decoration: BoxDecoration(
                   color: isOnline
-                      ? AppColors.success.withValues(alpha: 0.12)
-                      : AppColors.bgLight,
-                  borderRadius: AppRadius.md,
+                      ? DriverColors.success.withValues(alpha: 0.12)
+                      : DriverColors.bgLight,
+                  borderRadius: DriverRadius.md,
                 ),
                 child: Icon(
                   isOnline ? Icons.wifi_rounded : Icons.wifi_off_rounded,
-                  color: isOnline ? AppColors.primary : AppColors.textSecondary,
+                  color: isOnline
+                      ? DriverColors.primary
+                      : DriverColors.textSecondary,
                   size: 18,
                 ),
               ),
@@ -52,7 +55,7 @@ class DriverHomeBanner extends StatelessWidget {
                 child: Text(
                   label,
                   style: AppTextStyles.labelMedium.copyWith(
-                    color: AppColors.primary,
+                    color: DriverColors.primary,
                   ),
                 ),
               ),
@@ -60,7 +63,7 @@ class DriverHomeBanner extends StatelessWidget {
                 const SizedBox(width: AppSpacing.sm),
                 const Icon(
                   Icons.chevron_right_rounded,
-                  color: AppColors.textSecondary,
+                  color: DriverColors.textSecondary,
                 ),
               ],
             ],

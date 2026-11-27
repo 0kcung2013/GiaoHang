@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../widgets/driver_ui_tokens.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 
@@ -99,10 +100,10 @@ class FreePickMapCanvas extends StatelessWidget {
                   'OpenStreetMap contributors',
                   style: AppTextStyles.labelSmall.copyWith(
                     fontSize: 9,
-                    color: AppColors.textSecondary,
+                    color: DriverColors.textSecondary,
                   ),
                 ),
-                backgroundColor: AppColors.bgCard.withValues(alpha: 0.86),
+                backgroundColor: DriverColors.bgCard.withValues(alpha: 0.86),
               ),
           ],
         ),
@@ -117,7 +118,7 @@ class FreePickMapCanvas extends StatelessWidget {
                   '${FreePickStrings.currentLocation}. '
                   '${FreePickStrings.radiusSemantics(searchRadiusMeters)}',
               child: Material(
-                color: AppColors.info,
+                color: DriverColors.info,
                 shape: const CircleBorder(),
                 elevation: 4,
                 child: InkWell(
@@ -128,7 +129,7 @@ class FreePickMapCanvas extends StatelessWidget {
                     height: 52,
                     child: Icon(
                       Icons.my_location_rounded,
-                      color: AppColors.textOnAccent,
+                      color: DriverColors.textOnAccent,
                     ),
                   ),
                 ),
@@ -154,10 +155,10 @@ class FreePickMapCanvas extends StatelessWidget {
             bottom: AppSpacing.xl2 + 6,
             child: DecoratedBox(
               decoration: BoxDecoration(
-                color: AppColors.bgCard.withValues(alpha: 0.94),
-                borderRadius: AppRadius.full,
+                color: DriverColors.bgCard.withValues(alpha: 0.94),
+                borderRadius: DriverRadius.full,
                 border: Border.all(
-                  color: AppColors.info.withValues(alpha: 0.34),
+                  color: DriverColors.info.withValues(alpha: 0.34),
                 ),
                 boxShadow: AppShadow.card,
               ),
@@ -174,8 +175,8 @@ class FreePickMapCanvas extends StatelessWidget {
                       height: 10,
                       decoration: BoxDecoration(
                         color: searchRadiusMeters > minimumRadiusMeters
-                            ? AppColors.accent
-                            : AppColors.info,
+                            ? DriverColors.accent
+                            : DriverColors.info,
                         shape: BoxShape.circle,
                       ),
                     ),
@@ -183,7 +184,7 @@ class FreePickMapCanvas extends StatelessWidget {
                     Text(
                       FreePickStrings.radiusBadge(searchRadiusMeters),
                       style: AppTextStyles.labelSmall.copyWith(
-                        color: AppColors.textPrimary,
+                        color: DriverColors.textPrimary,
                         fontWeight: FontWeight.w700,
                       ),
                     ),
@@ -197,8 +198,8 @@ class FreePickMapCanvas extends StatelessWidget {
   }
 
   Color get _radiusColor => searchRadiusMeters > minimumRadiusMeters
-      ? AppColors.accent
-      : AppColors.info;
+      ? DriverColors.accent
+      : DriverColors.info;
 
   Marker _driverMarker(LatLng position) {
     return Marker(
@@ -207,7 +208,7 @@ class FreePickMapCanvas extends StatelessWidget {
       height: 46,
       child: const _MapPin(
         icon: Icons.navigation_rounded,
-        color: AppColors.success,
+        color: DriverColors.success,
         semanticLabel: 'Vị trí tài xế',
       ),
     );
@@ -225,7 +226,7 @@ class FreePickMapCanvas extends StatelessWidget {
         child: _OrderDot(
           key: ValueKey('free-pick-order-marker-${order.id}'),
           selected: selected,
-          color: selected ? AppColors.accent : AppColors.markerPickup,
+          color: selected ? DriverColors.accent : DriverColors.markerPickup,
           semanticLabel: selected
               ? 'Đang xem đơn ${order.trackingCode}'
               : 'Chọn đơn ${order.trackingCode}',
@@ -280,7 +281,7 @@ class _OrderDot extends StatelessWidget {
             color: color,
             shape: BoxShape.circle,
             border: Border.all(
-              color: AppColors.bgCard,
+              color: DriverColors.bgCard,
               width: selected ? 4 : 3,
             ),
             boxShadow: selected ? AppShadow.accentGlow : AppShadow.card,
@@ -289,7 +290,7 @@ class _OrderDot extends StatelessWidget {
               ? const Icon(
                   Icons.inventory_2_rounded,
                   size: 17,
-                  color: AppColors.textOnAccent,
+                  color: DriverColors.textOnAccent,
                 )
               : null,
         ),
@@ -317,10 +318,10 @@ class _MapPin extends StatelessWidget {
         decoration: BoxDecoration(
           color: color,
           shape: BoxShape.circle,
-          border: Border.all(color: AppColors.bgCard, width: 3),
+          border: Border.all(color: DriverColors.bgCard, width: 3),
           boxShadow: AppShadow.card,
         ),
-        child: Icon(icon, size: 20, color: AppColors.textOnAccent),
+        child: Icon(icon, size: 20, color: DriverColors.textOnAccent),
       ),
     );
   }

@@ -1,4 +1,5 @@
 import 'dart:async';
+import '../../../../core/theme/mobile_ui_style.dart';
 
 import 'package:flutter/material.dart';
 import 'package:giaohang_design/giaohang_design.dart';
@@ -30,7 +31,7 @@ Future<SupportTicket?> showParticipantSupportChatSheet(
     isScrollControlled: true,
     useSafeArea: true,
     backgroundColor: Colors.transparent,
-    barrierColor: AppColors.primary.withValues(alpha: 0.42),
+    barrierColor: MobileUiStyle.of(context).primary.withValues(alpha: 0.42),
     builder: (_) => SupportChatSheet(
       requesterId: requesterId,
       requesterRole: requesterRole,
@@ -463,7 +464,7 @@ class _SupportChatSheetState extends State<SupportChatSheet> {
         ? 'Chưa gửi'
         : OrderHelpUi.supportStatusLabel(ticket.status);
     final statusColor = ticket == null
-        ? AppColors.info
+        ? MobileUiStyle.of(context).info
         : OrderHelpUi.supportStatusColor(ticket.status);
     final keyboard = MediaQuery.viewInsetsOf(context).bottom;
 
@@ -473,7 +474,7 @@ class _SupportChatSheetState extends State<SupportChatSheet> {
         heightFactor: widget.embedded ? 1 : 0.94,
         child: Material(
           key: const Key('support-chat-sheet'),
-          color: AppColors.bgLight,
+          color: MobileUiStyle.of(context).bgLight,
           borderRadius: widget.embedded
               ? BorderRadius.zero
               : const BorderRadius.vertical(top: Radius.circular(24)),
