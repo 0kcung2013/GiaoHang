@@ -3,7 +3,6 @@ import '../../screens/widgets/driver_ui_tokens.dart';
 import 'package:giaohang_design/giaohang_design.dart';
 import 'package:latlong2/latlong.dart';
 
-import '../destination_picker_screen.dart';
 import '../dispatch_preferences.dart';
 import '../dispatch_preferences_strings.dart';
 import 'destination_route_map.dart';

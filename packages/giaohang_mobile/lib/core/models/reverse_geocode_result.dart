@@ -3,13 +3,26 @@ class ReverseGeocodeResult {
     required this.displayAddress,
     required this.rawDisplayName,
     this.houseNumber,
+    this.placeName,
   });
 
   final String displayAddress;
   final String rawDisplayName;
   final String? houseNumber;
+  final String? placeName;
 
   bool get hasHouseNumber => houseNumber?.trim().isNotEmpty == true;
+
+  String get placeAddress {
+    final name = placeName?.trim();
+    if (name == null || name.isEmpty) return displayAddress;
+    final key = name.toLowerCase();
+    final alreadyNamed = displayAddress
+        .toLowerCase()
+        .split(',')
+        .any((part) => part.trim() == key);
+    return alreadyNamed ? displayAddress : addressWithDetail(name);
+  }
 
   factory ReverseGeocodeResult.fromNominatimJson(Map<String, dynamic> json) {
     final rawDisplayName = json['display_name']?.toString().trim() ?? '';
@@ -71,6 +84,7 @@ class ReverseGeocodeResult {
           : rawDisplayName,
       rawDisplayName: rawDisplayName,
       houseNumber: houseNumber,
+      placeName: json['name']?.toString().trim(),
     );
   }
 

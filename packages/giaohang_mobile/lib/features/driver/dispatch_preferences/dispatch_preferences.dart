@@ -2,6 +2,12 @@ import 'package:latlong2/latlong.dart';
 
 enum DispatchMode { nearby, area, destination }
 
+class DispatchDestination {
+  const DispatchDestination(this.point, this.label);
+  final LatLng point;
+  final String label;
+}
+
 class OperatingArea {
   const OperatingArea({
     required this.id,

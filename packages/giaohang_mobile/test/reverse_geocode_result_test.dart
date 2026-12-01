@@ -5,6 +5,7 @@ void main() {
   group('ReverseGeocodeResult', () {
     test('preserves an OSM house number and formats a concise address', () {
       final result = ReverseGeocodeResult.fromNominatimJson({
+        'name': 'Đường Nguyễn Trãi',
         'display_name':
             '25A, Đường Nguyễn Trãi, Phường Bến Thành, Quận 1, Hồ Chí Minh, Việt Nam',
         'address': {
@@ -22,6 +23,7 @@ void main() {
         result.displayAddress,
         '25A, Đường Nguyễn Trãi, Phường Bến Thành, Quận 1, Hồ Chí Minh',
       );
+      expect(result.placeAddress, result.displayAddress);
       expect(
         result.addressWithDetail('Tầng 3'),
         'Tầng 3, 25A, Đường Nguyễn Trãi, Phường Bến Thành, Quận 1, Hồ Chí Minh',

@@ -44,13 +44,24 @@ class DispatchPreferencesStrings {
   static const searchAction = 'Tìm';
   static const searchEmpty = 'Không tìm thấy địa điểm. Thử từ khóa khác.';
   static const pickHint = 'Chạm bản đồ hoặc tìm địa điểm để chọn.';
+  static const resolvingDestination = 'Đang tìm địa chỉ…';
+  static const pinnedDestination = 'Điểm đã ghim trên bản đồ';
+  static const recenterMap = 'Về vị trí của tôi';
+  static const zoomIn = 'Phóng to bản đồ';
+  static const zoomOut = 'Thu nhỏ bản đồ';
+  static const mapAttribution = '© OpenStreetMap contributors';
   static const confirmDestination = 'Dùng điểm đến này';
+  static const recentDestinations = 'Điểm về gần đây';
+  static const recentDestinationsEmpty =
+      'Các điểm về đã lưu sẽ xuất hiện ở đây.';
+  static const recentDestinationsError = 'Chưa tải được điểm về gần đây.';
   static const destinationDuration =
       'Có hiệu lực 8 giờ; đến nơi hãy kết thúc chế độ.';
   static const expired = 'Đã hết thời gian · chưa nhận thêm lời mời';
   static const end = 'Kết thúc về điểm đến';
   static const save = 'Lưu chế độ';
-  static const saved = 'Đã cập nhật chế độ nhận đơn';
+  static String savedMode(String mode) => 'Đã lưu chế độ $mode.';
+  static const saveHistoryError = 'Chưa ghi được điểm về vào lịch sử.';
   static const retry = 'Thử lại';
   static const loadError = 'Chưa tải được chế độ nhận đơn.';
   static const saveError = 'Chưa lưu được chế độ. Vui lòng thử lại.';
@@ -61,6 +72,4 @@ class DispatchPreferencesStrings {
   static const routeError = 'Chưa tải được tuyến đường. Bạn có thể thử lại.';
   static const searchError = 'Chưa tìm được địa điểm. Vui lòng thử lại.';
   static const change = 'Thay đổi';
-  static String coordinates(double lat, double lng) =>
-      '${lat.toStringAsFixed(5)}, ${lng.toStringAsFixed(5)}';
 }

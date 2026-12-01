@@ -7,6 +7,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../core/providers/customer_providers.dart';
 import '../../../core/providers/location_providers.dart';
+import 'destination_history_store.dart';
 import 'destination_picker_screen.dart';
 import 'dispatch_preferences.dart';
 import 'dispatch_preferences_providers.dart';
@@ -31,6 +32,7 @@ class DispatchPreferencesScreen extends ConsumerStatefulWidget {
 
 class _DispatchPreferencesScreenState
     extends ConsumerState<DispatchPreferencesScreen> {
+  final _destinationHistory = DestinationHistoryStore();
   late DispatchMode _mode;
   late int? _deliveryLimit;
   String? _areaId;
@@ -51,50 +53,107 @@ class _DispatchPreferencesScreenState
     }
   }
 
-  Future<void> _save({bool end = false}) async {
-    setState(() {
-      _saving = true;
-      _error = null;
-    });
-    try {
-      final mode = end ? DispatchMode.nearby : _mode;
-      await ref
+  Future<void> _persist(DispatchMode mode, DispatchDestination? destination) =>
+      ref
           .read(dispatchPreferencesRepositoryProvider)
           .save(
             DispatchPreferences(
               mode: mode,
               areaId: mode == DispatchMode.area ? _areaId : null,
               destination: mode == DispatchMode.destination
-                  ? _destination?.point
+                  ? destination?.point
                   : null,
               destinationLabel: mode == DispatchMode.destination
-                  ? _destination?.label
+                  ? destination?.label
                   : null,
               nearbyDeliveryLimitMeters: _deliveryLimit,
             ),
           );
+
+  void _refreshPreferences() {
+    ref.invalidate(dispatchPreferencesProvider(widget.userId));
+    ref.invalidate(driverByUserIdProvider(widget.userId));
+    ref.invalidate(destinationUsageProvider(widget.userId));
+  }
+
+  String _saveErrorMessage(Object error) {
+    if (error is PostgrestException) {
+      if (error.message.contains('DISPATCH_OFFER_PENDING')) {
+        return DispatchPreferencesStrings.pendingOffer;
+      }
+      if (error.message.contains('DESTINATION_DAILY_LIMIT_REACHED')) {
+        if (mounted) ref.invalidate(destinationUsageProvider(widget.userId));
+        return DispatchPreferencesStrings.dailyLimitReached;
+      }
+    }
+    return DispatchPreferencesStrings.saveError;
+  }
+
+  Future<void> _openDestinationPicker(LatLng? origin) async {
+    final userId = widget.userId;
+    final picked = await Navigator.push<DispatchDestination>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => DestinationPickerScreen(
+          origin: origin,
+          loadRecentDestinations: () => _destinationHistory.load(userId),
+        ),
+      ),
+    );
+    if (!mounted || picked == null) return;
+
+    setState(() {
+      _destination = picked;
+      _error = null;
+    });
+  }
+
+  Future<void> _save({bool end = false}) async {
+    if (_saving) return;
+    final mode = end ? DispatchMode.nearby : _mode;
+    final destination = _destination;
+    final userId = widget.userId;
+    setState(() {
+      _saving = true;
+      _error = null;
+    });
+    try {
+      await _persist(mode, destination);
+      var message = DispatchPreferencesStrings.savedMode(
+        dispatchModeLabel(mode),
+      );
+      if (mode == DispatchMode.destination && destination != null) {
+        try {
+          await _destinationHistory.record(userId, destination);
+        } catch (_) {
+          message = '$message ${DispatchPreferencesStrings.saveHistoryError}';
+        }
+      }
       if (!mounted) return;
-      ref.invalidate(dispatchPreferencesProvider(widget.userId));
-      ref.invalidate(driverByUserIdProvider(widget.userId));
-      ref.invalidate(destinationUsageProvider(widget.userId));
-      if (!widget.embedded) Navigator.pop(context);
+      _refreshPreferences();
+      ScaffoldMessenger.of(context)
+        ..removeCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            content: Text(
+              message,
+              style: AppTextStyles.bodyMedium.copyWith(
+                color: DriverColors.textOnDark,
+              ),
+            ),
+            backgroundColor: DriverColors.success,
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      if (!widget.embedded &&
+          ModalRoute.of(context)?.isCurrent == true &&
+          Navigator.canPop(context)) {
+        Navigator.pop(context);
+      }
     } catch (error) {
       if (mounted) {
-        final quotaReached =
-            error is PostgrestException &&
-            error.message.contains('DESTINATION_DAILY_LIMIT_REACHED');
-        if (quotaReached) {
-          ref.invalidate(destinationUsageProvider(widget.userId));
-        }
-        setState(
-          () => _error =
-              error is PostgrestException &&
-                  error.message.contains('DISPATCH_OFFER_PENDING')
-              ? DispatchPreferencesStrings.pendingOffer
-              : quotaReached
-              ? DispatchPreferencesStrings.dailyLimitReached
-              : DispatchPreferencesStrings.saveError,
-        );
+        final message = _saveErrorMessage(error);
+        setState(() => _error = message);
       }
     } finally {
       if (mounted) setState(() => _saving = false);
@@ -150,19 +209,7 @@ class _DispatchPreferencesScreenState
                       expired:
                           widget.initial.expired &&
                           _destination?.point == widget.initial.destination,
-                      onPickDestination: () async {
-                        final picked =
-                            await Navigator.push<DispatchDestination>(
-                              context,
-                              MaterialPageRoute(
-                                builder: (_) =>
-                                    DestinationPickerScreen(origin: origin),
-                              ),
-                            );
-                        if (picked != null && mounted) {
-                          setState(() => _destination = picked);
-                        }
-                      },
+                      onPickDestination: () => _openDestinationPicker(origin),
                     ),
                     if (widget.initial.mode == DispatchMode.destination)
                       TextButton(

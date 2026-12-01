@@ -5,13 +5,41 @@ mở thành tab riêng, không còn nằm trên Tổng quan. Từ cập nhật U
 **Tổng quan** đứng đầu menu, sau đó là Chế độ nhận đơn. Thanh điều hướng dưới
 đã bỏ; mở các trang bằng menu trên thanh tiêu đề. Chỉ số tab và deep link giữ nguyên.
 
+## Màn Chọn điểm đến
+
+- Bản đồ chiếm vùng giữa ô tìm kiếm và thanh xác nhận. Kéo hoặc chụm để xem
+  quanh khu vực, rồi chạm để đặt ghim cam. Chạm lần nữa giữ khung nhìn và đổi
+  điểm đã chọn. Dấu xe trên bản đồ biểu thị vị trí của tài xế.
+- Kết quả tìm kiếm mở trên bản đồ. Chọn một kết quả để phóng tới địa chỉ đó.
+  Nút **Về vị trí của tôi** đưa khung nhìn về GPS đã có. Các nút zoom xuất hiện
+  khi bản đồ đủ cao. Chạm đặt ghim sẽ tra tên và địa chỉ bằng dịch vụ
+  `ReverseGeocodingService` hiện có. App hiển thị và lưu tên của ghim đang chọn.
+  Nếu tra thất bại, app dùng nhãn **Điểm đã ghim trên bản đồ**.
+- App tra sau một giây kể từ lần chạm cuối và dùng lại địa chỉ đã tra trong màn
+  chọn. Tọa độ được lưu từ chính vị trí ghim. Khi phát hành, lưu ý giới hạn lưu
+  lượng của [dịch vụ Nominatim công cộng](https://operations.osmfoundation.org/policies/nominatim/).
+- Mở **Điểm về gần đây** bằng nút lịch sử trên màn chọn, rồi chạm một mục để
+  đặt ghim và phóng tới điểm đó. Bấm **Dùng điểm đến này** để điền điểm vào
+  màn Chế độ nhận đơn.
+- **Lưu chế độ** gọi RPC `set_driver_dispatch_preferences`. Mỗi lần server xác
+  nhận thành công, app hiện tên chế độ vừa lưu. Điểm về được đưa lên đầu lịch
+  sử của tài khoản trên thiết bị, tối đa 10 điểm. Nếu hết lượt, đang có lời
+  mời hoặc lưu lỗi, app giữ điểm đã chọn và hiển thị lý do tại nút lưu.
+- Lịch sử dùng `SharedPreferences`, tách theo mã tài khoản. Sau khi đổi thiết bị
+  hoặc xóa dữ liệu app, danh sách bắt đầu lại từ lần lưu tiếp theo. Nếu ghi lịch
+  sử trên thiết bị thất bại, thông báo vẫn xác nhận chế độ đã lưu trên server.
+- Triển khai bằng bản phát hành Driver App. Luồng chọn dùng OpenStreetMap, tìm
+  kiếm Photon và preview OSRM. Nếu tìm kiếm lỗi, có thể chạm trực tiếp lên bản đồ.
+- Từ `packages/giaohang_mobile`, chạy `flutter test --no-pub
+  test/destination_picker_screen_test.dart test/destination_mode_daily_usage_test.dart`
+  để kiểm tra chọn ghim, dùng lại điểm cũ, thông báo lưu và xử lý khi hết lượt.
+
 ## UI gọn — 2026-11-21
 
 - Bỏ các chú thích mô tả mode, hướng dẫn chọn địa chỉ, thời hạn 8 giờ, bán kính
   2/3 km, áp dụng cho lời mời mới và dòng nhắc reset thường trực. Giữ nhãn trường,
   lựa chọn khoảng cách giao, số lượt thực tế, lỗi tải/lưu, hết hạn và hết lượt.
-- Placeholder điểm đến là **Chọn điểm đến**. Màn chọn điểm chỉ hiện địa chỉ khi
-  đã chọn, không dựng câu hướng dẫn dưới bản đồ. Bản đồ/tìm địa điểm giữ nguyên.
+- Placeholder điểm đến là **Chọn điểm đến**.
 - FreePick hiển thị phạm vi đang chọn thay câu hướng dẫn nhấn nút +. Form hồ sơ
   không lặp chú thích chờ Admin duyệt dưới từng trường; ngữ cảnh duyệt ở đầu
   yêu cầu vẫn giữ nguyên. Giới hạn nạp tiền, cảnh báo và xác nhận thao tác vẫn có.

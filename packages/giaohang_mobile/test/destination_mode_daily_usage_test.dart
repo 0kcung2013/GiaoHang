@@ -7,12 +7,15 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:giaohang_mobile/core/providers/customer_providers.dart';
+import 'package:giaohang_mobile/features/driver/dispatch_preferences/destination_history_store.dart';
+import 'package:giaohang_mobile/features/driver/dispatch_preferences/destination_picker_screen.dart';
 import 'package:giaohang_mobile/features/driver/dispatch_preferences/destination_usage.dart';
 import 'package:giaohang_mobile/features/driver/dispatch_preferences/dispatch_preferences.dart';
 import 'package:giaohang_mobile/features/driver/dispatch_preferences/dispatch_preferences_providers.dart';
 import 'package:giaohang_mobile/features/driver/dispatch_preferences/dispatch_preferences_screen.dart';
 import 'package:giaohang_mobile/features/driver/dispatch_preferences/dispatch_preferences_strings.dart';
 import 'package:latlong2/latlong.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'helpers/utraffic_capture_fonts.dart';
@@ -36,6 +39,7 @@ class _UsageRepository extends DispatchPreferencesRepository {
   bool failQuota = false;
   bool failLoad = false;
   int reads = 0;
+  int writes = 0;
   Completer<DestinationUsage>? pending;
 
   @override
@@ -47,6 +51,7 @@ class _UsageRepository extends DispatchPreferencesRepository {
 
   @override
   Future<void> save(DispatchPreferences preferences) async {
+    writes++;
     if (failQuota && preferences.mode == DispatchMode.destination) {
       throw const PostgrestException(
         message: 'DESTINATION_DAILY_LIMIT_REACHED',
@@ -90,6 +95,7 @@ Widget _screen(
 void main() {
   late SupabaseClient client;
   setUpAll(prepareUtrafficCaptureFonts);
+  setUp(() => SharedPreferences.setMockInitialValues({}));
   setUpAll(() {
     client = SupabaseClient(
       'https://example.supabase.co',
@@ -98,6 +104,75 @@ void main() {
     );
   });
   tearDownAll(() => client.dispose());
+
+  testWidgets(
+    'reuses destination history and confirms a successful mode save',
+    (tester) async {
+      final repository = _UsageRepository(client)..failQuota = true;
+      final history = DestinationHistoryStore();
+      const previous = DispatchDestination(
+        LatLng(10.921, 106.695),
+        'Chợ Bình Nhâm',
+      );
+      const latest = DispatchDestination(LatLng(11.08, 106.6), 'Nhà');
+      await history.record('driver', previous);
+      await history.record('driver', latest);
+      await tester.pumpWidget(_screen(repository, textScale: 1));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Nhà'));
+      await tester.pumpAndSettle();
+      expect(find.byType(DestinationPickerScreen), findsOneWidget);
+
+      await tester.tap(
+        find.byTooltip(DispatchPreferencesStrings.recentDestinations),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        find.text(DispatchPreferencesStrings.recentDestinations),
+        findsOneWidget,
+      );
+      await tester.tap(find.widgetWithText(ListTile, previous.label));
+      await tester.pumpAndSettle();
+      expect(find.byType(DestinationPickerScreen), findsOneWidget);
+      expect(find.text(previous.label), findsOneWidget);
+      await tester.tap(
+        find.text(DispatchPreferencesStrings.confirmDestination),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byType(DestinationPickerScreen), findsNothing);
+      expect(repository.writes, 0);
+      expect(find.text(previous.label), findsOneWidget);
+
+      final saveMode = find.text(DispatchPreferencesStrings.save);
+      final savedMessage = find.text(
+        DispatchPreferencesStrings.savedMode(
+          DispatchPreferencesStrings.destination,
+        ),
+      );
+      await tester.tap(saveMode);
+      await tester.pumpAndSettle();
+      expect(
+        find.text(DispatchPreferencesStrings.dailyLimitReached),
+        findsOneWidget,
+      );
+      expect(savedMessage, findsNothing);
+      expect(repository.saved, isNull);
+      expect((await history.load('driver')).first.label, latest.label);
+
+      repository.failQuota = false;
+      await tester.tap(saveMode);
+      await tester.pumpAndSettle();
+      expect(repository.saved?.mode, DispatchMode.destination);
+      expect(repository.saved?.destination, previous.point);
+      expect(repository.saved?.destinationLabel, previous.label);
+      expect((await history.load('driver')).map((entry) => entry.label), [
+        previous.label,
+        latest.label,
+      ]);
+      expect(savedMessage, findsOneWidget);
+      expect(repository.writes, 2);
+    },
+  );
 
   for (final size in [
     const Size(320, 568),

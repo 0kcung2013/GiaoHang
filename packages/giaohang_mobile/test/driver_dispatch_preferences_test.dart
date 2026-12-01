@@ -182,6 +182,14 @@ void main() {
       await tester.tap(find.text(DispatchPreferencesStrings.save));
       await tester.pumpAndSettle();
       expect(repository.saved?.nearbyDeliveryLimitMeters, 5000);
+      expect(
+        find.text(
+          DispatchPreferencesStrings.savedMode(
+            DispatchPreferencesStrings.nearby,
+          ),
+        ),
+        findsOneWidget,
+      );
       expect(repository.saved?.mode, DispatchMode.nearby);
       expect(
         find.text(DispatchPreferencesStrings.nearbyDescription),
