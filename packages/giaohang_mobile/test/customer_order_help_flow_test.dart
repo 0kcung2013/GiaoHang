@@ -1,4 +1,5 @@
 import 'package:giaohang_mobile/core/models/order_model.dart';
+import 'package:giaohang_mobile/features/notifications/widgets/in_app_notification_host.dart';
 import 'package:giaohang_mobile/features/order_help/data/customer_support_ticket_repository.dart';
 import 'package:giaohang_mobile/features/order_help/widgets/customer_order_help_flow.dart';
 import 'package:giaohang_mobile/features/risk_reports/data/participant_risk_report_query_repository.dart';
@@ -36,6 +37,14 @@ void main() {
     expect(support.created.single.subject, 'Giao hàng chậm');
     expect(riskCommand.submitCalls, 0);
     expect(find.text('Đơn hàng đã đứng yên hơn ba mươi phút.'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Đóng cuộc trò chuyện'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('support-chat-sheet')), findsNothing);
+    expect(
+      find.byKey(const Key('support-incoming-message-button')),
+      findsNothing,
+    );
   });
 
   testWidgets('routes a safety issue to the risk wizard', (tester) async {
@@ -122,6 +131,7 @@ Future<void> _pump(
 }) {
   return tester.pumpWidget(
     MaterialApp(
+      builder: (context, child) => InAppNotificationHost(child: child!),
       home: Scaffold(
         body: Builder(
           builder: (context) => TextButton(

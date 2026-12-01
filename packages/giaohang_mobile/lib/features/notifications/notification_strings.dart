@@ -28,4 +28,7 @@ class NotificationStrings {
   static const unreadEmptyMessage = 'Bạn đã xem hết các cập nhật quan trọng.';
 
   static const notificationTooltip = 'Thông báo';
+
+  static String unreadSupportMessages(int count) =>
+      'Có $count tin nhắn chưa đọc từ CSKH';
 }

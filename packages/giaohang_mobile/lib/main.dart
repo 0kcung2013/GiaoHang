@@ -14,6 +14,7 @@ import 'core/providers/location_providers.dart';
 import 'core/router.dart';
 import 'core/mobile_app_role.dart';
 import 'features/driver/screens/widgets/driver_stitch_theme.dart';
+import 'features/notifications/widgets/in_app_notification_host.dart';
 
 Future<void> runMobileApp(MobileAppRole role) async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -123,7 +124,15 @@ class _DeliveryAppState extends State<DeliveryApp> {
               useMaterial3: true,
               scaffoldBackgroundColor: AppColors.bgLight,
             ),
-      builder: DevicePreview.appBuilder,
+      builder: (context, child) {
+        return DevicePreview.appBuilder(
+          context,
+          InAppNotificationHost(
+            navigatorKey: _router.routerDelegate.navigatorKey,
+            child: child ?? const SizedBox.shrink(),
+          ),
+        );
+      },
       routerConfig: _router,
     );
   }

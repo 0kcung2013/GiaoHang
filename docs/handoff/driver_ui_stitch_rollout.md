@@ -105,3 +105,24 @@ trên thiết bị chỉ từ ảnh widget.
 Nếu cần khôi phục, revert các file trình bày trong danh mục và nhánh theme Driver
 ở `main.dart`, giữ các thay đổi Tài khoản/Ví/Đơn hàng đã được duyệt trước đó.
 Không rollback database hoặc thay dữ liệu để xử lý lỗi hiển thị.
+
+## Icon chat nổi CSKH trên Customer và Driver
+
+- Mặc định ẩn. Khi đăng nhập, app tải thông báo CSKH chưa đọc. Trong phiên làm
+  việc, Realtime cập nhật số tin và nút mở hồ sơ của tin chưa đọc mới nhất.
+- Nút ẩn trong lúc mở chat. Khi đóng hội thoại đã mở thành công, app đánh dấu
+  các thông báo được chọn của hồ sơ đó là đã đọc. Tin đến trong lúc chat đang
+  mở và tin của hồ sơ khác vẫn chờ xử lý. Nếu mở hồ sơ hoặc cập nhật đã đọc
+  thất bại, người dùng có thể thử lại từ nút nổi hoặc mục **Thông báo**.
+- Tin chưa đọc có thể liên quan đến đơn đã kết thúc. Hội thoại vẫn truy cập
+  được từ **Thông báo** sau khi đã đọc. Người dùng có thể kéo nút để đổi vị trí
+  hoặc thả vào vùng **Ẩn icon chat**. Tin đến tiếp theo sẽ hiện lại nút.
+  Khi mở phiên mới, app hiển thị các tin còn chưa đọc từ máy chủ.
+- Triển khai thay đổi bằng bản phát hành của từng app. Luồng dùng bảng
+  `notifications`, Realtime và hai loại tin `support_ticket_message`,
+  `risk_report_message`. Nếu chuông có phản hồi mà nút không hiện, kiểm tra
+  `is_read` và `support_ticket_id` hoặc `risk_report_id` của thông báo.
+- Chạy `flutter test test/in_app_notification_host_test.dart` trong
+  `packages/giaohang_mobile`. Khi kiểm tra bản phát hành, gửi phản hồi CSKH có
+  mã hồ sơ tới tài khoản Customer hoặc Driver rồi mở từ nút nổi, đóng chat và
+  kiểm tra lại thông báo đã đọc trong hộp thư.

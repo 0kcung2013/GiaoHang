@@ -19,6 +19,12 @@ khả dụng, tổng đã nhận và trạng thái của từng giao dịch theo
 Luồng rút tiền mô phỏng không tạo giao dịch. Nút sửa, lưu, hủy, tìm lại tài xế
 và thanh toán gọi các hành động hiện có.
 
+## Thông báo hỗ trợ
+
+Nút chat nổi mặc định ẩn và xuất hiện khi có phản hồi CSKH chưa đọc. Khách có
+thể xem lại hội thoại từ **Thông báo** hoặc **Tài khoản → Yêu cầu hỗ trợ**.
+Chi tiết triển khai và kiểm tra nằm trong [luồng thông báo dùng chung](driver_ui_stitch_rollout.md#icon-chat-nổi-cskh-trên-customer-và-driver).
+
 ## Kiểm tra
 
 Từ `packages/giaohang_mobile`, chạy kiểm tra tập trung.
