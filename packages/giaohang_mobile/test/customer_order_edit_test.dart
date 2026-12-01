@@ -56,43 +56,45 @@ class LegacyEditRoute extends OsrmService {
   );
 }
 
-Widget editHarness(FakeEditService service, {double scale = 1}) =>
-    ProviderScope(
-      overrides: [customerOrderEditServiceProvider.overrideWithValue(service)],
-      child: MaterialApp(
-        builder: (context, child) => MediaQuery(
-          data: MediaQuery.of(
-            context,
-          ).copyWith(textScaler: TextScaler.linear(scale)),
-          child: child!,
-        ),
-        home: Scaffold(
-          body: Builder(
-            builder: (context) => TextButton(
-              child: const Text('Open'),
-              onPressed: () => showModalBottomSheet<void>(
-                context: context,
-                isScrollControlled: true,
-                builder: (_) => RepaintBoundary(
-                  key: const Key('capture-edit'),
-                  child: OrderEditSheet(
-                    order: fixtureOrder(0),
-                    locationPicker:
-                        (context, pickup, current, reference) async =>
-                            const MapPickerResult(
-                              position: LatLng(10.8, 106.72),
-                              formattedAddress: 'Địa chỉ mới từ bản đồ',
-                              addressDetail: 'Số 10',
-                              deliveryNote: 'Cổng bên trái',
-                            ),
-                  ),
-                ),
+Widget editHarness(
+  CustomerOrderEditService service, {
+  double scale = 1,
+  OrderModel? order,
+}) => ProviderScope(
+  overrides: [customerOrderEditServiceProvider.overrideWithValue(service)],
+  child: MaterialApp(
+    builder: (context, child) => MediaQuery(
+      data: MediaQuery.of(
+        context,
+      ).copyWith(textScaler: TextScaler.linear(scale)),
+      child: child!,
+    ),
+    home: Scaffold(
+      body: Builder(
+        builder: (context) => TextButton(
+          child: const Text('Open'),
+          onPressed: () => showModalBottomSheet<void>(
+            context: context,
+            isScrollControlled: true,
+            builder: (_) => RepaintBoundary(
+              key: const Key('capture-edit'),
+              child: OrderEditSheet(
+                order: order ?? fixtureOrder(0),
+                locationPicker: (context, pickup, current, reference) async =>
+                    const MapPickerResult(
+                      position: LatLng(10.8, 106.72),
+                      formattedAddress: 'Địa chỉ mới từ bản đồ',
+                      addressDetail: 'Số 10',
+                      deliveryNote: 'Cổng bên trái',
+                    ),
               ),
             ),
           ),
         ),
       ),
-    );
+    ),
+  ),
+);
 
 void main() {
   setUpAll(prepareUtrafficCaptureFonts);
@@ -148,6 +150,39 @@ void main() {
     expect(find.byType(OrderEditSheet), findsOneWidget);
     expect(find.text('Nguyễn Minh Anh'), findsOneWidget);
   });
+
+  testWidgets('editing cargo saves even when JSON rounded a saved coordinate', (
+    tester,
+  ) async {
+    final stored = fixtureOrder(0).copyWith(pickupLat: 10.781234567890123);
+    final displayed = stored.copyWith(pickupLat: 10.7812345678901);
+    final service = CustomerOrderEditService(
+      invoke: (name, params) async {
+        expect(name, 'update_customer_order');
+        final changes = params['p_changes'] as Map<String, dynamic>;
+        final submittedLatitude = changes['pickup_lat'] ?? stored.pickupLat;
+        if (submittedLatitude != stored.pickupLat &&
+            changes['quoted_distance_m'] == null) {
+          throw Exception('ORDER_EDIT_QUOTE_REQUIRED');
+        }
+        expect(changes['item_name'], 'Hộp bánh mới');
+        return stored
+            .copyWith(itemName: changes['item_name'] as String)
+            .toJson();
+      },
+    );
+    await tester.pumpWidget(editHarness(service, order: displayed));
+    await tester.tap(find.text('Open'));
+    await tester.pumpAndSettle();
+    final itemName = find.byType(TextFormField).at(2);
+    await tester.ensureVisible(itemName);
+    await tester.enterText(itemName, 'Hộp bánh mới');
+    await tester.tap(find.text(OrderEditStrings.save));
+    await tester.pumpAndSettle();
+
+    expect(find.text(OrderEditStrings.routeRequired), findsNothing);
+    expect(find.byType(OrderEditSheet), findsNothing);
+  });
   test('only unassigned pending/confirmed orders can edit', () {
     final order = fixtureOrder(0);
     expect(canEditCustomerOrder(order), isTrue);
@@ -168,40 +203,78 @@ void main() {
       isFalse,
     );
   });
-  test(
-    'command sends optimistic version and location, never order ownership or finance fields',
-    () async {
-      final order = fixtureOrder(0);
-      Map<String, dynamic>? params;
-      final service = CustomerOrderEditService(
-        invoke: (name, p) async {
-          expect(name, 'update_customer_order');
-          params = p;
-          return order.toJson();
-        },
-      );
-      final draft = OrderEditDraft(
-        pickup: orderEditLocation(order, pickup: true),
-        delivery: orderEditLocation(order, pickup: false),
-        recipientName: 'Tên mới',
-        recipientPhone: '0901234567',
-        itemName: 'Bánh',
-        itemDescription: 'Giữ thẳng',
-        note: 'Gọi trước',
-      );
-      await service.save(order, draft, null);
-      final changes = params!['p_changes'] as Map;
-      expect(
-        params!['p_expected_updated_at'],
-        order.updatedAt.toUtc().toIso8601String(),
-      );
-      expect(changes['recipient_name'], 'Tên mới');
-      expect(changes.containsKey('driver_id'), isFalse);
-      expect(changes.containsKey('customer_id'), isFalse);
-      expect(changes.containsKey('delivery_fee'), isFalse);
-      expect(changes.containsKey('quoted_distance_m'), isFalse);
-    },
-  );
+  test('command sends the version and only changed location fields', () async {
+    final order = fixtureOrder(0);
+    Map<String, dynamic>? params;
+    final service = CustomerOrderEditService(
+      invoke: (name, p) async {
+        expect(name, 'update_customer_order');
+        params = p;
+        return order.toJson();
+      },
+    );
+    final delivery = orderEditLocation(order, pickup: false);
+    OrderEditDraft draftFor(MapPickerResult delivery) => OrderEditDraft(
+      pickup: orderEditLocation(order, pickup: true),
+      delivery: delivery,
+      recipientName: 'Tên mới',
+      recipientPhone: '0901234567',
+      itemName: 'Bánh',
+      itemDescription: 'Giữ thẳng',
+      note: 'Gọi trước',
+    );
+    const quote = OrderEditQuote(distanceMeters: 4000, deliveryFee: 28000);
+    await service.save(order, draftFor(delivery), quote);
+    final changes = params!['p_changes'] as Map;
+    expect(
+      params!['p_expected_updated_at'],
+      order.updatedAt.toUtc().toIso8601String(),
+    );
+    expect(changes, {
+      'recipient_name': 'Tên mới',
+      'recipient_phone': '0901234567',
+      'item_name': 'Bánh',
+      'item_description': 'Giữ thẳng',
+      'note': 'Gọi trước',
+    });
+
+    await service.save(
+      order,
+      draftFor(
+        MapPickerResult(
+          position: delivery.position,
+          formattedAddress: 'Địa chỉ mới',
+          addressDetail: '',
+          deliveryNote: '',
+        ),
+      ),
+      quote,
+    );
+    expect(params!['p_changes'], {
+      ...changes,
+      'delivery_address': 'Địa chỉ mới',
+    });
+
+    await service.save(
+      order,
+      draftFor(
+        MapPickerResult(
+          position: LatLng(10.8, order.deliveryLng),
+          formattedAddress: 'Địa chỉ mới',
+          addressDetail: '',
+          deliveryNote: '',
+        ),
+      ),
+      quote,
+    );
+    expect(params!['p_changes'], {
+      ...changes,
+      'delivery_address': 'Địa chỉ mới',
+      'delivery_lat': 10.8,
+      'quoted_distance_m': 4000.0,
+      'quoted_delivery_fee': 28000,
+    });
+  });
   test('server conflicts and paid fee errors are actionable', () async {
     final order = fixtureOrder(0);
     final draft = OrderEditDraft(
@@ -253,7 +326,10 @@ void main() {
       await tester.pumpAndSettle();
       expect(service.saves, 1);
       expect(service.saved!.pickup.position, const LatLng(10.8, 106.72));
-      expect(service.saved!.toJson()['note'], contains('Cổng bên trái'));
+      expect(
+        service.saved!.toJson(fixtureOrder(0))['note'],
+        contains('Cổng bên trái'),
+      );
       expect(find.byType(OrderEditSheet), findsNothing);
     },
   );

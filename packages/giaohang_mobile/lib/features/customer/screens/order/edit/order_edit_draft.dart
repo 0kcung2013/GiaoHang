@@ -32,31 +32,47 @@ class OrderEditDraft {
   final MapPickerResult pickup, delivery;
   final String recipientName, recipientPhone, itemName, itemDescription, note;
 
-  bool routeChanged(OrderModel order) =>
-      pickup.position.latitude != order.pickupLat ||
-      pickup.position.longitude != order.pickupLng ||
-      delivery.position.latitude != order.deliveryLat ||
-      delivery.position.longitude != order.deliveryLng;
+  bool routeChanged(OrderModel order) => _coordinateChanges(order).isNotEmpty;
 
-  Map<String, dynamic> toJson({double? distanceMeters, int? quotedFee}) => {
-    'pickup_address': pickup.address,
-    'pickup_lat': pickup.position.latitude,
-    'pickup_lng': pickup.position.longitude,
-    'delivery_address': delivery.address,
-    'delivery_lat': delivery.position.latitude,
-    'delivery_lng': delivery.position.longitude,
-    'recipient_name': recipientName.trim(),
-    'recipient_phone': recipientPhone.trim(),
-    'item_name': itemName.trim(),
-    'item_description': itemDescription.trim(),
-    'note': [
-      if (pickup.deliveryNote.trim().isNotEmpty)
-        '${OrderEditStrings.pickup}: ${pickup.deliveryNote.trim()}',
-      if (delivery.deliveryNote.trim().isNotEmpty)
-        '${OrderEditStrings.delivery}: ${delivery.deliveryNote.trim()}',
-      if (note.trim().isNotEmpty) note.trim(),
-    ].join('\n'),
-    'quoted_distance_m': ?distanceMeters,
-    'quoted_delivery_fee': ?quotedFee,
+  Map<String, double> _coordinateChanges(OrderModel order) => {
+    if (pickup.position.latitude != order.pickupLat)
+      'pickup_lat': pickup.position.latitude,
+    if (pickup.position.longitude != order.pickupLng)
+      'pickup_lng': pickup.position.longitude,
+    if (delivery.position.latitude != order.deliveryLat)
+      'delivery_lat': delivery.position.latitude,
+    if (delivery.position.longitude != order.deliveryLng)
+      'delivery_lng': delivery.position.longitude,
   };
+
+  Map<String, dynamic> toJson(
+    OrderModel order, {
+    double? distanceMeters,
+    int? quotedFee,
+  }) {
+    // Keep the stored precision of any coordinate read from JSON and left as-is.
+    final coordinates = _coordinateChanges(order);
+    return {
+      ...coordinates,
+      if (pickup.address != order.pickupAddress.trim())
+        'pickup_address': pickup.address,
+      if (delivery.address != order.deliveryAddress.trim())
+        'delivery_address': delivery.address,
+      'recipient_name': recipientName.trim(),
+      'recipient_phone': recipientPhone.trim(),
+      'item_name': itemName.trim(),
+      'item_description': itemDescription.trim(),
+      'note': [
+        if (pickup.deliveryNote.trim().isNotEmpty)
+          '${OrderEditStrings.pickup}: ${pickup.deliveryNote.trim()}',
+        if (delivery.deliveryNote.trim().isNotEmpty)
+          '${OrderEditStrings.delivery}: ${delivery.deliveryNote.trim()}',
+        if (note.trim().isNotEmpty) note.trim(),
+      ].join('\n'),
+      if (coordinates.isNotEmpty) ...{
+        'quoted_distance_m': ?distanceMeters,
+        'quoted_delivery_fee': ?quotedFee,
+      },
+    };
+  }
 }

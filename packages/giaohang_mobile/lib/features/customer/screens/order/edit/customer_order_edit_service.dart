@@ -75,10 +75,9 @@ class CustomerOrderEditService {
         'p_order_id': order.id,
         'p_expected_updated_at': order.updatedAt.toUtc().toIso8601String(),
         'p_changes': draft.toJson(
-          distanceMeters: draft.routeChanged(order)
-              ? quote?.distanceMeters
-              : null,
-          quotedFee: draft.routeChanged(order) ? quote?.deliveryFee : null,
+          order,
+          distanceMeters: quote?.distanceMeters,
+          quotedFee: quote?.deliveryFee,
         ),
       });
       final row = response is List ? response.single : response;

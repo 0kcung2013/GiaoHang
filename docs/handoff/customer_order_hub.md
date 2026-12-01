@@ -16,6 +16,9 @@ Triển khai ngày 2026-11-20 tại `packages/giaohang_mobile/lib/features/custo
   bằng bộ chọn địa chỉ hiện có, gồm bản đồ, tìm kiếm và địa chỉ đã lưu.
 - Đổi tọa độ phải bấm **Tính lại phí**, đọc phí giao, phí dịch vụ và tổng mới rồi lưu.
   Lỗi hoặc phiên bản đơn cũ giữ nguyên form để người dùng đọc và xử lý.
+- Sửa liên hệ, hàng hóa hoặc ghi chú có thể lưu ngay khi giữ nguyên điểm lấy/giao.
+  App chỉ gửi những trường địa chỉ hoặc tọa độ đã đổi. RPC giữ tọa độ gốc của
+  các trường được bỏ qua, kể cả khi tọa độ hiển thị đã được làm tròn qua JSON.
 - Khi bàn phím mở, nút lưu chuyển vào vùng cuộn để form dùng được trên màn hình ngang.
   Lưu thành công đóng form, cập nhật chi tiết/danh sách; không thêm toast thành công.
 
@@ -68,6 +71,8 @@ Các migration đã áp dụng vào project Supabase đã liên kết:
 Chạy migration trước khi cập nhật Customer App. Không có dependency, biến môi trường,
 secret, bucket hay Edge Function mới. Cần OSRM và pipeline dispatch hiện có hoạt động.
 Hot restart phiên Flutter để cập nhật code/provider; không cần tạo lại tài khoản.
+Với bản sửa lưu thông tin hàng hóa và liên hệ, chỉ cần cập nhật Customer App trên
+backend đã có `update_customer_order`.
 
 ## Kiểm tra và xử lý sự cố
 
