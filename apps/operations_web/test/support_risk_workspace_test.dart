@@ -7,27 +7,31 @@ import 'package:operations_web/features/risk_reports/widgets/risk_report_detail_
 
 void main() {
   for (final size in [const Size(882, 849), const Size(1280, 850)]) {
-    testWidgets('support sees journey action beside report evidence at $size', (
-      tester,
-    ) async {
-      await tester.binding.setSurfaceSize(size);
-      addTearDown(() => tester.binding.setSurfaceSize(null));
-      await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: _body(
-              orderStatus: 'delivering',
-              category: RiskCategory.contactIssue,
+    testWidgets(
+      'support opens journey evidence from reference details at $size',
+      (tester) async {
+        await tester.binding.setSurfaceSize(size);
+        addTearDown(() => tester.binding.setSurfaceSize(null));
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: _body(
+                orderStatus: 'delivering',
+                category: RiskCategory.contactIssue,
+              ),
             ),
           ),
-        ),
-      );
-      await tester.pumpAndSettle();
-      expect(find.text('Xem hành trình GPS').hitTestable(), findsOneWidget);
-    });
+        );
+        await tester.pumpAndSettle();
+        expect(find.text('Xem hành trình GPS'), findsNothing);
+        await _openReference(tester);
+        await tester.ensureVisible(find.text('Xem hành trình GPS'));
+        expect(find.text('Xem hành trình GPS').hitTestable(), findsOneWidget);
+      },
+    );
   }
   testWidgets(
-    'demo call survives tabs and responsive layout without deciding the order',
+    'demo call survives responsive layout without deciding the order',
     (tester) async {
       tester.view.physicalSize = const Size(1280, 850);
       tester.view.devicePixelRatio = 1;
@@ -46,9 +50,9 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
+      await _openReference(tester);
+      await tester.ensureVisible(find.byKey(const Key('risk-call-demo')));
       await tester.tap(find.byKey(const Key('risk-call-demo')));
-      await tester.pump();
-      await tester.tap(find.text('Trao đổi'));
       await tester.pump();
       tester.view.physicalSize = const Size(320, 568);
       await tester.pump(const Duration(seconds: 2));
@@ -58,34 +62,41 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
-  testWidgets('risk reply draft survives tab changes and narrow resize', (
-    tester,
-  ) async {
-    tester.view.physicalSize = const Size(1280, 850);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
-    await tester.pumpWidget(MaterialApp(home: Scaffold(body: _body())));
-    await tester.pumpAndSettle();
-    expect(find.byKey(const Key('risk-case-message-field')), findsNothing);
-    await tester.tap(find.text('Trao đổi'));
-    await tester.pumpAndSettle();
-    final field = find.byKey(const Key('risk-case-message-field'));
-    await tester.enterText(field, 'Đang xác minh thông tin người nhận.');
-    await tester.ensureVisible(find.text('Báo cáo'));
-    await tester.tap(find.text('Báo cáo'));
-    await tester.pumpAndSettle();
-    expect(field, findsNothing);
-    await tester.tap(find.text('Trao đổi'));
-    await tester.pumpAndSettle();
-    tester.view.physicalSize = const Size(375, 568);
-    await tester.pumpAndSettle();
-    expect(
-      tester.widget<TextField>(field).controller!.text,
-      'Đang xác minh thông tin người nhận.',
-    );
-    expect(tester.takeException(), isNull);
-  });
+  testWidgets(
+    'order action takes focus and collapsed conversation keeps the draft',
+    (tester) async {
+      tester.view.physicalSize = const Size(1280, 850);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      await tester.pumpWidget(MaterialApp(home: Scaffold(body: _body())));
+      await tester.pumpAndSettle();
+      expect(find.text('Hủy đơn cho Tài xế').hitTestable(), findsOneWidget);
+      expect(find.text('Liên hệ các bên'), findsNothing);
+      final field = find.byKey(const Key('risk-case-message-field'));
+      expect(field, findsNothing);
+      final conversation = find.text(RiskReportStrings.conversationTab);
+      await tester.ensureVisible(conversation);
+      await tester.tap(conversation);
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(field);
+      await tester.enterText(field, 'Đang xác minh thông tin người nhận.');
+      await tester.ensureVisible(conversation);
+      await tester.tap(conversation);
+      await tester.pumpAndSettle();
+      tester.view.physicalSize = const Size(375, 568);
+      await tester.pumpAndSettle();
+      expect(field, findsNothing);
+      await tester.ensureVisible(conversation);
+      await tester.tap(conversation);
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget<TextField>(field).controller!.text,
+        'Đang xác minh thông tin người nhận.',
+      );
+      expect(tester.takeException(), isNull);
+    },
+  );
   for (final viewport in [
     (size: const Size(375, 568), scale: 1.6),
     (size: const Size(882, 849), scale: 1.0),
@@ -117,8 +128,10 @@ void main() {
         expect(find.text('Hủy đơn cho Tài xế'), findsOneWidget);
         expect(find.text('Ghi chú nội bộ'), findsNothing);
         expect(find.text('Nội bộ'), findsNothing);
-        expect(find.text('Lịch sử xử lý'), findsOneWidget);
+        expect(find.text('Lịch sử xử lý'), findsNothing);
         expect(find.text('GH-10180'), findsNothing);
+        await _openReference(tester);
+        expect(find.text('Lịch sử xử lý'), findsOneWidget);
         await tester.ensureVisible(find.text('Thông tin đơn và liên hệ'));
         await tester.tap(find.text('Thông tin đơn và liên hệ'));
         await tester.pumpAndSettle();
@@ -127,14 +140,8 @@ void main() {
         await tester.ensureVisible(find.text('Thông tin đơn và liên hệ'));
         await tester.tap(find.text('Thông tin đơn và liên hệ'));
         await tester.pumpAndSettle();
-        final scroll = find.byType(SingleChildScrollView).first;
-        await tester.scrollUntilVisible(
-          find.text('Hủy đơn cho Tài xế'),
-          150,
-          scrollable: find
-              .descendant(of: scroll, matching: find.byType(Scrollable))
-              .first,
-        );
+        await tester.ensureVisible(find.text('Hủy đơn cho Tài xế'));
+        expect(find.text('Hủy đơn cho Tài xế').hitTestable(), findsOneWidget);
         await tester.tap(find.text('Hủy đơn cho Tài xế'));
         await tester.pumpAndSettle();
         expect(find.text('Hủy đơn cho Tài xế?'), findsOneWidget);
@@ -332,6 +339,71 @@ void main() {
     expect(sentVisibility, CaseMessageVisibility.public);
     expect(find.byType(SegmentedButton<CaseMessageVisibility>), findsNothing);
   });
+
+  testWidgets(
+    'conversation renders oldest message at top and newest at bottom',
+    (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: RiskCaseConversation(
+              messages: [
+                CaseMessage(
+                  id: 'm3',
+                  caseId: 'risk',
+                  senderId: 'driver',
+                  senderRole: 'driver',
+                  visibility: CaseMessageVisibility.public,
+                  body: 'Tin mới nhất 16:31',
+                  createdAt: DateTime(2026, 11, 30, 16, 31),
+                ),
+                CaseMessage(
+                  id: 'm1',
+                  caseId: 'risk',
+                  senderId: 'staff',
+                  senderRole: 'support',
+                  visibility: CaseMessageVisibility.public,
+                  body: 'Tin đầu tiên 10:47',
+                  createdAt: DateTime(2026, 11, 30, 10, 47),
+                ),
+                CaseMessage(
+                  id: 'm2',
+                  caseId: 'risk',
+                  senderId: 'staff',
+                  senderRole: 'support',
+                  visibility: CaseMessageVisibility.public,
+                  body: 'Tin giữa 16:30',
+                  createdAt: DateTime(2026, 11, 30, 16, 30),
+                ),
+              ],
+              currentUserId: 'staff',
+              canReply: true,
+              publicRecipient: 'tài xế',
+              allowInternal: false,
+              onSend: (_, _) async {},
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final firstY = tester.getTopLeft(find.text('Tin đầu tiên 10:47')).dy;
+      final middleY = tester.getTopLeft(find.text('Tin giữa 16:30')).dy;
+      final newestY = tester.getTopLeft(find.text('Tin mới nhất 16:31')).dy;
+      final replyFieldY = tester
+          .getTopLeft(find.byKey(const Key('risk-case-message-field')))
+          .dy;
+      expect(firstY, lessThan(middleY));
+      expect(middleY, lessThan(newestY));
+      expect(newestY, lessThan(replyFieldY));
+    },
+  );
+}
+
+Future<void> _openReference(WidgetTester tester) async {
+  final reference = find.text(RiskReportStrings.referenceDetails);
+  await tester.ensureVisible(reference);
+  await tester.tap(reference);
+  await tester.pumpAndSettle();
 }
 
 Widget _body({
@@ -393,7 +465,6 @@ Widget _body({
     canReply: owner == 'staff' && !status.isClosed,
     onSendMessage: (_, _) async {},
     events: const [],
-    error: null,
     onHoldBeforePickup: onHoldBeforePickup ?? () async {},
     onDecision: onDecision ?? (_, _) async {},
     onApproveReturn: (_) async {},

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:giaohang_design/giaohang_design.dart';
 
+import '../../../../support_reviews/twin/review_hud_theme.dart';
 import '../controllers/business_settings_controller.dart';
 import '../settings_strings.dart';
 
@@ -17,6 +18,7 @@ class SettingsDraftBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final enabled =
         controller.dirty && !controller.saving && !controller.loading;
     final action = FilledButton.icon(
@@ -27,9 +29,15 @@ class SettingsDraftBar extends StatelessWidget {
                 : onReview
           : null,
       style: FilledButton.styleFrom(
-        backgroundColor: AppColors.primary,
-        foregroundColor: AppColors.textOnDark,
-        textStyle: AppTextStyles.labelMedium,
+        backgroundColor: isDark ? ReviewHudColors.cyan : AppColors.primary,
+        foregroundColor: isDark
+            ? const Color(0xFF03101E)
+            : AppColors.textOnDark,
+        disabledBackgroundColor: isDark ? const Color(0x2200E5FF) : null,
+        disabledForegroundColor: isDark ? ReviewHudColors.textMuted : null,
+        textStyle: AppTextStyles.labelMedium.copyWith(
+          fontWeight: FontWeight.w700,
+        ),
         padding: const EdgeInsets.symmetric(
           horizontal: AppSpacing.xl,
           vertical: AppSpacing.md,
@@ -56,7 +64,11 @@ class SettingsDraftBar extends StatelessWidget {
             ? SettingsStrings.pendingChanges(controller.changedFields.length)
             : SettingsStrings.noChanges,
         style: AppTextStyles.labelMedium.copyWith(
-          color: AppColors.textSecondary,
+          color: isDark
+              ? (controller.dirty
+                    ? ReviewHudColors.amber
+                    : ReviewHudColors.textSecondary)
+              : AppColors.textSecondary,
         ),
       ),
     );
@@ -65,9 +77,13 @@ class SettingsDraftBar extends StatelessWidget {
         horizontal: AppSpacing.xl2,
         vertical: AppSpacing.lg,
       ),
-      decoration: const BoxDecoration(
-        color: AppColors.bgCard,
-        border: Border(top: BorderSide(color: AppColors.border)),
+      decoration: BoxDecoration(
+        color: isDark ? const Color(0xF0061226) : AppColors.bgCard,
+        border: Border(
+          top: BorderSide(
+            color: isDark ? ReviewHudColors.border : AppColors.border,
+          ),
+        ),
       ),
       child: SafeArea(
         top: false,

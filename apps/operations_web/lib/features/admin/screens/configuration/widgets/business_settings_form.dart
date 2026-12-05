@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:giaohang_design/giaohang_design.dart';
 
+import '../../../../support_reviews/twin/review_hud_theme.dart';
 import '../controllers/business_settings_controller.dart';
 import '../models/settings_section.dart';
 import '../settings_strings.dart';
@@ -93,11 +94,20 @@ class _BusinessSettingsFormState extends State<BusinessSettingsForm>
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         Container(
-                          width: 248,
-                          decoration: const BoxDecoration(
-                            color: AppColors.bgCard,
+                          width: 256,
+                          decoration: BoxDecoration(
+                            color:
+                                Theme.of(context).brightness == Brightness.dark
+                                ? const Color(0xD9051023)
+                                : AppColors.bgCard,
                             border: Border(
-                              right: BorderSide(color: AppColors.border),
+                              right: BorderSide(
+                                color:
+                                    Theme.of(context).brightness ==
+                                        Brightness.dark
+                                    ? ReviewHudColors.border
+                                    : AppColors.border,
+                              ),
                             ),
                           ),
                           child: SettingsSectionNavigation(
@@ -149,13 +159,18 @@ class _ConfigurationStatus extends StatelessWidget {
         children: [
           Text(
             'Phiên bản ${controller.current!.revision}',
-            style: AppTextStyles.labelMedium.copyWith(
-              color: AppColors.textSecondary,
+            style: AppTextStyles.mono.copyWith(
+              fontSize: 12,
+              color: Theme.of(context).brightness == Brightness.dark
+                  ? ReviewHudColors.textSecondary
+                  : AppColors.textSecondary,
             ),
           ),
           TextButton.icon(
             style: TextButton.styleFrom(
-              foregroundColor: AppColors.primary,
+              foregroundColor: Theme.of(context).brightness == Brightness.dark
+                  ? ReviewHudColors.cyan
+                  : AppColors.primary,
               textStyle: AppTextStyles.labelMedium,
               minimumSize: const Size(48, 48),
             ),

@@ -15,6 +15,7 @@ Future<void> showAdminDriverKycSheet({
   required VoidCallback onChanged,
   AdminDriverMediaResolver? mediaResolver,
 }) {
+  final sheetTheme = Theme.of(Navigator.of(context).context);
   return showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
@@ -26,10 +27,16 @@ Future<void> showAdminDriverKycSheet({
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
     ),
-    builder: (_) => _AdminDriverKycSheet(
-      driver: driver,
-      onChanged: onChanged,
-      mediaResolver: mediaResolver ?? SupabaseAdminDriverMediaResolver(),
+    builder: (_) => Theme(
+      data: sheetTheme,
+      child: Material(
+        type: MaterialType.transparency,
+        child: _AdminDriverKycSheet(
+          driver: driver,
+          onChanged: onChanged,
+          mediaResolver: mediaResolver ?? SupabaseAdminDriverMediaResolver(),
+        ),
+      ),
     ),
   );
 }
@@ -113,6 +120,7 @@ class _AdminDriverKycSheetState extends State<_AdminDriverKycSheet> {
     final d = widget.driver;
     final isPending = d.approvalStatus == 'pending';
     final bottom = MediaQuery.viewInsetsOf(context).bottom;
+    final errorTone = Theme.of(context).colorScheme.error;
 
     return PopScope(
       canPop: !_busy,
@@ -219,9 +227,7 @@ class _AdminDriverKycSheetState extends State<_AdminDriverKycSheet> {
                   ),
                   child: Text(
                     'Lý do từ chối: ${d.rejectionReason}',
-                    style: AppTextStyles.bodySmall.copyWith(
-                      color: AppColors.error,
-                    ),
+                    style: AppTextStyles.bodySmall.copyWith(color: errorTone),
                   ),
                 ),
               ],
@@ -278,7 +284,7 @@ class _AdminDriverKycSheetState extends State<_AdminDriverKycSheet> {
                       child: OutlinedButton(
                         onPressed: _busy ? null : _reject,
                         style: OutlinedButton.styleFrom(
-                          foregroundColor: AppColors.error,
+                          foregroundColor: errorTone,
                           minimumSize: const Size.fromHeight(48),
                         ),
                         child: const Text('Từ chối'),
@@ -290,7 +296,7 @@ class _AdminDriverKycSheetState extends State<_AdminDriverKycSheet> {
                         onPressed: _busy ? null : _approve,
                         style: ElevatedButton.styleFrom(
                           backgroundColor: AppColors.success,
-                          foregroundColor: AppColors.textOnAccent,
+                          foregroundColor: AppColors.primary,
                           minimumSize: const Size.fromHeight(48),
                           elevation: 0,
                         ),

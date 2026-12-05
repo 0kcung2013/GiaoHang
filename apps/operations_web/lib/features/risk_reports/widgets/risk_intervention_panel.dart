@@ -8,6 +8,7 @@ import '../../returns/data/support_order_return_repository.dart';
 import '../../returns/dialogs/support_return_approval_dialog.dart';
 import '../../returns/services/return_route_quote_service.dart';
 import '../../returns/widgets/support_return_progress.dart';
+import '../../support_reviews/twin/review_hud_theme.dart';
 import '../dialogs/risk_operation_dialogs.dart';
 import '../models/risk_report.dart';
 import '../constants/risk_report_strings.dart';
@@ -29,6 +30,7 @@ class RiskInterventionPanel extends StatefulWidget {
     required this.onAddNote,
     this.notes = const [],
     this.canManage = true,
+    this.submitting = false,
     this.canAddNote,
     this.managementBlockedMessage,
     this.showInternalNotes = true,
@@ -46,6 +48,7 @@ class RiskInterventionPanel extends StatefulWidget {
   final Future<void> Function(String body) onAddNote;
   final List<RiskReportNote> notes;
   final bool canManage;
+  final bool submitting;
   final bool? canAddNote;
   final String? managementBlockedMessage;
   final bool showInternalNotes;
@@ -55,7 +58,9 @@ class RiskInterventionPanel extends StatefulWidget {
 }
 
 class _RiskInterventionPanelState extends State<RiskInterventionPanel> {
-  bool _busy = false;
+  bool _running = false;
+
+  bool get _busy => _running || widget.submitting;
 
   bool get _beforePickup =>
       const ['assigned', 'picking_up'].contains(widget.orderStatus) &&
@@ -63,29 +68,79 @@ class _RiskInterventionPanelState extends State<RiskInterventionPanel> {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Container(
       padding: const EdgeInsets.all(AppSpacing.lg),
       decoration: BoxDecoration(
-        color: AppColors.bgCard,
+        color: isDark ? ReviewHudColors.surface : AppColors.bgCard,
         borderRadius: AppRadius.lg,
-        border: Border.all(color: AppColors.border),
-        boxShadow: AppShadow.subtle,
+        border: Border.all(
+          color: isDark ? ReviewHudColors.border : AppColors.border,
+        ),
+        boxShadow: isDark ? null : AppShadow.subtle,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            widget.showInternalNotes
-                ? 'Xác minh đơn hàng'
-                : RiskReportStrings.supportOperation,
-            style: AppTextStyles.headingSmall,
+          Row(
+            children: [
+              Container(
+                width: 30,
+                height: 30,
+                decoration: BoxDecoration(
+                  color: (isDark ? ReviewHudColors.cyan : AppColors.accent)
+                      .withValues(alpha: isDark ? 0.14 : 0.1),
+                  borderRadius: AppRadius.sm,
+                  border: Border.all(
+                    color: (isDark ? ReviewHudColors.cyan : AppColors.accent)
+                        .withValues(alpha: isDark ? 0.35 : 0.2),
+                  ),
+                ),
+                child: Icon(
+                  Icons.gavel_rounded,
+                  size: 16,
+                  color: isDark ? ReviewHudColors.cyan : AppColors.accent,
+                ),
+              ),
+              const SizedBox(width: AppSpacing.sm),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      widget.showInternalNotes
+                          ? 'Xác minh đơn hàng'
+                          : RiskReportStrings.supportOperation,
+                      style: AppTextStyles.headingSmall.copyWith(
+                        color: isDark ? ReviewHudColors.cyan : null,
+                      ),
+                    ),
+                    if (!widget.showInternalNotes &&
+                        widget.canManage &&
+                        widget.intervention.state ==
+                            RiskInterventionState.awaitingTriage)
+                      Text(
+                        'Đối chiếu lộ trình và liên hệ trước khi chọn quyết định.',
+                        style: AppTextStyles.bodySmall.copyWith(
+                          fontSize: 12,
+                          color: isDark
+                              ? ReviewHudColors.textMuted
+                              : AppColors.textSecondary,
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ],
           ),
           if (widget.showInternalNotes) ...[
             const SizedBox(height: AppSpacing.xs),
             Text(
               RiskReportStrings.verifyBeforeDecision,
               style: AppTextStyles.bodySmall.copyWith(
-                color: AppColors.textSecondary,
+                color: isDark
+                    ? ReviewHudColors.textSecondary
+                    : AppColors.textSecondary,
               ),
             ),
           ],
@@ -133,17 +188,19 @@ class _RiskInterventionPanelState extends State<RiskInterventionPanel> {
           ];
         }
         return [
-          _PanelButton(
-            key: const Key('release-driver-button'),
-            label: widget.showInternalNotes
-                ? 'Giữ đơn & giải phóng tài xế'
-                : RiskReportStrings.handoffDriver,
-            icon: Icons.pause_circle_outline_rounded,
-            onTap: _busy
-                ? null
-                : widget.showInternalNotes
-                ? _confirmHoldBeforePickup
-                : _confirmCancelDriver,
+          _SinglePanelAction(
+            child: _PanelButton(
+              key: const Key('release-driver-button'),
+              label: widget.showInternalNotes
+                  ? 'Giữ đơn & giải phóng tài xế'
+                  : RiskReportStrings.handoffDriver,
+              icon: Icons.pause_circle_outline_rounded,
+              onTap: _busy
+                  ? null
+                  : widget.showInternalNotes
+                  ? _confirmHoldBeforePickup
+                  : _confirmCancelDriver,
+            ),
           ),
           if (widget.showInternalNotes) ...[
             const SizedBox(height: AppSpacing.sm),
@@ -153,26 +210,42 @@ class _RiskInterventionPanelState extends State<RiskInterventionPanel> {
       }
       if (widget.orderStatus == 'picking_up' ||
           widget.orderStatus == 'delivering') {
+        final continueButton = _PanelButton(
+          key: const Key('continue-delivery-button'),
+          label: 'Tiếp tục giao',
+          icon: Icons.play_arrow_rounded,
+          secondary: !widget.showInternalNotes,
+          onTap: _busy ? null : _confirmContinueDelivery,
+        );
+        final returnButton = _PanelButton(
+          key: const Key('return-order-button'),
+          label: 'Hoàn hàng',
+          icon: Icons.keyboard_return_rounded,
+          secondary: widget.showInternalNotes,
+          onTap: _busy ? null : _requestReturn,
+        );
         return [
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              _PanelButton(
-                key: const Key('continue-delivery-button'),
-                label: 'Tiếp tục giao',
-                icon: Icons.play_arrow_rounded,
-                secondary: !widget.showInternalNotes,
-                onTap: _busy ? null : _confirmContinueDelivery,
-              ),
-              const SizedBox(height: AppSpacing.sm),
-              _PanelButton(
-                key: const Key('return-order-button'),
-                label: 'Hoàn hàng',
-                icon: Icons.keyboard_return_rounded,
-                secondary: widget.showInternalNotes,
-                onTap: _busy ? null : _requestReturn,
-              ),
-            ],
+          LayoutBuilder(
+            builder: (context, constraints) {
+              if (constraints.maxWidth >= 420) {
+                return Row(
+                  key: const Key('risk-intervention-decision-row'),
+                  children: [
+                    Expanded(child: continueButton),
+                    const SizedBox(width: AppSpacing.md),
+                    Expanded(child: returnButton),
+                  ],
+                );
+              }
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  continueButton,
+                  const SizedBox(height: AppSpacing.sm),
+                  returnButton,
+                ],
+              );
+            },
           ),
           if (widget.showInternalNotes) ...[
             const SizedBox(height: AppSpacing.sm),
@@ -203,10 +276,12 @@ class _RiskInterventionPanelState extends State<RiskInterventionPanel> {
       return [
         _InfoText(intervention.instruction ?? 'Đang chờ xử lý hàng hóa.'),
         const SizedBox(height: AppSpacing.sm),
-        _PanelButton(
-          label: 'Xác nhận đã giải quyết hàng hóa',
-          icon: Icons.task_alt_rounded,
-          onTap: _busy ? null : _confirmCustodyResolved,
+        _SinglePanelAction(
+          child: _PanelButton(
+            label: 'Xác nhận đã giải quyết hàng hóa',
+            icon: Icons.task_alt_rounded,
+            onTap: _busy ? null : _confirmCustodyResolved,
+          ),
         ),
       ];
     }
@@ -214,10 +289,12 @@ class _RiskInterventionPanelState extends State<RiskInterventionPanel> {
       return [
         const _InfoText('Đơn đang tạm giữ và tài xế cũ đã được giải phóng.'),
         const SizedBox(height: AppSpacing.sm),
-        _PanelButton(
-          label: 'Cho phép phân công lại',
-          icon: Icons.restart_alt_rounded,
-          onTap: _busy ? null : _confirmResumeOrder,
+        _SinglePanelAction(
+          child: _PanelButton(
+            label: 'Cho phép phân công lại',
+            icon: Icons.restart_alt_rounded,
+            onTap: _busy ? null : _confirmResumeOrder,
+          ),
         ),
       ];
     }
@@ -286,11 +363,13 @@ class _RiskInterventionPanelState extends State<RiskInterventionPanel> {
     await _run(widget.onHoldBeforePickup);
   }
 
-  Widget _cancelDriverButton() => _PanelButton(
-    key: const Key('release-driver-button'),
-    label: RiskReportStrings.handoffDriver,
-    icon: Icons.cancel_rounded,
-    onTap: _busy ? null : _confirmCancelDriver,
+  Widget _cancelDriverButton() => _SinglePanelAction(
+    child: _PanelButton(
+      key: const Key('release-driver-button'),
+      label: RiskReportStrings.handoffDriver,
+      icon: Icons.cancel_rounded,
+      onTap: _busy ? null : _confirmCancelDriver,
+    ),
   );
 
   Future<void> _confirmCustodyResolved() async {
@@ -318,11 +397,12 @@ class _RiskInterventionPanelState extends State<RiskInterventionPanel> {
   }
 
   Future<void> _run(Future<void> Function() action) async {
-    setState(() => _busy = true);
+    if (_busy) return;
+    setState(() => _running = true);
     try {
       await action();
     } finally {
-      if (mounted) setState(() => _busy = false);
+      if (mounted) setState(() => _running = false);
     }
   }
 }
@@ -333,11 +413,36 @@ class _InfoText extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Text(
       text,
-      style: AppTextStyles.bodySmall.copyWith(color: AppColors.textSecondary),
+      style: AppTextStyles.bodySmall.copyWith(
+        color: isDark ? ReviewHudColors.textSecondary : AppColors.textSecondary,
+      ),
     );
   }
+}
+
+class _SinglePanelAction extends StatelessWidget {
+  const _SinglePanelAction({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) {
+      if (constraints.maxWidth < 420) {
+        return SizedBox(width: double.infinity, child: child);
+      }
+      return Align(
+        alignment: Alignment.centerLeft,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minWidth: 220, maxWidth: 340),
+          child: child,
+        ),
+      );
+    },
+  );
 }
 
 class _PanelButton extends StatelessWidget {
@@ -355,13 +460,22 @@ class _PanelButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return FilledButton.icon(
       onPressed: onTap,
       style: FilledButton.styleFrom(
         minimumSize: const Size(48, 48),
-        backgroundColor: secondary ? AppColors.bgCard : AppColors.accent,
-        foregroundColor: secondary ? AppColors.accent : AppColors.textOnAccent,
-        side: secondary ? const BorderSide(color: AppColors.border) : null,
+        backgroundColor: secondary
+            ? (isDark ? ReviewHudColors.surfaceSubtle : AppColors.bgCard)
+            : (isDark ? ReviewHudColors.cyan : AppColors.accent),
+        foregroundColor: secondary
+            ? (isDark ? ReviewHudColors.cyan : AppColors.accent)
+            : (isDark ? const Color(0xFF03101E) : AppColors.textOnAccent),
+        side: secondary
+            ? BorderSide(
+                color: isDark ? ReviewHudColors.borderStrong : AppColors.border,
+              )
+            : null,
         shape: const RoundedRectangleBorder(borderRadius: AppRadius.md),
         textStyle: AppTextStyles.labelMedium,
       ),

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:giaohang_design/giaohang_design.dart';
 
+import '../../support_reviews/twin/review_hud_theme.dart';
 import '../constants/support_ticket_strings.dart';
 
 /// Cùng tỷ lệ cột cho tiêu đề và từng hàng, chuyển về dạng xếp khi phóng chữ.
@@ -45,11 +46,21 @@ class SupportTicketQueueHeading extends StatelessWidget {
       if (!SupportTicketColumns.useColumns(context, constraints.maxWidth)) {
         return const SizedBox.shrink();
       }
+      final isDark = Theme.of(context).brightness == Brightness.dark;
       Widget label(String value) => Text(
-        value,
-        style: AppTextStyles.labelSmall.copyWith(
-          color: AppColors.textSecondary,
-        ),
+        isDark ? value.toUpperCase() : value,
+        style:
+            (isDark
+                    ? AppTextStyles.mono.copyWith(
+                        fontSize: 10.5,
+                        letterSpacing: 0.7,
+                      )
+                    : AppTextStyles.labelSmall)
+                .copyWith(
+                  color: isDark
+                      ? ReviewHudColors.textMuted
+                      : AppColors.textSecondary,
+                ),
       );
       return Padding(
         padding: const EdgeInsets.symmetric(

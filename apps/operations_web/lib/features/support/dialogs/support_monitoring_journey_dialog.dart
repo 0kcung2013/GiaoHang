@@ -7,6 +7,7 @@ import '../../risk_reports/constants/risk_journey_strings.dart';
 import '../../risk_reports/data/risk_journey_repository.dart';
 import '../../risk_reports/models/risk_journey.dart';
 import '../../risk_reports/widgets/risk_journey_map.dart';
+import '../../support_reviews/twin/review_hud_theme.dart';
 import '../constants/support_journey_strings.dart';
 import '../data/support_order_context_repository.dart';
 import '../models/support_monitoring_journey.dart';
@@ -51,110 +52,141 @@ class _SupportMonitoringJourneyDialogState
   });
 
   @override
-  Widget build(BuildContext context) => Dialog(
-    backgroundColor: AppColors.bgCard,
-    insetPadding: const EdgeInsets.all(AppSpacing.lg),
-    shape: const RoundedRectangleBorder(borderRadius: AppRadius.lg),
-    child: SizedBox(
-      width: 1100,
-      height: MediaQuery.sizeOf(context).height * .9,
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.lg),
-        child: Column(
-          children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    SupportJourneyStrings.title,
-                    style: AppTextStyles.headingMedium,
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    return Dialog(
+      backgroundColor: isDark ? ReviewHudColors.bgBase : AppColors.bgCard,
+      insetPadding: const EdgeInsets.all(AppSpacing.lg),
+      shape: RoundedRectangleBorder(
+        borderRadius: AppRadius.lg,
+        side: isDark
+            ? const BorderSide(color: ReviewHudColors.borderStrong)
+            : BorderSide.none,
+      ),
+      child: SizedBox(
+        width: 1100,
+        height: MediaQuery.sizeOf(context).height * .9,
+        child: Padding(
+          padding: const EdgeInsets.all(AppSpacing.lg),
+          child: Column(
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      SupportJourneyStrings.title,
+                      style: AppTextStyles.headingMedium.copyWith(
+                        color: isDark ? ReviewHudColors.text : null,
+                      ),
+                    ),
                   ),
-                ),
-                IconButton(
-                  tooltip: RiskJourneyStrings.close,
-                  onPressed: () => Navigator.pop(context),
-                  icon: const Icon(Icons.close_rounded),
-                ),
-              ],
-            ),
-            Expanded(
-              child: !scope.hasWindow
-                  ? _message(SupportJourneyStrings.missingWindow)
-                  : FutureBuilder<(RiskJourney, SupportOrderContextData)>(
-                      future: future,
-                      builder: (context, snapshot) {
-                        if (snapshot.connectionState != ConnectionState.done) {
-                          return const Center(
-                            child: CircularProgressIndicator(
-                              color: AppColors.accent,
-                            ),
-                          );
-                        }
-                        if (snapshot.hasError) {
-                          return _message(RiskJourneyStrings.loadError);
-                        }
-                        final (journey, contextData) = snapshot.data!;
-                        if (journey.points.isEmpty) {
-                          return _message(
-                            journey.unavailableChunks > 0
-                                ? RiskJourneyStrings.unreadable
-                                : scope.end!.isBefore(
-                                    DateTime.now().subtract(
-                                      const Duration(days: 14),
-                                    ),
-                                  )
-                                ? SupportJourneyStrings.expired
-                                : SupportJourneyStrings.empty,
-                          );
-                        }
-                        return LayoutBuilder(
-                          builder: (context, constraints) => SingleChildScrollView(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.stretch,
-                              children: [
-                                Text(
-                                  '${widget.ticket.trackingCode ?? widget.ticket.orderId} · ${SupportJourneyStrings.window}',
-                                  style: AppTextStyles.labelMedium,
-                                ),
-                                Text(
-                                  '${RiskJourneyStrings.formatTime(scope.start!)} → ${RiskJourneyStrings.formatTime(scope.end!)}',
-                                  style: AppTextStyles.bodySmall,
-                                ),
-                                const SizedBox(height: AppSpacing.md),
-                                SizedBox(
-                                  height:
-                                      (constraints.maxHeight - 100)
-                                          .clamp(520, 900)
-                                          .toDouble() *
-                                      MediaQuery.textScalerOf(context).scale(1),
-                                  child: RiskJourneyMap.forOrder(
-                                    key: ObjectKey(journey),
-                                    order: contextData.order,
-                                    eventTime: scope.end!,
-                                    journey: journey,
-                                    tileProvider: widget.tileProvider,
+                  IconButton(
+                    tooltip: RiskJourneyStrings.close,
+                    color: isDark ? ReviewHudColors.textSecondary : null,
+                    onPressed: () => Navigator.pop(context),
+                    icon: const Icon(Icons.close_rounded),
+                  ),
+                ],
+              ),
+              Expanded(
+                child: !scope.hasWindow
+                    ? _message(SupportJourneyStrings.missingWindow, isDark)
+                    : FutureBuilder<(RiskJourney, SupportOrderContextData)>(
+                        future: future,
+                        builder: (context, snapshot) {
+                          if (snapshot.connectionState !=
+                              ConnectionState.done) {
+                            return Center(
+                              child: CircularProgressIndicator(
+                                color: isDark
+                                    ? ReviewHudColors.cyan
+                                    : AppColors.accent,
+                              ),
+                            );
+                          }
+                          if (snapshot.hasError) {
+                            return _message(
+                              RiskJourneyStrings.loadError,
+                              isDark,
+                            );
+                          }
+                          final (journey, contextData) = snapshot.data!;
+                          if (journey.points.isEmpty) {
+                            return _message(
+                              journey.unavailableChunks > 0
+                                  ? RiskJourneyStrings.unreadable
+                                  : scope.end!.isBefore(
+                                      DateTime.now().subtract(
+                                        const Duration(days: 14),
+                                      ),
+                                    )
+                                  ? SupportJourneyStrings.expired
+                                  : SupportJourneyStrings.empty,
+                              isDark,
+                            );
+                          }
+                          return LayoutBuilder(
+                            builder: (context, constraints) =>
+                                SingleChildScrollView(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.stretch,
+                                    children: [
+                                      Text(
+                                        '${widget.ticket.trackingCode ?? widget.ticket.orderId} · ${SupportJourneyStrings.window}',
+                                        style: AppTextStyles.labelMedium
+                                            .copyWith(
+                                              color: isDark
+                                                  ? ReviewHudColors.text
+                                                  : null,
+                                            ),
+                                      ),
+                                      Text(
+                                        '${RiskJourneyStrings.formatTime(scope.start!)} → ${RiskJourneyStrings.formatTime(scope.end!)}',
+                                        style: AppTextStyles.bodySmall.copyWith(
+                                          color: isDark
+                                              ? ReviewHudColors.textSecondary
+                                              : null,
+                                        ),
+                                      ),
+                                      const SizedBox(height: AppSpacing.md),
+                                      SizedBox(
+                                        height:
+                                            (constraints.maxHeight - 100)
+                                                .clamp(520, 900)
+                                                .toDouble() *
+                                            MediaQuery.textScalerOf(
+                                              context,
+                                            ).scale(1),
+                                        child: RiskJourneyMap.forOrder(
+                                          key: ObjectKey(journey),
+                                          order: contextData.order,
+                                          eventTime: scope.end!,
+                                          journey: journey,
+                                          tileProvider: widget.tileProvider,
+                                        ),
+                                      ),
+                                      Align(
+                                        alignment: Alignment.centerRight,
+                                        child: _retryButton(isDark),
+                                      ),
+                                    ],
                                   ),
                                 ),
-                                Align(
-                                  alignment: Alignment.centerRight,
-                                  child: _retryButton(),
-                                ),
-                              ],
-                            ),
-                          ),
-                        );
-                      },
-                    ),
-            ),
-          ],
+                          );
+                        },
+                      ),
+              ),
+            ],
+          ),
         ),
       ),
-    ),
-  );
+    );
+  }
 
-  Widget _retryButton() => TextButton.icon(
+  Widget _retryButton(bool isDark) => TextButton.icon(
     style: TextButton.styleFrom(
-      foregroundColor: AppColors.info,
+      foregroundColor: isDark ? ReviewHudColors.cyan : AppColors.info,
       minimumSize: const Size(48, 48),
       textStyle: AppTextStyles.labelMedium,
     ),
@@ -163,23 +195,27 @@ class _SupportMonitoringJourneyDialogState
     label: const Text(RiskJourneyStrings.reload),
   );
 
-  Widget _message(String text) => Center(
+  Widget _message(String text, bool isDark) => Center(
     child: SingleChildScrollView(
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Icon(
+          Icon(
             Icons.route_rounded,
-            color: AppColors.textSecondary,
+            color: isDark
+                ? ReviewHudColors.textSecondary
+                : AppColors.textSecondary,
             size: 32,
           ),
           const SizedBox(height: AppSpacing.md),
           Text(
             text,
             textAlign: TextAlign.center,
-            style: AppTextStyles.bodyMedium,
+            style: AppTextStyles.bodyMedium.copyWith(
+              color: isDark ? ReviewHudColors.text : null,
+            ),
           ),
-          if (scope.hasWindow) _retryButton(),
+          if (scope.hasWindow) _retryButton(isDark),
         ],
       ),
     ),

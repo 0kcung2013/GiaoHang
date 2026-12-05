@@ -1,4 +1,17 @@
 abstract final class OrderContactStrings {
+  static const sendQuickly = 'GỬI NHANH';
+  static const respondQuickly = 'PHẢN HỒI NHANH';
+  static const reportToSupport = 'Gửi tin nhắn cho CSKH';
+  static const chooseEvidence = 'Chọn tin nhắn liên quan';
+  static const evidenceHint = 'Chỉ các tin bạn chọn sẽ đi kèm báo cáo sự cố.';
+  static const nextWithEvidence = 'Tiếp tục báo sự cố';
+  static const reportUnavailable = 'Chưa mở được báo cáo cho đơn này.';
+  static const reportSent = 'Đã gửi báo cáo và tin nhắn cho CSKH.';
+  static const assignmentChanged =
+      'Tài xế của đơn đã thay đổi. Hãy mở lại từ chi tiết đơn.';
+  static const messageHistory = 'Xem tin nhắn';
+  static const messageFromYou = 'Bạn';
+  static const messageFromPeer = 'Đối phương';
   static const incomingDriverMessage = 'Tin nhắn từ tài xế';
   static const viewMessage = 'Xem';
   static const driverName = 'Tài xế';

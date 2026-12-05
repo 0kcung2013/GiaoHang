@@ -2,14 +2,228 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:giaohang_domain/giaohang_domain.dart' show RiskCategory;
 import 'package:operations_web/features/support/data/support_ticket_repository.dart';
+import 'package:operations_web/features/support/constants/support_risk_conversion_strings.dart';
+import 'package:operations_web/features/support/dialogs/support_resolution_dialog.dart';
 import 'package:operations_web/features/support/dialogs/support_ticket_detail_dialog.dart';
 import 'package:operations_web/features/support/models/support_ticket.dart';
 import 'package:operations_web/features/support/screens/support_home_screen.dart';
+import 'package:operations_web/features/support/widgets/support_work_theme.dart';
+import 'package:operations_web/features/support_orders/models/support_order.dart';
+import 'package:operations_web/features/support_reviews/twin/review_hud_theme.dart';
 
 void main() {
+  for (final startsDark in [true, false]) {
+    testWidgets(
+      'work conversion uses matching colors from ${startsDark ? 'queue' : 'direct route'}',
+      (tester) async {
+        final repository = _ConversionRepository()
+          ..update(SupportTicketStatus.inProgress, owner: 'staff');
+        addTearDown(repository.changes.close);
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: startsDark ? reviewHudThemeData(ThemeData.light()) : null,
+            home: Scaffold(
+              body: SupportTicketDetailDialog(
+                ticket: repository.ticket,
+                currentUserId: 'staff',
+                isAdmin: false,
+                repository: repository,
+                embedded: true,
+                workQueue: true,
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(find.byType(PopupMenuButton<VoidCallback>));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Chuyển báo cáo sự cố'));
+        await tester.pumpAndSettle();
+
+        final title = find.text(SupportRiskConversionStrings.heading);
+        final dialog = find.ancestor(of: title, matching: find.byType(Dialog));
+        final theme = Theme.of(tester.element(title));
+        expect(theme.brightness, Brightness.dark);
+        expect(
+          tester.widget<Dialog>(dialog).backgroundColor ??
+              theme.dialogTheme.backgroundColor,
+          SupportWorkColors.panel,
+        );
+        final editable = find.descendant(
+          of: find.byKey(const Key('support-risk-description')),
+          matching: find.byType(TextField),
+        );
+        expect(
+          tester.widget<TextField>(editable).style?.color,
+          SupportWorkColors.text,
+        );
+        expect(
+          tester.widget<TextField>(editable).decoration?.fillColor ??
+              theme.inputDecorationTheme.fillColor,
+          SupportWorkColors.bgPage,
+        );
+
+        final typeButton = find.byType(DropdownButton<RiskCategory>);
+        final typeStyle = tester.widget<DropdownButton<RiskCategory>>(
+          typeButton,
+        );
+        expect(typeStyle.dropdownColor, SupportWorkColors.panel);
+        expect(typeStyle.focusColor, SupportWorkColors.bgPage);
+        expect(typeStyle.style?.color, SupportWorkColors.text);
+        await tester.ensureVisible(typeButton);
+        await tester.tap(typeButton);
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Hàng hóa').last);
+        await tester.pumpAndSettle();
+        expect(find.text('Hàng hóa'), findsOneWidget);
+      },
+    );
+  }
+
+  for (final startsDark in [true, false]) {
+    testWidgets(
+      'work resolution uses a dark surface from ${startsDark ? 'queue' : 'direct route'}',
+      (tester) async {
+        final repository = _Repository()
+          ..update(SupportTicketStatus.inProgress, owner: 'staff');
+        addTearDown(repository.changes.close);
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: startsDark ? reviewHudThemeData(ThemeData.light()) : null,
+            home: Scaffold(
+              body: SupportTicketDetailDialog(
+                ticket: repository.ticket,
+                currentUserId: 'staff',
+                isAdmin: false,
+                repository: repository,
+                embedded: true,
+                workQueue: true,
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const Key('work-primary-finish')));
+        await tester.pumpAndSettle();
+
+        final dialog = find.descendant(
+          of: find.byType(SupportResolutionDialog),
+          matching: find.byType(Dialog),
+        );
+        final theme = Theme.of(tester.element(dialog));
+        expect(theme.brightness, Brightness.dark);
+        expect(
+          tester.widget<Dialog>(dialog).backgroundColor ??
+              theme.dialogTheme.backgroundColor,
+          SupportWorkColors.panel,
+        );
+
+        final input = find.byKey(const Key('support-resolution-field'));
+        expect(
+          tester.widget<TextField>(input).decoration!.fillColor ??
+              theme.inputDecorationTheme.fillColor,
+          SupportWorkColors.bgPage,
+        );
+        await tester.tap(find.text('Hủy'));
+        await tester.pumpAndSettle();
+        expect(repository.ticket.status, SupportTicketStatus.inProgress);
+      },
+    );
+  }
+
+  testWidgets('direct work case keeps dark collapsible lookup beside chat', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1200, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final repository = _Repository();
+    addTearDown(repository.changes.close);
+    final lookedUp = <String>[];
+    final order = SupportOrder(
+      id: 'looked-up-order',
+      trackingCode: 'GH-TEST-001',
+      status: 'delivering',
+      pickupAddress: 'Điểm lấy hàng thử',
+      deliveryAddress: 'Điểm giao hàng thử',
+      createdAt: DateTime(2026),
+      updatedAt: DateTime(2026),
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SupportTicketDetailDialog(
+            ticket: repository.ticket,
+            currentUserId: 'staff',
+            isAdmin: false,
+            repository: repository,
+            embedded: true,
+            workQueue: true,
+            defaultShowContext: true,
+            orderLookup: (code) async {
+              lookedUp.add(code);
+              return code == order.trackingCode ? order : null;
+            },
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final title = find.text('Người yêu cầu');
+    expect(Theme.of(tester.element(title.first)).brightness, Brightness.dark);
+    expect(find.text('Chưa gắn đơn'), findsOneWidget);
+
+    final draft = find.byKey(const Key('support-case-message-field'));
+    final field = find.byKey(const Key('support-work-lookup-code'));
+    final submit = find.byKey(const Key('support-work-lookup-submit'));
+    await tester.enterText(draft, 'Đang hỏi mã đơn');
+    await tester.enterText(field, 'GH-KHONG-KHOP');
+    await tester.tap(submit);
+    await tester.pumpAndSettle();
+    expect(find.text('Chưa tìm thấy đơn theo mã này.'), findsOneWidget);
+
+    await tester.enterText(field, ' #gh-test-001 ');
+    await tester.testTextInput.receiveAction(TextInputAction.search);
+    await tester.pumpAndSettle();
+    expect(lookedUp, ['GH-KHONG-KHOP', order.trackingCode]);
+    expect(find.text('Chưa gắn đơn'), findsNothing);
+    expect(find.text('Kết quả tra cứu ${order.trackingCode}'), findsOneWidget);
+    expect(repository.ticket.orderId, isNull);
+    expect(tester.widget<TextField>(draft).controller!.text, 'Đang hỏi mã đơn');
+
+    final routeTitle = find.text('Thông tin đơn');
+    final address = find.text(order.pickupAddress);
+    expect(address, findsNothing);
+    await tester.tap(routeTitle);
+    await tester.pumpAndSettle();
+    expect(address, findsOneWidget);
+    expect(find.byType(Dialog), findsOneWidget);
+    await tester.tap(find.byTooltip('Đóng').last);
+    await tester.pumpAndSettle();
+    expect(address, findsNothing);
+
+    final toggle = find.byKey(const Key('support-work-case-context'));
+    await tester.tap(toggle);
+    await tester.pumpAndSettle();
+    expect(field, findsNothing);
+    expect(tester.widget<TextField>(draft).controller!.text, 'Đang hỏi mã đơn');
+
+    tester.view.physicalSize = const Size(400, 800);
+    await tester.pumpAndSettle();
+    await tester.tap(toggle);
+    await tester.pumpAndSettle();
+    expect(find.text('Kết quả tra cứu ${order.trackingCode}'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Xóa kết quả tra cứu'));
+    await tester.pumpAndSettle();
+    expect(find.text('Chưa gắn đơn'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets(
-    'work overview is the entry point and processing keeps its draft',
+    'work processing is the entry point and switching to overview keeps its draft',
     (tester) async {
       tester.view.physicalSize = const Size(1440, 900);
       tester.view.devicePixelRatio = 1;
@@ -34,16 +248,20 @@ void main() {
       final processButton = find.text('Xử lý hồ sơ');
       final field = find.byKey(const Key('support-case-message-field'));
       const draft = 'Đang kiểm tra hành trình';
-      expect(overview, findsOneWidget);
-      expect(find.text(repository.ticket.subject), findsNothing);
-      await tester.tap(processButton);
-      await tester.pumpAndSettle();
+      // Mở thẳng vào chế độ Xử lý hồ sơ (không bị chắn bởi Toàn cảnh).
+      expect(overview, findsNothing);
+      expect(overviewButton, findsOneWidget);
       await tester.tap(find.byKey(const Key('support-work-scope')));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('support-queue-mine')));
       await tester.pumpAndSettle();
       await tester.tap(find.text(repository.ticket.subject));
       await tester.pumpAndSettle();
+      expect(
+        find.byKey(const Key('support-work-lookup-panel')),
+        findsOneWidget,
+      );
+      expect(field.hitTestable(), findsOneWidget);
       await tester.enterText(field, draft);
       await tester.tap(overviewButton);
       await tester.pumpAndSettle();
@@ -57,6 +275,57 @@ void main() {
       await tester.pumpAndSettle();
       expect(overview, findsNothing);
       expect(tester.widget<TextField>(field).controller!.text, draft);
+      expect(
+        find.byKey(const Key('work-primary-finish')).hitTestable(),
+        findsOneWidget,
+      );
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'work queue surfaces direct actions, quick replies, and human monitoring cases',
+    (tester) async {
+      tester.view.physicalSize = const Size(1440, 900);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final repository = _MonitoringMixRepository();
+      addTearDown(repository.changes.close);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: SupportHomeScreen(
+            workQueue: true,
+            digitalTwin: true,
+            repository: repository,
+            currentUserId: 'staff',
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Hồ sơ giám sát cần người xử lý xuất hiện; thông báo giám sát tự động bị ẩn.
+      expect(find.text('Giám sát: mất GPS khi đang giữ hàng'), findsOneWidget);
+      expect(find.text('Giám sát: thu hồi phân công'), findsNothing);
+
+      // Mở hồ sơ, bấm chip phản hồi nhanh và nút Nhận xử lý trực tiếp trên header.
+      await tester.tap(find.text('Giám sát: mất GPS khi đang giữ hàng'));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('work-primary-accept')), findsOneWidget);
+      expect(find.text('Liên hệ tài xế'), findsNothing);
+      await tester.tap(find.byKey(const Key('support-reply-template-menu')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Liên hệ tài xế'));
+      await tester.pumpAndSettle();
+      final field = find.byKey(const Key('support-case-message-field'));
+      expect(
+        tester.widget<TextField>(field).controller!.text,
+        contains('đối chiếu hành trình GPS'),
+      );
+      await tester.tap(find.byKey(const Key('work-primary-accept')));
+      await tester.pumpAndSettle();
+      expect(repository.acceptCalls, 1);
+      expect(find.byKey(const Key('work-primary-finish')), findsOneWidget);
       expect(tester.takeException(), isNull);
     },
   );
@@ -97,6 +366,37 @@ void main() {
     expect(find.text(repository.ticket.subject), findsOneWidget);
   });
 
+  testWidgets('accept next opens the assigned case with a lookup pane', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1440, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final repository = _QueueRepository();
+    addTearDown(repository.changes.close);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: SupportHomeScreen(
+          workQueue: true,
+          repository: repository,
+          currentUserId: 'staff',
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('support-accept-next-ticket')));
+    await tester.pumpAndSettle();
+    expect(repository.acceptCalls, 1);
+    final lookup = find.byKey(const Key('support-work-lookup-panel'));
+    final field = find.byKey(const Key('support-case-message-field'));
+    expect(lookup.hitTestable(), findsOneWidget);
+    expect(field.hitTestable(), findsOneWidget);
+    expect(
+      tester.getTopLeft(lookup).dx,
+      greaterThan(tester.getTopLeft(field).dx),
+    );
+  });
+
   testWidgets(
     'work queue keeps chat open through acceptance, waiting and reply',
     (tester) async {
@@ -119,11 +419,8 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text(repository.ticket.subject));
       await tester.pumpAndSettle();
-      final menu = find.byKey(const Key('support-work-case-menu'));
       final scope = find.byKey(const Key('support-work-scope'));
-      await tester.tap(menu);
-      await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const Key('accept-support-ticket')));
+      await tester.tap(find.byKey(const Key('work-primary-accept')));
       await tester.pumpAndSettle();
       final mine = find.byKey(const Key('support-queue-mine'));
       await tester.tap(scope);
@@ -137,8 +434,7 @@ void main() {
       await tester.enterText(field, 'Bạn gửi giúp mình mã vận đơn.');
       await tester.tap(find.byKey(const Key('send-support-case-message')));
       await tester.pumpAndSettle();
-      await tester.tap(menu);
-      await tester.pumpAndSettle();
+      expect(wait.hitTestable(), findsOneWidget);
       await tester.tap(wait);
       await tester.pumpAndSettle();
       expect(repository.ticket.status, SupportTicketStatus.waitingCustomer);
@@ -195,17 +491,19 @@ void main() {
     final send = find.byKey(const Key('send-support-case-message'));
     final title = find.byKey(const Key('support-work-case-title'));
     final details = find.byKey(const Key('support-work-case-context'));
+    final lookup = find.byKey(const Key('support-work-lookup-panel'));
     const draft = 'Mình đang kiểm tra tình trạng đơn.';
     expect(title.hitTestable(), findsOneWidget);
     expect(send.hitTestable(), findsOneWidget);
-    expect(find.text('Việc cần làm'), findsNothing);
+    expect(lookup, findsOneWidget);
     expect(find.text('Nhận và gửi'), findsOneWidget);
     await tester.enterText(field, draft);
     await tester.tap(details);
     await tester.pumpAndSettle();
-    expect(find.text('Việc cần làm'), findsOneWidget);
+    expect(lookup, findsNothing);
     await tester.tap(details);
     await tester.pumpAndSettle();
+    expect(lookup, findsOneWidget);
     expect(tester.widget<TextField>(field).controller!.text, draft);
     await tester.tap(send);
     await tester.pumpAndSettle();
@@ -284,7 +582,7 @@ void main() {
     expect(find.byKey(const Key('support-case-message-field')), findsOneWidget);
   });
 
-  testWidgets('accept, finish and reopen preserve the open case', (
+  testWidgets('a resolved case remains available for read-only lookup', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(1200, 900);
@@ -321,10 +619,9 @@ void main() {
     expect(repository.ticket.status, SupportTicketStatus.resolved);
     expect(find.byType(SupportTicketDetailDialog), findsOneWidget);
     expect(find.byKey(const Key('support-case-message-field')), findsNothing);
-    await tester.tap(find.text('Mở lại'));
-    await tester.pumpAndSettle();
-    expect(repository.ticket.status, SupportTicketStatus.inProgress);
-    expect(find.byKey(const Key('support-case-message-field')), findsOneWidget);
+    expect(find.text('Mở lại'), findsNothing);
+    expect(find.byKey(const Key('finish-support-ticket')), findsNothing);
+    expect(find.text('Đã xác minh và hỗ trợ xong.'), findsOneWidget);
   });
 
   testWidgets('remote ownership change disables reply without losing case', (
@@ -351,6 +648,54 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('support-case-message-field')), findsNothing);
     expect(find.byType(SupportTicketDetailDialog), findsOneWidget);
+  });
+
+  testWidgets('work queue stays layout-clean across 1440px, 1024px and 390px', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final repository = _Repository()
+      ..update(SupportTicketStatus.inProgress, owner: 'staff');
+    addTearDown(repository.changes.close);
+
+    // 1440px: 3 cột song song (danh sách | chat | tra cứu)
+    tester.view.physicalSize = const Size(1440, 900);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: SupportHomeScreen(
+          workQueue: true,
+          digitalTwin: true,
+          repository: repository,
+          currentUserId: 'staff',
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('support-work-scope')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('support-queue-mine')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(repository.ticket.subject));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('support-work-lookup-panel')), findsOneWidget);
+    expect(find.byKey(const Key('support-case-message-field')), findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    // 1024px: cột tra cứu chuyển thành lớp phủ khi bấm mở
+    tester.view.physicalSize = const Size(1024, 768);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('support-work-lookup-panel')), findsNothing);
+    await tester.tap(find.byKey(const Key('support-work-case-context')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('support-work-lookup-panel')), findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    // 390px: chỉ còn khung chat (ẩn danh sách)
+    tester.view.physicalSize = const Size(390, 844);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('compact-work-detail')), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 }
 
@@ -448,5 +793,71 @@ class _Repository
       'first_response_at': DateTime(2026).toIso8601String(),
       'last_message_role': 'support',
     });
+  }
+}
+
+class _ConversionRepository extends _Repository
+    implements SupportTicketRiskRepository {
+  @override
+  Future<String> convertToRisk(
+    String ticketId, {
+    required String category,
+    required String severity,
+    required String title,
+    required String description,
+    String? component,
+  }) async => 'incident';
+}
+
+class _QueueRepository extends _Repository
+    implements SupportTicketQueueRepository {
+  @override
+  Future<String?> acceptNextTicket() async {
+    await acceptTicket(ticket.id);
+    return ticket.id;
+  }
+}
+
+class _MonitoringMixRepository extends _Repository {
+  _MonitoringMixRepository() {
+    ticket = SupportTicket.fromJson({
+      'id': 'monitor-human',
+      'order_id': 'order-1',
+      'tracking_code': 'GH-9001',
+      'requester_id': 'customer-1',
+      'subject': 'Giám sát: mất GPS khi đang giữ hàng',
+      'message': 'Cần CSKH xác minh tài xế đang giữ hàng.',
+      'status': 'open',
+      'priority': 'high',
+      'response_due_at': DateTime(2020).toIso8601String(),
+      'created_at': DateTime(2026, 11, 20).toIso8601String(),
+      'updated_at': DateTime(2026, 11, 20).toIso8601String(),
+    });
+  }
+
+  final _autoNotice = SupportTicket.fromJson({
+    'id': 'monitor-auto',
+    'order_id': 'order-2',
+    'tracking_code': 'GH-9002',
+    'requester_id': 'customer-2',
+    'subject': 'Giám sát: thu hồi phân công',
+    'message':
+        'Tài xế chưa xuất phát sau 10 phút.\n'
+        'Chưa nhận hàng. Hệ thống thu hồi phân công và tìm tài xế thay thế. '
+        'Không tính là lượt từ chối.',
+    'last_message_body':
+        'Tài xế chưa xuất phát sau 10 phút.\n'
+        'Chưa nhận hàng. Hệ thống thu hồi phân công và tìm tài xế thay thế. '
+        'Không tính là lượt từ chối.',
+    'status': 'open',
+    'last_message_role': 'system',
+    'created_at': DateTime(2026, 11, 20).toIso8601String(),
+    'updated_at': DateTime(2026, 11, 20).toIso8601String(),
+  });
+
+  @override
+  Future<List<SupportTicket>> fetchTickets() async {
+    queueReads++;
+    return [ticket, _autoNotice];
   }
 }

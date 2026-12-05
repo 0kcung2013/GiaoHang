@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:giaohang_design/giaohang_design.dart';
 import 'package:giaohang_domain/giaohang_domain.dart';
+
+import '../../../../support_reviews/twin/review_hud_theme.dart';
 import '../settings_strings.dart';
 import '../utils/pricing_explanation.dart';
 
@@ -75,7 +77,9 @@ class _PricingSimulatorState extends State<PricingSimulator> {
               errorText: valid ? null : SettingsStrings.distanceError,
               errorMaxLines: 3,
               filled: true,
-              fillColor: AppColors.bgLight,
+              fillColor: Theme.of(context).brightness == Brightness.dark
+                  ? ReviewHudColors.surfaceSubtle
+                  : AppColors.bgLight,
               border: const OutlineInputBorder(borderRadius: AppRadius.md),
             ),
           ),
@@ -139,7 +143,11 @@ class _PricingSimulatorState extends State<PricingSimulator> {
             label: SettingsStrings.rounding,
             value: fee.roundingAdjustment,
           ),
-          const Divider(color: AppColors.border),
+          Divider(
+            color: Theme.of(context).brightness == Brightness.dark
+                ? ReviewHudColors.borderSubtle
+                : AppColors.border,
+          ),
           Semantics(
             liveRegion: true,
             child: _FeeLine(

@@ -106,14 +106,24 @@ Nếu cần khôi phục, revert các file trình bày trong danh mục và nhá
 ở `main.dart`, giữ các thay đổi Tài khoản/Ví/Đơn hàng đã được duyệt trước đó.
 Không rollback database hoặc thay dữ liệu để xử lý lỗi hiển thị.
 
+## Cập nhật 2026-11-30 về chi tiết đơn hàng và thứ tự tin nhắn CSKH
+
+- **Màn Chi tiết đơn hàng tài xế (`DriverOrderDetailsLayout`, `DriverOrderDetailsContent`, `driver_order_detail_sections.dart`):**
+  - Chi tiết đơn có thanh tiêu đề và nút mở bản đồ, thẻ mã đơn và trạng thái, lộ trình, kiện hàng, ghi chú khách và bảng kê tài chính. Hai ô **Gọi điện** và **Hỗ trợ** nằm cùng hàng. Mở **Gọi điện** để gọi hoặc nhắn người gửi. Mở **Hỗ trợ** để trao đổi với CSKH hoặc báo sự cố.
+  - Giữ nguyên hợp đồng giữ `FlutterMap` và `DriverSwipeAction` bằng `Offstage`, luồng đặt cọc hàng hóa (`DriverGoodsDepositPanel` / `DriverGoodsDepositRegion`) và hành động hủy đơn (`DriverCancelOrderAction`).
+- **Thứ tự tin nhắn CSKH trên Operations Web (`RiskCaseConversation`, `risk_report_repository.dart`):**
+  - Cố định thứ tự thời gian tăng dần (`ascending: true` + sắp xếp theo `createdAt` + tự cuộn xuống cuối) để tin nhắn mới nhất luôn nằm dưới cùng sát ô nhập phản hồi.
+
 ## Icon chat nổi CSKH trên Customer và Driver
 
 - Mặc định ẩn. Khi đăng nhập, app tải thông báo CSKH chưa đọc. Trong phiên làm
   việc, Realtime cập nhật số tin và nút mở hồ sơ của tin chưa đọc mới nhất.
-- Nút ẩn trong lúc mở chat. Khi đóng hội thoại đã mở thành công, app đánh dấu
-  các thông báo được chọn của hồ sơ đó là đã đọc. Tin đến trong lúc chat đang
-  mở và tin của hồ sơ khác vẫn chờ xử lý. Nếu mở hồ sơ hoặc cập nhật đã đọc
-  thất bại, người dùng có thể thử lại từ nút nổi hoặc mục **Thông báo**.
+- Nút ẩn khi đang mở hội thoại hỗ trợ chung, theo đơn hoặc báo cáo sự cố,
+  kể cả khi có tin mới đến. Khi đóng chat, nút hiện lại nếu còn tin chưa đọc.
+  Với hội thoại mở từ nút nổi, app đánh dấu các thông báo được chọn của hồ sơ
+  đó là đã đọc sau khi đóng thành công. Tin đến trong lúc chat đang mở và tin
+  của hồ sơ khác vẫn chờ xử lý. Nếu mở hồ sơ hoặc cập nhật đã đọc thất bại,
+  người dùng có thể thử lại từ nút nổi hoặc mục **Thông báo**.
 - Tin chưa đọc có thể liên quan đến đơn đã kết thúc. Hội thoại vẫn truy cập
   được từ **Thông báo** sau khi đã đọc. Người dùng có thể kéo nút để đổi vị trí
   hoặc thả vào vùng **Ẩn icon chat**. Tin đến tiếp theo sẽ hiện lại nút.
@@ -122,7 +132,7 @@ Không rollback database hoặc thay dữ liệu để xử lý lỗi hiển th�
   `notifications`, Realtime và hai loại tin `support_ticket_message`,
   `risk_report_message`. Nếu chuông có phản hồi mà nút không hiện, kiểm tra
   `is_read` và `support_ticket_id` hoặc `risk_report_id` của thông báo.
-- Chạy `flutter test test/in_app_notification_host_test.dart` trong
-  `packages/giaohang_mobile`. Khi kiểm tra bản phát hành, gửi phản hồi CSKH có
-  mã hồ sơ tới tài khoản Customer hoặc Driver rồi mở từ nút nổi, đóng chat và
-  kiểm tra lại thông báo đã đọc trong hộp thư.
+- Chạy `flutter test test/in_app_notification_host_test.dart test/general_support_chat_test.dart`
+  trong `packages/giaohang_mobile`. Với bản phát hành, mở hỗ trợ từ app rồi gửi
+  một phản hồi từ CSKH để kiểm tra nút vẫn ẩn khi chat đang mở. Đóng chat và mở
+  lại từ nút nổi để kiểm tra trạng thái đã đọc trong hộp thư.

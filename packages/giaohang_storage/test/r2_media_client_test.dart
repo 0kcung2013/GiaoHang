@@ -7,6 +7,59 @@ import 'package:http/testing.dart';
 import 'package:test/test.dart';
 
 void main() {
+  for (final signature in [false, true]) {
+    for (final legacyGateway in [false, true]) {
+      test(
+        'return evidence signature=$signature legacyGateway=$legacyGateway',
+        () async {
+          var puts = 0;
+          final stage = signature ? 'return_signature' : 'return';
+          final storage = R2MediaClient(
+            accessTokenProvider: () => 'jwt',
+            gatewayBaseUrl: 'https://r2.example.test',
+            httpClient: MockClient((request) async {
+              if (request.method == 'PUT') {
+                puts++;
+                return http.Response('', 204);
+              }
+              final payload = jsonDecode(request.body) as Map;
+              expect(
+                payload[signature
+                    ? 'separateReturnSignature'
+                    : 'separateReturnPhoto'],
+                true,
+              );
+              return http.Response(
+                jsonEncode({
+                  'uploadUrl': 'https://upload.example.test/object',
+                  'objectUri':
+                      'r2://media/orders/order-1/delivery-proofs/$stage/${legacyGateway ? 'proof' : 'photos/1_random.png'}',
+                }),
+                200,
+              );
+            }),
+          );
+          final upload = storage.uploadBytes(
+            purpose: R2MediaPurpose.deliveryProof,
+            contextId: 'order-1',
+            stage: stage,
+            separateReturnPhoto: !signature,
+            separateReturnSignature: signature,
+            bytes: Uint8List.fromList([1]),
+            contentType: 'image/png',
+            extension: 'png',
+          );
+          if (legacyGateway) {
+            await expectLater(upload, throwsA(isA<R2MediaException>()));
+            expect(puts, 0);
+          } else {
+            expect(await upload, contains('/photos/'));
+            expect(puts, 1);
+          }
+        },
+      );
+    }
+  }
   test('dùng R2 Gateway production khi không truyền dart-define', () {
     final storage = R2MediaClient(accessTokenProvider: () => null);
 

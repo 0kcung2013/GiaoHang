@@ -1,10 +1,15 @@
 part of '../tracking_screen.dart';
 
-void _openTrackingFullscreen(BuildContext context, OrderModel order) {
+void _openTrackingFullscreen(
+  BuildContext context,
+  OrderModel order,
+  String trackingCode,
+) {
   final reduceMotion = MediaQuery.disableAnimationsOf(context);
   Navigator.of(context).push(
     PageRouteBuilder<void>(
-      pageBuilder: (_, _, _) => _TrackingFullscreenMap(order: order),
+      pageBuilder: (_, _, _) =>
+          _TrackingFullscreenMap(order: order, trackingCode: trackingCode),
       transitionsBuilder: (_, animation, _, child) => FadeTransition(
         opacity: CurvedAnimation(parent: animation, curve: Curves.easeOut),
         child: child,
@@ -17,16 +22,27 @@ void _openTrackingFullscreen(BuildContext context, OrderModel order) {
   );
 }
 
-class _TrackingFullscreenMap extends StatelessWidget {
-  const _TrackingFullscreenMap({required this.order});
+class _TrackingFullscreenMap extends ConsumerWidget {
+  const _TrackingFullscreenMap({
+    required this.order,
+    required this.trackingCode,
+  });
 
   final OrderModel order;
+  final String trackingCode;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final tracked = ref
+        .watch(orderByTrackingCodeProvider(trackingCode))
+        .valueOrNull;
     return Theme(
       data: _trackingTheme(context),
-      child: _TrackingMap(order: order, isFullscreen: true),
+      child: _TrackingMap(
+        order: tracked?.id == order.id ? tracked! : order,
+        trackingCode: trackingCode,
+        isFullscreen: true,
+      ),
     );
   }
 }
@@ -40,6 +56,8 @@ class TrackingMapCanvas extends StatelessWidget {
     required this.trafficSegments,
     required this.pickupPoint,
     required this.deliveryPoint,
+    this.isReturn = false,
+    this.returnDestination,
     required LatLng? driverPosition,
     this.driverPositionListenable,
     required this.driverBearing,
@@ -57,6 +75,8 @@ class TrackingMapCanvas extends StatelessWidget {
   final List<DeliveryTrafficSegment> trafficSegments;
   final LatLng pickupPoint;
   final LatLng deliveryPoint;
+  final bool isReturn;
+  final LatLng? returnDestination;
   final LatLng? _driverPosition;
   final ValueListenable<LatLng?>? driverPositionListenable;
   LatLng? get driverPosition =>
@@ -78,16 +98,13 @@ class TrackingMapCanvas extends StatelessWidget {
           options: MapOptions(initialCenter: initialCenter, initialZoom: 15),
           children: [
             const CustomerMapTiles(),
-            if (fullRoute != null && fullRoute!.length >= 2)
-              PolylineLayer(
-                polylines: [
-                  Polyline(
-                    points: fullRoute!,
-                    color: AppColors.routeLine.withValues(alpha: 0.2),
-                    strokeWidth: 4,
-                  ),
-                ],
-              ),
+            if (isReturn && driverPositionListenable != null)
+              ValueListenableBuilder<LatLng?>(
+                valueListenable: driverPositionListenable!,
+                builder: (_, _, _) => _baseRouteLayer(),
+              )
+            else
+              _baseRouteLayer(),
             if (trafficSegments.isNotEmpty)
               DeliveryTrafficRouteLayer(
                 segments: trafficSegments,
@@ -151,7 +168,8 @@ class TrackingMapCanvas extends StatelessWidget {
                     ],
                   ],
                 ),
-                if (isFullscreen && routeLabel != null) ...[
+                if ((isFullscreen || (isReturn && returnDestination == null)) &&
+                    routeLabel != null) ...[
                   const SizedBox(height: AppSpacing.xs),
                   _TrackingMapCaption(label: routeLabel!),
                 ],
@@ -171,6 +189,31 @@ class TrackingMapCanvas extends StatelessWidget {
     );
   }
 
+  Widget _baseRouteLayer() {
+    final route = fullRoute;
+    if (route == null || route.length < 2) return const SizedBox.shrink();
+    final current = driverPosition;
+    // Return routes have no traffic segments: clip the blue line itself,
+    // using the same animated position as the vehicle marker.
+    final points = isReturn && current != null
+        ? DeliveryMapUtils.remainingRoute(fullRoute: route, current: current)
+        : route;
+    if (isReturn && DeliveryMapUtils.remainingMeters(points) <= 0) {
+      return const SizedBox.shrink();
+    }
+    return PolylineLayer(
+      polylines: [
+        Polyline(
+          points: points,
+          color: isReturn
+              ? AppColors.routeLine
+              : AppColors.routeLine.withValues(alpha: 0.2),
+          strokeWidth: isReturn ? 5 : 4,
+        ),
+      ],
+    );
+  }
+
   Widget _markers() {
     final position = driverPosition;
     final route = fullRoute;
@@ -182,8 +225,20 @@ class TrackingMapCanvas extends StatelessWidget {
           )?.bearingDegrees;
     return MarkerLayer(
       markers: [
-        DeliveryMapMarkers.pickup(pickupPoint),
-        DeliveryMapMarkers.dropoff(deliveryPoint),
+        if (!isReturn) ...[
+          DeliveryMapMarkers.pickup(pickupPoint),
+          DeliveryMapMarkers.dropoff(deliveryPoint),
+        ] else if (returnDestination case final destination?)
+          Marker(
+            point: destination,
+            width: DeliveryStopMarker.width,
+            height: DeliveryStopMarker.height,
+            child: const DeliveryStopMarker(
+              color: AppColors.markerDrop,
+              badge: 'H',
+              label: 'Điểm hoàn hàng',
+            ),
+          ),
         if (position != null)
           DeliveryMapMarkers.driver(position, bearingDegrees: bearing),
       ],
@@ -194,11 +249,8 @@ class TrackingMapCanvas extends StatelessWidget {
 extension on _TrackingMapState {
   void _fitCamera(LatLng? driver) {
     if (_hasInitialCameraFit) return;
-    final points = _phase.cameraPoints(
-      driver: driver,
-      pickup: LatLng(widget.order.pickupLat, widget.order.pickupLng),
-      delivery: LatLng(widget.order.deliveryLat, widget.order.deliveryLng),
-    );
+    final points = _routeWaypoints(driver, _returnMission);
+    if (points.isEmpty) return;
     try {
       _mapController.fitCamera(
         CameraFit.coordinates(

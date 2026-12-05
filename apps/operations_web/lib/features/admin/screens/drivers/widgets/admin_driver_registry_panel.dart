@@ -3,6 +3,7 @@ import 'package:giaohang_design/giaohang_design.dart';
 import 'package:giaohang_domain/giaohang_domain.dart';
 
 import '../../../../../core/widgets/stored_media_image.dart';
+import '../../../../support_reviews/twin/review_hud_theme.dart';
 import 'admin_driver_table.dart';
 
 class AdminDriverRegistryPanel extends StatelessWidget {
@@ -23,38 +24,49 @@ class AdminDriverRegistryPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     if (loading) {
-      return const Center(
-        child: CircularProgressIndicator(color: AppColors.accent),
+      return Center(
+        child: CircularProgressIndicator(
+          color: isDark ? ReviewHudColors.cyan : AppColors.accent,
+        ),
       );
     }
     if (error != null) {
       return Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Icon(
-              Icons.cloud_off_outlined,
-              color: AppColors.warning,
-              size: 36,
-            ),
-            const SizedBox(height: AppSpacing.md),
-            Text(
-              error!,
-              style: AppTextStyles.bodyMedium.copyWith(
-                color: AppColors.textSecondary,
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                Icons.cloud_off_outlined,
+                color: isDark ? ReviewHudColors.amber : AppColors.warning,
+                size: 36,
               ),
-            ),
-            const SizedBox(height: AppSpacing.sm),
-            TextButton(
-              onPressed: onRetry,
-              style: TextButton.styleFrom(
-                foregroundColor: AppColors.primary,
-                minimumSize: const Size(48, 48),
+              const SizedBox(height: AppSpacing.md),
+              Text(
+                error!,
+                textAlign: TextAlign.center,
+                style: AppTextStyles.bodyMedium.copyWith(
+                  color: isDark
+                      ? ReviewHudColors.textSecondary
+                      : AppColors.textSecondary,
+                ),
               ),
-              child: const Text('Thử lại'),
-            ),
-          ],
+              const SizedBox(height: AppSpacing.sm),
+              TextButton(
+                onPressed: onRetry,
+                style: TextButton.styleFrom(
+                  foregroundColor: isDark
+                      ? ReviewHudColors.cyan
+                      : AppColors.primary,
+                  minimumSize: const Size(48, 48),
+                ),
+                child: const Text('Thử lại'),
+              ),
+            ],
+          ),
         ),
       );
     }
@@ -62,7 +74,9 @@ class AdminDriverRegistryPanel extends StatelessWidget {
       return Center(
         child: Text(
           'Không có tài xế nào',
-          style: AppTextStyles.bodyMedium.copyWith(color: AppColors.textMuted),
+          style: AppTextStyles.bodyMedium.copyWith(
+            color: isDark ? ReviewHudColors.textMuted : AppColors.textMuted,
+          ),
         ),
       );
     }
@@ -97,6 +111,7 @@ class _DriverRegistryCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final status = _DriverStatusVisual.from(driver.approvalStatus);
     final vehicleLine = [
       driver.vehicleType,
@@ -105,17 +120,23 @@ class _DriverRegistryCard extends StatelessWidget {
     ].where((value) => value?.trim().isNotEmpty == true).join(' · ');
 
     return Material(
-      color: AppColors.bgCard,
+      color: isDark ? const Color(0xEB071428) : AppColors.bgCard,
       borderRadius: AppRadius.lg,
+      clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
         borderRadius: AppRadius.lg,
+        hoverColor: isDark
+            ? ReviewHudColors.cyan.withValues(alpha: 0.08)
+            : null,
         child: Container(
           padding: const EdgeInsets.all(AppSpacing.lg),
           decoration: BoxDecoration(
             borderRadius: AppRadius.lg,
-            border: Border.all(color: AppColors.border),
-            boxShadow: AppShadow.subtle,
+            border: Border.all(
+              color: isDark ? ReviewHudColors.border : AppColors.border,
+            ),
+            boxShadow: isDark ? null : AppShadow.subtle,
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -129,13 +150,17 @@ class _DriverRegistryCard extends StatelessWidget {
                     clipBehavior: Clip.antiAlias,
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
-                      color: AppColors.primary.withValues(alpha: 0.08),
+                      color: isDark
+                          ? ReviewHudColors.cyan.withValues(alpha: 0.14)
+                          : AppColors.primary.withValues(alpha: 0.08),
                     ),
                     child: StoredMediaImage(
                       storedValue: driver.avatarUrl,
-                      fallback: const Icon(
+                      fallback: Icon(
                         Icons.person_rounded,
-                        color: AppColors.primary,
+                        color: isDark
+                            ? ReviewHudColors.cyan
+                            : AppColors.primary,
                         size: 22,
                       ),
                     ),
@@ -148,14 +173,18 @@ class _DriverRegistryCard extends StatelessWidget {
                         Text(
                           driver.fullName ?? 'Chưa có tên',
                           style: AppTextStyles.headingSmall.copyWith(
-                            color: AppColors.textPrimary,
+                            color: isDark
+                                ? ReviewHudColors.text
+                                : AppColors.textPrimary,
                           ),
                         ),
                         const SizedBox(height: AppSpacing.xs),
                         Text(
                           driver.email ?? '',
                           style: AppTextStyles.bodySmall.copyWith(
-                            color: AppColors.textSecondary,
+                            color: isDark
+                                ? ReviewHudColors.textSecondary
+                                : AppColors.textSecondary,
                           ),
                         ),
                       ],
@@ -168,10 +197,14 @@ class _DriverRegistryCard extends StatelessWidget {
                       vertical: AppSpacing.xs,
                     ),
                     decoration: BoxDecoration(
-                      color: status.color.withValues(alpha: 0.1),
+                      color: status.color.withValues(
+                        alpha: isDark ? 0.16 : 0.1,
+                      ),
                       borderRadius: AppRadius.full,
                       border: Border.all(
-                        color: status.color.withValues(alpha: 0.3),
+                        color: status.color.withValues(
+                          alpha: isDark ? 0.5 : 0.3,
+                        ),
                       ),
                     ),
                     child: Text(
@@ -203,7 +236,9 @@ class _DriverRegistryCard extends StatelessWidget {
               const SizedBox(height: AppSpacing.sm),
               Text(
                 'Chạm để xem giấy tờ KYC và duyệt',
-                style: AppTextStyles.labelSmall.copyWith(color: AppColors.info),
+                style: AppTextStyles.labelSmall.copyWith(
+                  color: isDark ? ReviewHudColors.cyan : AppColors.info,
+                ),
               ),
             ],
           ),
@@ -221,15 +256,22 @@ class _InfoRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Row(
       children: [
-        Icon(icon, size: 16, color: AppColors.textMuted),
+        Icon(
+          icon,
+          size: 16,
+          color: isDark ? ReviewHudColors.textMuted : AppColors.textMuted,
+        ),
         const SizedBox(width: AppSpacing.sm),
         Expanded(
           child: Text(
             label,
             style: AppTextStyles.bodySmall.copyWith(
-              color: AppColors.textSecondary,
+              color: isDark
+                  ? ReviewHudColors.textSecondary
+                  : AppColors.textSecondary,
             ),
           ),
         ),

@@ -4,6 +4,8 @@ import 'package:giaohang_domain/giaohang_domain.dart';
 
 import 'support_review_labels.dart';
 import 'support_review_repository.dart';
+import 'twin/review_hud_theme.dart';
+import 'widgets/review_ops_style.dart';
 
 typedef ReviewCaseChange =
     void Function(
@@ -208,24 +210,41 @@ class ReviewCasePanel extends StatelessWidget {
   final List<Widget> children;
 
   @override
-  Widget build(BuildContext context) => DecoratedBox(
-    decoration: BoxDecoration(
-      color: AppColors.bgCard,
-      borderRadius: AppRadius.lg,
-      border: Border.all(color: AppColors.border),
-    ),
-    child: Padding(
-      padding: const EdgeInsets.all(AppSpacing.lg),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(title, style: AppTextStyles.headingMedium),
-          const SizedBox(height: AppSpacing.md),
-          ...children,
-        ],
+  Widget build(BuildContext context) {
+    final p = ReviewOpsPalette.of(context);
+    final isDark =
+        p.isDarkHud || Theme.of(context).brightness == Brightness.dark;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: isDark ? const Color(0xEB071428) : AppColors.bgCard,
+        borderRadius: AppRadius.lg,
+        border: Border.all(
+          color: isDark ? ReviewHudColors.border : AppColors.border,
+        ),
       ),
-    ),
-  );
+      child: DefaultTextStyle.merge(
+        style: TextStyle(
+          color: isDark ? ReviewHudColors.text : AppColors.textPrimary,
+        ),
+        child: Padding(
+          padding: const EdgeInsets.all(AppSpacing.lg),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                title,
+                style: AppTextStyles.headingMedium.copyWith(
+                  color: isDark ? Colors.white : null,
+                ),
+              ),
+              const SizedBox(height: AppSpacing.md),
+              ...children,
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 class ReviewCaseEvent extends StatelessWidget {
@@ -234,6 +253,7 @@ class ReviewCaseEvent extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final detail = event['detail'] as Map;
     return Padding(
       padding: const EdgeInsets.only(bottom: AppSpacing.md),
@@ -242,18 +262,36 @@ class ReviewCaseEvent extends StatelessWidget {
         children: [
           Text(
             '${reviewEvents[event['action']] ?? 'Cập nhật'} · ${event['actor_name'] ?? '—'}',
-            style: AppTextStyles.labelMedium,
+            style: AppTextStyles.labelMedium.copyWith(
+              color: isDark ? ReviewHudColors.text : null,
+            ),
           ),
-          Text(reviewDate(event['created_at']), style: AppTextStyles.bodySmall),
+          Text(
+            reviewDate(event['created_at']),
+            style: AppTextStyles.bodySmall.copyWith(
+              color: isDark ? ReviewHudColors.textMuted : null,
+            ),
+          ),
           if (detail['reason'] != null)
-            SelectableText(detail['reason'].toString()),
+            SelectableText(
+              detail['reason'].toString(),
+              style: AppTextStyles.bodySmall.copyWith(
+                color: isDark ? ReviewHudColors.textSecondary : null,
+              ),
+            ),
           if (detail['from_points'] != detail['to_points'])
             Text(
               'Điểm: ${detail['from_points'] ?? '—'} → ${detail['to_points'] ?? '—'}',
+              style: AppTextStyles.bodySmall.copyWith(
+                color: isDark ? ReviewHudColors.amber : null,
+              ),
             ),
           if (detail['from_state'] != detail['to_state'])
             Text(
               '${reviewStates[detail['from_state']]} → ${reviewStates[detail['to_state']]}',
+              style: AppTextStyles.bodySmall.copyWith(
+                color: isDark ? ReviewHudColors.cyan : null,
+              ),
             ),
         ],
       ),

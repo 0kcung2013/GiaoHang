@@ -1,12 +1,14 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
-import 'package:giaohang_design/giaohang_design.dart';
 
 import '../constants/support_ticket_strings.dart';
 import '../models/support_queue_scope.dart';
 import '../utils/support_ticket_ui.dart';
-import 'support_ops_style.dart';
+import 'support_work_filter_menu.dart';
+import 'support_work_hud.dart';
+import 'support_work_theme.dart';
 
-class SupportWorkToolbar extends StatelessWidget {
+class SupportWorkToolbar extends StatefulWidget {
   const SupportWorkToolbar({
     required this.search,
     required this.scope,
@@ -14,6 +16,13 @@ class SupportWorkToolbar extends StatelessWidget {
     required this.onScope,
     required this.onCreate,
     required this.onRefresh,
+    required this.sampleAction,
+    this.filter = SupportWorkFilter.all,
+    this.filterCounts = const {},
+    this.onFilter,
+    this.onOverview,
+    this.onAcceptNext,
+    this.acceptingNext = false,
     this.lastSync,
     super.key,
   });
@@ -24,7 +33,22 @@ class SupportWorkToolbar extends StatelessWidget {
   final ValueChanged<SupportQueueScope> onScope;
   final VoidCallback onCreate;
   final VoidCallback? onRefresh;
+  final Widget? sampleAction;
+  final SupportWorkFilter filter;
+  final Map<SupportWorkFilter, int> filterCounts;
+  final ValueChanged<SupportWorkFilter>? onFilter;
+  final VoidCallback? onOverview;
+  final VoidCallback? onAcceptNext;
+  final bool acceptingNext;
   final DateTime? lastSync;
+
+  @override
+  State<SupportWorkToolbar> createState() => _SupportWorkToolbarState();
+}
+
+class _SupportWorkToolbarState extends State<SupportWorkToolbar> {
+  final _searchFocus = FocusNode();
+  bool _searchFocused = false;
 
   static const _scopes = [
     SupportQueueScope.workInbox,
@@ -33,21 +57,39 @@ class SupportWorkToolbar extends StatelessWidget {
     SupportQueueScope.finished,
   ];
 
+  @override
+  void initState() {
+    super.initState();
+    _searchFocus.addListener(_onFocusChange);
+  }
+
+  void _onFocusChange() {
+    if (mounted && _searchFocused != _searchFocus.hasFocus) {
+      setState(() => _searchFocused = _searchFocus.hasFocus);
+    }
+  }
+
+  @override
+  void dispose() {
+    _searchFocus
+      ..removeListener(_onFocusChange)
+      ..dispose();
+    super.dispose();
+  }
+
   String _label(SupportQueueScope value) => value == SupportQueueScope.finished
       ? SupportTicketStrings.shortFinished
       : value.label;
 
   @override
   Widget build(BuildContext context) {
-    final sync = lastSync;
+    final sync = widget.lastSync;
     return Container(
-      color: SupportOpsColors.cardBg,
-      padding: const EdgeInsets.fromLTRB(
-        AppSpacing.md,
-        AppSpacing.md,
-        AppSpacing.md,
-        AppSpacing.sm,
+      decoration: const BoxDecoration(
+        color: SupportWorkColors.panel,
+        border: Border(bottom: BorderSide(color: SupportWorkColors.border)),
       ),
+      padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -56,118 +98,334 @@ class SupportWorkToolbar extends StatelessWidget {
               Expanded(
                 child: Text(
                   SupportTicketStrings.workTitle,
-                  style: AppTextStyles.headingMedium.copyWith(
-                    color: SupportOpsColors.ink,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: SupportWorkText.sans(
+                    fontSize: 15,
                     fontWeight: FontWeight.w700,
+                    color: SupportWorkColors.text,
                   ),
                 ),
               ),
-              IconButton(
+              if (widget.onOverview != null) ...[
+                _OverviewButton(onPressed: widget.onOverview!),
+                const SizedBox(width: 6),
+              ],
+              _SquareHudIconButton(
                 tooltip: sync == null
                     ? SupportTicketStrings.refreshQueue
                     : '${SupportTicketStrings.refreshQueue} · ${SupportTicketStrings.workSyncedAt(SupportTicketUi.dateTimeLabel(sync))}',
-                onPressed: onRefresh,
-                visualDensity: VisualDensity.compact,
-                icon: const Icon(
-                  Icons.refresh_rounded,
-                  size: 19,
-                  color: SupportOpsColors.inkSecondary,
-                ),
+                onPressed: widget.onRefresh,
+                icon: CupertinoIcons.arrow_2_circlepath,
               ),
-              IconButton(
-                key: const Key('create-support-ticket-button'),
+              const SizedBox(width: 6),
+              _SquareHudIconButton(
+                buttonKey: const Key('create-support-ticket-button'),
                 tooltip: SupportTicketStrings.createTicket,
-                onPressed: onCreate,
-                visualDensity: VisualDensity.compact,
-                icon: const Icon(
-                  Icons.add_circle_outline_rounded,
-                  size: 20,
-                  color: SupportOpsColors.accentDark,
-                ),
+                onPressed: widget.onCreate,
+                icon: CupertinoIcons.plus,
               ),
             ],
           ),
-          const SizedBox(height: AppSpacing.sm),
-          TextField(
-            key: const Key('support-ticket-search'),
-            controller: search,
-            onChanged: onSearch,
-            style: AppTextStyles.bodySmall.copyWith(
-              color: SupportOpsColors.ink,
+          const SizedBox(height: 10),
+          AnimatedContainer(
+            duration: supportWorkMotion(context, 120),
+            decoration: BoxDecoration(
+              color: SupportWorkColors.bgPage,
+              borderRadius: SupportWorkRadius.controlBorder,
+              boxShadow: _searchFocused
+                  ? const [
+                      BoxShadow(
+                        color: SupportWorkColors.cyanGlow,
+                        blurRadius: 8,
+                        spreadRadius: 0,
+                      ),
+                    ]
+                  : null,
             ),
-            decoration: InputDecoration(
-              isDense: true,
-              hintText: SupportTicketStrings.workSearchHint,
-              prefixIcon: const Icon(
-                Icons.search_rounded,
-                size: 18,
-                color: SupportOpsColors.inkMuted,
+            child: TextField(
+              key: const Key('support-ticket-search'),
+              focusNode: _searchFocus,
+              controller: widget.search,
+              onChanged: widget.onSearch,
+              style: SupportWorkText.sans(
+                fontSize: 13,
+                color: SupportWorkColors.text,
               ),
-              suffixIcon: search.text.isEmpty
-                  ? null
-                  : IconButton(
-                      tooltip: SupportTicketStrings.clearSearch,
-                      onPressed: () {
-                        search.clear();
-                        onSearch('');
-                      },
-                      icon: const Icon(Icons.close_rounded, size: 16),
-                    ),
-              fillColor: SupportOpsColors.workspaceBg,
-            ),
-          ),
-          const SizedBox(height: AppSpacing.sm),
-          Align(
-            alignment: AlignmentDirectional.centerStart,
-            child: PopupMenuButton<SupportQueueScope>(
-              key: const Key('support-work-scope'),
-              tooltip: SupportTicketStrings.filterWork,
-              initialValue: scope,
-              onSelected: onScope,
-              itemBuilder: (_) => [
-                for (final value in _scopes)
-                  PopupMenuItem(
-                    key: ValueKey('support-queue-${value.name}'),
-                    value: value,
-                    child: Text(_label(value)),
-                  ),
-              ],
-              child: Container(
-                constraints: const BoxConstraints(minHeight: 36),
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 6,
+              decoration: InputDecoration(
+                isDense: true,
+                hintText: SupportTicketStrings.workSearchHint,
+                hintStyle: SupportWorkText.sans(
+                  fontSize: 12.5,
+                  color: SupportWorkColors.textMuted,
                 ),
-                decoration: BoxDecoration(
-                  color: SupportOpsColors.accentSoft,
-                  borderRadius: AppRadius.sm,
-                  border: Border.all(color: SupportOpsColors.accentBorder),
+                prefixIcon: const Icon(
+                  CupertinoIcons.search,
+                  size: 15,
+                  color: SupportWorkColors.cyan,
                 ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Flexible(
-                      child: Text(
-                        _label(scope),
-                        style: AppTextStyles.labelSmall.copyWith(
-                          color: SupportOpsColors.accentDark,
-                          fontWeight: FontWeight.w700,
-                          letterSpacing: 0,
+                prefixIconConstraints: const BoxConstraints(
+                  minWidth: 34,
+                  minHeight: 36,
+                ),
+                suffixIcon: widget.search.text.isEmpty
+                    ? null
+                    : IconButton(
+                        tooltip: SupportTicketStrings.clearSearch,
+                        onPressed: () {
+                          widget.search.clear();
+                          widget.onSearch('');
+                        },
+                        visualDensity: VisualDensity.compact,
+                        icon: const Icon(
+                          CupertinoIcons.xmark_circle_fill,
+                          size: 15,
+                          color: SupportWorkColors.cyan,
                         ),
                       ),
-                    ),
-                    const SizedBox(width: 4),
-                    const Icon(
-                      Icons.expand_more_rounded,
-                      size: 16,
-                      color: SupportOpsColors.accentDark,
-                    ),
-                  ],
+                filled: true,
+                fillColor: SupportWorkColors.bgPage,
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 9,
+                ),
+                border: const OutlineInputBorder(
+                  borderRadius: SupportWorkRadius.controlBorder,
+                  borderSide: BorderSide(color: SupportWorkColors.borderStrong),
+                ),
+                enabledBorder: const OutlineInputBorder(
+                  borderRadius: SupportWorkRadius.controlBorder,
+                  borderSide: BorderSide(color: SupportWorkColors.borderStrong),
+                ),
+                focusedBorder: const OutlineInputBorder(
+                  borderRadius: SupportWorkRadius.controlBorder,
+                  borderSide: BorderSide(
+                    color: SupportWorkColors.cyan,
+                    width: 1.5,
+                  ),
                 ),
               ),
             ),
           ),
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              PopupMenuButton<SupportQueueScope>(
+                key: const Key('support-work-scope'),
+                tooltip: SupportTicketStrings.filterWork,
+                initialValue: widget.scope,
+                onSelected: widget.onScope,
+                offset: const Offset(0, 36),
+                itemBuilder: (_) => [
+                  for (final value in _scopes)
+                    PopupMenuItem(
+                      key: ValueKey('support-queue-${value.name}'),
+                      value: value,
+                      height: 38,
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              _label(value),
+                              style: SupportWorkText.sans(
+                                fontSize: 13,
+                                color: value == widget.scope
+                                    ? SupportWorkColors.cyan
+                                    : SupportWorkColors.text,
+                                fontWeight: value == widget.scope
+                                    ? FontWeight.w700
+                                    : FontWeight.w500,
+                              ),
+                            ),
+                          ),
+                          if (value == widget.scope)
+                            const Icon(
+                              CupertinoIcons.checkmark,
+                              size: 14,
+                              color: SupportWorkColors.cyan,
+                            ),
+                        ],
+                      ),
+                    ),
+                ],
+                child: Container(
+                  height: 32,
+                  padding: const EdgeInsets.symmetric(horizontal: 10),
+                  decoration: BoxDecoration(
+                    color: SupportWorkColors.cyanSoft,
+                    borderRadius: SupportWorkRadius.controlBorder,
+                    border: Border.all(color: SupportWorkColors.cyanBorder),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        _label(widget.scope),
+                        style: SupportWorkText.sans(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w700,
+                          color: SupportWorkColors.cyan,
+                        ),
+                      ),
+                      const SizedBox(width: 5),
+                      const Icon(
+                        CupertinoIcons.chevron_down,
+                        size: 12,
+                        color: SupportWorkColors.cyan,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              if (widget.onFilter != null)
+                SupportWorkFilterMenu<SupportWorkFilter>(
+                  items: SupportWorkFilter.values,
+                  selected: widget.filter,
+                  onSelected: widget.onFilter!,
+                  labelFor: (item) => item.label,
+                  counts: widget.filterCounts,
+                ),
+              if (widget.filter != SupportWorkFilter.all)
+                SupportWorkTag(
+                  label: widget.filter.label,
+                  foreground: SupportWorkColors.cyan,
+                  background: SupportWorkColors.cyanSoft,
+                  border: SupportWorkColors.cyanBorder,
+                ),
+              ?widget.sampleAction,
+            ],
+          ),
+          if (widget.onAcceptNext != null || widget.acceptingNext) ...[
+            const SizedBox(height: 10),
+            FilledButton.icon(
+              key: const Key('support-accept-next-ticket'),
+              onPressed: widget.acceptingNext ? null : widget.onAcceptNext,
+              style: FilledButton.styleFrom(
+                minimumSize: const Size(double.infinity, 36),
+                backgroundColor: SupportWorkColors.cyan,
+                foregroundColor: SupportWorkColors.textOnCyan,
+                shape: const RoundedRectangleBorder(
+                  borderRadius: SupportWorkRadius.controlBorder,
+                ),
+              ),
+              icon: const Icon(CupertinoIcons.person_badge_plus, size: 15),
+              label: const Text(SupportTicketStrings.acceptNextCase),
+            ),
+          ],
         ],
+      ),
+    );
+  }
+}
+
+class _OverviewButton extends StatelessWidget {
+  const _OverviewButton({required this.onPressed});
+
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) => OutlinedButton.icon(
+    onPressed: onPressed,
+    style: ButtonStyle(
+      foregroundColor: WidgetStateProperty.resolveWith(
+        (states) => states.contains(WidgetState.hovered)
+            ? SupportWorkColors.cyan
+            : SupportWorkColors.textSecondary,
+      ),
+      backgroundColor: WidgetStateProperty.resolveWith(
+        (states) => states.contains(WidgetState.hovered)
+            ? SupportWorkColors.cyanSoft
+            : Colors.transparent,
+      ),
+      side: supportWorkFocusSide(
+        SupportWorkColors.border,
+        hoverColor: SupportWorkColors.cyanBorder,
+      ),
+      minimumSize: WidgetStateProperty.all(const Size(0, 32)),
+      padding: WidgetStateProperty.all(
+        const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      ),
+      shape: WidgetStateProperty.all(
+        const RoundedRectangleBorder(
+          borderRadius: SupportWorkRadius.controlBorder,
+        ),
+      ),
+      textStyle: WidgetStateProperty.all(
+        SupportWorkText.sans(fontSize: 12, fontWeight: FontWeight.w600),
+      ),
+    ),
+    icon: const Icon(
+      CupertinoIcons.square_grid_2x2,
+      size: 13.5,
+      color: SupportWorkColors.cyan,
+    ),
+    label: const Text(SupportTicketStrings.workOverview),
+  );
+}
+
+class _SquareHudIconButton extends StatefulWidget {
+  const _SquareHudIconButton({
+    required this.tooltip,
+    required this.onPressed,
+    required this.icon,
+    this.buttonKey,
+  });
+
+  final String tooltip;
+  final VoidCallback? onPressed;
+  final IconData icon;
+  final Key? buttonKey;
+
+  @override
+  State<_SquareHudIconButton> createState() => _SquareHudIconButtonState();
+}
+
+class _SquareHudIconButtonState extends State<_SquareHudIconButton> {
+  bool _hovered = false;
+  bool _focused = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final enabled = widget.onPressed != null;
+    final highlight = enabled && (_hovered || _focused);
+    return Tooltip(
+      message: widget.tooltip,
+      child: Material(
+        key: widget.buttonKey,
+        color: highlight ? SupportWorkColors.cyanSoft : Colors.transparent,
+        borderRadius: SupportWorkRadius.controlBorder,
+        child: InkWell(
+          onTap: widget.onPressed,
+          onHover: (value) => setState(() => _hovered = value),
+          onFocusChange: (value) => setState(() => _focused = value),
+          borderRadius: SupportWorkRadius.controlBorder,
+          child: Container(
+            width: 32,
+            height: 32,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              borderRadius: SupportWorkRadius.controlBorder,
+              border: Border.all(
+                color: _focused
+                    ? SupportWorkColors.cyan
+                    : highlight
+                    ? SupportWorkColors.cyanBorder
+                    : SupportWorkColors.border,
+                width: _focused ? 2 : 1,
+              ),
+            ),
+            child: Icon(
+              widget.icon,
+              size: 15.5,
+              color: !enabled
+                  ? SupportWorkColors.textMuted
+                  : SupportWorkColors.cyan,
+            ),
+          ),
+        ),
       ),
     );
   }

@@ -101,13 +101,17 @@ class SupabaseRiskReportRepository
       .from('case_messages')
       .stream(primaryKey: ['id'])
       .eq('risk_report_id', reportId)
-      .order('created_at')
+      .order('created_at', ascending: true)
       .map(
-        (rows) => rows
-            .map(
-              (row) => CaseMessage.fromJson(row, caseIdKey: 'risk_report_id'),
-            )
-            .toList(),
+        (rows) {
+          final items = rows
+              .map(
+                (row) => CaseMessage.fromJson(row, caseIdKey: 'risk_report_id'),
+              )
+              .toList()
+            ..sort((a, b) => a.createdAt.compareTo(b.createdAt));
+          return items;
+        },
       );
 
   @override
@@ -403,10 +407,12 @@ class SupabaseRiskReportRepository
           'visibility, body, created_at',
         )
         .eq('risk_report_id', reportId)
-        .order('created_at');
-    return List<Map<String, dynamic>>.from(rows)
+        .order('created_at', ascending: true);
+    final items = List<Map<String, dynamic>>.from(rows)
         .map((row) => CaseMessage.fromJson(row, caseIdKey: 'risk_report_id'))
-        .toList();
+        .toList()
+      ..sort((a, b) => a.createdAt.compareTo(b.createdAt));
+    return items;
   }
 
   @override

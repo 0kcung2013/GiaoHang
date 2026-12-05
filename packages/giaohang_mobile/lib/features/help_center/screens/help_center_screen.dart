@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import '../../../core/theme/mobile_ui_style.dart';
 import 'package:giaohang_design/giaohang_design.dart';
@@ -10,6 +11,7 @@ import '../widgets/business_contact_card.dart';
 import '../widgets/help_topic_tile.dart';
 import 'support_order_picker_screen.dart';
 import 'general_support_chat_screen.dart';
+import 'support_rag_screen.dart';
 
 class HelpCenterScreen extends StatefulWidget {
   const HelpCenterScreen({required this.role, this.onChat, super.key});
@@ -22,6 +24,12 @@ class HelpCenterScreen extends StatefulWidget {
 }
 
 class _HelpCenterScreenState extends State<HelpCenterScreen> {
+  bool get _showAssistant =>
+      kIsWeb &&
+      const bool.fromEnvironment('GIAOHANG_LOCAL_RAG') &&
+      widget.role == MobileAppRole.customer &&
+      const {'localhost', '127.0.0.1'}.contains(Uri.base.host);
+
   final _search = TextEditingController();
   String _query = '';
 
@@ -67,6 +75,21 @@ class _HelpCenterScreenState extends State<HelpCenterScreen> {
               key: const PageStorageKey('help-center-scroll'),
               padding: const EdgeInsets.all(AppSpacing.screenH),
               children: [
+                if (_showAssistant) ...[
+                  OutlinedButton.icon(
+                    onPressed: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => SupportRagScreen(onSupport: _chat),
+                      ),
+                    ),
+                    style: OutlinedButton.styleFrom(
+                      minimumSize: const Size(48, 48),
+                    ),
+                    icon: const Icon(Icons.auto_awesome_outlined),
+                    label: const Text(HelpCenterStrings.assistant),
+                  ),
+                  const SizedBox(height: AppSpacing.md),
+                ],
                 HelpChatCard(onChat: _chat),
                 const SizedBox(height: AppSpacing.sm),
                 Align(

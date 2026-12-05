@@ -5,6 +5,7 @@ import 'package:giaohang_domain/giaohang_domain.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../core/mobile_app_role.dart';
+import '../../notifications/widgets/support_chat_bubble_scope.dart';
 import '../../order_help/data/customer_support_ticket_repository.dart';
 import '../../order_help/widgets/support_chat/support_chat_sheet.dart';
 import '../help_center_strings.dart';
@@ -30,7 +31,8 @@ class GeneralSupportChatScreen extends StatefulWidget {
       _GeneralSupportChatScreenState();
 }
 
-class _GeneralSupportChatScreenState extends State<GeneralSupportChatScreen> {
+class _GeneralSupportChatScreenState extends State<GeneralSupportChatScreen>
+    with HideSupportChatBubble<GeneralSupportChatScreen> {
   late final _repository =
       widget.repository ?? SupabaseParticipantSupportTicketRepository();
   late final _requesterId =
@@ -79,6 +81,7 @@ class _GeneralSupportChatScreenState extends State<GeneralSupportChatScreen> {
             return _message(HelpCenterStrings.generalLoadError, retry: true);
           }
           return SupportChatSheet(
+            key: ValueKey(snapshot.data?.id),
             requesterId: _requesterId,
             requesterRole: widget.role.name,
             subject:
@@ -90,6 +93,9 @@ class _GeneralSupportChatScreenState extends State<GeneralSupportChatScreen> {
             priority: snapshot.data?.priority ?? SupportTicketPriority.normal,
             repository: _repository,
             initialTicket: snapshot.data,
+            onNewRequest: () => setState(() {
+              _conversation = Future<SupportTicket?>.value();
+            }),
             embedded: true,
           );
         },

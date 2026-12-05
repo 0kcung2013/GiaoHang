@@ -95,6 +95,10 @@ extension _DriverReturnJourneyLoader on _DriverReturnNavigationScreenState {
                   DeliveryMapUtils.remainingMeters([start, _destination]);
         _duration = arrived ? 0 : result?.durationSeconds ?? _distance! / 6.1;
       });
+      if (_mission.status == OrderReturnStatus.approved) {
+        await _startReturn();
+        if (!mounted || _mission.status != OrderReturnStatus.returning) return;
+      }
       unawaited(_saveNavigationSession());
       await _loadCancellationState();
       if (!mounted) return;

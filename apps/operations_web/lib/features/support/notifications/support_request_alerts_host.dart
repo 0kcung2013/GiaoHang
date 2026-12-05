@@ -25,11 +25,13 @@ class SupportRequestAlertsHost extends StatefulWidget {
   const SupportRequestAlertsHost({
     required this.child,
     this.repository,
+    this.riskRepository,
     this.adminDecisionsOnly = false,
     super.key,
   });
   final Widget child;
   final SupportRequestAlertsRepository? repository;
+  final SupportRiskAlertsRepository? riskRepository;
   final bool adminDecisionsOnly;
 
   @override
@@ -41,6 +43,11 @@ class _SupportRequestAlertsHostState extends State<SupportRequestAlertsHost> {
   late final _controller = SupportRequestAlertsController(
     widget.repository ??
         SupabaseSupportRequestAlertsRepository(Supabase.instance.client),
+    riskRepository:
+        widget.riskRepository ??
+        (widget.repository == null && !widget.adminDecisionsOnly
+            ? SupabaseSupportRiskAlertsRepository(Supabase.instance.client)
+            : null),
     adminDecisionsOnly: widget.adminDecisionsOnly,
   );
 
@@ -56,7 +63,7 @@ class _SupportRequestAlertsHostState extends State<SupportRequestAlertsHost> {
     child: ListenableBuilder(
       listenable: _controller,
       builder: (context, _) {
-        final latest = _controller.latest;
+        final latest = _controller.latestAlert;
         return Stack(
           fit: StackFit.expand,
           children: [
@@ -74,14 +81,23 @@ class _SupportRequestAlertsHostState extends State<SupportRequestAlertsHost> {
                       child: ConstrainedBox(
                         constraints: const BoxConstraints(maxWidth: 420),
                         child: SupportRequestToast(
-                          ticket: latest,
+                          alert: latest,
                           adminDecisionsOnly: widget.adminDecisionsOnly,
                           onDismiss: _controller.dismissToast,
                           onOpen: () {
-                            _controller.markRead(latest.id);
-                            context.push(
-                              '${widget.adminDecisionsOnly ? '/admin-ticket' : '/support-ticket'}/${latest.id}',
-                            );
+                            _controller.markAlertRead(latest);
+                            if (latest.isRisk) {
+                              context.go(
+                                Uri(
+                                  path: '/support-risk',
+                                  queryParameters: {'risk': latest.id},
+                                ).toString(),
+                              );
+                            } else {
+                              context.push(
+                                '${widget.adminDecisionsOnly ? '/admin-ticket' : '/support-ticket'}/${latest.id}',
+                              );
+                            }
                           },
                         ),
                       ),

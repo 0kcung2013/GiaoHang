@@ -238,6 +238,7 @@ const List<String> _statusOrder = [
 
 bool _shouldShowOrderMap(OrderModel order) {
   if (!_shouldShowAssignedDriver(order.status)) return false;
+  if (TrackingMapPhase.fromStatus(order.status).isReturn) return true;
   if (order.pickupLat == 0 && order.pickupLng == 0) return false;
   if (order.deliveryLat == 0 && order.deliveryLng == 0) return false;
   return true;

@@ -16,6 +16,7 @@ void main() {
         repository: repository,
         role: RiskReporterRole.driver,
         initialCategory: RiskCategory.contactIssue,
+        initialMessageIds: const ['selected-driver-message'],
       );
       await tester.tap(find.text('Mở báo cáo'));
       await tester.pumpAndSettle();
@@ -42,6 +43,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(repository.submitCalls, 1);
       expect(repository.lastDraft?.category, RiskCategory.other);
+      expect(repository.lastDraft?.messageIds, ['selected-driver-message']);
       expect(
         repository.lastDraft?.description,
         'Khách không nghe máy sau ba lần gọi.',
@@ -52,7 +54,11 @@ void main() {
     tester,
   ) async {
     final repository = _FakeRepository();
-    await _pumpLauncher(tester, repository: repository);
+    await _pumpLauncher(
+      tester,
+      repository: repository,
+      initialMessageIds: const ['selected-customer-message'],
+    );
 
     await tester.tap(find.text('Mở báo cáo'));
     await tester.pumpAndSettle();
@@ -82,7 +88,7 @@ void main() {
     await tester.tap(find.text('Gửi cho CSKH'));
     await tester.pumpAndSettle();
     expect(repository.submitCalls, 1);
-    expect(repository.lastDraft?.messageIds, isEmpty);
+    expect(repository.lastDraft?.messageIds, ['selected-customer-message']);
     expect(find.text('Mã báo cáo: report-123'), findsOneWidget);
   });
 
@@ -134,6 +140,7 @@ Future<void> _pumpLauncher(
   TextScaler textScaler = TextScaler.noScaling,
   RiskReporterRole role = RiskReporterRole.customer,
   RiskCategory? initialCategory,
+  List<String> initialMessageIds = const [],
 }) async {
   await tester.pumpWidget(
     MaterialApp(
@@ -143,6 +150,7 @@ Future<void> _pumpLauncher(
           repository: repository,
           role: role,
           initialCategory: initialCategory,
+          initialMessageIds: initialMessageIds,
         ),
       ),
     ),
@@ -154,11 +162,13 @@ class _Launcher extends StatefulWidget {
     required this.repository,
     this.role = RiskReporterRole.customer,
     this.initialCategory,
+    required this.initialMessageIds,
   });
 
   final ParticipantRiskReportRepository repository;
   final RiskReporterRole role;
   final RiskCategory? initialCategory;
+  final List<String> initialMessageIds;
 
   @override
   State<_Launcher> createState() => _LauncherState();
@@ -179,6 +189,7 @@ class _LauncherState extends State<_Launcher> {
                     order: _order,
                     role: widget.role,
                     initialCategory: widget.initialCategory,
+                    initialMessageIds: widget.initialMessageIds,
                     initialLatitude: widget.role == RiskReporterRole.driver
                         ? 10.7
                         : null,

@@ -18,6 +18,8 @@ class CreateOrderBody extends StatelessWidget {
     required this.itemWeightController,
     required this.itemCategory,
     required this.cargoImage,
+    this.existingCargoImageUrl,
+    this.recreateNotice,
     required this.requiredText,
     required this.validatePhone,
     required this.onCategoryChanged,
@@ -38,6 +40,8 @@ class CreateOrderBody extends StatelessWidget {
   final TextEditingController itemWeightController;
   final String itemCategory;
   final XFile? cargoImage;
+  final String? existingCargoImageUrl;
+  final String? recreateNotice;
   final String? Function(String?) Function(String message) requiredText;
   final String? Function(String?) validatePhone;
   final ValueChanged<String> onCategoryChanged;
@@ -71,6 +75,10 @@ class CreateOrderBody extends StatelessWidget {
                     ScrollViewKeyboardDismissBehavior.onDrag,
                 child: Column(
                   children: [
+                    if (recreateNotice != null) ...[
+                      _RecreateNoticeCard(message: recreateNotice!),
+                      const SizedBox(height: AppSpacing.lg),
+                    ],
                     DemoAutofillButton(onPressed: onAutofillDemo),
                     const SizedBox(height: AppSpacing.lg),
                     if (trafficDemoRouteCard != null) ...[
@@ -97,6 +105,7 @@ class CreateOrderBody extends StatelessWidget {
                     const SizedBox(height: AppSpacing.lg),
                     CreateOrderPhotosSection(
                       image: cargoImage,
+                      existingImageUrl: existingCargoImageUrl,
                       onPickCamera: onPickCamera,
                       onPickGallery: onPickGallery,
                       onRemove: onRemoveImage,
@@ -139,6 +148,45 @@ class _CreateOrderLayout {
     return const _CreateOrderLayout(
       horizontalPadding: AppSpacing.screenH,
       maxContentWidth: double.infinity,
+    );
+  }
+}
+
+class _RecreateNoticeCard extends StatelessWidget {
+  const _RecreateNoticeCard({required this.message});
+
+  final String message;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(AppSpacing.md),
+      decoration: BoxDecoration(
+        color: SoftMinimalismColors.tint,
+        borderRadius: AppRadius.lg,
+        border: Border.all(color: SoftMinimalismColors.outline),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Icon(
+            Icons.info_outline_rounded,
+            size: 20,
+            color: SoftMinimalismColors.accentInk,
+          ),
+          const SizedBox(width: AppSpacing.sm),
+          Expanded(
+            child: Text(
+              message,
+              style: AppTextStyles.bodySmall.copyWith(
+                color: SoftMinimalismColors.ink,
+                height: 1.4,
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

@@ -1,7 +1,9 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:giaohang_design/giaohang_design.dart';
 
 import '../constants/support_ticket_strings.dart';
+import 'support_work_theme.dart';
 
 class SupportTicketLoading extends StatelessWidget {
   const SupportTicketLoading({super.key});
@@ -56,6 +58,7 @@ class SupportTicketEmpty extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Center(
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 420),
@@ -64,49 +67,80 @@ class SupportTicketEmpty extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Container(
-                width: 72,
-                height: 72,
-                decoration: const BoxDecoration(
-                  color: AppColors.accentLight,
-                  borderRadius: AppRadius.xl,
+              if (isDark)
+                const SupportWorkIconBadge(
+                  icon: CupertinoIcons.tray,
+                  size: 48,
+                  iconSize: 22,
+                )
+              else
+                Container(
+                  width: 72,
+                  height: 72,
+                  decoration: const BoxDecoration(
+                    color: AppColors.accentLight,
+                    borderRadius: AppRadius.xl,
+                  ),
+                  child: const Icon(
+                    Icons.forum_outlined,
+                    size: 34,
+                    color: AppColors.accent,
+                  ),
                 ),
-                child: const Icon(
-                  Icons.forum_outlined,
-                  size: 34,
-                  color: AppColors.accent,
-                ),
-              ),
               const SizedBox(height: AppSpacing.lg),
               Text(
                 title,
                 textAlign: TextAlign.center,
-                style: AppTextStyles.headingMedium.copyWith(
-                  color: AppColors.textPrimary,
-                ),
+                style: isDark
+                    ? SupportWorkText.sans(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w700,
+                        color: SupportWorkColors.text,
+                      )
+                    : AppTextStyles.headingMedium.copyWith(
+                        color: AppColors.textPrimary,
+                      ),
               ),
               const SizedBox(height: AppSpacing.sm),
               Text(
                 subtitle,
                 textAlign: TextAlign.center,
-                style: AppTextStyles.bodyMedium.copyWith(
-                  color: AppColors.textSecondary,
-                ),
+                style: isDark
+                    ? SupportWorkText.sans(
+                        fontSize: 13,
+                        color: SupportWorkColors.textSecondary,
+                      )
+                    : AppTextStyles.bodyMedium.copyWith(
+                        color: AppColors.textSecondary,
+                      ),
               ),
               if (onRetry != null) ...[
                 const SizedBox(height: AppSpacing.lg),
                 SizedBox(
-                  height: 48,
+                  height: 44,
                   child: OutlinedButton.icon(
                     onPressed: onRetry,
                     style: OutlinedButton.styleFrom(
-                      foregroundColor: AppColors.accent,
-                      side: const BorderSide(color: AppColors.border),
-                      shape: const RoundedRectangleBorder(
-                        borderRadius: AppRadius.md,
+                      foregroundColor: isDark
+                          ? SupportWorkColors.cyan
+                          : AppColors.accent,
+                      side: BorderSide(
+                        color: isDark
+                            ? SupportWorkColors.cyanBorder
+                            : AppColors.border,
+                      ),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: isDark
+                            ? SupportWorkRadius.controlBorder
+                            : AppRadius.md,
                       ),
                     ),
-                    icon: const Icon(Icons.refresh_rounded),
+                    icon: Icon(
+                      isDark
+                          ? CupertinoIcons.arrow_2_circlepath
+                          : Icons.refresh_rounded,
+                      size: 16,
+                    ),
                     label: const Text(SupportTicketStrings.retry),
                   ),
                 ),

@@ -12,10 +12,12 @@ import 'features/account_controls/screens/account_controls_screen.dart';
 import 'features/auth/operations_login_screen.dart';
 import 'features/auth/unauthorized_screen.dart';
 import 'features/risk_reports/screens/support_risk_reports_screen.dart';
+import 'features/support/demo/support_sample_button.dart';
 import 'features/support/screens/support_home_screen.dart';
 import 'features/support/screens/support_case_screen.dart';
 import 'features/support/notifications/support_request_alerts_host.dart';
 import 'features/support_orders/screens/support_orders_screen.dart';
+import 'features/returns/screens/support_returns_screen.dart';
 import 'features/support_transactions/screens/support_transactions_screen.dart';
 import 'features/support_monitoring/screens/support_monitoring_screen.dart';
 import 'features/support_reviews/support_review_case_screen.dart';
@@ -71,10 +73,10 @@ GoRouter createOperationsRouter() {
         return location == '/unauthorized' ? null : '/unauthorized';
       }
       if (location == '/' || location == '/login') {
-        return role == 'admin' ? '/admin-home' : '/support-home';
+        return role == 'admin' ? '/admin-home' : '/support-overview';
       }
       if (location.startsWith('/admin') && role != 'admin') {
-        return '/support-home';
+        return '/support-overview';
       }
       if (location.startsWith('/support') &&
           role != 'support' &&
@@ -197,23 +199,33 @@ GoRouter createOperationsRouter() {
           GoRoute(
             path: '/support-digital-twin',
             redirect: (_, state) =>
-                state.uri.replace(path: '/support-monitoring').toString(),
+                state.uri.replace(path: '/support-overview').toString(),
+          ),
+          GoRoute(
+            path: '/support-overview',
+            builder: (_, _) => const SupportDigitalTwinScreen(),
           ),
           GoRoute(
             path: '/support-home',
-            builder: (_, _) =>
-                const SupportHomeScreen(workQueue: true, digitalTwin: true),
+            builder: (_, _) => SupportHomeScreen(
+              workQueue: true,
+              digitalTwin: true,
+              showSampleInQueue: showSamplesInLocalQueue,
+            ),
           ),
           GoRoute(
             path: '/support-monitoring',
             builder: (_, state) {
               final query = state.uri.queryParameters;
               final orderId = query['order'];
-              if (query['view'] == 'archives' ||
-                  (orderId?.isNotEmpty ?? false)) {
-                return SupportMonitoringScreen(initialOrderId: orderId);
-              }
-              return const SupportDigitalTwinScreen();
+              final openJourneys =
+                  query['view'] == 'archives' || (orderId?.isNotEmpty ?? false);
+              return SupportMonitoringScreen(
+                initialOrderId: orderId,
+                initialMode: openJourneys
+                    ? MonitoringWorkspaceMode.journeys
+                    : MonitoringWorkspaceMode.incidents,
+              );
             },
           ),
           GoRoute(
@@ -223,6 +235,10 @@ GoRouter createOperationsRouter() {
           GoRoute(
             path: '/support-orders',
             builder: (_, _) => const SupportOrdersScreen(),
+          ),
+          GoRoute(
+            path: '/support-returns',
+            builder: (_, _) => const SupportReturnsScreen(),
           ),
           GoRoute(
             path: '/support-transactions',
@@ -245,7 +261,9 @@ GoRouter createOperationsRouter() {
           ),
           GoRoute(
             path: '/support-risk',
-            builder: (_, _) => const SupportRiskReportsScreen(),
+            builder: (_, state) => SupportRiskReportsScreen(
+              initialReportId: state.uri.queryParameters['risk'],
+            ),
           ),
         ],
       ),

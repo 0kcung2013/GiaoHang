@@ -12,6 +12,7 @@ class SupportChatHeader extends StatelessWidget {
     required this.statusColor,
     required this.onClose,
     this.onRetry,
+    this.statusOverride,
     this.showSubject = true,
     this.compact = false,
     this.title = 'CSKH GiaoHang',
@@ -26,6 +27,7 @@ class SupportChatHeader extends StatelessWidget {
   final Color statusColor;
   final VoidCallback onClose;
   final VoidCallback? onRetry;
+  final Widget? statusOverride;
   final bool showSubject;
   final bool compact;
   final String title;
@@ -97,6 +99,7 @@ class SupportChatHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final status = statusOverride ?? _statusBadge();
     return Material(
       color: MobileUiStyle.of(context).bgCard,
       child: Column(
@@ -230,18 +233,28 @@ class SupportChatHeader extends StatelessWidget {
                           children: [
                             _orderSummary(),
                             const SizedBox(height: AppSpacing.sm),
-                            _statusBadge(),
+                            status,
                           ],
                         )
                       : Row(
                           children: [
                             Expanded(child: _orderSummary()),
                             const SizedBox(width: AppSpacing.sm),
-                            _statusBadge(),
+                            status,
                           ],
                         );
                 },
               ),
+            )
+          else if (statusOverride != null)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.screenH,
+                0,
+                AppSpacing.screenH,
+                AppSpacing.sm,
+              ),
+              child: status,
             ),
         ],
       ),

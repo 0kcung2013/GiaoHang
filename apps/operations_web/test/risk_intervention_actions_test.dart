@@ -99,6 +99,7 @@ void main() {
       MaterialApp(
         home: Scaffold(
           body: RiskReportActionBar(
+            status: RiskStatus.investigating,
             assignedToMe: true,
             unassigned: false,
             submitting: false,

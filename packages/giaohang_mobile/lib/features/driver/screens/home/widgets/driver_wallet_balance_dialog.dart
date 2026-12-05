@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
-import '../../widgets/driver_ui_tokens.dart';
-
 import 'package:giaohang_design/giaohang_design.dart';
 import 'package:giaohang_domain/giaohang_domain.dart';
+
+import '../../widgets/driver_stitch_style.dart';
+import '../../widgets/driver_ui_tokens.dart';
 import '../driver_home_strings.dart';
 
 enum DriverWalletBalanceAction { continueOnline, topUp }
@@ -13,7 +14,7 @@ Future<DriverWalletBalanceAction?> showDriverWalletBalanceDialog(
 }) {
   return showDialog<DriverWalletBalanceAction>(
     context: context,
-    barrierColor: DriverColors.primary.withValues(alpha: 0.58),
+    barrierColor: DriverColors.primary.withValues(alpha: 0.52),
     barrierDismissible: true,
     barrierLabel: DriverHomeStrings.walletCloseAction,
     builder: (_) =>
@@ -34,81 +35,56 @@ class DriverWalletBalanceDialog extends StatelessWidget {
         : DriverHomeStrings.walletOfferHint;
 
     return Dialog(
-      backgroundColor: DriverColors.bgCard.withValues(alpha: 0),
+      backgroundColor: Colors.transparent,
       elevation: 0,
       insetPadding: const EdgeInsets.symmetric(
         horizontal: AppSpacing.screenH,
-        vertical: AppSpacing.xl2,
+        vertical: AppSpacing.xl,
       ),
       child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 400),
+        constraints: const BoxConstraints(maxWidth: 380),
         child: SingleChildScrollView(
           child: Semantics(
             namesRoute: true,
             label:
                 '${DriverHomeStrings.walletBalanceLabel} ${formatVnd(availableBalance)}',
             child: Container(
-              clipBehavior: Clip.antiAlias,
+              padding: const EdgeInsets.all(AppSpacing.xl2),
               decoration: BoxDecoration(
                 color: DriverColors.bgCard,
                 borderRadius: DriverRadius.xl2,
-                border: Border.all(color: DriverColors.border),
+                border: Border.all(color: SoftMinimalismColors.outline),
                 boxShadow: AppShadow.elevated,
               ),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const _AccentRail(),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(
-                      AppSpacing.xl2,
-                      AppSpacing.xl,
-                      AppSpacing.xl2,
-                      AppSpacing.xl2,
-                    ),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const _OnlineBadge(),
-                        const SizedBox(height: AppSpacing.lg),
-                        const _WalletIcon(),
-                        const SizedBox(height: AppSpacing.lg),
-                        Text(
-                          DriverHomeStrings.onlineWalletTitle,
-                          textAlign: TextAlign.center,
-                          style: AppTextStyles.headingLarge.copyWith(
-                            color: DriverColors.textPrimary,
-                            fontWeight: FontWeight.w800,
-                          ),
-                        ),
-                        const SizedBox(height: AppSpacing.xl),
-                        _BalancePanel(availableBalance: availableBalance),
-                        const SizedBox(height: AppSpacing.lg),
-                        _WalletHint(message: detail, isWarning: isEmpty),
-                        const SizedBox(height: AppSpacing.xl2),
-                        _WalletActions(isEmpty: isEmpty),
-                      ],
+                  const _OnlineBadge(),
+                  const SizedBox(height: AppSpacing.md),
+                  Text(
+                    DriverHomeStrings.onlineWalletTitle,
+                    textAlign: TextAlign.center,
+                    style: AppTextStyles.headingMedium.copyWith(
+                      color: DriverColors.textPrimary,
+                      fontSize: 20,
+                      fontWeight: FontWeight.w800,
                     ),
                   ),
+                  const SizedBox(height: AppSpacing.lg),
+                  _BalancePanel(
+                    availableBalance: availableBalance,
+                    isEmpty: isEmpty,
+                  ),
+                  const SizedBox(height: AppSpacing.md),
+                  _WalletHint(message: detail, isWarning: isEmpty),
+                  const SizedBox(height: AppSpacing.xl),
+                  _WalletActions(isEmpty: isEmpty),
                 ],
               ),
             ),
           ),
         ),
       ),
-    );
-  }
-}
-
-class _AccentRail extends StatelessWidget {
-  const _AccentRail();
-
-  @override
-  Widget build(BuildContext context) {
-    return const SizedBox(
-      width: double.infinity,
-      height: AppSpacing.xs,
-      child: ColoredBox(color: DriverColors.accent),
     );
   }
 }
@@ -121,12 +97,12 @@ class _OnlineBadge extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(
         horizontal: AppSpacing.md,
-        vertical: AppSpacing.sm,
+        vertical: AppSpacing.xs + 2,
       ),
       decoration: BoxDecoration(
         color: DriverColors.success.withValues(alpha: 0.1),
         borderRadius: DriverRadius.full,
-        border: Border.all(color: DriverColors.success.withValues(alpha: 0.24)),
+        border: Border.all(color: DriverColors.success.withValues(alpha: 0.2)),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -134,14 +110,18 @@ class _OnlineBadge extends StatelessWidget {
           const Icon(
             Icons.check_circle_rounded,
             color: DriverColors.success,
-            size: 20,
+            size: 16,
           ),
-          const SizedBox(width: AppSpacing.sm),
-          Text(
-            DriverHomeStrings.walletOnlineBadge,
-            style: AppTextStyles.labelSmall.copyWith(
-              color: DriverColors.success,
-              fontWeight: FontWeight.w800,
+          const SizedBox(width: AppSpacing.xs + 2),
+          Flexible(
+            child: Text(
+              DriverHomeStrings.walletOnlineBadge,
+              textAlign: TextAlign.center,
+              style: AppTextStyles.labelSmall.copyWith(
+                color: DriverColors.success,
+                fontWeight: FontWeight.w800,
+                letterSpacing: 0.4,
+              ),
             ),
           ),
         ],
@@ -150,63 +130,74 @@ class _OnlineBadge extends StatelessWidget {
   }
 }
 
-class _WalletIcon extends StatelessWidget {
-  const _WalletIcon();
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: 72,
-      height: 72,
-      decoration: BoxDecoration(
-        color: DriverColors.accentLight,
-        borderRadius: DriverRadius.xl,
-        boxShadow: AppShadow.accentGlow,
-      ),
-      child: const Icon(
-        Icons.account_balance_wallet_rounded,
-        color: DriverColors.accent,
-        size: 34,
-      ),
-    );
-  }
-}
-
 class _BalancePanel extends StatelessWidget {
-  const _BalancePanel({required this.availableBalance});
+  const _BalancePanel({required this.availableBalance, required this.isEmpty});
 
   final int availableBalance;
+  final bool isEmpty;
 
   @override
   Widget build(BuildContext context) {
+    final surfaceColor = isEmpty
+        ? SoftMinimalismColors.accentTint
+        : DriverColors.bgWarm;
+    final borderColor = isEmpty
+        ? DriverColors.accent.withValues(alpha: 0.24)
+        : DriverStitchStyle.plate;
+
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.lg,
-        vertical: AppSpacing.xl,
-      ),
+      padding: const EdgeInsets.all(AppSpacing.lg),
       decoration: BoxDecoration(
-        color: DriverColors.primary,
-        borderRadius: DriverRadius.xl,
-        boxShadow: AppShadow.card,
+        color: surfaceColor,
+        borderRadius: AppRadius.xl,
+        border: Border.all(color: borderColor),
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            DriverHomeStrings.walletBalanceLabel,
-            style: AppTextStyles.labelMedium.copyWith(
-              color: DriverColors.textOnDark.withValues(alpha: 0.72),
-            ),
+          Row(
+            children: [
+              Container(
+                width: 38,
+                height: 38,
+                decoration: BoxDecoration(
+                  color: isEmpty
+                      ? DriverColors.accent.withValues(alpha: 0.14)
+                      : DriverColors.accentLight,
+                  borderRadius: AppRadius.md,
+                ),
+                child: const Icon(
+                  Icons.account_balance_wallet_rounded,
+                  color: DriverColors.accent,
+                  size: 20,
+                ),
+              ),
+              const SizedBox(width: AppSpacing.sm + 2),
+              Expanded(
+                child: Text(
+                  DriverHomeStrings.walletBalanceLabel,
+                  style: AppTextStyles.labelMedium.copyWith(
+                    color: DriverColors.textSecondary,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ],
           ),
-          const SizedBox(height: AppSpacing.sm),
+          const SizedBox(height: AppSpacing.md),
           FittedBox(
             fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
             child: Text(
               formatVnd(availableBalance),
               style: AppTextStyles.displayMedium.copyWith(
-                color: DriverColors.textOnDark,
+                color: isEmpty
+                    ? DriverColors.accentInk
+                    : DriverColors.textPrimary,
                 fontWeight: FontWeight.w800,
+                letterSpacing: -0.4,
               ),
             ),
           ),
@@ -224,29 +215,48 @@ class _WalletHint extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = isWarning ? DriverColors.warning : DriverColors.info;
+    final surfaceColor = isWarning
+        ? SoftMinimalismColors.accentTint
+        : SoftMinimalismColors.background;
+    final borderColor = isWarning
+        ? DriverColors.accent.withValues(alpha: 0.22)
+        : SoftMinimalismColors.outline;
+    final iconColor = isWarning ? DriverColors.accentInk : DriverColors.info;
+    final textColor = isWarning
+        ? DriverColors.accentInk
+        : DriverColors.textSecondary;
+
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(AppSpacing.md),
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.md + 2,
+        vertical: AppSpacing.md,
+      ),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.08),
-        borderRadius: DriverRadius.md,
-        border: Border.all(color: color.withValues(alpha: 0.18)),
+        color: surfaceColor,
+        borderRadius: AppRadius.lg,
+        border: Border.all(color: borderColor),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(
-            isWarning ? Icons.info_rounded : Icons.auto_awesome_rounded,
-            color: color,
-            size: 20,
+          Padding(
+            padding: const EdgeInsets.only(top: 1),
+            child: Icon(
+              isWarning
+                  ? Icons.warning_amber_rounded
+                  : Icons.info_outline_rounded,
+              color: iconColor,
+              size: 18,
+            ),
           ),
           const SizedBox(width: AppSpacing.sm),
           Expanded(
             child: Text(
               message,
               style: AppTextStyles.bodySmall.copyWith(
-                color: DriverColors.textSecondary,
+                color: textColor,
+                height: 1.45,
               ),
             ),
           ),
@@ -283,7 +293,7 @@ class _WalletActions extends StatelessWidget {
           key: const ValueKey('wallet-primary-action'),
           width: double.infinity,
           child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 52),
+            constraints: const BoxConstraints(minHeight: 50),
             child: FilledButton.icon(
               onPressed: () => Navigator.of(context).pop(primaryResult),
               icon: Icon(
@@ -293,12 +303,14 @@ class _WalletActions extends StatelessWidget {
               label: Text(primaryLabel, textAlign: TextAlign.center),
               style: FilledButton.styleFrom(
                 backgroundColor: DriverColors.accent,
-                foregroundColor: DriverColors.textOnAccent,
+                foregroundColor: DriverColors.bgCard,
                 padding: const EdgeInsets.symmetric(
                   horizontal: AppSpacing.lg,
                   vertical: AppSpacing.md,
                 ),
-                textStyle: AppTextStyles.labelLarge,
+                textStyle: AppTextStyles.labelLarge.copyWith(
+                  fontWeight: FontWeight.w700,
+                ),
                 shape: const RoundedRectangleBorder(
                   borderRadius: DriverRadius.full,
                 ),
@@ -314,12 +326,15 @@ class _WalletActions extends StatelessWidget {
             child: TextButton(
               onPressed: () => Navigator.of(context).pop(secondaryResult),
               style: TextButton.styleFrom(
-                foregroundColor: DriverColors.textSecondary,
+                backgroundColor: DriverColors.bgWarm,
+                foregroundColor: DriverColors.textPrimary,
                 padding: const EdgeInsets.symmetric(
                   horizontal: AppSpacing.lg,
                   vertical: AppSpacing.md,
                 ),
-                textStyle: AppTextStyles.labelMedium,
+                textStyle: AppTextStyles.labelMedium.copyWith(
+                  fontWeight: FontWeight.w700,
+                ),
                 shape: const RoundedRectangleBorder(
                   borderRadius: DriverRadius.full,
                 ),

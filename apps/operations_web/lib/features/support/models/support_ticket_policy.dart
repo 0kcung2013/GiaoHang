@@ -8,7 +8,6 @@ abstract final class SupportTicketPolicy {
     SupportTicketStatus.inProgress => const [SupportTicketStatus.resolved],
     SupportTicketStatus.waitingCustomer ||
     SupportTicketStatus.waitingAdmin => const [SupportTicketStatus.resolved],
-    SupportTicketStatus.resolved => const [SupportTicketStatus.inProgress],
-    SupportTicketStatus.closed => const [SupportTicketStatus.inProgress],
+    SupportTicketStatus.resolved || SupportTicketStatus.closed => const [],
   };
 }

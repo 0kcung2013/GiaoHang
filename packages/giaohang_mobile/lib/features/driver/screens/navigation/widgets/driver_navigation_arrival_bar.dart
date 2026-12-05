@@ -22,6 +22,7 @@ class DriverNavigationArrivalBar extends StatelessWidget {
     required this.pickupConfirmed,
     required this.isLoading,
     required this.onPrimaryAction,
+    this.compactDetails = false,
     this.onContact,
     this.remainingDistanceMeters,
     this.remainingDurationSeconds,
@@ -39,6 +40,7 @@ class DriverNavigationArrivalBar extends StatelessWidget {
   final bool pickupConfirmed;
   final bool isLoading;
   final VoidCallback? onPrimaryAction;
+  final bool compactDetails;
   final VoidCallback? onContact;
   final double? remainingDistanceMeters;
   final double? remainingDurationSeconds;
@@ -79,6 +81,66 @@ class DriverNavigationArrivalBar extends StatelessWidget {
         : arrivedAtTarget
         ? 'Bạn đã đến điểm dừng'
         : _remainingLabel();
+
+    final swipeButton = DriverSwipeAction(
+      key: const Key('driver-navigation-primary-action'),
+      label: actionLabel,
+      accent: DriverColors.accent,
+      icon: confirmingArrival || confirmingDeliveryArrival
+          ? Icons.location_on_rounded
+          : workflow.primaryIcon,
+      loading: isLoading,
+      onCompleted: confirmingDeliveryArrival
+          ? (arrivedAtTarget &&
+                    !isLoading &&
+                    deliveryArrival != null &&
+                    arrivalError == null
+                ? onConfirmDeliveryArrival
+                : null)
+          : enabled
+          ? (confirmingArrival ? onConfirmPickupArrival : onPrimaryAction)
+          : null,
+    );
+
+    if (compactDetails) {
+      return Container(
+        padding: const EdgeInsets.fromLTRB(
+          AppSpacing.screenH,
+          AppSpacing.sm,
+          AppSpacing.screenH,
+          AppSpacing.sm,
+        ),
+        decoration: const BoxDecoration(
+          color: DriverColors.bgCard,
+          borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+          boxShadow: [
+            BoxShadow(
+              color: Color(0x0F0B1C30),
+              blurRadius: 16,
+              offset: Offset(0, -4),
+            ),
+          ],
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            swipeButton,
+            if (workflow.requiresArrival && !arrivedAtTarget) ...[
+              const SizedBox(height: 4),
+              Text(
+                DriverNavigationStrings.arriveToConfirm,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppTextStyles.labelSmall.copyWith(
+                  color: DriverColors.textSecondary,
+                  letterSpacing: 0,
+                ),
+              ),
+            ],
+          ],
+        ),
+      );
+    }
 
     return Container(
       margin: const EdgeInsets.fromLTRB(
@@ -190,25 +252,7 @@ class DriverNavigationArrivalBar extends StatelessWidget {
             ],
           ),
           const SizedBox(height: AppSpacing.sm),
-          DriverSwipeAction(
-            key: const Key('driver-navigation-primary-action'),
-            label: actionLabel,
-            accent: DriverColors.accent,
-            icon: confirmingArrival || confirmingDeliveryArrival
-                ? Icons.location_on_rounded
-                : workflow.primaryIcon,
-            loading: isLoading,
-            onCompleted: confirmingDeliveryArrival
-                ? (arrivedAtTarget &&
-                          !isLoading &&
-                          deliveryArrival != null &&
-                          arrivalError == null
-                      ? onConfirmDeliveryArrival
-                      : null)
-                : enabled
-                ? (confirmingArrival ? onConfirmPickupArrival : onPrimaryAction)
-                : null,
-          ),
+          swipeButton,
           if (workflow.requiresArrival && !arrivedAtTarget) ...[
             const SizedBox(height: AppSpacing.xs),
             Text(

@@ -32,16 +32,14 @@ class ReviewCaseHeaderCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final p = ReviewOpsPalette.of(context);
     final data = row;
     final state = data?['state'] as String?;
     final appeal = data?['appeal_state'] == 'pending';
     final canConclude = data?['mine'] == true && state == 'investigating';
     final rating = (data?['rating'] as num?)?.toInt();
     final trackingCode = (data?['tracking_code'] as String?)?.trim();
-    final statusStyle = reviewStateStyle(
-      state,
-      data?['appeal_state'] as String?,
-    );
+    final statusStyle = p.stateStyle(state, data?['appeal_state'] as String?);
     final statusLabel =
         reviewAppeals[data?['appeal_state']] ?? reviewStates[state] ?? '—';
 
@@ -56,9 +54,9 @@ class ReviewCaseHeaderCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       decoration: BoxDecoration(
-        color: ReviewOpsColors.cardBg,
+        color: p.cardBg,
         borderRadius: AppRadius.md,
-        border: Border.all(color: ReviewOpsColors.cardBorder),
+        border: Border.all(color: p.cardBorder),
       ),
       child: Wrap(
         spacing: 10,
@@ -91,23 +89,17 @@ class ReviewCaseHeaderCard extends StatelessWidget {
                     children: [
                       Text(
                         trackingCode,
-                        style: reviewMonoStyle(fontSize: 13.5),
+                        style: reviewMonoStyle(fontSize: 13.5, color: p.ink),
                       ),
                       const SizedBox(width: 5),
-                      const Icon(
-                        Icons.copy_rounded,
-                        size: 14,
-                        color: ReviewOpsColors.inkMuted,
-                      ),
+                      Icon(Icons.copy_rounded, size: 14, color: p.inkMuted),
                     ],
                   ),
                 )
               else
                 Text(
                   reviewTitle,
-                  style: AppTextStyles.headingSmall.copyWith(
-                    color: ReviewOpsColors.ink,
-                  ),
+                  style: AppTextStyles.headingSmall.copyWith(color: p.ink),
                 ),
               if (data != null)
                 Container(
@@ -118,6 +110,9 @@ class ReviewCaseHeaderCard extends StatelessWidget {
                   decoration: BoxDecoration(
                     color: statusStyle.bg,
                     borderRadius: AppRadius.xs,
+                    border: p.isDarkHud
+                        ? Border.all(color: statusStyle.border)
+                        : null,
                   ),
                   child: Text(
                     statusLabel,
@@ -140,27 +135,27 @@ class ReviewCaseHeaderCard extends StatelessWidget {
                   tooltip: 'Gọi khách',
                   onPressed: busy ? null : onCallCustomer,
                   visualDensity: VisualDensity.compact,
-                  icon: const Icon(
+                  icon: Icon(
                     Icons.call_outlined,
                     size: 18,
-                    color: ReviewOpsColors.inkSecondary,
+                    color: p.inkSecondary,
                   ),
                 ),
                 IconButton(
                   tooltip: 'Gọi tài xế',
                   onPressed: busy ? null : onCallDriver,
                   visualDensity: VisualDensity.compact,
-                  icon: const Icon(
+                  icon: Icon(
                     Icons.phone_in_talk_outlined,
                     size: 18,
-                    color: ReviewOpsColors.inkSecondary,
+                    color: p.inkSecondary,
                   ),
                 ),
                 OutlinedButton(
                   onPressed: busy ? null : onOpenOrder,
                   style: OutlinedButton.styleFrom(
-                    foregroundColor: ReviewOpsColors.ink,
-                    side: const BorderSide(color: ReviewOpsColors.cardBorder),
+                    foregroundColor: p.ink,
+                    side: BorderSide(color: p.cardBorder),
                     minimumSize: const Size(0, 34),
                     padding: const EdgeInsets.symmetric(horizontal: 12),
                     shape: const RoundedRectangleBorder(
@@ -178,8 +173,8 @@ class ReviewCaseHeaderCard extends StatelessWidget {
                   FilledButton(
                     onPressed: busy ? null : onPrimaryAction,
                     style: FilledButton.styleFrom(
-                      backgroundColor: ReviewOpsColors.accent,
-                      foregroundColor: Colors.white,
+                      backgroundColor: p.accent,
+                      foregroundColor: p.onAccent,
                       minimumSize: const Size(0, 34),
                       padding: const EdgeInsets.symmetric(horizontal: 14),
                       shape: const RoundedRectangleBorder(
@@ -198,21 +193,13 @@ class ReviewCaseHeaderCard extends StatelessWidget {
                 tooltip: 'Làm mới',
                 onPressed: busy ? null : onRefresh,
                 visualDensity: VisualDensity.compact,
-                icon: const Icon(
-                  Icons.refresh_rounded,
-                  size: 18,
-                  color: ReviewOpsColors.inkMuted,
-                ),
+                icon: Icon(Icons.refresh_rounded, size: 18, color: p.inkMuted),
               ),
               IconButton(
                 tooltip: 'Đóng',
                 onPressed: onClose,
                 visualDensity: VisualDensity.compact,
-                icon: const Icon(
-                  Icons.close_rounded,
-                  size: 18,
-                  color: ReviewOpsColors.inkMuted,
-                ),
+                icon: Icon(Icons.close_rounded, size: 18, color: p.inkMuted),
               ),
             ],
           ),
@@ -261,12 +248,13 @@ class ReviewTripSummaryCard extends StatelessWidget {
       delayMinutes = deliveredAt.difference(expectedAt).inMinutes;
     }
 
+    final p = ReviewOpsPalette.of(context);
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: ReviewOpsColors.cardBg,
+        color: p.cardBg,
         borderRadius: AppRadius.md,
-        border: Border.all(color: ReviewOpsColors.cardBorder),
+        border: Border.all(color: p.cardBorder),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -284,13 +272,13 @@ class ReviewTripSummaryCard extends StatelessWidget {
                       : delayMinutes > 0
                       ? _SoftPill(
                           label: 'Trễ ${delayMinutes}p',
-                          bg: ReviewOpsColors.criticalBg,
-                          fg: ReviewOpsColors.criticalText,
+                          bg: p.criticalBg,
+                          fg: p.criticalText,
                         )
-                      : const _SoftPill(
+                      : _SoftPill(
                           label: 'Đúng giờ',
-                          bg: ReviewOpsColors.successBg,
-                          fg: ReviewOpsColors.successText,
+                          bg: p.successBg,
+                          fg: p.successText,
                         ),
                 ),
                 _InfoColumn(
@@ -308,9 +296,12 @@ class ReviewTripSummaryCard extends StatelessWidget {
               return Wrap(spacing: 20, runSpacing: 12, children: items);
             },
           ),
-          const Padding(
-            padding: EdgeInsets.symmetric(vertical: 12),
-            child: Divider(height: 1, color: ReviewOpsColors.subtleBg),
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 12),
+            child: Divider(
+              height: 1,
+              color: p.isDarkHud ? p.cardBorder : p.subtleBg,
+            ),
           ),
           Wrap(
             spacing: 8,
@@ -331,17 +322,17 @@ class ReviewTripSummaryCard extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: AppTextStyles.bodySmall.copyWith(
-                        color: ReviewOpsColors.ink,
+                        color: p.ink,
                         fontSize: 12.5,
                       ),
                     ),
                   ),
-                  const Padding(
-                    padding: EdgeInsets.symmetric(horizontal: 8),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 8),
                     child: Icon(
                       Icons.arrow_forward_rounded,
                       size: 13,
-                      color: ReviewOpsColors.inkMuted,
+                      color: p.inkMuted,
                     ),
                   ),
                   const _RouteDot(color: AppColors.markerDrop),
@@ -354,7 +345,7 @@ class ReviewTripSummaryCard extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: AppTextStyles.bodySmall.copyWith(
-                        color: ReviewOpsColors.ink,
+                        color: p.ink,
                         fontSize: 12.5,
                       ),
                     ),
@@ -375,7 +366,7 @@ class ReviewTripSummaryCard extends StatelessWidget {
                       child: Text(
                         'Hành trình',
                         style: AppTextStyles.labelSmall.copyWith(
-                          color: ReviewOpsColors.accentDark,
+                          color: p.accentDark,
                           fontWeight: FontWeight.w600,
                           letterSpacing: 0,
                         ),
@@ -406,6 +397,7 @@ class ReviewFeedbackCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final p = ReviewOpsPalette.of(context);
     final rating = (row['rating'] as num?)?.toInt() ?? 1;
     final comment = (row['comment'] as String?)?.trim();
     final categoryLabel = reviewCategories[row['category']];
@@ -413,9 +405,9 @@ class ReviewFeedbackCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: ReviewOpsColors.cardBg,
+        color: p.cardBg,
         borderRadius: AppRadius.md,
-        border: Border.all(color: ReviewOpsColors.cardBorder),
+        border: Border.all(color: p.cardBorder),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -427,26 +419,21 @@ class ReviewFeedbackCard extends StatelessWidget {
                   i <= rating ? Icons.star_rounded : Icons.star_outline_rounded,
                   size: 16,
                   color: i <= rating
-                      ? (rating <= 1
-                            ? ReviewOpsColors.criticalText
-                            : ReviewOpsColors.accent)
-                      : ReviewOpsColors.cardBorder,
+                      ? (rating <= 1 ? p.criticalText : p.warningText)
+                      : p.cardBorder,
                 ),
               if (categoryLabel != null) ...[
                 const SizedBox(width: 10),
                 _SoftPill(
                   label: categoryLabel,
-                  bg: ReviewOpsColors.criticalBg,
-                  fg: ReviewOpsColors.criticalText,
+                  bg: p.criticalBg,
+                  fg: p.criticalText,
                 ),
               ],
               const Spacer(),
               Text(
                 reviewDate(row['created_at']),
-                style: reviewMonoStyle(
-                  fontSize: 11,
-                  color: ReviewOpsColors.inkMuted,
-                ),
+                style: reviewMonoStyle(fontSize: 11, color: p.inkMuted),
               ),
             ],
           ),
@@ -454,7 +441,7 @@ class ReviewFeedbackCard extends StatelessWidget {
           SelectableText(
             comment?.isNotEmpty == true ? '“$comment”' : 'Không có nhận xét',
             style: AppTextStyles.bodyMedium.copyWith(
-              color: ReviewOpsColors.ink,
+              color: p.ink,
               fontStyle: comment?.isNotEmpty == true
                   ? FontStyle.italic
                   : FontStyle.normal,
@@ -510,136 +497,130 @@ class _ReviewActivityTabsCardState extends State<ReviewActivityTabsCard> {
   }
 
   @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.all(16),
-    decoration: BoxDecoration(
-      color: ReviewOpsColors.cardBg,
-      borderRadius: AppRadius.md,
-      border: Border.all(color: ReviewOpsColors.cardBorder),
-    ),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Container(
-          decoration: const BoxDecoration(
-            border: Border(
-              bottom: BorderSide(color: ReviewOpsColors.cardBorder),
+  Widget build(BuildContext context) {
+    final p = ReviewOpsPalette.of(context);
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: p.cardBg,
+        borderRadius: AppRadius.md,
+        border: Border.all(color: p.cardBorder),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Container(
+            decoration: BoxDecoration(
+              border: Border(bottom: BorderSide(color: p.cardBorder)),
+            ),
+            child: Row(
+              children: [
+                _CardTab(
+                  label: 'Ghi chú & Lịch sử',
+                  selected: _tab == 0,
+                  onTap: () => setState(() => _tab = 0),
+                ),
+                const SizedBox(width: 18),
+                _CardTab(
+                  label: 'Thao tác',
+                  selected: _tab == 1,
+                  onTap: () => setState(() => _tab = 1),
+                ),
+                const Spacer(),
+                TextButton(
+                  onPressed: widget.busy ? null : widget.onCustomerChat,
+                  style: TextButton.styleFrom(
+                    foregroundColor: p.inkMuted,
+                    minimumSize: const Size(0, 30),
+                    padding: const EdgeInsets.symmetric(horizontal: 8),
+                    textStyle: AppTextStyles.labelSmall.copyWith(
+                      letterSpacing: 0,
+                    ),
+                  ),
+                  child: const Text('Chat khách'),
+                ),
+                TextButton(
+                  onPressed: widget.busy ? null : widget.onDriverChat,
+                  style: TextButton.styleFrom(
+                    foregroundColor: p.inkMuted,
+                    minimumSize: const Size(0, 30),
+                    padding: const EdgeInsets.symmetric(horizontal: 8),
+                    textStyle: AppTextStyles.labelSmall.copyWith(
+                      letterSpacing: 0,
+                    ),
+                  ),
+                  child: const Text('Chat tài xế'),
+                ),
+              ],
             ),
           ),
-          child: Row(
-            children: [
-              _CardTab(
-                label: 'Ghi chú & Lịch sử',
-                selected: _tab == 0,
-                onTap: () => setState(() => _tab = 0),
-              ),
-              const SizedBox(width: 18),
-              _CardTab(
-                label: 'Thao tác',
-                selected: _tab == 1,
-                onTap: () => setState(() => _tab = 1),
-              ),
-              const Spacer(),
-              TextButton(
-                onPressed: widget.busy ? null : widget.onCustomerChat,
-                style: TextButton.styleFrom(
-                  foregroundColor: ReviewOpsColors.inkMuted,
-                  minimumSize: const Size(0, 30),
-                  padding: const EdgeInsets.symmetric(horizontal: 8),
-                  textStyle: AppTextStyles.labelSmall.copyWith(
-                    letterSpacing: 0,
-                  ),
-                ),
-                child: const Text('Chat khách'),
-              ),
-              TextButton(
-                onPressed: widget.busy ? null : widget.onDriverChat,
-                style: TextButton.styleFrom(
-                  foregroundColor: ReviewOpsColors.inkMuted,
-                  minimumSize: const Size(0, 30),
-                  padding: const EdgeInsets.symmetric(horizontal: 8),
-                  textStyle: AppTextStyles.labelSmall.copyWith(
-                    letterSpacing: 0,
-                  ),
-                ),
-                child: const Text('Chat tài xế'),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 14),
-        if (_tab == 0) ...[
-          Row(
-            children: [
-              Expanded(
-                child: TextField(
-                  controller: _noteController,
-                  onSubmitted: (_) => _send(),
-                  style: AppTextStyles.bodySmall.copyWith(
-                    color: ReviewOpsColors.ink,
-                  ),
-                  decoration: InputDecoration(
-                    isDense: true,
-                    hintText: 'Nhập ghi chú xử lý khiếu nại...',
-                    hintStyle: AppTextStyles.bodySmall.copyWith(
-                      color: ReviewOpsColors.inkMuted,
-                    ),
-                    filled: true,
-                    fillColor: ReviewOpsColors.subtleBg,
-                    contentPadding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 10,
-                    ),
-                    border: const OutlineInputBorder(
-                      borderRadius: AppRadius.sm,
-                      borderSide: BorderSide(color: ReviewOpsColors.cardBorder),
-                    ),
-                    enabledBorder: const OutlineInputBorder(
-                      borderRadius: AppRadius.sm,
-                      borderSide: BorderSide(color: ReviewOpsColors.cardBorder),
-                    ),
-                    focusedBorder: const OutlineInputBorder(
-                      borderRadius: AppRadius.sm,
-                      borderSide: BorderSide(
-                        color: ReviewOpsColors.accent,
-                        width: 1.5,
+          const SizedBox(height: 14),
+          if (_tab == 0) ...[
+            Row(
+              children: [
+                Expanded(
+                  child: TextField(
+                    controller: _noteController,
+                    onSubmitted: (_) => _send(),
+                    style: AppTextStyles.bodySmall.copyWith(color: p.ink),
+                    decoration: InputDecoration(
+                      isDense: true,
+                      hintText: 'Nhập ghi chú xử lý khiếu nại...',
+                      hintStyle: AppTextStyles.bodySmall.copyWith(
+                        color: p.inkMuted,
+                      ),
+                      filled: true,
+                      fillColor: p.subtleBg,
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 10,
+                      ),
+                      border: OutlineInputBorder(
+                        borderRadius: AppRadius.sm,
+                        borderSide: BorderSide(color: p.cardBorder),
+                      ),
+                      enabledBorder: OutlineInputBorder(
+                        borderRadius: AppRadius.sm,
+                        borderSide: BorderSide(color: p.cardBorder),
+                      ),
+                      focusedBorder: OutlineInputBorder(
+                        borderRadius: AppRadius.sm,
+                        borderSide: BorderSide(color: p.accent, width: 1.5),
                       ),
                     ),
                   ),
                 ),
-              ),
-              const SizedBox(width: 10),
-              FilledButton(
-                onPressed: widget.busy ? null : _send,
-                style: FilledButton.styleFrom(
-                  backgroundColor: ReviewOpsColors.accent,
-                  foregroundColor: Colors.white,
-                  minimumSize: const Size(0, 38),
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  shape: const RoundedRectangleBorder(
-                    borderRadius: AppRadius.sm,
+                const SizedBox(width: 10),
+                FilledButton(
+                  onPressed: widget.busy ? null : _send,
+                  style: FilledButton.styleFrom(
+                    backgroundColor: p.accent,
+                    foregroundColor: p.onAccent,
+                    minimumSize: const Size(0, 38),
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    shape: const RoundedRectangleBorder(
+                      borderRadius: AppRadius.sm,
+                    ),
                   ),
+                  child: const Text('Lưu'),
                 ),
-                child: const Text('Lưu'),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          if (widget.events.isEmpty)
-            Text(
-              'Chưa có thao tác xử lý.',
-              style: AppTextStyles.bodySmall.copyWith(
-                color: ReviewOpsColors.inkMuted,
-              ),
-            )
-          else
-            for (final (index, event) in widget.events.indexed)
-              _CompactTimelineRow(event: event, highlight: index == 0),
-        ] else
-          widget.actionsChild,
-      ],
-    ),
-  );
+              ],
+            ),
+            const SizedBox(height: 12),
+            if (widget.events.isEmpty)
+              Text(
+                'Chưa có thao tác xử lý.',
+                style: AppTextStyles.bodySmall.copyWith(color: p.inkMuted),
+              )
+            else
+              for (final (index, event) in widget.events.indexed)
+                _CompactTimelineRow(event: event, highlight: index == 0),
+          ] else
+            widget.actionsChild,
+        ],
+      ),
+    );
+  }
 }
 
 class _CompactTimelineRow extends StatelessWidget {
@@ -650,6 +631,7 @@ class _CompactTimelineRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final p = ReviewOpsPalette.of(context);
     final detail = event['detail'] as Map? ?? const {};
     final actionText =
         '${reviewEvents[event['action']] ?? 'Cập nhật'} · ${event['actor_name'] ?? '—'}';
@@ -661,8 +643,9 @@ class _CompactTimelineRow extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 8),
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: BoxDecoration(
-        color: ReviewOpsColors.workspaceBg,
+        color: p.isDarkHud ? p.subtleBg : p.workspaceBg,
         borderRadius: AppRadius.sm,
+        border: p.isDarkHud ? Border.all(color: p.cardBorder) : null,
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -673,9 +656,7 @@ class _CompactTimelineRow extends StatelessWidget {
               width: 6,
               height: 6,
               decoration: BoxDecoration(
-                color: highlight
-                    ? ReviewOpsColors.accent
-                    : ReviewOpsColors.inkMuted,
+                color: highlight ? p.accent : p.inkMuted,
                 shape: BoxShape.circle,
               ),
             ),
@@ -689,7 +670,7 @@ class _CompactTimelineRow extends StatelessWidget {
                   actionText,
                   style: AppTextStyles.labelSmall.copyWith(
                     fontSize: 12.5,
-                    color: ReviewOpsColors.ink,
+                    color: p.ink,
                     fontWeight: FontWeight.w600,
                     letterSpacing: 0,
                   ),
@@ -700,7 +681,7 @@ class _CompactTimelineRow extends StatelessWidget {
                     child: SelectableText(
                       reason,
                       style: AppTextStyles.bodySmall.copyWith(
-                        color: ReviewOpsColors.inkSecondary,
+                        color: p.inkSecondary,
                         fontSize: 12.5,
                       ),
                     ),
@@ -715,7 +696,7 @@ class _CompactTimelineRow extends StatelessWidget {
                           Text(
                             'Điểm: ${detail['from_points'] ?? '—'} → ${detail['to_points'] ?? '—'}',
                             style: AppTextStyles.labelSmall.copyWith(
-                              color: ReviewOpsColors.inkMuted,
+                              color: p.inkMuted,
                               letterSpacing: 0,
                             ),
                           ),
@@ -723,7 +704,7 @@ class _CompactTimelineRow extends StatelessWidget {
                           Text(
                             '${reviewStates[detail['from_state']]} → ${reviewStates[detail['to_state']]}',
                             style: AppTextStyles.labelSmall.copyWith(
-                              color: ReviewOpsColors.inkMuted,
+                              color: p.inkMuted,
                               letterSpacing: 0,
                             ),
                           ),
@@ -736,10 +717,7 @@ class _CompactTimelineRow extends StatelessWidget {
           const SizedBox(width: 8),
           Text(
             reviewDate(event['created_at']),
-            style: reviewMonoStyle(
-              fontSize: 11,
-              color: ReviewOpsColors.inkMuted,
-            ),
+            style: reviewMonoStyle(fontSize: 11, color: p.inkMuted),
           ),
         ],
       ),
@@ -759,29 +737,32 @@ class _CardTab extends StatelessWidget {
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) => InkWell(
-    onTap: onTap,
-    child: Container(
-      padding: const EdgeInsets.only(bottom: 10),
-      decoration: BoxDecoration(
-        border: Border(
-          bottom: BorderSide(
-            color: selected ? ReviewOpsColors.accent : Colors.transparent,
-            width: 2,
+  Widget build(BuildContext context) {
+    final p = ReviewOpsPalette.of(context);
+    return InkWell(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.only(bottom: 10),
+        decoration: BoxDecoration(
+          border: Border(
+            bottom: BorderSide(
+              color: selected ? p.accent : Colors.transparent,
+              width: 2,
+            ),
+          ),
+        ),
+        child: Text(
+          label,
+          style: AppTextStyles.labelSmall.copyWith(
+            fontSize: 12.5,
+            letterSpacing: 0,
+            color: selected ? (p.isDarkHud ? p.accent : p.ink) : p.inkMuted,
+            fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
           ),
         ),
       ),
-      child: Text(
-        label,
-        style: AppTextStyles.labelSmall.copyWith(
-          fontSize: 12.5,
-          letterSpacing: 0,
-          color: selected ? ReviewOpsColors.ink : ReviewOpsColors.inkMuted,
-          fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-        ),
-      ),
-    ),
-  );
+    );
+  }
 }
 
 class _InfoColumn extends StatelessWidget {
@@ -798,35 +779,38 @@ class _InfoColumn extends StatelessWidget {
   final bool mono;
 
   @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    mainAxisSize: MainAxisSize.min,
-    children: [
-      Text(
-        label,
-        style: AppTextStyles.labelSmall.copyWith(
-          fontSize: 11,
-          color: ReviewOpsColors.inkMuted,
-          letterSpacing: 0,
-        ),
-      ),
-      const SizedBox(height: 4),
-      if (pill != null)
-        pill!
-      else
+  Widget build(BuildContext context) {
+    final p = ReviewOpsPalette.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
         Text(
-          value,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: mono
-              ? reviewMonoStyle(fontSize: 13)
-              : AppTextStyles.labelMedium.copyWith(
-                  color: ReviewOpsColors.ink,
-                  fontSize: 13,
-                ),
+          label,
+          style: AppTextStyles.labelSmall.copyWith(
+            fontSize: 11,
+            color: p.inkMuted,
+            letterSpacing: 0,
+          ),
         ),
-    ],
-  );
+        const SizedBox(height: 4),
+        if (pill != null)
+          pill!
+        else
+          Text(
+            value,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: mono
+                ? reviewMonoStyle(fontSize: 13, color: p.ink)
+                : AppTextStyles.labelMedium.copyWith(
+                    color: p.ink,
+                    fontSize: 13,
+                  ),
+          ),
+      ],
+    );
+  }
 }
 
 class _RouteDot extends StatelessWidget {
@@ -849,10 +833,15 @@ class _StarPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final style = reviewStarStyle(rating);
+    final p = ReviewOpsPalette.of(context);
+    final style = p.starStyle(rating);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
-      decoration: BoxDecoration(color: style.bg, borderRadius: AppRadius.xs),
+      decoration: BoxDecoration(
+        color: style.bg,
+        borderRadius: AppRadius.xs,
+        border: p.isDarkHud ? Border.all(color: style.border) : null,
+      ),
       child: Text(
         '$rating★',
         style: AppTextStyles.labelSmall.copyWith(

@@ -88,192 +88,192 @@ class _SupportRiskConversionDialogState
     );
   }
 
-  InputDecoration _decoration(String label, {String? hint, String? helper}) =>
-      InputDecoration(
-        labelText: label,
-        hintText: hint,
-        helperText: helper,
-        floatingLabelBehavior: FloatingLabelBehavior.always,
-        labelStyle: AppTextStyles.bodyMedium.copyWith(
-          color: AppColors.textSecondary,
+  Color _fieldFill(ThemeData theme) =>
+      theme.inputDecorationTheme.fillColor ??
+      theme.colorScheme.surfaceContainerLowest;
+
+  InputDecoration _decoration(
+    ThemeData theme,
+    String label, {
+    String? hint,
+    String? helper,
+  }) => InputDecoration(
+    labelText: label,
+    hintText: hint,
+    helperText: helper,
+    floatingLabelBehavior: FloatingLabelBehavior.always,
+    labelStyle: AppTextStyles.bodyMedium.copyWith(
+      color: theme.colorScheme.onSurfaceVariant,
+    ),
+    hintStyle: AppTextStyles.bodySmall.copyWith(
+      color: theme.colorScheme.onSurfaceVariant,
+    ),
+    helperStyle: AppTextStyles.bodySmall.copyWith(
+      color: theme.colorScheme.onSurfaceVariant,
+    ),
+    helperMaxLines: 2,
+    errorMaxLines: 3,
+    filled: true,
+    fillColor: _fieldFill(theme),
+    contentPadding: const EdgeInsets.all(AppSpacing.md),
+    border: const OutlineInputBorder(borderRadius: AppRadius.md),
+  );
+
+  Widget _classification(ThemeData theme) =>
+      DropdownButtonFormField<RiskCategory>(
+        initialValue: _category,
+        isExpanded: true,
+        style: AppTextStyles.bodyMedium.copyWith(
+          color: theme.colorScheme.onSurface,
         ),
-        hintStyle: AppTextStyles.bodySmall.copyWith(
-          color: AppColors.textSecondary,
-        ),
-        helperStyle: AppTextStyles.bodySmall.copyWith(
-          color: AppColors.textSecondary,
-        ),
-        helperMaxLines: 2,
-        errorMaxLines: 3,
-        filled: true,
-        fillColor: AppColors.bgLight,
-        contentPadding: const EdgeInsets.all(AppSpacing.md),
-        border: const OutlineInputBorder(borderRadius: AppRadius.md),
-        enabledBorder: const OutlineInputBorder(
-          borderRadius: AppRadius.md,
-          borderSide: BorderSide(color: AppColors.border),
-        ),
-        focusedBorder: const OutlineInputBorder(
-          borderRadius: AppRadius.md,
-          borderSide: BorderSide(color: AppColors.borderFocus, width: 2),
-        ),
-        errorBorder: const OutlineInputBorder(
-          borderRadius: AppRadius.md,
-          borderSide: BorderSide(color: AppColors.error),
-        ),
-        focusedErrorBorder: const OutlineInputBorder(
-          borderRadius: AppRadius.md,
-          borderSide: BorderSide(color: AppColors.error, width: 2),
-        ),
+        dropdownColor:
+            theme.dialogTheme.backgroundColor ??
+            theme.colorScheme.surfaceContainer,
+        focusColor: _fieldFill(theme),
+        decoration: _decoration(theme, SupportRiskConversionStrings.category),
+        items: SupportRiskConversionStrings.categories.entries
+            .map(
+              (entry) =>
+                  DropdownMenuItem(value: entry.key, child: Text(entry.value)),
+            )
+            .toList(),
+        onChanged: (value) =>
+            setState(() => _category = value ?? RiskCategory.other),
       );
 
-  Widget _classification() => DropdownButtonFormField<RiskCategory>(
-    initialValue: _category,
-    isExpanded: true,
-    style: AppTextStyles.bodyMedium.copyWith(color: AppColors.textPrimary),
-    decoration: _decoration(SupportRiskConversionStrings.category),
-    items: SupportRiskConversionStrings.categories.entries
-        .map(
-          (entry) =>
-              DropdownMenuItem(value: entry.key, child: Text(entry.value)),
-        )
-        .toList(),
-    onChanged: (value) =>
-        setState(() => _category = value ?? RiskCategory.other),
-  );
-
   @override
-  Widget build(BuildContext context) => Dialog(
-    backgroundColor: AppColors.bgCard,
-    surfaceTintColor: AppColors.bgCard,
-    insetPadding: const EdgeInsets.all(AppSpacing.lg),
-    shape: const RoundedRectangleBorder(borderRadius: AppRadius.xl),
-    clipBehavior: Clip.antiAlias,
-    child: SizedBox(
-      width: 560,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Padding(
-            padding: const EdgeInsets.all(AppSpacing.xl),
-            child: Text(
-              SupportRiskConversionStrings.heading,
-              style: AppTextStyles.headingLarge,
-            ),
-          ),
-          Flexible(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(
-                AppSpacing.xl,
-                AppSpacing.xs,
-                AppSpacing.xl,
-                AppSpacing.xl,
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final fieldStyle = AppTextStyles.bodyMedium.copyWith(
+      color: colors.onSurface,
+    );
+    return Dialog(
+      insetPadding: const EdgeInsets.all(AppSpacing.lg),
+      shape: const RoundedRectangleBorder(borderRadius: AppRadius.xl),
+      clipBehavior: Clip.antiAlias,
+      child: SizedBox(
+        width: 560,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.all(AppSpacing.xl),
+              child: Text(
+                SupportRiskConversionStrings.heading,
+                style: AppTextStyles.headingLarge.copyWith(
+                  color: colors.onSurface,
+                ),
               ),
-              child: Form(
-                key: _formKey,
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    TextFormField(
-                      key: const Key('support-risk-title'),
-                      controller: _title,
-                      style: AppTextStyles.bodyMedium.copyWith(
-                        color: AppColors.textPrimary,
-                      ),
-                      textInputAction: TextInputAction.next,
-                      decoration: _decoration(
-                        SupportRiskConversionStrings.title,
-                        hint: SupportRiskConversionStrings.titleHint,
-                      ),
-                      validator: (value) => (value?.trim().length ?? 0) < 3
-                          ? SupportRiskConversionStrings.titleError
-                          : null,
-                    ),
-                    const SizedBox(height: AppSpacing.lg),
-                    TextFormField(
-                      key: const Key('support-risk-description'),
-                      controller: _description,
-                      style: AppTextStyles.bodyMedium.copyWith(
-                        color: AppColors.textPrimary,
-                      ),
-                      minLines: 3,
-                      maxLines: 6,
-                      keyboardType: TextInputType.multiline,
-                      decoration: _decoration(
-                        SupportRiskConversionStrings.description,
-                        hint: SupportRiskConversionStrings.descriptionHint,
-                        helper: SupportRiskConversionStrings.descriptionHelp,
-                      ),
-                      validator: (value) => (value?.trim().length ?? 0) < 10
-                          ? SupportRiskConversionStrings.descriptionError
-                          : null,
-                    ),
-                    if (widget.needsComponent) ...[
-                      const SizedBox(height: AppSpacing.lg),
+            ),
+            Flexible(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.xl,
+                  AppSpacing.xs,
+                  AppSpacing.xl,
+                  AppSpacing.xl,
+                ),
+                child: Form(
+                  key: _formKey,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
                       TextFormField(
-                        key: const Key('support-risk-component'),
-                        controller: _component,
-                        style: AppTextStyles.bodyMedium.copyWith(
-                          color: AppColors.textPrimary,
-                        ),
+                        key: const Key('support-risk-title'),
+                        controller: _title,
+                        style: fieldStyle,
                         textInputAction: TextInputAction.next,
                         decoration: _decoration(
-                          SupportRiskConversionStrings.component,
-                          hint: SupportRiskConversionStrings.componentHint,
+                          theme,
+                          SupportRiskConversionStrings.title,
+                          hint: SupportRiskConversionStrings.titleHint,
                         ),
-                        validator: (value) => (value?.trim().length ?? 0) < 2
-                            ? SupportRiskConversionStrings.componentError
+                        validator: (value) => (value?.trim().length ?? 0) < 3
+                            ? SupportRiskConversionStrings.titleError
                             : null,
                       ),
+                      const SizedBox(height: AppSpacing.lg),
+                      TextFormField(
+                        key: const Key('support-risk-description'),
+                        controller: _description,
+                        style: fieldStyle,
+                        minLines: 3,
+                        maxLines: 6,
+                        keyboardType: TextInputType.multiline,
+                        decoration: _decoration(
+                          theme,
+                          SupportRiskConversionStrings.description,
+                          hint: SupportRiskConversionStrings.descriptionHint,
+                          helper: SupportRiskConversionStrings.descriptionHelp,
+                        ),
+                        validator: (value) => (value?.trim().length ?? 0) < 10
+                            ? SupportRiskConversionStrings.descriptionError
+                            : null,
+                      ),
+                      if (widget.needsComponent) ...[
+                        const SizedBox(height: AppSpacing.lg),
+                        TextFormField(
+                          key: const Key('support-risk-component'),
+                          controller: _component,
+                          style: fieldStyle,
+                          textInputAction: TextInputAction.next,
+                          decoration: _decoration(
+                            theme,
+                            SupportRiskConversionStrings.component,
+                            hint: SupportRiskConversionStrings.componentHint,
+                          ),
+                          validator: (value) => (value?.trim().length ?? 0) < 2
+                              ? SupportRiskConversionStrings.componentError
+                              : null,
+                        ),
+                      ],
+                      const SizedBox(height: AppSpacing.lg),
+                      _classification(theme),
                     ],
-                    const SizedBox(height: AppSpacing.lg),
-                    _classification(),
-                  ],
+                  ),
                 ),
               ),
             ),
-          ),
-          const Divider(height: 1, color: AppColors.border),
-          Padding(
-            padding: const EdgeInsets.all(AppSpacing.lg),
-            child: OverflowBar(
-              alignment: MainAxisAlignment.end,
-              spacing: AppSpacing.sm,
-              overflowSpacing: AppSpacing.sm,
-              children: [
-                TextButton(
-                  style: TextButton.styleFrom(
-                    foregroundColor: AppColors.textSecondary,
-                    minimumSize: const Size(64, 52),
-                    textStyle: AppTextStyles.labelMedium,
-                  ),
-                  onPressed: () => Navigator.pop(context),
-                  child: const Text(SupportRiskConversionStrings.cancel),
-                ),
-                FilledButton(
-                  key: const Key('confirm-support-risk-conversion'),
-                  style: FilledButton.styleFrom(
-                    backgroundColor: AppColors.accent,
-                    foregroundColor: AppColors.textOnAccent,
-                    minimumSize: const Size(0, 52),
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: AppSpacing.xl,
+            const Divider(height: 1),
+            Padding(
+              padding: const EdgeInsets.all(AppSpacing.lg),
+              child: OverflowBar(
+                alignment: MainAxisAlignment.end,
+                spacing: AppSpacing.sm,
+                overflowSpacing: AppSpacing.sm,
+                children: [
+                  TextButton(
+                    style: TextButton.styleFrom(
+                      minimumSize: const Size(64, 52),
+                      textStyle: AppTextStyles.labelMedium,
                     ),
-                    shape: const RoundedRectangleBorder(
-                      borderRadius: AppRadius.md,
-                    ),
-                    textStyle: AppTextStyles.labelLarge,
+                    onPressed: () => Navigator.pop(context),
+                    child: const Text(SupportRiskConversionStrings.cancel),
                   ),
-                  onPressed: _submit,
-                  child: const Text(SupportRiskConversionStrings.create),
-                ),
-              ],
+                  FilledButton(
+                    key: const Key('confirm-support-risk-conversion'),
+                    style: FilledButton.styleFrom(
+                      minimumSize: const Size(0, 52),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppSpacing.xl,
+                      ),
+                      shape: const RoundedRectangleBorder(
+                        borderRadius: AppRadius.md,
+                      ),
+                      textStyle: AppTextStyles.labelLarge,
+                    ),
+                    onPressed: _submit,
+                    child: const Text(SupportRiskConversionStrings.create),
+                  ),
+                ],
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
-    ),
-  );
+    );
+  }
 }

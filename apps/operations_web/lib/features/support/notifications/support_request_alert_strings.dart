@@ -1,6 +1,12 @@
 abstract final class SupportRequestAlertStrings {
   static const title = 'Yêu cầu mới';
   static const received = 'Có yêu cầu hỗ trợ mới';
+  static const riskReceived = 'Có báo cáo sự cố mới';
+  static const riskView = 'Xem sự cố';
+  static const riskQueue = 'Sự cố';
+  static const driverReporter = 'Tài xế';
+  static const customerReporter = 'Khách hàng';
+  static const systemReporter = 'Hệ thống';
   static const adminTitle = 'CSKH chuyển cấp';
   static const adminReceived = 'Có hồ sơ cần Admin quyết định';
   static const adminView = 'Xem hồ sơ';

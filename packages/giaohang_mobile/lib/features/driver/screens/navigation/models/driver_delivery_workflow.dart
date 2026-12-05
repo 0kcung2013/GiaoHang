@@ -60,9 +60,7 @@ class DriverDeliveryWorkflow {
       action == DriverDeliveryAction.confirmDelivery ||
       stepIndex == 3;
 
-  bool get allowsContactChat =>
-      action == DriverDeliveryAction.confirmPickupArrival ||
-      action == DriverDeliveryAction.confirmPickup;
+  bool get allowsContactChat => action != DriverDeliveryAction.none;
 
   String get contactRoleLabel => contactsRecipient
       ? DriverNavigationStrings.recipientRole

@@ -20,8 +20,10 @@ import 'widgets/order_detail_expandable.dart';
 import 'widgets/order_detail_header.dart';
 import 'widgets/order_detail_information.dart';
 import 'widgets/order_tracking_action.dart';
+import 'widgets/order_recreate_action.dart';
 import 'widgets/order_print_label_action.dart';
 import 'widgets/order_risk_report_section.dart';
+import '../../create_order/models/order_recreate_draft.dart';
 import '../edit/order_edit_draft.dart';
 import '../edit/order_edit_sheet.dart';
 import '../edit/order_edit_strings.dart';
@@ -173,6 +175,13 @@ class _OrderDetailSheetState extends ConsumerState<OrderDetailSheet> {
                       ),
                     ),
                   ],
+                  if (canRecreateCustomerOrder(
+                    order,
+                    currentCustomerId: widget.customerId,
+                  )) ...[
+                    const SizedBox(height: AppSpacing.md),
+                    OrderRecreateAction(onPressed: () => _recreateOrder(order)),
+                  ],
                   if (CustomerPickupCodeCard.isRelevant(order)) ...[
                     const SizedBox(height: AppSpacing.md),
                     CustomerPickupCodeCard(
@@ -278,6 +287,15 @@ class _OrderDetailSheetState extends ConsumerState<OrderDetailSheet> {
     final router = GoRouter.of(context);
     Navigator.of(context).pop();
     router.go('/customer-home?tab=tracking&code=${Uri.encodeComponent(code)}');
+  }
+
+  void _recreateOrder(OrderModel order) {
+    final router = GoRouter.of(context);
+    Navigator.of(context).pop();
+    router.push(
+      '/customer/create-order',
+      extra: OrderRecreateDraft.fromCancelledOrder(order),
+    );
   }
 
   Future<void> _editOrder(OrderModel order) async {

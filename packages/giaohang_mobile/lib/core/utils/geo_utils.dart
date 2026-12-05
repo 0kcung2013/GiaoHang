@@ -32,13 +32,19 @@ class GeoUtils {
 
   /// Ba GPS cố định phục vụ trình diễn ở TP.HCM.
   ///
-  /// Cả ba ở đường Linh Đông, trong 2 km đường bộ đến điểm lấy của tuyến demo.
+  /// Cả ba trong 2 km đường bộ đến điểm lấy của tuyến mẫu ETA (GH-10643).
   /// Khoảng cách tăng theo `taixe` → `taixe2` → `taixe3` để demo chuyển đơn
   /// lần lượt, không bị loại khỏi danh sách mời vì tọa độ quá xa.
   static const Map<String, LatLng> testDriverDemoPositions = {
-    'taixe@gmail.com': LatLng(10.84923, 106.747293),
-    'taixe2@gmail.com': LatLng(10.850616, 106.747684),
-    'taixe3@gmail.com': LatLng(10.8520, 106.7481),
+    'taixe@gmail.com': LatLng(10.8905489, 106.7029642),
+    'taixe2@gmail.com': LatLng(10.8915997, 106.703963),
+    'taixe3@gmail.com': LatLng(10.892724, 106.7048774),
+  };
+
+  // Preserve the spacing of the current-GPS demo across changes to the fixed route.
+  static const _currentPositionOffsets = {
+    'taixe2@gmail.com': (latitude: 0.001386, longitude: 0.000391),
+    'taixe3@gmail.com': (latitude: 0.002770, longitude: 0.000807),
   };
 
   /// Tài khoản có được cấu hình offset demo hay không.
@@ -64,20 +70,16 @@ class GeoUtils {
     return testDriverDemoPositions[key] ?? LatLng(lat, lng);
   }
 
-  /// Translate the HCM demo group's relative layout to the current device GPS.
+  /// Offset the current device GPS independently of the fixed HCM demo points.
   /// Driver 1 is the anchor; driver 2/3 stay approximately 160/320m from it.
   static LatLng applyCurrentPositionDriverOffset({
     required String? email,
     required double lat,
     required double lng,
   }) {
-    final base = LatLng(lat, lng);
-    if (!hasTestDriverOffset(email)) return base;
-    final origin = testDriverDemoPositions['taixe@gmail.com']!;
-    final driver = testDriverDemoPositions[email!.trim().toLowerCase()]!;
-    return LatLng(
-      lat + (driver.latitude - origin.latitude),
-      lng + (driver.longitude - origin.longitude),
-    );
+    if (!enableTestDriverOffsets) return LatLng(lat, lng);
+    final offset = _currentPositionOffsets[email?.trim().toLowerCase()];
+    if (offset == null) return LatLng(lat, lng);
+    return LatLng(lat + offset.latitude, lng + offset.longitude);
   }
 }

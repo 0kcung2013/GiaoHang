@@ -7,6 +7,7 @@ import 'package:giaohang_design/giaohang_design.dart';
 import '../support/widgets/support_workspace_theme.dart';
 import 'support_review_labels.dart';
 import 'support_review_repository.dart';
+import 'twin/review_hud_theme.dart';
 
 typedef ReviewSave = Future<void> Function(ReviewRow fields);
 
@@ -119,9 +120,13 @@ class _ReviewDecisionDialogState extends State<ReviewDecisionDialog> {
   }
 
   @override
-  Widget build(BuildContext context) => Theme(
-    data: supportWorkspaceTheme(context),
-    child: AlertDialog(
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    return Theme(
+      data: isDark
+          ? reviewHudThemeData(Theme.of(context))
+          : supportWorkspaceTheme(context),
+      child: AlertDialog(
       title: Text(_preview ? 'Xác nhận bồi hoàn' : 'Kết luận xử lý'),
       scrollable: true,
       content: SizedBox(
@@ -302,6 +307,7 @@ class _ReviewDecisionDialogState extends State<ReviewDecisionDialog> {
       ],
     ),
   );
+  }
 }
 
 class ReviewActionDialog extends StatefulWidget {
@@ -362,9 +368,13 @@ class _ReviewActionDialogState extends State<ReviewActionDialog> {
   }
 
   @override
-  Widget build(BuildContext context) => Theme(
-    data: supportWorkspaceTheme(context),
-    child: AlertDialog(
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    return Theme(
+      data: isDark
+          ? reviewHudThemeData(Theme.of(context))
+          : supportWorkspaceTheme(context),
+      child: AlertDialog(
       title: Text(widget.title),
       scrollable: true,
       content: SizedBox(
@@ -445,4 +455,5 @@ class _ReviewActionDialogState extends State<ReviewActionDialog> {
       ],
     ),
   );
+  }
 }

@@ -1,20 +1,29 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
 import 'package:giaohang_design/giaohang_design.dart';
+import 'package:giaohang_domain/giaohang_domain.dart' show SupportIssue;
+import 'package:go_router/go_router.dart';
 
+import '../../support_orders/widgets/support_order_information_components.dart';
+import '../../support_reviews/twin/review_hud_theme.dart';
+import '../constants/support_monitoring_strings.dart';
+import '../constants/support_ticket_strings.dart';
+import '../data/support_order_context_repository.dart';
+import '../models/support_completion_context.dart';
 import '../models/support_ticket.dart';
 import '../utils/support_ticket_ui.dart';
-import 'support_order_context.dart';
+import 'support_case_order_tools.dart';
 import 'support_monitoring_journey_button.dart';
 import 'support_next_steps.dart';
-import '../models/support_completion_context.dart';
-import '../constants/support_ticket_strings.dart';
-import '../constants/support_monitoring_strings.dart';
+import 'support_order_context.dart';
+import 'support_work_order_lookup.dart';
+import 'support_work_theme.dart';
 
 class SupportTicketChatSidebar extends StatelessWidget {
   const SupportTicketChatSidebar({
     required this.ticket,
     this.showOrderContext = false,
+    this.orderContextRepository,
     this.completion,
     this.completionLoading = false,
     this.completionError,
@@ -22,11 +31,13 @@ class SupportTicketChatSidebar extends StatelessWidget {
     this.scrollController,
     this.automaticMonitoring,
     this.workQueue = false,
+    this.orderLookup,
     super.key,
   });
 
   final SupportTicket ticket;
   final bool showOrderContext;
+  final SupportOrderContextRepository? orderContextRepository;
   final SupportCompletionContext? completion;
   final bool completionLoading;
   final String? completionError;
@@ -34,9 +45,11 @@ class SupportTicketChatSidebar extends StatelessWidget {
   final ScrollController? scrollController;
   final bool? automaticMonitoring;
   final bool workQueue;
+  final SupportWorkOrderSearch? orderLookup;
 
   @override
   Widget build(BuildContext context) {
+    final darkHud = workQueue || Theme.of(context).brightness == Brightness.dark;
     final automatic = automaticMonitoring ?? ticket.isAutomaticMonitoringNotice;
     final nextSteps = SupportNextSteps(
       ticket: ticket,
@@ -44,53 +57,338 @@ class SupportTicketChatSidebar extends StatelessWidget {
       loading: completionLoading,
       error: completionError,
       onRetry: onCheckCompletion,
+      darkHud: darkHud,
+      collapsible: workQueue && !automatic,
+      key: const ValueKey('support-work-next-steps'),
     );
     final orderId = ticket.orderId;
-    final orderDetails = showOrderContext && orderId != null
+    final orderContext = showOrderContext && orderId != null
+        ? SupportOrderContext(
+            orderId: orderId,
+            currentTicketId: ticket.id,
+            subject: ticket.subject,
+            repository: orderContextRepository,
+            showOverviewCard: workQueue,
+            showMiniGpsMap: workQueue && ticket.isMonitoring,
+          )
+        : null;
+    final orderDetails = orderContext != null
         ? ExpansionTile(
             initiallyExpanded: automatic || workQueue,
             tilePadding: EdgeInsets.zero,
+            iconColor: darkHud ? SupportWorkColors.cyan : null,
+            collapsedIconColor: darkHud ? SupportWorkColors.textMuted : null,
             shape: const Border(),
             collapsedShape: const Border(),
             title: Text(
               SupportTicketStrings.orderDetails,
-              style: AppTextStyles.labelMedium,
-            ),
-            children: [
-              SupportOrderContext(
-                orderId: orderId,
-                currentTicketId: ticket.id,
-                subject: ticket.subject,
+              style: AppTextStyles.labelMedium.copyWith(
+                color: darkHud ? SupportWorkColors.text : null,
               ),
-            ],
+            ),
+            children: [orderContext],
           )
         : null;
+    final secondaryColor = darkHud
+        ? SupportWorkColors.textSecondary
+        : AppColors.textSecondary;
+    final dividerColor = darkHud ? SupportWorkColors.border : AppColors.border;
+    final orderReference = _InfoRow(
+      icon: workQueue ? CupertinoIcons.cube_box : Icons.inventory_2_outlined,
+      label: 'Đơn hàng',
+      value: orderId == null
+          ? 'Chưa gắn đơn'
+          : ticket.trackingCode ?? '#${SupportTicketUi.shortId(orderId)}',
+      darkHud: darkHud,
+    );
+    final assigneeValue = automatic
+        ? SupportMonitoringStrings.handledBySystem
+        : ticket.assignedTo == null
+        ? SupportTicketStrings.unassigned
+        : ticket.assignedToName ?? SupportTicketUi.shortId(ticket.assignedTo!);
+    final assignee = _InfoRow(
+      icon: workQueue
+          ? CupertinoIcons.person_crop_circle_badge_checkmark
+          : Icons.support_agent_rounded,
+      label: 'Người phụ trách',
+      value: assigneeValue,
+      darkHud: darkHud,
+    );
+    final person = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: AppSpacing.md,
+      children: [
+        _PersonBlock(ticket: ticket, darkHud: darkHud, workQueue: workQueue),
+        if (ticket.requesterPhone?.trim().isNotEmpty == true)
+          _InfoRow(
+            icon: workQueue ? CupertinoIcons.phone : Icons.phone_outlined,
+            label: 'Số điện thoại người yêu cầu',
+            value: ticket.requesterPhone!,
+            darkHud: darkHud,
+          ),
+        if (ticket.requesterEmail?.trim().isNotEmpty == true)
+          _InfoRow(
+            icon: workQueue ? CupertinoIcons.mail : Icons.email_outlined,
+            label: 'Email người yêu cầu',
+            value: ticket.requesterEmail!,
+            darkHud: darkHud,
+          ),
+      ],
+    );
+    final incidentLink = ticket.riskReportId == null
+        ? null
+        : OutlinedButton.icon(
+            onPressed: () =>
+                context.push('/support-case/${ticket.riskReportId}'),
+            icon: Icon(
+              workQueue ? CupertinoIcons.shield : Icons.shield_outlined,
+              size: 16,
+              color: workQueue ? SupportWorkColors.cyan : null,
+            ),
+            label: const Text('Mở sự cố liên quan'),
+          );
+    final resolution = ticket.resolution?.trim();
+
+    if (workQueue && !automatic) {
+      final blocked =
+          completionError != null || (completion?.blockers.isNotEmpty ?? false);
+      final linkedOrder =
+          orderContext ??
+          SupportOrderInfoSection(
+            title: SupportTicketStrings.orderDetails,
+            icon: CupertinoIcons.cube_box,
+            collapsible: true,
+            child: orderReference,
+          );
+      final search = orderLookup;
+
+      final requesterEntry = SupportCaseLookupEntry(
+        key: const ValueKey('support-work-requester'),
+        title: SupportTicketStrings.requester,
+        icon: CupertinoIcons.person,
+        grouped: true,
+        summary:
+            ticket.requesterName ??
+            SupportTicketUi.requesterRoleLabel(ticket.requesterRole),
+        onOpen: () => showSupportCaseLookup(
+          context,
+          title: SupportTicketStrings.requester,
+          subtitle: SupportTicketUi.requesterRoleLabel(ticket.requesterRole),
+          content: (_) => SupportOrderInfoFacts(
+            children: [
+              SupportOrderInfoFact(
+                label: 'Họ và tên',
+                value:
+                    ticket.requesterName ??
+                    SupportTicketUi.shortId(ticket.requesterId),
+              ),
+              SupportOrderInfoFact(
+                label: 'Vai trò',
+                value: SupportTicketUi.requesterRoleLabel(ticket.requesterRole),
+              ),
+              SupportOrderInfoFact(
+                label: 'Số điện thoại người yêu cầu',
+                value: ticket.requesterPhone,
+                mono: true,
+              ),
+              SupportOrderInfoFact(
+                label: 'Email người yêu cầu',
+                value: ticket.requesterEmail,
+              ),
+            ],
+          ),
+        ),
+      );
+
+      final caseInfoEntry = SupportCaseLookupEntry(
+        key: const ValueKey('support-work-case-info'),
+        title: SupportTicketStrings.caseInfo,
+        icon: CupertinoIcons.doc_text,
+        grouped: true,
+        summary: assigneeValue,
+        onOpen: () => showSupportCaseLookup(
+          context,
+          title: SupportTicketStrings.caseInfo,
+          subtitle: ticket.subject,
+          content: (dialogContext) => Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: 12,
+            children: [
+              SupportOrderInfoFacts(
+                children: [
+                  SupportOrderInfoFact(
+                    label: 'Người phụ trách',
+                    value: assigneeValue,
+                  ),
+                  SupportOrderInfoFact(
+                    label: 'Đơn hàng',
+                    value: orderId == null
+                        ? 'Chưa gắn đơn'
+                        : ticket.trackingCode ??
+                              '#${SupportTicketUi.shortId(orderId)}',
+                    mono: orderId != null,
+                  ),
+                  SupportOrderInfoFact(
+                    label: 'Mức ưu tiên',
+                    value: ticket.priority == SupportTicketPriority.high
+                        ? SupportTicketStrings.highPriority
+                        : 'Bình thường',
+                  ),
+                  SupportOrderInfoFact(
+                    label: 'Cập nhật gần nhất',
+                    value: SupportTicketUi.dateTimeLabel(ticket.updatedAt),
+                    mono: true,
+                  ),
+                ],
+              ),
+              if (ticket.priority == SupportTicketPriority.high)
+                const Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: SupportWorkTag(
+                    icon: CupertinoIcons.flag_fill,
+                    label: SupportTicketStrings.highPriority,
+                    foreground: SupportWorkColors.error,
+                    background: SupportWorkColors.errorSoft,
+                    border: SupportWorkColors.errorBorder,
+                  ),
+                ),
+              if (ticket.isMonitoring && orderId != null)
+                SupportMonitoringJourneyButton(ticket: ticket),
+              if (ticket.riskReportId != null)
+                OutlinedButton.icon(
+                  onPressed: () {
+                    Navigator.of(dialogContext).pop();
+                    context.push('/support-case/${ticket.riskReportId}');
+                  },
+                  icon: const Icon(
+                    CupertinoIcons.shield,
+                    size: 16,
+                    color: SupportWorkColors.cyan,
+                  ),
+                  label: const Text('Mở sự cố liên quan'),
+                ),
+            ],
+          ),
+        ),
+      );
+
+      return ColoredBox(
+        key: const Key('support-work-lookup-panel'),
+        color: SupportWorkColors.panel,
+        child: ListView(
+          controller: scrollController,
+          padding: const EdgeInsets.fromLTRB(12, 12, 12, 16),
+          children: [
+            Row(
+              children: [
+                const Icon(
+                  CupertinoIcons.doc_text_search,
+                  size: 16,
+                  color: SupportWorkColors.cyan,
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    SupportTicketStrings.caseLookup,
+                    style: SupportWorkText.sans(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w700,
+                      color: SupportWorkColors.text,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            if (blocked) ...[const SizedBox(height: 12), nextSteps],
+            const SizedBox(height: 12),
+            KeyedSubtree(
+              key: ValueKey('support-work-order-${ticket.id}'),
+              child: search == null
+                  ? linkedOrder
+                  : SupportWorkOrderLookup(
+                      search: search,
+                      linkedOrder: linkedOrder,
+                      prioritizePayment:
+                          SupportIssue.fromSubject(ticket.subject) ==
+                          SupportIssue.payment,
+                    ),
+            ),
+            const SizedBox(height: 16),
+            Padding(
+              padding: const EdgeInsets.only(left: 2, bottom: 8),
+              child: Text(
+                'HỒ SƠ & NGƯỜI GỬI',
+                style: SupportWorkText.sans(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 0.7,
+                  color: SupportWorkColors.textMuted,
+                ),
+              ),
+            ),
+            Container(
+              decoration: BoxDecoration(
+                color: SupportWorkColors.panel,
+                borderRadius: SupportWorkRadius.controlBorder,
+                border: Border.all(color: SupportWorkColors.border),
+              ),
+              clipBehavior: Clip.antiAlias,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  requesterEntry,
+                  const Divider(
+                    height: 1,
+                    thickness: 1,
+                    color: SupportWorkColors.border,
+                  ),
+                  caseInfoEntry,
+                ],
+              ),
+            ),
+            if (resolution != null && resolution.isNotEmpty) ...[
+              const SizedBox(height: 12),
+              SupportOrderInfoSection(
+                key: const ValueKey('support-work-case-resolution'),
+                title: SupportTicketStrings.caseResolution,
+                icon: CupertinoIcons.checkmark_circle,
+                collapsible: true,
+                child: SelectableText(
+                  resolution,
+                  style: SupportWorkText.sans(
+                    fontSize: 13,
+                    color: SupportWorkColors.text,
+                    height: 1.5,
+                  ),
+                ),
+              ),
+            ],
+            if (!blocked) ...[const SizedBox(height: 12), nextSteps],
+          ],
+        ),
+      );
+    }
+
     return ColoredBox(
-      color: AppColors.bgCard,
+      color: darkHud ? ReviewHudColors.surfaceSubtle : AppColors.bgCard,
       child: ListView(
         controller: scrollController,
-        padding: const EdgeInsets.all(AppSpacing.xl),
+        padding: const EdgeInsets.all(AppSpacing.lg),
         children: [
-          if (workQueue && !automatic) ...[
-            nextSteps,
-            const SizedBox(height: AppSpacing.lg),
-          ],
           if (workQueue && orderDetails != null) ...[
             orderDetails,
             const SizedBox(height: AppSpacing.lg),
           ],
           Text(
             SupportTicketStrings.requester,
-            style: AppTextStyles.labelSmall.copyWith(
-              color: AppColors.textSecondary,
-            ),
+            style: AppTextStyles.labelSmall.copyWith(color: secondaryColor),
           ),
           const SizedBox(height: AppSpacing.md),
           if (ticket.isMonitoring && ticket.orderId != null && !automatic) ...[
             SupportMonitoringJourneyButton(ticket: ticket),
             const SizedBox(height: AppSpacing.lg),
           ],
-          _PersonBlock(ticket: ticket),
+          person,
           if (!automatic && ticket.priority == SupportTicketPriority.high) ...[
             const SizedBox(height: AppSpacing.md),
             Align(
@@ -98,72 +396,41 @@ class SupportTicketChatSidebar extends StatelessWidget {
               child: _Badge(
                 icon: Icons.flag_rounded,
                 label: SupportTicketStrings.highPriority,
-                color: AppColors.error,
+                color: darkHud ? SupportWorkColors.error : AppColors.error,
+                darkHud: darkHud,
               ),
-            ),
-          ],
-          if (ticket.requesterPhone?.trim().isNotEmpty == true) ...[
-            const SizedBox(height: AppSpacing.md),
-            _InfoRow(
-              icon: Icons.phone_outlined,
-              label: 'Số điện thoại người yêu cầu',
-              value: ticket.requesterPhone!,
-            ),
-          ],
-          if (ticket.requesterEmail?.trim().isNotEmpty == true) ...[
-            const SizedBox(height: AppSpacing.md),
-            _InfoRow(
-              icon: Icons.email_outlined,
-              label: 'Email người yêu cầu',
-              value: ticket.requesterEmail!,
             ),
           ],
           const SizedBox(height: AppSpacing.lg),
           if (!workQueue && !automatic) nextSteps,
           const SizedBox(height: AppSpacing.lg),
-          if (ticket.riskReportId != null)
-            OutlinedButton.icon(
-              onPressed: () =>
-                  context.push('/support-case/${ticket.riskReportId}'),
-              icon: const Icon(Icons.shield_outlined),
-              label: const Text('Mở sự cố liên quan'),
-            ),
-          const Divider(height: 1, color: AppColors.border),
+          ?incidentLink,
+          Divider(height: 1, color: dividerColor),
           const SizedBox(height: AppSpacing.lg),
-          _InfoRow(
-            icon: Icons.inventory_2_outlined,
-            label: 'Đơn hàng',
-            value: ticket.orderId == null
-                ? 'Chưa gắn đơn'
-                : ticket.trackingCode ??
-                      '#${SupportTicketUi.shortId(ticket.orderId!)}',
-          ),
+          orderReference,
           const SizedBox(height: AppSpacing.md),
-          _InfoRow(
-            icon: Icons.support_agent_rounded,
-            label: 'Người phụ trách',
-            value: automatic
-                ? SupportMonitoringStrings.handledBySystem
-                : ticket.assignedTo == null
-                ? 'Chưa tiếp nhận'
-                : ticket.assignedToName ??
-                      SupportTicketUi.shortId(ticket.assignedTo!),
-          ),
+          assignee,
           if (!workQueue) const SizedBox(height: AppSpacing.xl),
           if (!workQueue)
             ExpansionTile(
               tilePadding: EdgeInsets.zero,
+              iconColor: darkHud ? ReviewHudColors.cyan : null,
+              collapsedIconColor: darkHud ? ReviewHudColors.textMuted : null,
               shape: const Border(),
               collapsedShape: const Border(),
               title: Text(
                 SupportTicketStrings.initialMessage,
-                style: AppTextStyles.labelMedium,
+                style: AppTextStyles.labelMedium.copyWith(
+                  color: darkHud ? ReviewHudColors.text : null,
+                ),
               ),
               children: [
                 Text(
                   CaseMessageContent.decode(ticket.message).text,
                   style: AppTextStyles.bodySmall.copyWith(
-                    color: AppColors.textSecondary,
+                    color: darkHud
+                        ? ReviewHudColors.textSecondary
+                        : AppColors.textSecondary,
                   ),
                 ),
               ],
@@ -173,11 +440,16 @@ class SupportTicketChatSidebar extends StatelessWidget {
             Text(
               'Kết quả xử lý',
               style: AppTextStyles.labelSmall.copyWith(
-                color: AppColors.success,
+                color: darkHud ? SupportWorkColors.success : AppColors.success,
               ),
             ),
             const SizedBox(height: AppSpacing.xs),
-            Text(ticket.resolution!, style: AppTextStyles.bodySmall),
+            Text(
+              ticket.resolution!,
+              style: AppTextStyles.bodySmall.copyWith(
+                color: darkHud ? ReviewHudColors.text : null,
+              ),
+            ),
           ],
           if (!workQueue && orderDetails != null) orderDetails,
         ],
@@ -187,9 +459,15 @@ class SupportTicketChatSidebar extends StatelessWidget {
 }
 
 class _PersonBlock extends StatelessWidget {
-  const _PersonBlock({required this.ticket});
+  const _PersonBlock({
+    required this.ticket,
+    this.darkHud = false,
+    this.workQueue = false,
+  });
 
   final SupportTicket ticket;
+  final bool darkHud;
+  final bool workQueue;
 
   @override
   Widget build(BuildContext context) {
@@ -197,16 +475,23 @@ class _PersonBlock extends StatelessWidget {
     return Row(
       children: [
         Container(
-          width: AppSpacing.xl5,
-          height: AppSpacing.xl5,
-          decoration: const BoxDecoration(
-            color: AppColors.bgLight,
+          width: 40,
+          height: 40,
+          decoration: BoxDecoration(
+            color: darkHud ? SupportWorkColors.cyanSoft : AppColors.bgLight,
             shape: BoxShape.circle,
+            border: darkHud
+                ? Border.all(color: SupportWorkColors.cyanBorder)
+                : null,
           ),
           child: Icon(
-            SupportTicketUi.requesterRoleIcon(ticket.requesterRole),
-            color: AppColors.primary,
-            size: 22,
+            workQueue
+                ? (ticket.isDriverRequester
+                      ? CupertinoIcons.car_detailed
+                      : CupertinoIcons.person)
+                : SupportTicketUi.requesterRoleIcon(ticket.requesterRole),
+            color: darkHud ? SupportWorkColors.cyan : AppColors.primary,
+            size: 18,
           ),
         ),
         const SizedBox(width: AppSpacing.md),
@@ -219,13 +504,17 @@ class _PersonBlock extends StatelessWidget {
                     SupportTicketUi.shortId(ticket.requesterId),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: AppTextStyles.labelLarge,
+                style: AppTextStyles.labelLarge.copyWith(
+                  color: darkHud ? SupportWorkColors.text : null,
+                ),
               ),
-              const SizedBox(height: AppSpacing.xs),
+              const SizedBox(height: 2),
               Text(
                 roleLabel,
                 style: AppTextStyles.bodySmall.copyWith(
-                  color: AppColors.textSecondary,
+                  color: darkHud
+                      ? SupportWorkColors.textSecondary
+                      : AppColors.textSecondary,
                 ),
               ),
             ],
@@ -241,17 +530,23 @@ class _InfoRow extends StatelessWidget {
     required this.icon,
     required this.label,
     required this.value,
+    this.darkHud = false,
   });
 
   final IconData icon;
   final String label;
   final String value;
+  final bool darkHud;
 
   @override
   Widget build(BuildContext context) => Row(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      Icon(icon, size: 18, color: AppColors.textMuted),
+      Icon(
+        icon,
+        size: 16,
+        color: darkHud ? SupportWorkColors.cyan : AppColors.textMuted,
+      ),
       const SizedBox(width: AppSpacing.sm),
       Expanded(
         child: Column(
@@ -259,16 +554,27 @@ class _InfoRow extends StatelessWidget {
           children: [
             Text(
               label,
-              style: AppTextStyles.labelSmall.copyWith(
-                color: AppColors.textSecondary,
-              ),
+              style: darkHud
+                  ? SupportWorkText.sans(
+                      fontSize: 11.5,
+                      color: SupportWorkColors.textSecondary,
+                    )
+                  : AppTextStyles.labelSmall.copyWith(
+                      color: AppColors.textSecondary,
+                    ),
             ),
-            const SizedBox(height: AppSpacing.xs),
+            const SizedBox(height: 2),
             SelectableText(
               value,
-              style: AppTextStyles.bodySmall.copyWith(
-                color: AppColors.textPrimary,
-              ),
+              style: darkHud
+                  ? SupportWorkText.sans(
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w600,
+                      color: SupportWorkColors.text,
+                    )
+                  : AppTextStyles.bodySmall.copyWith(
+                      color: AppColors.textPrimary,
+                    ),
             ),
           ],
         ),
@@ -278,11 +584,17 @@ class _InfoRow extends StatelessWidget {
 }
 
 class _Badge extends StatelessWidget {
-  const _Badge({required this.icon, required this.label, required this.color});
+  const _Badge({
+    required this.icon,
+    required this.label,
+    required this.color,
+    this.darkHud = false,
+  });
 
   final IconData icon;
   final String label;
   final Color color;
+  final bool darkHud;
 
   @override
   Widget build(BuildContext context) => Container(
@@ -291,8 +603,9 @@ class _Badge extends StatelessWidget {
       vertical: AppSpacing.xs,
     ),
     decoration: BoxDecoration(
-      color: color.withValues(alpha: 0.08),
-      borderRadius: AppRadius.full,
+      color: color.withValues(alpha: darkHud ? 0.12 : 0.08),
+      borderRadius: SupportWorkRadius.pillBorder,
+      border: darkHud ? Border.all(color: color.withValues(alpha: 0.45)) : null,
     ),
     child: Row(
       mainAxisSize: MainAxisSize.min,
@@ -302,7 +615,9 @@ class _Badge extends StatelessWidget {
         Flexible(
           child: Text(
             label,
-            style: AppTextStyles.labelSmall.copyWith(color: AppColors.primary),
+            style: AppTextStyles.labelSmall.copyWith(
+              color: darkHud ? color : AppColors.primary,
+            ),
           ),
         ),
       ],

@@ -102,7 +102,8 @@ void main() {
       expect(find.text(order.pickupAddress), findsNothing);
       expect(find.text('67.510đ'), findsOneWidget);
       expect(find.text('15.300đ'), findsOneWidget);
-      expect(find.text(DriverMonitoringStrings.active), findsOneWidget);
+      expect(find.text(DriverMonitoringStrings.active), findsNothing);
+      expect(find.text(DriverMonitoringStrings.missing), findsNothing);
       expect(find.text(DriverHomeStrings.emptyActiveOrders), findsNothing);
       expect(find.byType(DriverOrderFinancePanel), findsNothing);
       expect(find.text('Tiếp tục giao hàng'), findsOneWidget);

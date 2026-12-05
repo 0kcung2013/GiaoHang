@@ -5,6 +5,7 @@ abstract final class SystemAnnouncementStrings {
   static const audience = 'Vai trò nhận';
   static const customer = 'Khách hàng';
   static const driver = 'Tài xế';
+  static const bothRoles = 'Khách hàng & Tài xế';
   static const admin = 'Quản trị viên';
   static const support = 'CSKH';
   static const subject = 'Tiêu đề';

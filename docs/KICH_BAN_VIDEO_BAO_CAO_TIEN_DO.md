@@ -19,8 +19,8 @@ mọi tình huống đã được kiểm tra trên thiết bị thật.
   hoặc lời mời khác. Chuẩn bị đủ số dư ví nếu đơn demo yêu cầu giữ tiền.
 - Chọn GPS demo TP.HCM và đồng bộ vị trí thành công nếu quay bằng mô phỏng.
   Giới thiệu rõ chế độ này trong video.
-- Dùng tuyến demo lấy tại Cửa hàng Thiên Anh, 19A Linh Đông, và giao tại
-  Co.op Food, 103 Linh Đông. Chuẩn bị ảnh mẫu nếu bước nhận/giao cần bằng chứng.
+- Dùng **Tuyến mẫu ETA** lấy tọa độ từ GH-10643. Chuẩn bị ảnh mẫu nếu bước
+  nhận/giao cần bằng chứng. Xem [tuyến và vị trí demo](driver_demo_transfer.md).
 - Chuẩn bị một yêu cầu hỗ trợ mẫu để mở trên Operations Web.
 - Khi trình bày backend, chỉ quay dữ liệu demo; để ngoài khung hình các màn
   chứa token, khóa truy cập hoặc thông tin tài khoản thật.
@@ -58,8 +58,8 @@ Hình ảnh: chuyển nhanh giữa Delivery App và Operations Web. Nói:
 
 **1:05–2:15 — Khách hàng tạo đơn và phần dự đoán**
 
-Thao tác: mở tạo đơn; bấm **Tuyến mẫu Linh Đông**, sau đó chuyển giữa **Cao điểm ·
-18:00** và **Ngoài cao điểm · 12:00**; cho thấy màu tuyến. Có thể đổi điểm giao,
+Mở tạo đơn và bấm **Tuyến mẫu ETA**, sau đó chuyển giữa **Cao điểm · 18:00**
+và **Ngoài cao điểm · 12:00** để minh họa màu tuyến. Có thể đổi điểm giao,
 giữ giờ đã chọn rồi so sánh hai giờ trên cùng tuyến mới. ETA hiển thị sau nhận đơn;
 chọn một kịch bản, nhập thông tin hàng và tạo một đơn mới. Nói:
 

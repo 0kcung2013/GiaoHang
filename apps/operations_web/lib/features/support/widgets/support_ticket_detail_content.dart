@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:giaohang_design/giaohang_design.dart';
 
+import '../../support_reviews/twin/review_hud_theme.dart';
 import '../models/support_ticket.dart';
 import '../utils/support_ticket_ui.dart';
 import '../constants/support_monitoring_strings.dart';
@@ -22,105 +23,135 @@ class SupportTicketDetailHeader extends StatelessWidget {
   final String? statusLabel;
 
   @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.fromLTRB(
-      AppSpacing.xl2,
-      AppSpacing.lg,
-      AppSpacing.lg,
-      AppSpacing.lg,
-    ),
-    decoration: const BoxDecoration(
-      color: AppColors.bgCard,
-      border: Border(bottom: BorderSide(color: AppColors.border)),
-    ),
-    child: Row(
-      children: [
-        Container(
-          width: 40,
-          height: 40,
-          decoration: const BoxDecoration(
-            color: AppColors.bgLight,
-            borderRadius: AppRadius.md,
-          ),
-          child: Icon(
-            ticket.isAutomaticMonitoringNotice
-                ? Icons.history_rounded
-                : Icons.support_agent_rounded,
-            size: 22,
-            color: AppColors.primary,
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final statusTone = SupportTicketUi.statusColor(ticket.status);
+    return Container(
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.xl2,
+        AppSpacing.lg,
+        AppSpacing.lg,
+        AppSpacing.lg,
+      ),
+      decoration: BoxDecoration(
+        color: isDark ? ReviewHudColors.surfaceStrong : AppColors.bgCard,
+        border: Border(
+          bottom: BorderSide(
+            color: isDark ? ReviewHudColors.border : AppColors.border,
           ),
         ),
-        const SizedBox(width: AppSpacing.md),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                ticket.isAutomaticMonitoringNotice
-                    ? SupportMonitoringStrings.reclaimed
-                    : ticket.subject,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: AppTextStyles.headingMedium.copyWith(
-                  color: AppColors.textPrimary,
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 40,
+            height: 40,
+            decoration: BoxDecoration(
+              color: isDark ? ReviewHudColors.surfaceSubtle : AppColors.bgLight,
+              borderRadius: AppRadius.md,
+              border: isDark
+                  ? Border.all(color: ReviewHudColors.border)
+                  : null,
+            ),
+            child: Icon(
+              ticket.isAutomaticMonitoringNotice
+                  ? Icons.history_rounded
+                  : Icons.support_agent_rounded,
+              size: 22,
+              color: isDark ? ReviewHudColors.cyan : AppColors.primary,
+            ),
+          ),
+          const SizedBox(width: AppSpacing.md),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  ticket.isAutomaticMonitoringNotice
+                      ? SupportMonitoringStrings.reclaimed
+                      : ticket.subject,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTextStyles.headingMedium.copyWith(
+                    color: isDark ? ReviewHudColors.text : AppColors.textPrimary,
+                  ),
                 ),
-              ),
-              const SizedBox(height: AppSpacing.xs),
-              Wrap(
-                spacing: AppSpacing.md,
-                runSpacing: AppSpacing.xs,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                children: [
-                  Text(
-                    '#${SupportTicketUi.shortId(ticket.id)} · ${SupportTicketUi.dateTimeLabel(ticket.createdAt)}',
-                    style: AppTextStyles.bodySmall.copyWith(
-                      color: AppColors.textSecondary,
+                const SizedBox(height: AppSpacing.xs),
+                Wrap(
+                  spacing: AppSpacing.md,
+                  runSpacing: AppSpacing.xs,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    Text(
+                      '#${SupportTicketUi.shortId(ticket.id)} · ${SupportTicketUi.dateTimeLabel(ticket.createdAt)}',
+                      style: AppTextStyles.bodySmall.copyWith(
+                        color: isDark
+                            ? ReviewHudColors.textSecondary
+                            : AppColors.textSecondary,
+                      ),
                     ),
-                  ),
-                  Text(
-                    ticket.isAutomaticMonitoringNotice
-                        ? SupportMonitoringStrings.automaticStatus
-                        : statusLabel ??
-                              SupportTicketUi.statusLabel(ticket.status),
-                    style: AppTextStyles.labelSmall.copyWith(
-                      color: AppColors.textPrimary,
-                      backgroundColor: SupportTicketUi.statusColor(
-                        ticket.status,
-                      ).withValues(alpha: .08),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 7,
+                        vertical: 2,
+                      ),
+                      decoration: BoxDecoration(
+                        color: statusTone.withValues(alpha: isDark ? 0.18 : .08),
+                        borderRadius: BorderRadius.circular(4),
+                        border: isDark
+                            ? Border.all(
+                                color: statusTone.withValues(alpha: 0.5),
+                              )
+                            : null,
+                      ),
+                      child: Text(
+                        ticket.isAutomaticMonitoringNotice
+                            ? SupportMonitoringStrings.automaticStatus
+                            : statusLabel ??
+                                  SupportTicketUi.statusLabel(ticket.status),
+                        style: AppTextStyles.labelSmall.copyWith(
+                          color: isDark
+                              ? ReviewHudColors.text
+                              : AppColors.textPrimary,
+                        ),
+                      ),
                     ),
-                  ),
-                ],
-              ),
-            ],
+                  ],
+                ),
+              ],
+            ),
           ),
-        ),
-        if (onRefresh != null)
+          if (onRefresh != null)
+            IconButton(
+              tooltip: SupportTicketStrings.refreshCase,
+              color: isDark ? ReviewHudColors.cyan : null,
+              onPressed: onRefresh,
+              icon: const Icon(Icons.refresh_rounded),
+            ),
           IconButton(
-            tooltip: SupportTicketStrings.refreshCase,
-            onPressed: onRefresh,
-            icon: const Icon(Icons.refresh_rounded),
+            tooltip: SupportTicketStrings.closeCase,
+            onPressed:
+                onClose ??
+                () {
+                  if (Navigator.of(context).canPop()) {
+                    Navigator.pop(context);
+                  } else {
+                    context.go(
+                      ticket.isMonitoring
+                          ? '/support-monitoring'
+                          : '/support-home',
+                    );
+                  }
+                },
+            color: isDark
+                ? ReviewHudColors.textSecondary
+                : AppColors.textSecondary,
+            icon: const Icon(Icons.close_rounded),
           ),
-        IconButton(
-          tooltip: SupportTicketStrings.closeCase,
-          onPressed:
-              onClose ??
-              () {
-                if (Navigator.of(context).canPop()) {
-                  Navigator.pop(context);
-                } else {
-                  context.go(
-                    ticket.isMonitoring
-                        ? '/support-monitoring'
-                        : '/support-home',
-                  );
-                }
-              },
-          color: AppColors.textSecondary,
-          icon: const Icon(Icons.close_rounded),
-        ),
-      ],
-    ),
-  );
+        ],
+      ),
+    );
+  }
 }
 
 class SupportTicketContext extends StatelessWidget {

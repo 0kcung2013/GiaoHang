@@ -27,11 +27,13 @@ class SupabaseOrderContactTransport implements OrderContactTransport {
     required SupabaseClient client,
     required this.orderId,
     required this.currentUserId,
+    this.expectedDriverId,
   }) : _client = client;
 
   final SupabaseClient _client;
   final String orderId;
   final String currentUserId;
+  final String? expectedDriverId;
   RealtimeChannel? _channel;
   Completer<void>? _ready;
 
@@ -39,11 +41,14 @@ class SupabaseOrderContactTransport implements OrderContactTransport {
 
   @override
   Future<OrderContactConversation> loadConversation() async {
-    final order = await _client
-        .from('orders')
-        .select('status')
-        .eq('id', orderId)
-        .single();
+    final order = await _loadOrder();
+    if (_assignmentChanged(order)) {
+      return const OrderContactConversation(
+        messages: [],
+        canSend: false,
+        assignmentChanged: true,
+      );
+    }
     final rows = await _client
         .from('order_messages')
         .select()
@@ -54,12 +59,9 @@ class SupabaseOrderContactTransport implements OrderContactTransport {
     final messages = List<Map<String, dynamic>>.from(
       rows,
     ).map(OrderContactMessage.fromJson).toList().reversed.toList();
-    final status = order['status']?.toString() ?? '';
-    final canSend = const {
-      'assigned',
-      'picking_up',
-      'delivering',
-    }.contains(status);
+    final stage = OrderContactStage.fromStatus(
+      order?['status'] as String? ?? '',
+    );
     final retentionDates =
         messages
             .map((message) => message.expiresAt)
@@ -68,10 +70,20 @@ class SupabaseOrderContactTransport implements OrderContactTransport {
           ..sort();
     return OrderContactConversation(
       messages: messages,
-      canSend: canSend,
+      canSend: stage != OrderContactStage.general,
+      stage: stage,
       retentionEndsAt: retentionDates.isEmpty ? null : retentionDates.last,
     );
   }
+
+  Future<Map<String, dynamic>?> _loadOrder() => _client
+      .from('orders')
+      .select('status,driver_id')
+      .eq('id', orderId)
+      .maybeSingle();
+
+  bool _assignmentChanged(Map<String, dynamic>? order) =>
+      expectedDriverId != null && order?['driver_id'] != expectedDriverId;
 
   @override
   Future<void> connect({
@@ -96,6 +108,12 @@ class SupabaseOrderContactTransport implements OrderContactTransport {
           callback: (payload) {
             try {
               final message = OrderContactMessage.fromJson(payload.newRecord);
+              if (expectedDriverId != null &&
+                  expectedDriverId != currentUserId &&
+                  message.senderId != currentUserId &&
+                  message.senderId != expectedDriverId) {
+                return;
+              }
               onMessage(message);
             } on FormatException catch (error) {
               debugPrint('[OrderContact] invalid realtime row: $error');
@@ -133,6 +151,9 @@ class SupabaseOrderContactTransport implements OrderContactTransport {
       throw StateError('Kênh chat chưa được khởi tạo.');
     }
     await ready.future.timeout(const Duration(seconds: 8));
+    if (expectedDriverId != null && _assignmentChanged(await _loadOrder())) {
+      throw StateError('Tài xế của đơn đã thay đổi.');
+    }
     final row = await _client
         .from('order_messages')
         .insert(message.toInsertJson())

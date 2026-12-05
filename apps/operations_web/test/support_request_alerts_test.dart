@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:operations_web/features/risk_reports/models/risk_report.dart';
 import 'package:operations_web/features/support/widgets/support_workspace_scaffold.dart';
 import 'package:operations_web/features/support/models/support_ticket.dart';
 import 'package:operations_web/features/support/notifications/support_request_alerts_controller.dart';
@@ -368,7 +369,141 @@ void main() {
     );
     expect(find.byTooltip('Yêu cầu mới'), findsOneWidget);
   });
+
+  test(
+    'driver risk reports notify CSKH with unread count and toast, not Admin',
+    () async {
+      final ticketRepo = _AlertsRepository();
+      final riskRepo = _RiskAlertsRepository();
+      final support = SupportRequestAlertsController(
+        ticketRepo,
+        riskRepository: riskRepo,
+      );
+      final admin = SupportRequestAlertsController(
+        ticketRepo,
+        riskRepository: riskRepo,
+        adminDecisionsOnly: true,
+      );
+      addTearDown(() async {
+        support.dispose();
+        admin.dispose();
+        await ticketRepo.close();
+        await riskRepo.close();
+      });
+
+      ticketRepo.emit([]);
+      riskRepo.emit([]);
+      await Future<void>.delayed(Duration.zero);
+      expect(support.unreadCount, 0);
+      expect(support.unreadRiskCount, 0);
+
+      riskRepo.emit([_riskReport('risk-new')]);
+      await Future<void>.delayed(Duration.zero);
+
+      expect(support.unreadCount, 1);
+      expect(support.unreadRiskCount, 1);
+      expect(support.latestAlert?.isRisk, isTrue);
+      expect(support.latestAlert?.id, 'risk-new');
+      expect(admin.unreadCount, 0);
+      expect(admin.latestAlert, isNull);
+
+      // Once assigned, it leaves the open unassigned alert inbox.
+      riskRepo.emit([_riskReport('risk-new', assignedTo: 'staff-1')]);
+      await Future<void>.delayed(Duration.zero);
+      expect(support.unreadCount, 0);
+      expect(support.unreadRiskCount, 0);
+      expect(support.latestAlert, isNull);
+    },
+  );
+
+  testWidgets(
+    'new driver risk report shows CSKH toast, sidebar badge and opens /support-risk',
+    (tester) async {
+      tester.view.physicalSize = const Size(1280, 900);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      final ticketRepo = _AlertsRepository();
+      final riskRepo = _RiskAlertsRepository();
+      final router = GoRouter(
+        initialLocation: '/support-home',
+        routes: [
+          ShellRoute(
+            builder: (_, _, child) => SupportRequestAlertsHost(
+              repository: ticketRepo,
+              riskRepository: riskRepo,
+              child: child,
+            ),
+            routes: [
+              GoRoute(
+                path: '/support-home',
+                builder: (_, _) => const SupportWorkspaceScaffold(
+                  activeSection: SupportWorkspaceSection.tickets,
+                  body: Text('Home page'),
+                ),
+              ),
+              GoRoute(
+                path: '/support-risk',
+                builder: (_, state) => Scaffold(
+                  body: Text('Risk ${state.uri.queryParameters['risk']}'),
+                ),
+              ),
+            ],
+          ),
+        ],
+      );
+      addTearDown(() async {
+        await tester.pumpWidget(const SizedBox());
+        router.dispose();
+        await ticketRepo.close();
+        await riskRepo.close();
+      });
+
+      await tester.pumpWidget(MaterialApp.router(routerConfig: router));
+      ticketRepo.emit([]);
+      riskRepo.emit([]);
+      await tester.pumpAndSettle();
+
+      riskRepo.emit([_riskReport('risk-42')]);
+      await tester.pumpAndSettle();
+
+      expect(find.text('Có báo cáo sự cố mới'), findsOneWidget);
+      expect(find.text('Không thể giao hàng'), findsOneWidget);
+      expect(find.text('Xem sự cố'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+
+      await tester.tap(find.text('Xem sự cố'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Risk risk-42'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
 }
+
+RiskReport _riskReport(String id, {String? assignedTo}) => RiskReport(
+  id: id,
+  orderId: 'order-1',
+  reportedBy: 'driver-1',
+  assignedTo: assignedTo,
+  category: RiskCategory.contactIssue,
+  severity: RiskSeverity.high,
+  status: assignedTo == null ? RiskStatus.open : RiskStatus.investigating,
+  title: 'Không thể giao hàng',
+  description: 'Đã chờ 10 phút không liên lạc được người nhận.',
+  resolution: null,
+  createdAt: DateTime(2026, 11, 30, 10, 23),
+  updatedAt: DateTime(2026, 11, 30, 10, 23),
+  reporterRole: RiskReporterRole.driver,
+  reporterName: 'dat dat',
+  order: const RiskOrderSummary(
+    trackingCode: 'GH-10614',
+    status: 'delivering',
+    pickupAddress: 'Kho A',
+    deliveryAddress: 'Điểm giao B',
+  ),
+);
 
 SupportTicket _escalated(String id) => SupportTicket.fromJson({
   ..._ticket(id).toJson(),
@@ -394,6 +529,18 @@ class _AlertsRepository implements SupportRequestAlertsRepository {
   Future<void> close() => stream.close();
   @override
   Stream<List<SupportTicket>> watchOpenRequests() {
+    watches++;
+    return stream.stream;
+  }
+}
+
+class _RiskAlertsRepository implements SupportRiskAlertsRepository {
+  final stream = StreamController<List<RiskReport>>.broadcast();
+  int watches = 0;
+  void emit(List<RiskReport> reports) => stream.add(reports);
+  Future<void> close() => stream.close();
+  @override
+  Stream<List<RiskReport>> watchOpenRiskReports() {
     watches++;
     return stream.stream;
   }

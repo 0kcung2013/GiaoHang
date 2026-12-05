@@ -29,6 +29,7 @@ class OrderLocationStep extends StatefulWidget {
     this.osrm,
     this.tileProvider,
     this.sampleRoutes,
+    this.onClose,
   });
 
   final LatLng initialCenter;
@@ -43,6 +44,7 @@ class OrderLocationStep extends StatefulWidget {
   final OsrmService? osrm;
   final TileProvider? tileProvider;
   final Widget? sampleRoutes;
+  final VoidCallback? onClose;
 
   @override
   State<OrderLocationStep> createState() => _OrderLocationStepState();
@@ -232,7 +234,7 @@ class _OrderLocationStepState extends State<OrderLocationStep> {
               0,
             ),
             child: _LocationStepHeader(
-              onClose: () => Navigator.of(context).maybePop(),
+              onClose: widget.onClose ?? () => Navigator.of(context).maybePop(),
               onCenter: _focusPoints,
             ),
           ),

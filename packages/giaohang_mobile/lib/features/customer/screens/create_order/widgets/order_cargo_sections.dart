@@ -116,34 +116,40 @@ class CreateOrderPhotosSection extends StatelessWidget {
   const CreateOrderPhotosSection({
     super.key,
     required this.image,
+    this.existingImageUrl,
     required this.onPickCamera,
     required this.onPickGallery,
     required this.onRemove,
   });
 
   final XFile? image;
+  final String? existingImageUrl;
   final VoidCallback onPickCamera;
   final VoidCallback onPickGallery;
   final VoidCallback onRemove;
 
   @override
   Widget build(BuildContext context) {
+    final hasPhoto =
+        image != null ||
+        (existingImageUrl != null && existingImageUrl!.trim().isNotEmpty);
     return CreateOrderSection(
       icon: Icons.photo_camera_outlined,
       title: 'Ảnh kiện hàng',
       requiredField: true,
       accentColor: AppColors.accent,
       children: [
-        FormField<XFile>(
-          key: ValueKey(image?.path),
-          initialValue: image,
+        FormField<String>(
+          key: ValueKey('${image?.path}|${existingImageUrl ?? ''}'),
+          initialValue: image?.path ?? existingImageUrl,
           validator: (_) =>
-              image == null ? OrderFormValidationText.photoRequired : null,
+              hasPhoto ? null : OrderFormValidationText.photoRequired,
           builder: (field) => Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               CargoImagePicker(
                 image: image,
+                existingImageUrl: existingImageUrl,
                 onPickCamera: onPickCamera,
                 onPickGallery: onPickGallery,
                 onRemove: onRemove,

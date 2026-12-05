@@ -76,20 +76,35 @@ class NotificationService {
     try {
       final response = await _supabase
           .from(_table)
-          .select('id, order_id')
+          .select('id, order_id, type, review_case_id')
           .eq('user_id', userId)
           .eq('is_read', false);
 
-      final threadKeys = <String>{};
-      for (final row in response) {
-        final id = row['id']?.toString() ?? '';
-        final orderId = row['order_id']?.toString().trim() ?? '';
-        threadKeys.add(orderId.isEmpty ? 'notification:$id' : 'order:$orderId');
-      }
-      return threadKeys.length;
+      return countUnreadNotificationThreads(
+        List<Map<String, dynamic>>.from(response),
+      );
     } catch (error) {
       throw Exception('Failed to load unread notification count: $error');
     }
+  }
+
+  /// Tính số luồng thông báo chưa đọc khớp với quy tắc gom nhóm trong hộp thư.
+  static int countUnreadNotificationThreads(List<Map<String, dynamic>> rows) {
+    final threadKeys = <String>{};
+    for (final row in rows) {
+      final id = row['id']?.toString() ?? '';
+      final orderId = row['order_id']?.toString().trim() ?? '';
+      final type = row['type']?.toString().trim() ?? '';
+      final reviewCaseId = row['review_case_id']?.toString().trim() ?? '';
+      if (reviewCaseId.isNotEmpty || NotificationTypes.isCaseManagement(type)) {
+        threadKeys.add('case:$id');
+      } else if (orderId.isEmpty) {
+        threadKeys.add('notification:$id');
+      } else {
+        threadKeys.add('order:$orderId');
+      }
+    }
+    return threadKeys.length;
   }
 
   Future<void> markAsRead(String notificationId, String userId) async {

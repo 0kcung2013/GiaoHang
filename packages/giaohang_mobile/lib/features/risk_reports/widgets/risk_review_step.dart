@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 import '../../../core/theme/mobile_ui_style.dart';
 import 'package:giaohang_design/giaohang_design.dart';
 
+import '../data/risk_report_repository.dart';
 import '../utils/risk_report_options.dart';
 import '../utils/risk_report_strings.dart';
+import 'risk_evidence_photo_grid.dart';
 
 class RiskReviewStep extends StatelessWidget {
   const RiskReviewStep({
@@ -11,6 +13,7 @@ class RiskReviewStep extends StatelessWidget {
     required this.option,
     required this.description,
     required this.photoCount,
+    this.photos = const [],
     required this.hasLocation,
     required this.locationAddress,
     this.requestsRecipientReturn = false,
@@ -21,6 +24,7 @@ class RiskReviewStep extends StatelessWidget {
   final RiskReportOption? option;
   final String description;
   final int photoCount;
+  final List<RiskPhotoInput> photos;
   final bool hasLocation;
   final String? locationAddress;
   final bool requestsRecipientReturn;
@@ -78,6 +82,10 @@ class RiskReviewStep extends StatelessWidget {
                   color: MobileUiStyle.of(context).textSecondary,
                 ),
               ),
+              if (photos.isNotEmpty) ...[
+                const SizedBox(height: AppSpacing.sm),
+                RiskEvidencePhotoGrid(photos: photos),
+              ],
             ],
           ),
         ),

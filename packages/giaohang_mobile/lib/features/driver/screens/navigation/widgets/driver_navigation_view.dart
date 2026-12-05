@@ -54,6 +54,8 @@ class DriverNavigationView extends StatelessWidget {
     this.recipientReportsRepository,
     this.onDriverReleased,
     this.showOrderDetails = false,
+    this.initialShowMap = false,
+    this.openMapSignal = 0,
     this.onOrderCancelled,
     this.showMapStart = false,
     this.simulationRunning = false,
@@ -91,6 +93,8 @@ class DriverNavigationView extends StatelessWidget {
   final ParticipantRiskReportQueryRepository? recipientReportsRepository;
   final Future<void> Function()? onDriverReleased;
   final bool showOrderDetails;
+  final bool initialShowMap;
+  final int openMapSignal;
   final VoidCallback? onOrderCancelled;
   final bool showMapStart;
   final bool simulationRunning;
@@ -206,7 +210,33 @@ class DriverNavigationView extends StatelessWidget {
               bottom: 0,
               child: SafeArea(top: false, child: _footer()),
             ),
-          if (!includeFooter && showMapStart)
+          if (!includeFooter && arrivedAtTarget)
+            Positioned(
+              left: AppSpacing.lg,
+              right: AppSpacing.lg + 48 + AppSpacing.sm,
+              bottom: AppSpacing.lg,
+              child: SafeArea(
+                top: false,
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: FilledButton.icon(
+                    key: const Key('driver-map-confirm-arrival-shortcut'),
+                    onPressed: back,
+                    style: FilledButton.styleFrom(
+                      backgroundColor: DriverColors.accent,
+                      foregroundColor: DriverColors.bgCard,
+                      minimumSize: const Size(48, 48),
+                      shape: const RoundedRectangleBorder(
+                        borderRadius: DriverRadius.full,
+                      ),
+                    ),
+                    icon: const Icon(Icons.check_circle_outline_rounded),
+                    label: const Text('Đã đến nơi · Xác nhận'),
+                  ),
+                ),
+              ),
+            )
+          else if (!includeFooter && showMapStart)
             Positioned(
               left: AppSpacing.lg,
               right: AppSpacing.lg + 48 + AppSpacing.sm,
@@ -242,11 +272,17 @@ class DriverNavigationView extends StatelessWidget {
     final view = showOrderDetails
         ? DriverOrderDetailsLayout(
             order: order,
+            pickupConfirmed: pickupConfirmed,
+            initialShowMap: initialShowMap,
+            openMapSignal: openMapSignal,
             onBack: onBack,
             mapBuilder: (back) => buildMap(back, includeFooter: false),
-            footer: _workflowFooter(),
-            etaPanel: _etaPanel(),
+            footer: _workflowFooter(compactDetails: true),
+            etaPanel: _etaPanel(inDetailsScroll: true),
             monitoringPanel: monitoringPanel,
+            onContact: onContact,
+            driverLatitude: driverLatitude,
+            driverLongitude: driverLongitude,
             messageAlert:
                 workflow.allowsContactChat &&
                     currentUserId != null &&
@@ -303,28 +339,36 @@ class DriverNavigationView extends StatelessWidget {
     children: [?_etaPanel(), _workflowFooter()],
   );
 
-  Widget? _etaPanel() =>
+  Widget? _etaPanel({bool inDetailsScroll = false}) =>
       currentUserId != null &&
           const {'assigned', 'picking_up', 'delivering'}.contains(order.status)
       ? Padding(
-          padding: const EdgeInsets.all(AppSpacing.sm),
+          padding: inDetailsScroll
+              ? EdgeInsets.zero
+              : const EdgeInsets.all(AppSpacing.sm),
           child: OrderEtaPanel(order: order, showDetails: false),
         )
       : null;
 
-  Widget _workflowFooter() => riskInterventionRepository == null
-      ? _arrivalBar()
+  Widget _workflowFooter({bool compactDetails = false}) =>
+      riskInterventionRepository == null
+      ? _arrivalBar(compactDetails: compactDetails)
       : DriverRiskInstructionRegion(
           order: order,
           pickupConfirmed: pickupConfirmed,
           onDriverReleased: onDriverReleased,
           repository: riskInterventionRepository!,
           onReturnCancelled: onReturnCancelled,
-          builder: (_, blocksDelivery) =>
-              _arrivalBar(blocksDelivery: blocksDelivery),
+          builder: (_, blocksDelivery) => _arrivalBar(
+            blocksDelivery: blocksDelivery,
+            compactDetails: compactDetails,
+          ),
         );
 
-  Widget _arrivalBar({bool blocksDelivery = false}) {
+  Widget _arrivalBar({
+    bool blocksDelivery = false,
+    bool compactDetails = false,
+  }) {
     if (order.status == 'delivering' && onPrepareDeliveryArrival != null) {
       return DriverDeliveryArrivalRegion(
         key: ValueKey('delivery-arrival-${order.id}'),
@@ -334,6 +378,7 @@ class DriverNavigationView extends StatelessWidget {
         builder: (arrival, elapsed, loading, error, confirm, retry) =>
             _buildArrivalBar(
               blocksDelivery: blocksDelivery,
+              compactDetails: compactDetails,
               deliveryArrival: arrival,
               deliveryWait: elapsed,
               arrivalLoading: loading,
@@ -343,11 +388,15 @@ class DriverNavigationView extends StatelessWidget {
             ),
       );
     }
-    return _buildArrivalBar(blocksDelivery: blocksDelivery);
+    return _buildArrivalBar(
+      blocksDelivery: blocksDelivery,
+      compactDetails: compactDetails,
+    );
   }
 
   Widget _buildArrivalBar({
     bool blocksDelivery = false,
+    bool compactDetails = false,
     DriverDeliveryArrival? deliveryArrival,
     Duration? deliveryWait,
     bool arrivalLoading = false,
@@ -379,6 +428,7 @@ class DriverNavigationView extends StatelessWidget {
           arrivedAtTarget: arrivedAtTarget,
           pickupConfirmed: pickupConfirmed,
           isLoading: isUpdatingStatus || arrivalLoading,
+          compactDetails: compactDetails,
           onPrimaryAction: blocksDelivery ? null : onPrimaryAction,
           onContact: onContact,
           remainingDistanceMeters: totalDistance,

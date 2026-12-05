@@ -30,6 +30,12 @@ class AdminStrings {
   static const usersTitle = 'Người dùng';
   static const driversTitle = 'Tài xế & KYC';
   static const driverSearch = 'Tên, email hoặc biển số';
+  static const pendingDriverProfiles = 'Hồ sơ chờ duyệt';
+  static const approvedDriverProfiles = 'Tài xế đã duyệt';
+  static const rejectedDriverProfiles = 'Hồ sơ bị từ chối';
+  static const driverProfileChanges = 'Yêu cầu thay đổi';
+  static const driverProfileChangeQueue = 'Yêu cầu thay đổi hồ sơ';
+  static const driverListError = 'Không thể tải danh sách tài xế.';
   static const closeProfile = 'Đóng hồ sơ';
   static const userId = 'ID';
   static const all = 'Tất cả';

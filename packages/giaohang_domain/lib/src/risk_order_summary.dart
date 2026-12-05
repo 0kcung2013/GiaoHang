@@ -47,6 +47,7 @@ class RiskOrderSummary {
     this.actualDeliveredAt,
     this.cancelledAt,
     this.deliveryEta,
+    this.recipientHoldUntil,
     this.driverMonitoring,
     this.businessPolicy,
   });
@@ -93,6 +94,7 @@ class RiskOrderSummary {
   final DateTime? actualDeliveredAt;
   final DateTime? cancelledAt;
   final Map<String, dynamic>? deliveryEta;
+  final DateTime? recipientHoldUntil;
   final DriverMonitoring? driverMonitoring;
   final BusinessSettings? businessPolicy;
   int get returnFee =>
@@ -119,6 +121,9 @@ class RiskOrderSummary {
           ? BusinessSettings.fromJson(
               Map<String, dynamic>.from(json['business_policy'] as Map),
             )
+          : null,
+      recipientHoldUntil: json['delivery_hold'] is Map
+          ? _date((json['delivery_hold'] as Map)['until'])
           : null,
       customer: RiskContact.fromNestedJson(json['customer']),
       driver: RiskContact.fromNestedJson(json['driver']),
@@ -213,6 +218,8 @@ class RiskOrderSummary {
     'actual_delivered_at': actualDeliveredAt?.toIso8601String(),
     'cancelled_at': cancelledAt?.toIso8601String(),
     'delivery_eta': deliveryEta,
+    if (recipientHoldUntil != null)
+      'delivery_hold': {'until': recipientHoldUntil!.toUtc().toIso8601String()},
     'driver_monitoring': driverMonitoring?.toJson(),
   };
 }

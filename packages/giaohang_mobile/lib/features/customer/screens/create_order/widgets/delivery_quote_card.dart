@@ -262,7 +262,8 @@ class _FeeBreakdown extends StatelessWidget {
           _FeeLine(label: 'Làm tròn cước', value: fee.roundingAdjustment),
           const SizedBox(height: AppSpacing.sm),
         ],
-        _FeeLine(label: PlatformFeeText.fee, value: platformFee.toDouble()),
+        if (platformFee > 0)
+          _FeeLine(label: PlatformFeeText.fee, value: platformFee.toDouble()),
         const SizedBox(height: AppSpacing.md),
         Container(height: 1, color: AppColors.border),
         const SizedBox(height: AppSpacing.md),

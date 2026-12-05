@@ -31,6 +31,9 @@ class OrderFormData {
   final double? itemWeightKg;
   final CargoDetails? cargoDetails;
   final XFile? cargoImage;
+  final String? existingItemImageUrl;
+  final String? sourceTrackingCode;
+  final double? previousDeliveryFee;
   final String paymentMethod;
   final DeliveryFeePayer deliveryFeePayer;
   final int goodsValue;
@@ -80,6 +83,9 @@ class OrderFormData {
     this.itemWeightKg,
     this.cargoDetails,
     required this.cargoImage,
+    this.existingItemImageUrl,
+    this.sourceTrackingCode,
+    this.previousDeliveryFee,
     required this.paymentMethod,
     required this.deliveryFeePayer,
     required this.goodsValue,
@@ -98,6 +104,13 @@ class OrderFormData {
   });
 
   double get distanceKm => distanceMeters / 1000;
+
+  bool get hasCargoPhoto =>
+      cargoImage != null ||
+      (existingItemImageUrl != null && existingItemImageUrl!.trim().isNotEmpty);
+
+  bool get isRecreate =>
+      sourceTrackingCode != null && sourceTrackingCode!.trim().isNotEmpty;
 
   OrderFinance get finance => OrderFinance.calculate(
     deliveryFeePayer: deliveryFeePayer,

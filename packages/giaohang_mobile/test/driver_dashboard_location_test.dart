@@ -15,7 +15,7 @@ void main() {
       storedLng: 105.8542,
     );
 
-    expect(position, const LatLng(10.84923, 106.747293));
+    expect(position, const LatLng(10.8905489, 106.7029642));
   });
 
   test(

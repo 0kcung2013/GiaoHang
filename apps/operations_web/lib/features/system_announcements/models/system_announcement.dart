@@ -2,7 +2,8 @@ import '../system_announcement_strings.dart';
 
 enum AnnouncementTarget {
   customer(SystemAnnouncementStrings.customer),
-  driver(SystemAnnouncementStrings.driver);
+  driver(SystemAnnouncementStrings.driver),
+  all(SystemAnnouncementStrings.bothRoles);
 
   const AnnouncementTarget(this.label);
   final String label;

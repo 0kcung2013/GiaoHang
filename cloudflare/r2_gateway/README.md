@@ -86,6 +86,11 @@ GPS đã lưu mới nhất với mốc đang xem lại; đây không phải vị
 
 ## Kiểm tra nhanh
 
+Luồng hoàn hàng dùng `separateReturnPhoto` và `separateReturnSignature` để cấp
+object riêng, chống ghi đè; chỉ tài xế của đơn đang `returning` được upload.
+Migration, thứ tự rollout, kiểm tra SQL rollback và mốc triển khai thực tế nằm
+trong [bàn giao Đơn hoàn và tranh chấp](../../docs/handoff/return_disputes.md).
+
 ```bash
 npm install
 npm run check

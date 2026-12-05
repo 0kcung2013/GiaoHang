@@ -14,10 +14,12 @@ Future<void> showAdminOrderDetails(
   try {
     final order = await repository.fetchOrder(id);
     if (!context.mounted) return;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     await showDialog<void>(
       context: context,
       builder: (_) => SupportOrderDetailDialog(
         order: order,
+        darkHud: isDark,
         repository:
             proofRepository ??
             SupabaseSupportOrderRepository(Supabase.instance.client),

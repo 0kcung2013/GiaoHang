@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:giaohang_design/giaohang_design.dart';
 
 import '../../support/widgets/support_lookup_panel.dart';
+import '../../support_reviews/twin/review_hud_theme.dart';
 import '../data/support_order_repository.dart';
 import '../models/support_order.dart';
 import '../utils/support_order_ui.dart';
@@ -9,12 +10,14 @@ import '../widgets/support_order_detail_sections.dart';
 import '../widgets/support_order_information.dart';
 import '../widgets/support_order_information_components.dart';
 import '../widgets/support_order_proofs.dart';
+import '../widgets/support_orders_hud.dart';
 
 Future<void> showSupportOrderDetailDialog(
   BuildContext context, {
   required SupportOrder order,
   required SupportOrderRepository repository,
   bool asPanel = false,
+  bool darkHud = false,
 }) {
   return showDialog<void>(
     context: context,
@@ -23,6 +26,7 @@ Future<void> showSupportOrderDetailDialog(
       order: order,
       repository: repository,
       asPanel: asPanel,
+      darkHud: darkHud,
     ),
   );
 }
@@ -32,37 +36,97 @@ class SupportOrderDetailDialog extends StatelessWidget {
     required this.order,
     required this.repository,
     this.asPanel = false,
+    this.darkHud = false,
     super.key,
   });
 
   final SupportOrder order;
   final SupportOrderRepository repository;
   final bool asPanel;
+  final bool darkHud;
 
   @override
   Widget build(BuildContext context) {
-    final statusColor = SupportOrderUi.statusColor(order.status);
-    final content = Column(
+    final isDark = darkHud || Theme.of(context).brightness == Brightness.dark;
+    final content = SupportOrderDetailContent(
+      order: order,
+      repository: repository,
+      compactLookup: asPanel,
+      onClose: () => Navigator.of(context).pop(),
+    );
+    if (asPanel) {
+      return SupportLookupPanel(width: 560, darkHud: isDark, child: content);
+    }
+    final dialog = Dialog(
+      insetPadding: const EdgeInsets.all(AppSpacing.lg),
+      backgroundColor: isDark ? ReviewHudColors.bgBase : AppColors.bgCard,
+      clipBehavior: Clip.antiAlias,
+      shape: RoundedRectangleBorder(
+        borderRadius: AppRadius.xl,
+        side: isDark
+            ? const BorderSide(color: ReviewHudColors.borderStrong)
+            : BorderSide.none,
+      ),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 980, maxHeight: 760),
+        child: content,
+      ),
+    );
+    if (isDark && Theme.of(context).brightness != Brightness.dark) {
+      return Theme(data: reviewHudThemeData(Theme.of(context)), child: dialog);
+    }
+    return dialog;
+  }
+}
+
+/// Nội dung chi tiết đơn hàng dùng chung giữa panel nhúng (desktop) và dialog/drawer.
+class SupportOrderDetailContent extends StatelessWidget {
+  const SupportOrderDetailContent({
+    required this.order,
+    required this.repository,
+    required this.onClose,
+    this.compactLookup = false,
+    super.key,
+  });
+
+  final SupportOrder order;
+  final SupportOrderRepository repository;
+  final VoidCallback onClose;
+  final bool compactLookup;
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final statusColor = isDark
+        ? orderStatusHudColor(order.status)
+        : SupportOrderUi.statusColor(order.status);
+    return Column(
       children: [
-        Padding(
+        Container(
+          color: isDark ? ReviewHudColors.surfaceStrong : null,
           padding: const EdgeInsets.fromLTRB(
-            AppSpacing.xl2,
             AppSpacing.xl,
             AppSpacing.md,
-            AppSpacing.lg,
+            AppSpacing.md,
+            AppSpacing.md,
           ),
           child: Row(
             children: [
               Container(
-                width: 44,
-                height: 44,
-                decoration: const BoxDecoration(
-                  color: AppColors.accentLight,
+                width: 42,
+                height: 42,
+                decoration: BoxDecoration(
+                  color: isDark
+                      ? statusColor.withValues(alpha: 0.16)
+                      : AppColors.accentLight,
                   borderRadius: AppRadius.md,
+                  border: isDark
+                      ? Border.all(color: statusColor.withValues(alpha: 0.45))
+                      : null,
                 ),
-                child: const Icon(
+                child: Icon(
                   Icons.inventory_2_rounded,
-                  color: AppColors.accent,
+                  color: isDark ? statusColor : AppColors.accent,
                 ),
               ),
               const SizedBox(width: AppSpacing.md),
@@ -73,7 +137,9 @@ class SupportOrderDetailDialog extends StatelessWidget {
                     SelectableText(
                       order.trackingCode,
                       style: AppTextStyles.mono.copyWith(
-                        color: AppColors.textPrimary,
+                        color: isDark
+                            ? ReviewHudColors.cyan
+                            : AppColors.textPrimary,
                         fontSize: 16,
                         fontWeight: FontWeight.w700,
                       ),
@@ -89,23 +155,27 @@ class SupportOrderDetailDialog extends StatelessWidget {
               ),
               IconButton(
                 tooltip: 'Đóng',
-                onPressed: () => Navigator.of(context).pop(),
+                onPressed: onClose,
+                color: isDark ? ReviewHudColors.textSecondary : null,
                 icon: const Icon(Icons.close_rounded),
               ),
             ],
           ),
         ),
-        const Divider(height: 1, color: AppColors.border),
+        Divider(
+          height: 1,
+          color: isDark ? ReviewHudColors.border : AppColors.border,
+        ),
         Expanded(
           child: SingleChildScrollView(
-            padding: const EdgeInsets.all(AppSpacing.xl2),
+            padding: const EdgeInsets.all(AppSpacing.xl),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 SupportOrderInformation(
                   order: order.information,
                   showIdentity: false,
-                  compactLookup: asPanel,
+                  compactLookup: compactLookup,
                 ),
                 const SizedBox(height: AppSpacing.lg),
                 SupportOrderProofs(orderId: order.id, repository: repository),
@@ -123,16 +193,6 @@ class SupportOrderDetailDialog extends StatelessWidget {
           ),
         ),
       ],
-    );
-    if (asPanel) return SupportLookupPanel(width: 560, child: content);
-    return Dialog(
-      insetPadding: const EdgeInsets.all(AppSpacing.lg),
-      backgroundColor: AppColors.bgCard,
-      shape: const RoundedRectangleBorder(borderRadius: AppRadius.xl),
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 980, maxHeight: 760),
-        child: content,
-      ),
     );
   }
 }

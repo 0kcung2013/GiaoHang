@@ -75,6 +75,20 @@ void main() {
     expect(find.text('Gọi demo'), findsOneWidget);
   });
 
+  testWidgets('supports selecting and demo-calling the assigned driver', (
+    tester,
+  ) async {
+    await _pumpCard(tester, report: _report(hasDriverPhone: true));
+    await tester.tap(find.byKey(const Key('risk-call-contact')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Tài xế phụ trách'));
+    await tester.pumpAndSettle();
+    expect(find.text('0909000003'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('risk-call-demo')));
+    await tester.pump(const Duration(seconds: 2));
+    expect(find.text('Demo · Không nghe máy'), findsOneWidget);
+  });
+
   testWidgets('a different case and revoked access cancel an ongoing demo', (
     tester,
   ) async {
@@ -157,7 +171,11 @@ Future<void> _pumpCard(
   );
 }
 
-RiskReport _report({String id = 'risk', bool hasPhone = true}) => RiskReport(
+RiskReport _report({
+  String id = 'risk',
+  bool hasPhone = true,
+  bool hasDriverPhone = false,
+}) => RiskReport(
   id: id,
   orderId: 'order',
   reportedBy: 'driver',
@@ -182,5 +200,8 @@ RiskReport _report({String id = 'risk', bool hasPhone = true}) => RiskReport(
       name: 'Nguyễn Văn Bình',
       phone: hasPhone ? '0909000002' : null,
     ),
+    driver: hasDriverPhone
+        ? const RiskContact(name: 'Lê Tài Xế', phone: '0909000003')
+        : null,
   ),
 );

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:giaohang_design/giaohang_design.dart';
 import 'package:giaohang_domain/giaohang_domain.dart';
+import 'package:operations_web/features/risk_reports/widgets/risk_case_conversation.dart';
 import 'package:operations_web/features/support/widgets/support_live_messages.dart';
 
 void main() {
@@ -86,6 +87,47 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(InteractiveViewer), findsNothing);
       expect(find.text('Ảnh hàng'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'risk case conversation decodes driver chat images instead of raw r2 paths',
+    (tester) async {
+      const driverPhotoBody = 'Ảnh đính kèm\n\n[Ảnh đính kèm]($reportedUri)';
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: ThemeData.dark(),
+          home: Scaffold(
+            body: RiskCaseConversation(
+              currentUserId: 'support',
+              canReply: true,
+              publicRecipient: 'tài xế',
+              allowInternal: false,
+              onSend: (_, _) async {},
+              messages: [
+                CaseMessage(
+                  id: 'risk-msg-1',
+                  caseId: 'risk-1',
+                  senderId: 'driver',
+                  senderRole: 'driver',
+                  visibility: CaseMessageVisibility.public,
+                  body: driverPhotoBody,
+                  createdAt: DateTime(2026, 12, 4, 18, 53),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Ảnh đính kèm'), findsOneWidget);
+      expect(find.textContaining('r2://'), findsNothing);
+      expect(
+        tester.widget<ChatMessageBody>(find.byType(ChatMessageBody)).images,
+        [reportedUri],
+      );
+      expect(tester.takeException(), isNull);
     },
   );
 }

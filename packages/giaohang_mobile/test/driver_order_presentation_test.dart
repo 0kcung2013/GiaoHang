@@ -233,6 +233,100 @@ void main() {
     );
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets(
+    'redesigned order details renders Stitch route, package, quick actions and finance breakdown',
+    (tester) async {
+      var callTapped = 0;
+      final order = _order().copyWith(status: 'delivering');
+      await tester.pumpWidget(
+        ProviderScope(
+          child: MaterialApp(
+            home: DriverNavigationView(
+              showOrderDetails: true,
+              order: order,
+              pickupConfirmed: true,
+              map: const ColoredBox(color: Colors.white),
+              arrivedAtTarget: false,
+              isUpdatingStatus: false,
+              onBack: () {},
+              onFitMap: () {},
+              onPrimaryAction: () {},
+              onContact: () => callTapped++,
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Chi tiết đơn hàng'), findsOneWidget);
+      expect(find.text('Lộ trình di chuyển'), findsOneWidget);
+      expect(find.text('ĐIỂM LẤY HÀNG (ĐÃ LẤY)'), findsOneWidget);
+      expect(find.text('ĐIỂM GIAO HÀNG'), findsOneWidget);
+      expect(find.text('Kiện hàng & Lưu ý giao nhận'), findsOneWidget);
+      expect(find.text('GHI CHÚ CỦA KHÁCH HÀNG'), findsOneWidget);
+
+      await tester.ensureVisible(
+        find.byKey(const Key('driver-detail-call-action')),
+      );
+      await tester.tap(find.byKey(const Key('driver-detail-call-action')));
+      expect(callTapped, 1);
+      expect(find.byKey(const Key('driver-detail-chat-action')), findsNothing);
+      expect(find.byKey(const Key('driver-detail-risk-action')), findsNothing);
+      final call = find.byKey(const Key('driver-detail-call-action'));
+      final support = find.byKey(const Key('driver-detail-support-action'));
+      expect(tester.getTopLeft(call).dy, tester.getTopLeft(support).dy);
+
+      await tester.tap(support);
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const Key('driver-help-support-option')),
+        findsOneWidget,
+      );
+      expect(find.byKey(const Key('driver-help-risk-option')), findsOneWidget);
+      tester.state<NavigatorState>(find.byType(Navigator)).pop();
+      await tester.pumpAndSettle();
+
+      await tester.ensureVisible(find.text('Bảng kê tài chính đơn hàng'));
+      expect(find.text('Bảng kê tài chính đơn hàng'), findsOneWidget);
+      expect(
+        find.text('+${formatVnd(order.driverNetEarning)}'),
+        findsOneWidget,
+      );
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'redelivery opens map directly and back returns to compact order details',
+    (tester) async {
+      await tester.pumpWidget(
+        ProviderScope(
+          child: MaterialApp(
+            home: DriverNavigationView(
+              showOrderDetails: true,
+              initialShowMap: true,
+              order: _order().copyWith(status: 'delivering'),
+              map: _MapProbe(onMount: () {}),
+              arrivedAtTarget: false,
+              isUpdatingStatus: false,
+              onBack: () {},
+              onFitMap: () {},
+              onPrimaryAction: () {},
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      expect(find.byType(DriverOrderDetailsContent), findsNothing);
+      expect(find.byKey(const ValueKey('map-probe')), findsOneWidget);
+
+      await tester.tap(find.byTooltip('Quay lại'));
+      await tester.pump();
+      expect(find.byType(DriverOrderDetailsContent), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
 }
 
 OrderModel _order() => OrderModel(

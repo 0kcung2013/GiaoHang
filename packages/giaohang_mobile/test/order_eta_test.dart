@@ -96,7 +96,7 @@ void main() {
   }
 
   testWidgets(
-    'segment ETA shows simulation source and a separate LightGBM comparison',
+    'segment ETA keeps model comparison on data without showing debug rows in UI',
     (tester) async {
       await tester.binding.setSurfaceSize(const Size(320, 600));
       addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -115,31 +115,36 @@ void main() {
       await pumpPanel(tester, order(), value: value, scale: 1.6);
       await tester.tap(find.text(OrderEtaStrings.details));
       await tester.pumpAndSettle();
-      expect(find.text(OrderEtaStrings.legacySimulated), findsOneWidget);
-      expect(find.text(OrderEtaStrings.lightgbmComparison), findsOneWidget);
+      expect(find.text(OrderEtaStrings.approach), findsOneWidget);
+      expect(find.text(OrderEtaStrings.delivery), findsOneWidget);
+      expect(find.text(OrderEtaStrings.legacySimulated), findsNothing);
+      expect(find.text(OrderEtaStrings.lightgbmComparison), findsNothing);
       expect(find.text(OrderEtaStrings.baseline), findsNothing);
+      expect(find.text(OrderEtaStrings.averageSpeedLabel), findsNothing);
       expect(tester.takeException(), isNull);
     },
   );
 
-  testWidgets('trained segment ETA shows AI as the primary source', (
-    tester,
-  ) async {
-    final value = eta(synthetic: true);
-    expect(value.usesAi, isTrue);
-    expect(value.lightgbmComparisonMinutes, isNull);
-    value.data!['approach']['distance_meters'] = 1000;
-    value.data!['delivery']['distance_meters'] = 5000;
-    await pumpPanel(tester, order(), value: value);
-    await tester.tap(find.text(OrderEtaStrings.details));
-    await tester.pumpAndSettle();
-    expect(find.text(OrderEtaStrings.simulated), findsOneWidget);
-    expect(find.text(OrderEtaStrings.lightgbmComparison), findsNothing);
-    expect(find.text(OrderEtaStrings.distanceLabel), findsOneWidget);
-    expect(find.text('6,00 km'), findsOneWidget);
-    expect(find.text('25,0 km/h'), findsOneWidget);
-    expect(tester.takeException(), isNull);
-  });
+  testWidgets(
+    'ETA details show distance and steps while hiding average speed',
+    (tester) async {
+      final value = eta(synthetic: true);
+      expect(value.usesAi, isTrue);
+      expect(value.lightgbmComparisonMinutes, isNull);
+      value.data!['approach']['distance_meters'] = 1000;
+      value.data!['delivery']['distance_meters'] = 5000;
+      await pumpPanel(tester, order(), value: value);
+      await tester.tap(find.text(OrderEtaStrings.details));
+      await tester.pumpAndSettle();
+      expect(find.text(OrderEtaStrings.distanceLabel), findsOneWidget);
+      expect(find.text('6,00 km'), findsOneWidget);
+      expect(find.text(OrderEtaStrings.averageSpeedLabel), findsNothing);
+      expect(find.text('25,0 km/h'), findsNothing);
+      expect(find.text(OrderEtaStrings.simulated), findsNothing);
+      expect(find.text(OrderEtaStrings.lightgbmComparison), findsNothing);
+      expect(tester.takeException(), isNull);
+    },
+  );
 
   test('countdown uses server time, independent of a skewed device clock', () {
     final observed = now.add(const Duration(hours: 3));
@@ -300,10 +305,11 @@ void main() {
         expect(find.text('17:29'), findsOneWidget);
         expect(find.text(OrderEtaStrings.remaining(30)), findsOneWidget);
         await tester.tap(find.text(OrderEtaStrings.details));
-        await tester.pump();
+        await tester.pumpAndSettle();
         expect(find.text(OrderEtaStrings.prepare), findsOneWidget);
         expect(find.text(OrderEtaStrings.approach), findsOneWidget);
-        expect(find.text(OrderEtaStrings.simulated), findsOneWidget);
+        expect(find.text(OrderEtaStrings.averageSpeedLabel), findsNothing);
+        expect(find.text(OrderEtaStrings.simulated), findsNothing);
         expect(find.text(OrderEtaStrings.historical), findsNothing);
         expect(tester.takeException(), isNull);
         if (const bool.fromEnvironment('ETA_VISUAL_QA')) {
@@ -347,8 +353,8 @@ void main() {
         await pumpPanel(tester, order(status: status), value: eta());
         expect(find.text('17:29'), findsOneWidget);
         await tester.tap(find.text(OrderEtaStrings.details));
-        await tester.pump();
-        expect(find.text(OrderEtaStrings.initialEstimate), findsOneWidget);
+        await tester.pumpAndSettle();
+        expect(find.text(OrderEtaStrings.initialEstimate), findsNothing);
         expect(find.text(OrderEtaStrings.prepare), findsOneWidget);
         expect(find.text(OrderEtaStrings.approach), findsOneWidget);
         expect(find.text(OrderEtaStrings.pickupHandling), findsOneWidget);

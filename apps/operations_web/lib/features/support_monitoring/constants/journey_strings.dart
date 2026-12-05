@@ -41,6 +41,7 @@ abstract final class JourneyStrings {
   static const selectedGps = 'GPS đang xem lại';
   static const showLatest = 'Về GPS mới nhất';
   static String sampleCount(int n) => '$n mẫu GPS';
+  static String chunkCount(int n) => '$n gói tín hiệu GPS';
   static String driverCount(int n) => '$n tài xế';
   static String results(int n) => '$n hành trình';
   static String driverId(String id) =>

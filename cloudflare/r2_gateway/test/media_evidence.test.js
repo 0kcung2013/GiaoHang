@@ -5,6 +5,8 @@ import worker from '../src/index.js';
 for (const [stage, status, flag] of [
   ['pickup', 'picking_up', 'separatePickupPhoto'],
   ['delivery', 'delivering', 'separateDeliveryPhoto'],
+  ['return', 'returning', 'separateReturnPhoto'],
+  ['return_signature', 'returning', 'separateReturnSignature'],
 ]) test(`new ${stage} photos have separate keys and require the assigned stage`, async (t) => {
   let activeStage = true;
   let written = false;
@@ -52,12 +54,12 @@ for (const [stage, status, flag] of [
   }), env);
   assert.equal((await upload()).status, 201);
   assert.equal((await upload()).status, 409);
-  assert.equal((await ticket({ stage: 'return' })).status, 400);
+  assert.equal((await ticket({ stage: stage === 'return' ? 'delivery' : 'return' })).status, 400);
   activeStage = false;
   assert.equal((await ticket()).status, 403);
   const legacy = await ticket({ [flag]: undefined });
-  assert.equal(legacy.status, 200);
-  assert.ok((await legacy.json()).objectUri.endsWith(`/${stage}/proof`));
+  assert.equal(legacy.status, stage === 'return_signature' ? 400 : 200);
+  if (stage !== 'return_signature') assert.ok((await legacy.json()).objectUri.endsWith(`/${stage}/proof`));
 });
 
 for (const visible of [true, false]) {

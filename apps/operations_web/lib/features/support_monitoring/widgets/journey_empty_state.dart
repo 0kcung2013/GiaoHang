@@ -1,6 +1,7 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
-import 'package:giaohang_design/giaohang_design.dart';
-import '../constants/journey_palette.dart';
+
+import '../../support/widgets/support_work_theme.dart';
 import '../constants/journey_strings.dart';
 
 class JourneyEmptyState extends StatelessWidget {
@@ -8,59 +9,104 @@ class JourneyEmptyState extends StatelessWidget {
     required this.title,
     this.subtitle,
     this.onRetry,
+    this.isError = false,
     super.key,
   });
   final String title;
   final String? subtitle;
   final VoidCallback? onRetry;
+  final bool isError;
 
   @override
-  Widget build(BuildContext context) => Center(
-    child: SingleChildScrollView(
-      padding: const EdgeInsets.all(AppSpacing.xl2),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Container(
-            padding: const EdgeInsets.all(AppSpacing.lg),
-            decoration: BoxDecoration(
-              color: JourneyPalette.accent.withValues(alpha: .08),
-              borderRadius: AppRadius.lg,
-            ),
-            child: const Icon(
-              Icons.route_rounded,
-              size: 32,
-              color: JourneyPalette.accent,
-            ),
-          ),
-          const SizedBox(height: AppSpacing.lg),
-          Text(
-            title,
-            textAlign: TextAlign.center,
-            style: AppTextStyles.headingSmall.copyWith(
-              color: JourneyPalette.ink,
-            ),
-          ),
-          if (subtitle != null) ...[
-            const SizedBox(height: AppSpacing.sm),
-            Text(
-              subtitle!,
-              textAlign: TextAlign.center,
-              style: AppTextStyles.bodySmall.copyWith(
-                color: JourneyPalette.inkSecondary,
+  Widget build(BuildContext context) {
+    final errorStyle = isError || onRetry != null;
+    return Center(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(20),
+        child: Container(
+          constraints: const BoxConstraints(maxWidth: 360),
+          padding: const EdgeInsets.all(18),
+          decoration: errorStyle
+              ? BoxDecoration(
+                  color: SupportWorkColors.errorSoft,
+                  borderRadius: SupportWorkRadius.controlBorder,
+                  border: Border.all(color: SupportWorkColors.errorBorder),
+                )
+              : null,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (errorStyle)
+                Container(
+                  width: 44,
+                  height: 44,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: SupportWorkColors.errorSoft,
+                    borderRadius: SupportWorkRadius.controlBorder,
+                    border: Border.all(color: SupportWorkColors.errorBorder),
+                  ),
+                  child: const Icon(
+                    CupertinoIcons.exclamationmark_triangle,
+                    size: 20,
+                    color: SupportWorkColors.error,
+                  ),
+                )
+              else
+                const SupportWorkIconBadge(
+                  icon: CupertinoIcons.location_north,
+                  size: 46,
+                  iconSize: 20,
+                ),
+              const SizedBox(height: 12),
+              Text(
+                title,
+                textAlign: TextAlign.center,
+                style: SupportWorkText.sans(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w700,
+                  color: errorStyle
+                      ? SupportWorkColors.error
+                      : SupportWorkColors.text,
+                ),
               ),
-            ),
-          ],
-          if (onRetry != null) ...[
-            const SizedBox(height: AppSpacing.lg),
-            OutlinedButton.icon(
-              onPressed: onRetry,
-              icon: const Icon(Icons.refresh_rounded),
-              label: const Text(JourneyStrings.retry),
-            ),
-          ],
-        ],
+              if (subtitle != null) ...[
+                const SizedBox(height: 6),
+                Text(
+                  subtitle!,
+                  textAlign: TextAlign.center,
+                  style: SupportWorkText.sans(
+                    fontSize: 12.5,
+                    color: SupportWorkColors.textSecondary,
+                    height: 1.45,
+                  ),
+                ),
+              ],
+              if (onRetry != null) ...[
+                const SizedBox(height: 12),
+                OutlinedButton.icon(
+                  onPressed: onRetry,
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: SupportWorkColors.error,
+                    side: const BorderSide(
+                      color: SupportWorkColors.errorBorder,
+                    ),
+                    shape: const RoundedRectangleBorder(
+                      borderRadius: SupportWorkRadius.controlBorder,
+                    ),
+                  ),
+                  icon: const Icon(
+                    CupertinoIcons.arrow_2_circlepath,
+                    size: 14,
+                    color: SupportWorkColors.cyan,
+                  ),
+                  label: const Text(JourneyStrings.retry),
+                ),
+              ],
+            ],
+          ),
+        ),
       ),
-    ),
-  );
+    );
+  }
 }

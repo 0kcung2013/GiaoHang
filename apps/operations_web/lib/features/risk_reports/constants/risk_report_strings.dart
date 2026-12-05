@@ -4,6 +4,9 @@ class RiskReportStrings {
   static const title = 'Sự cố & vi phạm';
   static const supportTitle = 'Báo cáo người dùng';
   static const supportOperation = 'Xử lý đơn';
+  static const selectReport = 'Chọn sự cố để xem và xử lý';
+  static const referenceDetails = 'Thông tin đối chiếu';
+  static const orderActionSaved = 'Đã cập nhật xử lý đơn.';
   static const cargoCancellationRequest = 'Yêu cầu hủy trước nhận hàng';
   static const cargoAcceptedResponsibility =
       'Tài xế đã nhận hàng. Không duyệt hủy vì hàng sai thông tin.';
@@ -42,6 +45,11 @@ class RiskReportStrings {
   static const reportTab = 'Báo cáo';
   static const conversationTab = 'Trao đổi';
   static const reportClosed = 'Hồ sơ đã kết thúc.';
+  static const claimAndReply = 'Nhận và gửi';
+  static const quickContacts = 'Liên hệ';
+  static const finishIncident = 'Kết thúc sự cố';
+  static const reopenIncident = 'Mở lại sự cố';
+  static const startInvestigation = 'Bắt đầu xử lý';
   static const acceptBeforeReply = 'Nhận xử lý để phản hồi người báo cáo.';
   static const subtitle = 'Tiếp nhận, xác minh và xử lý sự cố';
   static const create = 'Báo cáo sự cố';

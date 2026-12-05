@@ -1,5 +1,12 @@
 # Hủy hoàn hàng để giao lại — phạm vi backend đã duyệt
 
+Trong app khách, bản đồ theo dõi đơn đang hoàn lấy điểm đến từ lệnh hoàn do
+CSKH duyệt. Bản đồ thường và toàn màn hình dùng cùng trạng thái đơn và luồng
+GPS của tài xế. Tuyến hoàn hiển thị riêng với tuyến giao. Khi đã hoàn tất, bản
+đồ giữ vị trí bàn giao ở điểm hoàn. Nếu chưa đọc được lệnh hoàn, bản đồ vẫn nhận
+GPS trong chặng đang chạy và đợi điểm hoàn đã duyệt để vẽ tuyến. Thay đổi này
+được nạp cùng Customer App, dùng luồng Realtime hiện có.
+
 Trạng thái: người dùng đã đồng ý bổ sung backend và migration. Đã áp dụng
 `20261009115541_driver_cancel_return_for_redelivery` lên Supabase ngày 2026-10-09.
 

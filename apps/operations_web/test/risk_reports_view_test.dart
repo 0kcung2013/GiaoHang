@@ -78,37 +78,51 @@ void main() {
     expect(find.text('Assigned report'), findsNothing);
   });
 
-  testWidgets('support queue hides severity metrics and severity badges', (
-    tester,
-  ) async {
-    final repository = _FakeRiskReportRepository([_sampleReport]);
-    await tester.pumpWidget(
-      MaterialApp(
-        home: Scaffold(
-          body: RiskReportsView(
-            isAdmin: false,
-            repository: repository,
-            currentUserId: 'staff-2',
+  testWidgets(
+    'support queue keeps severity and category and groups quick filters',
+    (tester) async {
+      tester.view.physicalSize = const Size(1440, 900);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final repository = _FakeRiskReportRepository([_sampleReport]);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: RiskReportsView(
+              isAdmin: false,
+              repository: repository,
+              currentUserId: 'staff-2',
+            ),
           ),
         ),
-      ),
-    );
-    await tester.pumpAndSettle();
+      );
+      await tester.pumpAndSettle();
 
-    expect(find.text('Nghiêm trọng'), findsNothing);
-    expect(find.text('Mức độ'), findsNothing);
-    expect(find.text('Trạng thái'), findsNothing);
-    expect(find.byKey(const Key('create-risk-report-button')), findsNothing);
-    expect(find.text('GH-00001'), findsOneWidget);
-    expect(find.byKey(const Key('risk-reporter-avatar')), findsNothing);
-    await tester.tap(find.byKey(const Key('risk-queue-filter')));
-    await tester.pumpAndSettle();
-    expect(find.byKey(const Key('risk-queue-active')), findsOneWidget);
-    expect(find.byKey(const Key('risk-queue-closed')), findsOneWidget);
-    expect(find.byKey(const Key('risk-queue-all')), findsNothing);
-    expect(find.text('Cần Admin'), findsNothing);
-    expect(find.text('Chưa có người phụ trách'), findsNothing);
-  });
+      expect(find.text('HÀNG ĐỢI SỰ CỐ'), findsOneWidget);
+      expect(
+        find.byKey(const Key('support-create-risk-button')),
+        findsOneWidget,
+      );
+      expect(find.text('Nghiêm trọng'), findsOneWidget);
+      expect(find.text('Địa chỉ đáng ngờ'), findsOneWidget);
+      expect(find.text('Chưa tiếp nhận'), findsOneWidget);
+      expect(find.text('GH-00001'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('risk-queue-filter')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('risk-queue-active')), findsOneWidget);
+      expect(find.byKey(const Key('risk-queue-mine')), findsOneWidget);
+      expect(find.byKey(const Key('risk-queue-closed')), findsOneWidget);
+      expect(find.byKey(const Key('risk-queue-all')), findsNothing);
+      await tester.tap(find.byKey(const Key('risk-queue-active')));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Quá hạn SLA ·'), findsNothing);
+      await tester.tap(find.byTooltip('Lọc thêm'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Quá hạn SLA ·'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
 
   testWidgets('compact support report card fits a 375px viewport', (
     tester,
@@ -152,6 +166,7 @@ void main() {
       MaterialApp(
         home: Scaffold(
           body: RiskReportActionBar(
+            status: RiskStatus.open,
             assignedToMe: false,
             unassigned: true,
             submitting: false,
@@ -179,6 +194,7 @@ void main() {
       MaterialApp(
         home: Scaffold(
           body: RiskReportActionBar(
+            status: RiskStatus.investigating,
             assignedToMe: true,
             unassigned: false,
             submitting: false,
@@ -190,46 +206,104 @@ void main() {
       ),
     );
 
-    expect(find.text('Kết thúc'), findsOneWidget);
+    expect(find.text('Kết thúc sự cố'), findsOneWidget);
     expect(find.text('Chờ khách phản hồi'), findsNothing);
     expect(find.text('Trạng thái khác'), findsNothing);
     expect(tester.takeException(), isNull);
 
-    await tester.tap(find.text('Kết thúc'));
+    await tester.tap(find.text('Kết thúc sự cố'));
     await tester.pumpAndSettle();
     expect(selected, RiskStatus.resolved);
   });
 
-  testWidgets(
-    'orders reports by update time regardless of response deadlines',
-    (tester) async {
-      tester.view.physicalSize = const Size(1200, 1600);
-      tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.resetPhysicalSize);
-      addTearDown(tester.view.resetDevicePixelRatio);
-      final repository = _FakeRiskReportRepository([
-        _normalSortReport,
-        _overdueSortReport,
-      ]);
-
-      await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: RiskReportsView(
-              isAdmin: false,
-              repository: repository,
-              currentUserId: 'staff-2',
+  for (final alreadyClaimed in [false, true]) {
+    testWidgets(
+      'claim and reply handles ${alreadyClaimed ? 'competing ownership' : 'a failed first send'}',
+      (tester) async {
+        final repository = _RiskConversationRepository(
+          alreadyClaimed: alreadyClaimed,
+        );
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: RiskReportsView(
+                isAdmin: false,
+                repository: repository,
+                currentUserId: 'staff-2',
+              ),
             ),
           ),
-        ),
-      );
-      await tester.pumpAndSettle();
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(find.text(_sampleReport.title));
+        await tester.pumpAndSettle();
+        final field = find.byKey(const Key('risk-case-message-field'));
+        expect(field, findsOneWidget);
+        const draft = 'Bạn gửi giúp mình địa chỉ mới.';
+        await tester.ensureVisible(field);
+        await tester.enterText(field, draft);
+        await tester.ensureVisible(find.text('Nhận và gửi'));
+        await tester.tap(find.text('Nhận và gửi'));
+        await tester.pumpAndSettle();
+        expect(repository.claimAttempts, 1);
+        if (alreadyClaimed) {
+          expect(repository.sendAttempts, 0);
+          expect(field, findsNothing);
+          return;
+        }
 
-      final overdueY = tester.getTopLeft(find.text('Overdue report')).dy;
-      final normalY = tester.getTopLeft(find.text('Normal report')).dy;
-      expect(normalY, lessThan(overdueY));
-    },
-  );
+        expect(repository.sendAttempts, 1);
+        expect(tester.widget<TextField>(field).controller!.text, draft);
+        expect(find.text('Chưa gửi được phản hồi.'), findsOneWidget);
+        repository.failSend = false;
+        final send = find.text('Gửi phản hồi');
+        await tester.ensureVisible(send);
+        await tester.tap(send);
+        await tester.pumpAndSettle();
+        expect(repository.claimAttempts, 1);
+        expect(repository.sent.single.body, draft);
+        expect(tester.widget<TextField>(field).controller!.text, isEmpty);
+      },
+    );
+  }
+
+  testWidgets('orders support reports by SLA overdue and severity priority', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1440, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final repository = _FakeRiskReportRepository([
+      _normalSortReport,
+      _overdueSortReport,
+    ]);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: RiskReportsView(
+            isAdmin: false,
+            repository: repository,
+            currentUserId: 'staff-2',
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final overdueY = tester.getTopLeft(find.text('Overdue report')).dy;
+    final normalY = tester.getTopLeft(find.text('Normal report')).dy;
+    expect(overdueY, lessThan(normalY));
+
+    await tester.tap(find.byTooltip('Lọc thêm'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Khẩn cấp / Cao · 1'));
+    await tester.pumpAndSettle();
+    expect(find.text('Overdue report'), findsOneWidget);
+    expect(find.text('Normal report'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
 
   testWidgets('search filters the visible reports', (tester) async {
     final repository = _FakeRiskReportRepository([_sampleReport]);
@@ -434,6 +508,53 @@ class _FakeRiskReportRepository implements RiskReportRepository {
 
   @override
   Future<List<RiskReport>> fetchReports() async => reports;
+}
+
+class _RiskConversationRepository extends _FakeRiskReportRepository
+    implements RiskCaseConversationRepository {
+  _RiskConversationRepository({required this.alreadyClaimed})
+    : super([_sampleReport]);
+
+  final bool alreadyClaimed;
+  final sent = <CaseMessage>[];
+  bool failSend = true;
+  int claimAttempts = 0;
+  int sendAttempts = 0;
+
+  @override
+  Future<void> assignToMe(String reportId) async {
+    claimAttempts++;
+    reports[0] = RiskReport.fromJson({
+      ...reports.single.toJson(),
+      'assigned_to': alreadyClaimed ? 'other-staff' : 'staff-2',
+      'status': RiskStatus.investigating.databaseValue,
+    });
+    if (alreadyClaimed) throw StateError('Already assigned');
+  }
+
+  @override
+  Future<List<CaseMessage>> fetchCaseMessages(String reportId) async => sent;
+
+  @override
+  Future<void> postCaseMessage(
+    String reportId,
+    String body, {
+    required CaseMessageVisibility visibility,
+  }) async {
+    sendAttempts++;
+    if (failSend) throw StateError('Send failed');
+    sent.add(
+      CaseMessage(
+        id: 'reply',
+        caseId: reportId,
+        senderId: 'staff-2',
+        senderRole: 'support',
+        visibility: visibility,
+        body: body,
+        createdAt: DateTime(2026, 8, 1, 10, 15),
+      ),
+    );
+  }
 }
 
 class _RealtimeRiskReportRepository extends _FakeRiskReportRepository

@@ -1,5 +1,8 @@
 # ETA LightGBM cho bản demo
 
+> Từ 2026-12-04, **Tuyến mẫu ETA** dùng hai điểm của GH-10643. Xem
+> [tuyến demo và cách chuẩn bị ba tài xế](driver_demo_transfer.md).
+
 > **Cập nhật 2026-10-13:** đã train LightGBM dự đoán tốc độ từng đoạn;
 > AI trực tiếp tính ETA, tô màu và chạy xe mô phỏng, tối thiểu 15 km/h. Xem
 > [hướng sửa hiện tại và kiểm tra](DEMO_TOC_DO_TUNG_DOAN.md).

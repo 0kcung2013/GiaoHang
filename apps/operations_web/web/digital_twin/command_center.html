@@ -1,0 +1,415 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Trung Tâm Điều Hành CSKH · GiaoHang</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="command_center.css" />
+  </head>
+  <body>
+    <div class="cc-backdrop" aria-hidden="true"></div>
+
+    <div id="ccApp" class="cc-shell">
+      <!-- 1. THANH TRÊN CÙNG -->
+      <header class="cc-topbar">
+        <div class="cc-topbar-left">
+          <button id="btnFullscreen" class="cc-btn" type="button" title="Chế độ toàn màn hình">
+            <span aria-hidden="true">⛶</span> Toàn màn hình
+          </button>
+          <button id="btnRefresh" class="cc-btn" type="button" title="Làm mới số liệu từ máy chủ">
+            <span aria-hidden="true">↻</span> Làm mới
+          </button>
+          <button id="btnArchives" class="cc-btn" type="button" title="Mở kho hành trình GPS lưu trữ">
+            Kho hành trình
+          </button>
+          <div id="ccSearchWrap" class="cc-search-wrap">
+            <span class="cc-search-icon" aria-hidden="true">⌕</span>
+            <input
+              id="ccSearchInput"
+              class="cc-search-input"
+              type="search"
+              placeholder="Tìm mã đơn, TX, hồ sơ, tỉnh... (/)"
+              aria-label="Tìm kiếm mã đơn hàng, mã tài xế, hồ sơ CSKH hoặc tỉnh thành"
+              autocomplete="off"
+              spellcheck="false"
+            />
+            <button id="btnClearSearch" class="cc-search-clear" type="button" aria-label="Xóa tìm kiếm" hidden>✕</button>
+            <div id="ccSearchResults" class="cc-search-results" role="listbox" aria-label="Kết quả tìm kiếm" hidden></div>
+          </div>
+        </div>
+
+        <div class="cc-banner-wrap">
+          <div class="cc-banner">
+            <h1>TRUNG TÂM ĐIỀU HÀNH CSKH</h1>
+            <p>CSKH COMMAND CENTER · DỮ LIỆU THỜI GIAN THỰC</p>
+          </div>
+          <div class="cc-range-bar">
+            <div id="rangeFilter" class="cc-segmented" role="group" aria-label="Bộ lọc kỳ thời gian">
+              <button class="cc-seg-btn" type="button" data-range="today" aria-pressed="false">Hôm nay</button>
+              <button class="cc-seg-btn" type="button" data-range="7d" aria-pressed="false">7 ngày</button>
+              <button class="cc-seg-btn" type="button" data-range="30d" aria-pressed="false">30 ngày</button>
+              <button class="cc-seg-btn is-active" type="button" data-range="all" aria-pressed="true">Toàn bộ</button>
+            </div>
+            <span id="rangeLabel" class="cc-range-badge">Kỳ đang xem: Toàn bộ · GMT+7</span>
+          </div>
+        </div>
+
+        <div class="cc-topbar-right">
+          <div id="realtimeBadge" class="cc-live-badge" role="status" aria-live="polite">
+            <span class="cc-live-dot" aria-hidden="true"></span>
+            <span id="realtimeStatusText">Đang kết nối</span>
+          </div>
+          <div class="cc-clock">
+            <time id="liveClock" class="mono">--:--:--</time>
+            <small id="liveDate">GMT+7</small>
+          </div>
+        </div>
+      </header>
+
+      <!-- BANNER MẤT KẾT NỐI REALTIME (hiện khi mất kết nối / lỗi đồng bộ) -->
+      <div id="connectionBanner" class="cc-conn-banner" role="alert" hidden>
+        <span id="connectionBannerText">Mất kết nối realtime với máy chủ. Đang chuyển sang chế độ đồng bộ định kỳ 30 giây.</span>
+        <button id="btnReconnect" class="cc-btn" type="button">Thử kết nối lại</button>
+      </div>
+
+      <!-- LƯỚI ĐIỀU HÀNH 3 CỘT -->
+      <main class="cc-grid">
+        <!-- CỘT TRÁI -->
+        <section class="cc-col" aria-label="Tổng quan và phân tích khu vực">
+          <!-- Tổng quan -->
+          <article class="cc-panel">
+            <header class="cc-panel-head">
+              <h2 class="cc-panel-title">Tổng quan nguồn lực</h2>
+              <span class="cc-panel-meta">Hiện hành</span>
+            </header>
+            <div class="cc-overview-grid">
+              <div class="cc-ov-tile tone-cyan">
+                <strong id="ovApprovedDrivers">—</strong>
+                <span>Tài xế đã duyệt</span>
+              </div>
+              <div class="cc-ov-tile tone-blue">
+                <strong id="ovBusinessCustomers">—</strong>
+                <span>Doanh nghiệp</span>
+              </div>
+              <div class="cc-ov-tile tone-emerald">
+                <strong id="ovSupportStaff">—</strong>
+                <span>Nhân sự CSKH</span>
+              </div>
+            </div>
+          </article>
+
+          <!-- Biểu đồ spline theo giờ 0h–23h -->
+          <article class="cc-panel">
+            <header class="cc-panel-head">
+              <h2 class="cc-panel-title">Đơn &amp; Hồ sơ theo giờ (0h–23h)</h2>
+              <div class="cc-legend-inline">
+                <span class="tone-cyan"><i></i>Đơn mới</span>
+                <span class="tone-amber"><i></i>Hồ sơ CSKH</span>
+              </div>
+            </header>
+            <div id="hourlyChartBox" class="cc-chart-box">
+              <canvas id="hourlyChart" aria-label="Biểu đồ đơn mới và hồ sơ CSKH theo khung giờ 0h đến 23h"></canvas>
+              <div id="hourlyTooltip" class="cc-tooltip" hidden></div>
+            </div>
+            <div id="hourlyEmpty" class="cc-empty" hidden>
+              <strong>Chưa có dữ liệu trong kỳ này</strong>
+              <span>Không ghi nhận đơn mới hoặc hồ sơ CSKH theo khung giờ.</span>
+            </div>
+          </article>
+
+          <!-- Top khu vực -->
+          <article class="cc-panel cc-panel-grow">
+            <header class="cc-panel-head">
+              <h2 class="cc-panel-title">Top khu vực</h2>
+              <button id="btnClearRegion" class="cc-btn" type="button" hidden>Bỏ lọc tỉnh</button>
+            </header>
+            <ul id="topRegionsList" class="cc-rank-list" aria-label="Xếp hạng khu vực theo số lượng đơn"></ul>
+            <div id="topRegionsEmpty" class="cc-empty">
+              <strong>Chưa có dữ liệu trong kỳ này</strong>
+              <span>Danh sách khu vực và nhóm "Chưa có tọa độ" sẽ hiển thị khi có dữ liệu.</span>
+            </div>
+          </article>
+        </section>
+
+        <!-- CỘT GIỮA -->
+        <section class="cc-col" aria-label="Chỉ số chính, bản đồ Việt Nam và luồng thời gian thực">
+          <!-- 2. 4 THẺ KPI -->
+          <div class="cc-kpis" aria-label="Chỉ số trọng tâm CSKH">
+            <article class="cc-kpi tone-cyan">
+              <strong id="kpiTotalOrders" class="cc-kpi-val">—</strong>
+              <span class="cc-kpi-label">Tổng đơn</span>
+              <small id="kpiTotalOrdersSub" class="cc-kpi-sub">Theo kỳ đang xem</small>
+            </article>
+
+            <article class="cc-kpi tone-amber">
+              <strong id="kpiOpenTickets" class="cc-kpi-val">—</strong>
+              <span class="cc-kpi-label">Hồ sơ cần CSKH can thiệp</span>
+              <small id="kpiOverdueTicketsSub" class="cc-kpi-sub">Quá hạn SLA: —</small>
+            </article>
+
+            <article class="cc-kpi tone-emerald">
+              <strong id="kpiSuccessRate" class="cc-kpi-val">—</strong>
+              <span class="cc-kpi-label">Tỷ lệ giao thành công</span>
+              <small id="kpiSuccessSample" class="cc-kpi-sub">Cỡ mẫu: — đơn hoàn tất/huỷ/hoàn</small>
+            </article>
+
+            <article class="cc-kpi tone-red">
+              <strong id="kpiLateOrders" class="cc-kpi-val">—</strong>
+              <span class="cc-kpi-label">Đơn trễ</span>
+              <small id="kpiLateSample" class="cc-kpi-sub">— / — đơn có hạn giao</small>
+            </article>
+          </div>
+
+          <!-- BẢN ĐỒ VIỆT NAM 34 TỈNH -->
+          <article class="cc-panel cc-map-panel">
+            <div class="cc-map-toolbar">
+              <div class="cc-map-region-controls">
+                <div id="macroRegionFilter" class="cc-segmented" role="group" aria-label="Lọc theo vùng miền">
+                  <button class="cc-seg-btn is-active" type="button" data-macro="all" aria-pressed="true">Toàn quốc</button>
+                  <button class="cc-seg-btn" type="button" data-macro="north" aria-pressed="false">Miền Bắc</button>
+                  <button class="cc-seg-btn" type="button" data-macro="central" aria-pressed="false">Miền Trung</button>
+                  <button class="cc-seg-btn" type="button" data-macro="south" aria-pressed="false">Miền Nam</button>
+                </div>
+                <select id="provinceSelect" class="cc-select" aria-label="Chọn tỉnh hoặc thành phố">
+                  <option value="-1">Tất cả 34 tỉnh/thành</option>
+                </select>
+              </div>
+
+              <div class="cc-map-controls">
+                <div id="mapLayerToggle" class="cc-segmented" role="group" aria-label="Lớp hiển thị bản đồ">
+                  <button class="cc-seg-btn is-active" type="button" data-layer="orders" aria-pressed="true">Đơn</button>
+                  <button class="cc-seg-btn" type="button" data-layer="drivers" aria-pressed="false">Tài xế</button>
+                  <button class="cc-seg-btn" type="button" data-layer="tickets" aria-pressed="false">Hồ sơ CSKH</button>
+                </div>
+                <button id="btnMapBasemap" class="cc-btn" type="button" aria-pressed="false" title="Bật/tắt nền đường phố và công trình bên dưới địa giới">
+                  Đường phố 3D
+                </button>
+                <button id="btnZoomDataRegion" class="cc-btn" type="button">Zoom vùng có dữ liệu</button>
+              </div>
+            </div>
+
+            <div class="cc-map-stage">
+              <canvas id="vietnamMap" tabindex="0" aria-label="Bản đồ địa giới 34 tỉnh Việt Nam theo dữ liệu vận hành CSKH"></canvas>
+              <div id="mapSelectionBadge" class="cc-map-selection-badge" hidden>
+                <span id="mapSelectionText">—</span>
+                <button id="btnClearMapSelection" type="button" aria-label="Bỏ chọn tỉnh hiện tại">✕</button>
+              </div>
+              <div id="mapTooltip" class="cc-tooltip" hidden></div>
+
+              <!-- Chú thích thang màu động theo phân vị -->
+              <div id="mapLegend" class="cc-map-legend" aria-label="Chú thích thang màu mật độ">
+                <span class="cc-map-legend-title">Mật độ (theo phân vị)</span>
+                <div class="cc-legend-row"><i class="cc-swatch" style="background: var(--cc-map-t0)"></i><span id="legendT0">0</span></div>
+                <div class="cc-legend-row"><i class="cc-swatch" style="background: var(--cc-map-t1)"></i><span id="legendT1">—</span></div>
+                <div class="cc-legend-row"><i class="cc-swatch" style="background: var(--cc-map-t2)"></i><span id="legendT2">—</span></div>
+                <div class="cc-legend-row"><i class="cc-swatch" style="background: var(--cc-map-t3)"></i><span id="legendT3">—</span></div>
+                <div class="cc-legend-row"><i class="cc-swatch" style="background: var(--cc-map-t4)"></i><span id="legendT4">—</span></div>
+              </div>
+
+              <div id="mapAttribution" class="cc-map-attribution">
+                Địa giới 34 tỉnh/thành · Vietnamese Provinces Database · Natural Earth
+              </div>
+
+              <div class="cc-map-zoom" role="group" aria-label="Điều khiển góc nhìn bản đồ">
+                <button id="btnZoomIn" class="cc-btn cc-btn-icon" type="button" aria-label="Phóng to">+</button>
+                <button id="btnZoomOut" class="cc-btn cc-btn-icon" type="button" aria-label="Thu nhỏ">−</button>
+                <button id="btnZoomReset" class="cc-btn cc-btn-icon" type="button" aria-label="Đặt lại góc nhìn">⟲</button>
+              </div>
+            </div>
+          </article>
+
+          <!-- DƯỚI BẢN ĐỒ: BẢNG REALTIME & CẢNH BÁO TRỰC TIẾP -->
+          <div class="cc-bottom-split">
+            <article class="cc-panel">
+              <header class="cc-panel-head">
+                <h2 class="cc-panel-title">Đơn &amp; Hồ sơ realtime</h2>
+                <span id="feedMeta" class="cc-panel-meta">Che PII · bấm dòng xem chi tiết</span>
+              </header>
+              <div id="feedTableWrap" class="cc-table-wrap">
+                <table class="cc-table">
+                  <thead>
+                    <tr>
+                      <th>Mã đơn</th>
+                      <th>Giờ</th>
+                      <th>Khu vực</th>
+                      <th>Trạng thái</th>
+                      <th>Mã TX</th>
+                    </tr>
+                  </thead>
+                  <tbody id="realtimeFeedBody"></tbody>
+                </table>
+              </div>
+              <div id="feedEmpty" class="cc-empty">
+                <strong>Chưa có dữ liệu trong kỳ này</strong>
+                <span>Đơn hàng và hồ sơ CSKH mới sẽ cập nhật tự động tại đây.</span>
+              </div>
+            </article>
+
+            <article class="cc-panel">
+              <header class="cc-panel-head">
+                <h2 class="cc-panel-title">Cảnh báo trực tiếp</h2>
+                <span id="alertsMeta" class="cc-panel-meta">Giám sát nội bộ</span>
+              </header>
+              <ul id="alertsList" class="cc-alert-list" aria-label="Danh sách cảnh báo vận hành nội bộ"></ul>
+              <div id="alertsEmpty" class="cc-empty">
+                <strong>Không có cảnh báo đang kích hoạt</strong>
+                <span>Mất GPS, chậm xuất phát, quá hạn SLA và rủi ro cao sẽ hiện tại đây.</span>
+              </div>
+            </article>
+          </div>
+        </section>
+
+        <!-- CỘT PHẢI -->
+        <section class="cc-col" aria-label="Trạng thái đơn, cơ cấu sự cố và loại hàng hóa">
+          <!-- 5 Badge hình lục giác -->
+          <article class="cc-panel">
+            <header class="cc-panel-head">
+              <h2 class="cc-panel-title">Trạng thái đơn hàng</h2>
+              <span class="cc-panel-meta">5 nhóm</span>
+            </header>
+            <div id="hexStatusGrid" class="cc-hex-grid">
+              <button class="cc-hex-btn tone-cyan" type="button" data-status="waiting_pickup" aria-pressed="false">
+                <span class="cc-hex-shape" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+                </span>
+                <strong id="hexWaiting">—</strong>
+                <span>Chờ nhận</span>
+              </button>
+              <button class="cc-hex-btn tone-amber" type="button" data-status="in_progress" aria-pressed="false">
+                <span class="cc-hex-shape" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12h13l4 4v3h-3"/><circle cx="7" cy="19" r="2"/><circle cx="17" cy="19" r="2"/></svg>
+                </span>
+                <strong id="hexInProgress">—</strong>
+                <span>Đang giao</span>
+              </button>
+              <button class="cc-hex-btn tone-emerald" type="button" data-status="delivered" aria-pressed="false">
+                <span class="cc-hex-shape" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M5 13l4 4L19 7"/></svg>
+                </span>
+                <strong id="hexDelivered">—</strong>
+                <span>Đã giao</span>
+              </button>
+              <button class="cc-hex-btn tone-red" type="button" data-status="late" aria-pressed="false">
+                <span class="cc-hex-shape" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 8v5"/><circle cx="12" cy="16.5" r="0.8" fill="currentColor"/><path d="M10.3 3.9 2.6 18a2 2 0 0 0 1.7 3h15.4a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/></svg>
+                </span>
+                <strong id="hexLate">—</strong>
+                <span>Trễ</span>
+              </button>
+              <button class="cc-hex-btn tone-slate" type="button" data-status="cancelled_returned" aria-pressed="false">
+                <span class="cc-hex-shape" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18M6 6l12 12"/></svg>
+                </span>
+                <strong id="hexCancelledReturned">—</strong>
+                <span>Huỷ &amp; Hoàn</span>
+              </button>
+            </div>
+          </article>
+
+          <!-- Donut cơ cấu (Sự cố / Thanh toán / Loại xe) + Single-value card fallback -->
+          <article class="cc-panel">
+            <header class="cc-panel-head">
+              <h2 id="donutTitle" class="cc-panel-title">Cơ cấu sự cố</h2>
+              <div id="donutModeSwitch" class="cc-segmented" role="group" aria-label="Chuyển góc nhìn biểu đồ cơ cấu">
+                <button class="cc-seg-btn is-active" type="button" data-donut="risk" aria-pressed="true">Sự cố</button>
+                <button class="cc-seg-btn" type="button" data-donut="payment" aria-pressed="false">Thanh toán</button>
+                <button class="cc-seg-btn" type="button" data-donut="vehicle" aria-pressed="false">Loại xe</button>
+              </div>
+            </header>
+
+            <div id="donutChartWrap" class="cc-donut-stage" hidden>
+              <div class="cc-donut-ring">
+                <canvas id="donutChart" width="126" height="126" aria-label="Biểu đồ cơ cấu"></canvas>
+                <div class="cc-donut-center">
+                  <small id="donutCenterLabel">TỔNG</small>
+                  <strong id="donutCenterValue">—</strong>
+                </div>
+              </div>
+              <ul id="donutLegend" class="cc-donut-legend"></ul>
+            </div>
+
+            <!-- Trạng thái chỉ có 1 giá trị duy nhất (vd 100% Xe máy) -->
+            <div id="donutSingleCard" class="cc-single-card" hidden>
+              <div class="cc-single-card-head">
+                <strong id="donutSingleLabel">—</strong>
+                <span id="donutSingleValue">—</span>
+              </div>
+              <p id="donutSingleNote">Toàn bộ bản ghi hiện thuộc 1 nhóm duy nhất, hiển thị dạng thẻ thay cho biểu đồ donut.</p>
+            </div>
+
+            <div id="donutEmpty" class="cc-empty">
+              <strong>Chưa có dữ liệu trong kỳ này</strong>
+              <span>Không có bản ghi phù hợp với nhóm cơ cấu đang chọn.</span>
+            </div>
+          </article>
+
+          <!-- Top 5 loại hàng dạng cột nhọn phát sáng + Đánh giá giao hàng TB -->
+          <article class="cc-panel cc-panel-grow">
+            <header class="cc-panel-head">
+              <h2 class="cc-panel-title">Top 5 loại hàng</h2>
+              <span class="cc-panel-meta">Theo đơn hàng</span>
+            </header>
+
+            <div id="cargoConeStage" class="cc-cone-stage" hidden></div>
+            <div id="cargoEmpty" class="cc-empty">
+              <strong>Chưa có dữ liệu trong kỳ này</strong>
+              <span>Top loại hàng sẽ hiển thị khi có đơn phát sinh.</span>
+            </div>
+
+            <div class="cc-review-strip" aria-label="Đánh giá giao hàng từ khách tới tài xế">
+              <div class="cc-review-stat tone-amber">
+                <strong id="reviewAvgRating">—</strong>
+                <span id="reviewCountLabel">Đánh giá giao hàng TB (— lượt)</span>
+              </div>
+              <div class="cc-review-stat tone-red">
+                <strong id="reviewPendingCases">—</strong>
+                <span>Ca 1–3★ chờ kiểm duyệt</span>
+              </div>
+              <p class="cc-review-note">Lưu ý: Điểm đánh giá giao hàng (khách → tài xế), không phải CSAT nhân viên CSKH.</p>
+            </div>
+          </article>
+        </section>
+      </main>
+    </div>
+
+    <!-- DRAWER CHI TIẾT BÊN PHẢI (mở khi bấm dòng bảng realtime / cảnh báo) -->
+    <div id="drawerBackdrop" class="cc-drawer-backdrop" hidden></div>
+    <aside id="detailDrawer" class="cc-drawer" aria-labelledby="drawerTitle" hidden>
+      <header class="cc-drawer-head">
+        <div>
+          <small id="drawerCode">—</small>
+          <h2 id="drawerTitle">Chi tiết bản ghi</h2>
+        </div>
+        <button id="btnDrawerClose" class="cc-btn cc-btn-icon" type="button" aria-label="Đóng khung chi tiết">✕</button>
+      </header>
+      <div id="drawerBody" class="cc-drawer-body">
+        <div class="cc-empty">
+          <strong>Chọn một dòng để xem chi tiết</strong>
+          <span>Thông tin liên hệ chi tiết chỉ tải trong màn hồ sơ đầy đủ.</span>
+        </div>
+      </div>
+      <footer class="cc-drawer-actions">
+        <button id="btnDrawerOpenCase" class="cc-btn is-primary" type="button">Mở hồ sơ đầy đủ</button>
+        <button id="btnDrawerOpenJourney" class="cc-btn" type="button">Xem hành trình GPS</button>
+      </footer>
+    </aside>
+
+    <script src="geography.js"></script>
+    <script src="provinces.js"></script>
+    <script src="map_regions.js"></script>
+    <script src="province_map.js"></script>
+    <script src="vector_decoder.js"></script>
+    <script src="command_center_tiles.js"></script>
+    <script src="command_center_charts.js"></script>
+    <script src="command_center_order_drawer.js"></script>
+    <script src="command_center_search.js"></script>
+    <script src="command_center_map.js"></script>
+    <script src="command_center.js"></script>
+  </body>
+</html>

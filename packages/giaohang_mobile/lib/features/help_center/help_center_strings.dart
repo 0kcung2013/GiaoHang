@@ -26,4 +26,17 @@ abstract final class HelpCenterStrings {
   static const newConversation = 'Trao đổi mới';
   static const subject = 'Trao đổi với CSKH';
   static const close = 'Đóng';
+  static const assistant = 'Trợ lý GiaoHang';
+  static const assistantScope = 'Hỏi về đặt đơn, giao nhận và thanh toán.';
+  static const assistantQuestion = 'Câu hỏi của bạn';
+  static const assistantSend = 'Gửi câu hỏi';
+  static const assistantLoading = 'Đang tìm hướng dẫn…';
+  static const assistantUnavailable =
+      'Trợ lý chưa trả lời được. Bạn có thể thử lại hoặc chat với CSKH.';
+  static const assistantSources = 'Nguồn tham khảo';
+  static const assistantPrompts = [
+    'Chờ lâu chưa có tài xế thì làm gì?',
+    'Hủy đơn trả trước thì hoàn tiền ở đâu?',
+    'Kiểm tra tiền COD ở đâu?',
+  ];
 }

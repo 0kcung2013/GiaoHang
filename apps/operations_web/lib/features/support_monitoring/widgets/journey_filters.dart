@@ -1,10 +1,10 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
-import 'package:giaohang_design/giaohang_design.dart';
 
-import '../constants/journey_palette.dart';
+import '../../support/widgets/support_work_theme.dart';
 import '../constants/journey_strings.dart';
 
-class JourneyFilters extends StatelessWidget {
+class JourneyFilters extends StatefulWidget {
   const JourneyFilters({
     required this.controller,
     required this.onQuery,
@@ -22,52 +22,106 @@ class JourneyFilters extends StatelessWidget {
   final String? rangeLabel;
 
   @override
+  State<JourneyFilters> createState() => _JourneyFiltersState();
+}
+
+class _JourneyFiltersState extends State<JourneyFilters> {
+  final _focus = FocusNode();
+  bool _focused = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _focus.addListener(_onFocus);
+  }
+
+  void _onFocus() {
+    if (mounted && _focused != _focus.hasFocus) {
+      setState(() => _focused = _focus.hasFocus);
+    }
+  }
+
+  @override
+  void dispose() {
+    _focus
+      ..removeListener(_onFocus)
+      ..dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      TextField(
-        key: const Key('journey-search'),
-        controller: controller,
-        onChanged: onQuery,
-        style: AppTextStyles.bodySmall.copyWith(color: JourneyPalette.ink),
-        decoration: InputDecoration(
-          isDense: true,
-          hintText: JourneyStrings.search,
-          hintStyle: AppTextStyles.bodySmall.copyWith(
-            color: JourneyPalette.inkMuted,
+      AnimatedContainer(
+        duration: supportWorkMotion(context, 120),
+        decoration: BoxDecoration(
+          color: SupportWorkColors.bgPage,
+          borderRadius: SupportWorkRadius.controlBorder,
+          boxShadow: _focused
+              ? const [
+                  BoxShadow(color: SupportWorkColors.cyanGlow, blurRadius: 8),
+                ]
+              : null,
+        ),
+        child: TextField(
+          key: const Key('journey-search'),
+          focusNode: _focus,
+          controller: widget.controller,
+          onChanged: widget.onQuery,
+          style: SupportWorkText.sans(
+            fontSize: 13,
+            color: SupportWorkColors.text,
           ),
-          prefixIcon: const Icon(
-            Icons.search_rounded,
-            size: 18,
-            color: JourneyPalette.inkMuted,
-          ),
-          suffixIcon: controller.text.isEmpty
-              ? null
-              : IconButton(
-                  tooltip: JourneyStrings.clear,
-                  onPressed: () {
-                    controller.clear();
-                    onQuery('');
-                  },
-                  icon: const Icon(Icons.close_rounded, size: 16),
-                ),
-          filled: true,
-          fillColor: JourneyPalette.subtleBg,
-          contentPadding: const EdgeInsets.symmetric(
-            horizontal: 10,
-            vertical: 9,
-          ),
-          border: const OutlineInputBorder(
-            borderRadius: AppRadius.sm,
-            borderSide: BorderSide.none,
-          ),
-          enabledBorder: const OutlineInputBorder(
-            borderRadius: AppRadius.sm,
-            borderSide: BorderSide.none,
-          ),
-          focusedBorder: const OutlineInputBorder(
-            borderRadius: AppRadius.sm,
-            borderSide: BorderSide(color: JourneyPalette.accent, width: 1.5),
+          decoration: InputDecoration(
+            isDense: true,
+            hintText: JourneyStrings.search,
+            hintStyle: SupportWorkText.sans(
+              fontSize: 12.5,
+              color: SupportWorkColors.textMuted,
+            ),
+            prefixIcon: const Icon(
+              CupertinoIcons.search,
+              size: 15,
+              color: SupportWorkColors.cyan,
+            ),
+            prefixIconConstraints: const BoxConstraints(
+              minWidth: 34,
+              minHeight: 36,
+            ),
+            suffixIcon: widget.controller.text.isEmpty
+                ? null
+                : IconButton(
+                    tooltip: JourneyStrings.clear,
+                    onPressed: () {
+                      widget.controller.clear();
+                      widget.onQuery('');
+                    },
+                    visualDensity: VisualDensity.compact,
+                    icon: const Icon(
+                      CupertinoIcons.xmark_circle_fill,
+                      size: 14.5,
+                      color: SupportWorkColors.cyan,
+                    ),
+                  ),
+            filled: true,
+            fillColor: SupportWorkColors.bgPage,
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 10,
+              vertical: 9,
+            ),
+            border: const OutlineInputBorder(
+              borderRadius: SupportWorkRadius.controlBorder,
+              borderSide: BorderSide(color: SupportWorkColors.borderStrong),
+            ),
+            enabledBorder: const OutlineInputBorder(
+              borderRadius: SupportWorkRadius.controlBorder,
+              borderSide: BorderSide(color: SupportWorkColors.borderStrong),
+            ),
+            focusedBorder: const OutlineInputBorder(
+              borderRadius: SupportWorkRadius.controlBorder,
+              borderSide: BorderSide(color: SupportWorkColors.cyan, width: 1.5),
+            ),
           ),
         ),
       ),
@@ -79,32 +133,54 @@ class JourneyFilters extends StatelessWidget {
               spacing: 6,
               runSpacing: 6,
               children: [
-                _pill('Hôm nay', days == 0, () => onDays(0)),
-                _pill(JourneyStrings.last7, days == 7, () => onDays(7)),
-                _pill(JourneyStrings.last14, days == 14, () => onDays(14)),
-                if (rangeLabel != null)
-                  _pill(rangeLabel!, days == null, onDateRange),
+                _pill('Hôm nay', widget.days == 0, () => widget.onDays(0)),
+                _pill(
+                  JourneyStrings.last7,
+                  widget.days == 7,
+                  () => widget.onDays(7),
+                ),
+                _pill(
+                  JourneyStrings.last14,
+                  widget.days == 14,
+                  () => widget.onDays(14),
+                ),
+                if (widget.rangeLabel != null)
+                  _pill(
+                    widget.rangeLabel!,
+                    widget.days == null,
+                    widget.onDateRange,
+                  ),
               ],
             ),
           ),
+          const SizedBox(width: 6),
           Tooltip(
             message: JourneyStrings.dates,
             child: Material(
-              color: days == null
-                  ? JourneyPalette.accentSoft
-                  : JourneyPalette.subtleBg,
-              borderRadius: AppRadius.sm,
+              color: widget.days == null
+                  ? SupportWorkColors.cyanSoft
+                  : Colors.transparent,
+              borderRadius: SupportWorkRadius.controlBorder,
               child: InkWell(
-                borderRadius: AppRadius.sm,
-                onTap: onDateRange,
-                child: Padding(
-                  padding: const EdgeInsets.all(6),
-                  child: Icon(
-                    Icons.calendar_today_outlined,
-                    size: 16,
-                    color: days == null
-                        ? JourneyPalette.accentDark
-                        : JourneyPalette.inkSecondary,
+                borderRadius: SupportWorkRadius.controlBorder,
+                hoverColor: SupportWorkColors.panelElevated,
+                onTap: widget.onDateRange,
+                child: Container(
+                  width: 30,
+                  height: 30,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    borderRadius: SupportWorkRadius.controlBorder,
+                    border: Border.all(
+                      color: widget.days == null
+                          ? SupportWorkColors.cyanBorder
+                          : SupportWorkColors.border,
+                    ),
+                  ),
+                  child: const Icon(
+                    CupertinoIcons.calendar,
+                    size: 14.5,
+                    color: SupportWorkColors.cyan,
                   ),
                 ),
               ),
@@ -119,21 +195,29 @@ class JourneyFilters extends StatelessWidget {
     button: true,
     selected: selected,
     child: Material(
-      color: selected ? JourneyPalette.accentSoft : JourneyPalette.subtleBg,
-      borderRadius: AppRadius.full,
+      color: selected ? SupportWorkColors.cyanSoft : Colors.transparent,
+      borderRadius: SupportWorkRadius.pillBorder,
       child: InkWell(
-        borderRadius: AppRadius.full,
+        borderRadius: SupportWorkRadius.pillBorder,
+        hoverColor: SupportWorkColors.panelElevated,
         onTap: onTap,
-        child: Padding(
+        child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+          decoration: BoxDecoration(
+            borderRadius: SupportWorkRadius.pillBorder,
+            border: Border.all(
+              color: selected
+                  ? SupportWorkColors.cyanBorder
+                  : SupportWorkColors.border,
+            ),
+          ),
           child: Text(
             label,
-            style: AppTextStyles.labelSmall.copyWith(
+            style: SupportWorkText.sans(
               fontSize: 11.5,
-              letterSpacing: 0,
               color: selected
-                  ? JourneyPalette.accentDark
-                  : JourneyPalette.inkSecondary,
+                  ? SupportWorkColors.cyan
+                  : SupportWorkColors.textSecondary,
               fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
             ),
           ),

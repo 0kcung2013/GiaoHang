@@ -21,11 +21,10 @@ rồi chọn **Mở hồ sơ** để chuyển sang chế độ **Xử lý hồ s
   và bản chụp vị trí. Nếu khung trống, kiểm tra HTTP 200 cho `work.html` và
   các script trong trang.
 
-Vào **Giám sát** trong menu CSKH hoặc mở `/support-monitoring`. Chọn **Kho hành trình**
+Vào **Giám sát** trong menu CSKH hoặc mở `/support-monitoring` để mở **Trung tâm điều hành CSKH** (`digital_twin/command_center.html`). Chọn **Kho hành trình**
 để xem lịch sử (`?view=archives`). Liên kết `?order=<id>` mở hành trình của đơn.
 Đường dẫn cũ `/support-digital-twin` chuyển về tab Giám sát.
-Dashboard hỏi lại Supabase mỗi 30 giây và khi bấm
-**Làm mới**. Thời điểm chốt số liệu do server cấp. Đồng hồ hiển thị giờ Việt Nam.
+Dashboard dùng RPC chỉ-đọc `public.support_dashboard_snapshot(p_range)` (`today` | `7d` | `30d` | `all`, mặc định `all`), đăng ký Supabase Realtime trên 4 bảng (`orders`, `support_tickets`, `risk_reports`, `case_messages`, debounce 2,5 giây) kèm fallback polling mỗi 30 giây và khi bấm **Làm mới**. Thời điểm chốt số liệu do server cấp, mọi mốc giờ hiển thị theo `Asia/Ho_Chi_Minh` (GMT+7). Không hiển thị PII công khai trên màn tổng quan; chi tiết liên hệ chỉ mở khi bấm mở hồ sơ đầy đủ.
 
 ## Dữ liệu và cách đọc
 
@@ -77,20 +76,20 @@ Màn phát lại căn theo toàn bộ tuyến. Đường xanh thể hiện các 
 và số thứ tự mẫu trong tập đang lọc. Các đoạn thiếu tín hiệu hoặc đổi tài xế
 tiếp tục được tách. Kho dùng repository và chính sách lưu GPS 14 ngày hiện có.
 
-1. Áp dụng migration `20261125113050_support_digital_twin_snapshot.sql` và migration `support_twin_online_fleet` cho môi
+1. Áp dụng migration `20261125113050_support_digital_twin_snapshot.sql`, `support_twin_online_fleet` và `20261127063500_support_dashboard_snapshot.sql` cho môi
    trường đích trước khi phát hành web. Hàm riêng kiểm tra role CSKH và trạng thái
    tài khoản trước khi đọc. RPC công khai chạy theo quyền gọi, cấp EXECUTE cho
-   authenticated. Chỉ trả các trường cần cho vận hành. Dùng cấu hình Supabase và
+   authenticated. Chỉ trả các trường cần cho vận hành (không PII). Dùng cấu hình Supabase và
    JWT hiện có của Flutter. Trang bản đồ chỉ nhận snapshot qua thông điệp cùng origin.
 2. Tại `apps/operations_web`, chạy `flutter pub get` và `flutter run -d chrome`
    để kiểm tra local. Khi phát hành chạy `flutter build web` và triển khai toàn bộ
-   `build/web`, gồm thư mục `digital_twin/`. Khi phục vụ dưới đường dẫn con,
+   `build/web`, gồm thư mục `digital_twin/` (`command_center.html`, `command_center.css`, `command_center.js`, `command_center_charts.js`, `command_center_map.js`, `work.html`, `provinces.js`, `geography.js`). Khi phục vụ dưới đường dẫn con,
    đặt `--base-href` tương ứng. Hosting cần ưu tiên file tĩnh trước SPA fallback
    và cho phép nhúng frame cùng origin.
-3. Chạy `supabase/tests/support_digital_twin_snapshot.sql` bằng tài khoản kiểm thử
+3. Chạy `supabase/tests/support_digital_twin_snapshot.sql` và `supabase/tests/support_dashboard_snapshot.sql` bằng tài khoản kiểm thử
    SQL trên database đã có tài khoản CSKH đang hoạt động. Script kiểm tra grant,
-   từ chối người dùng ngoài role, hợp đồng kết quả và rollback.
-4. Kiểm tra route và workspace bằng `flutter test --no-pub test/support_router_test.dart test/support_workspace_presentation_test.dart test/support_workflow_test.dart`.
+   từ chối người dùng ngoài role, hợp đồng kết quả, không lộ PII và rollback.
+4. Kiểm tra route và workspace bằng `flutter test --no-pub test/support_router_test.dart test/support_command_center_test.dart test/support_workspace_presentation_test.dart test/support_workflow_test.dart`.
 
 Khi mất mạng, dashboard hiển thị giờ của lần đồng bộ thành công. Khi lần tải đầu
 lỗi, kiểm tra phiên CSKH, migration và nút **Làm mới**. Nếu frame trống, kiểm tra

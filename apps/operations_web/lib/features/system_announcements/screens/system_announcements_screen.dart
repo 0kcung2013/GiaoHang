@@ -1,13 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:giaohang_design/giaohang_design.dart';
 
-import '../../../core/widgets/admin_workspace_scope.dart';
-import '../../support/widgets/support_ops_style.dart';
+import '../../support_reviews/twin/review_hud_theme.dart';
 import '../data/system_announcement_repository.dart';
 import '../models/system_announcement.dart';
 import '../system_announcement_strings.dart';
 import '../widgets/system_announcement_composer.dart';
 import '../widgets/system_announcement_history.dart';
+import '../widgets/system_announcement_hud.dart';
 
 class SystemAnnouncementsScreen extends StatefulWidget {
   const SystemAnnouncementsScreen({super.key, this.repository});
@@ -26,6 +26,8 @@ class _SystemAnnouncementsScreenState extends State<SystemAnnouncementsScreen> {
   bool _failed = false;
   bool _hasMore = false;
   int _loadVersion = 0;
+  int _prefillCounter = 0;
+  ({int token, AnnouncementTarget target, String title, String body})? _prefill;
 
   @override
   void initState() {
@@ -73,44 +75,74 @@ class _SystemAnnouncementsScreenState extends State<SystemAnnouncementsScreen> {
     _load();
   }
 
+  void _reuseAnnouncement(SystemAnnouncement item) {
+    setState(() {
+      _prefill = (
+        token: ++_prefillCounter,
+        target: item.target,
+        title: item.title,
+        body: item.body,
+      );
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
-    return ColoredBox(
-      color: SupportOpsColors.workspaceBg,
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          final wide = constraints.maxWidth >= 900;
-          final composer = SystemAnnouncementComposer(
-            repository: _repository,
-            onSent: _onSent,
-          );
-          final history = SystemAnnouncementHistory(
-            items: _items,
-            loading: _loading,
-            failed: _failed,
-            hasMore: _hasMore,
-            onRefresh: _load,
-            onLoadMore: () => _load(more: true),
-          );
-          // A single Flex keeps the draft mounted when the viewport changes.
-          return SingleChildScrollView(
-            padding: EdgeInsets.all(wide ? AppSpacing.xl3 : AppSpacing.lg),
-            child: Center(
+    final customerCount = _items
+        .where(
+          (item) =>
+              item.target == AnnouncementTarget.customer ||
+              item.target == AnnouncementTarget.all,
+        )
+        .length;
+    final driverCount = _items
+        .where(
+          (item) =>
+              item.target == AnnouncementTarget.driver ||
+              item.target == AnnouncementTarget.all,
+        )
+        .length;
+    final totalRecipients = _items.fold<int>(
+      0,
+      (sum, item) => sum + item.recipientCount,
+    );
+
+    final body = LayoutBuilder(
+      builder: (context, constraints) {
+        final wide = constraints.maxWidth >= 900;
+        final composer = SystemAnnouncementComposer(
+          repository: _repository,
+          onSent: _onSent,
+          prefill: _prefill,
+        );
+        final history = SystemAnnouncementHistory(
+          items: _items,
+          loading: _loading,
+          failed: _failed,
+          hasMore: _hasMore,
+          onRefresh: _load,
+          onLoadMore: () => _load(more: true),
+          onReuse: _reuseAnnouncement,
+        );
+        // A single Flex keeps the draft mounted when the viewport changes.
+        return SizedBox.expand(
+          child: SingleChildScrollView(
+            padding: EdgeInsets.all(wide ? AppSpacing.lg : AppSpacing.md),
+            child: Align(
+              alignment: Alignment.topCenter,
               child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 1240),
+                constraints: const BoxConstraints(maxWidth: 1320),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    if (!AdminWorkspaceScope.contains(context)) ...[
-                      Semantics(
-                        header: true,
-                        child: Text(
-                          SystemAnnouncementStrings.title,
-                          style: AppTextStyles.headingLarge,
-                        ),
-                      ),
-                      const SizedBox(height: AppSpacing.xl2),
-                    ],
+                    SystemAnnouncementTopHeader(
+                      totalCount: _items.length,
+                      customerCount: customerCount,
+                      driverCount: driverCount,
+                      totalRecipients: totalRecipients,
+                      onRefresh: _loading ? null : _load,
+                    ),
+                    const SizedBox(height: AppSpacing.md),
                     Flex(
                       direction: wide ? Axis.horizontal : Axis.vertical,
                       crossAxisAlignment: wide
@@ -119,8 +151,8 @@ class _SystemAnnouncementsScreenState extends State<SystemAnnouncementsScreen> {
                       children: [
                         Flexible(flex: wide ? 10 : 0, child: composer),
                         const SizedBox(
-                          width: AppSpacing.xl2,
-                          height: AppSpacing.xl2,
+                          width: AppSpacing.xl,
+                          height: AppSpacing.xl,
                         ),
                         Flexible(flex: wide ? 11 : 0, child: history),
                       ],
@@ -129,8 +161,15 @@ class _SystemAnnouncementsScreenState extends State<SystemAnnouncementsScreen> {
                 ),
               ),
             ),
-          );
-        },
+          ),
+        );
+      },
+    );
+
+    return Theme(
+      data: reviewHudThemeData(Theme.of(context)),
+      child: SizedBox.expand(
+        child: RepaintBoundary(child: ReviewHudBackdrop(child: body)),
       ),
     );
   }

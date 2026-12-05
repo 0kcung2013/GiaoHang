@@ -1,4 +1,5 @@
 abstract final class SupportTicketStrings {
+  static const overview = 'Tổng quan';
   static const workTitle = 'Công việc';
   static const workOverview = 'Toàn cảnh';
   static const workProcess = 'Xử lý hồ sơ';
@@ -12,7 +13,33 @@ abstract final class SupportTicketStrings {
   static const viewOrder = 'Xem đơn';
   static const backToChat = 'Về hội thoại';
   static const caseActions = 'Thao tác hồ sơ';
+  static const acceptCase = 'Nhận xử lý';
+  static const acceptNextCase = 'Nhận hồ sơ tiếp theo';
+  static const noCaseToAccept = 'Chưa có hồ sơ chờ nhận.';
+  static const acceptNextCaseError = 'Không thể nhận hồ sơ tiếp theo.';
+  static const acceptedCaseLoadError =
+      'Đã nhận hồ sơ. Mở Tôi phụ trách để tải lại hồ sơ.';
+  static const caseLookup = 'Tra cứu và đối soát';
+  static const lookupOrder = 'Tra cứu đơn';
+  static const lookupOrderHint = 'Nhập mã đơn đầy đủ';
+  static const lookupOrderAction = 'Tra cứu';
+  static const lookupOrderMissing = 'Chưa tìm thấy đơn theo mã này.';
+  static const lookupOrderError = 'Chưa tra cứu được đơn. Hãy thử lại.';
+  static const lookupOrderClear = 'Xóa kết quả tra cứu';
+  static String lookupOrderResult(String code) => 'Kết quả tra cứu $code';
+  static const caseResolution = 'Kết quả xử lý';
+  static const hideCaseLookup = 'Ẩn tra cứu';
+  static const finishCase = 'Kết thúc hồ sơ';
+  static const caseClosed = 'Hồ sơ đã kết thúc.';
+  static const finishCaseHint =
+      'Sau khi hồ sơ kết thúc, người gửi vẫn xem được hội thoại và kết quả xử lý.';
+  static const finishCaseResolutionHint =
+      'Đã làm gì? Kết quả ra sao? Bên nào đã được thông báo?';
+  static const finishCaseResolutionRequired = 'Vui lòng nhập kết quả xử lý.';
+  static const viewCompletionBlockers = 'Xem việc còn vướng';
+  static const convertToIncident = 'Chuyển báo cáo sự cố';
   static const shortReplyTemplate = 'Dùng mẫu trả lời';
+  static const useCaseReplyTemplate = 'Mẫu theo hồ sơ';
   static const shortReplyHint = 'Nhập trả lời…';
   static const workReplyLabel = 'Gửi';
   static const workSaveNote = 'Lưu ghi chú';

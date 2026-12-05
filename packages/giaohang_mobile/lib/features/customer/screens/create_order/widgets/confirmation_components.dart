@@ -37,11 +37,15 @@ class ConfirmationCardTitle extends StatelessWidget {
     required this.icon,
     required this.title,
     this.accentColor = SoftMinimalismColors.accent,
+    this.onEdit,
+    this.editButtonKey,
   });
 
   final IconData icon;
   final String title;
   final Color accentColor;
+  final VoidCallback? onEdit;
+  final Key? editButtonKey;
 
   @override
   Widget build(BuildContext context) {
@@ -65,6 +69,22 @@ class ConfirmationCardTitle extends StatelessWidget {
             ),
           ),
         ),
+        if (onEdit != null)
+          TextButton.icon(
+            key: editButtonKey,
+            onPressed: onEdit,
+            icon: const Icon(Icons.edit_outlined, size: 16),
+            label: const Text('Chỉnh sửa'),
+            style: TextButton.styleFrom(
+              foregroundColor: SoftMinimalismColors.accentInk,
+              minimumSize: const Size(48, 40),
+              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
+              visualDensity: VisualDensity.compact,
+              textStyle: AppTextStyles.labelSmall.copyWith(
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
       ],
     );
   }

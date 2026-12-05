@@ -4,7 +4,17 @@ enum OrderContactSenderRole { customer, driver }
 
 enum OrderContactMessageKind { quickReply, text }
 
-enum OrderContactStage { pickup, delivery, general }
+enum OrderContactStage {
+  pickup,
+  delivery,
+  general;
+
+  static OrderContactStage fromStatus(String status) => switch (status) {
+    'assigned' || 'picking_up' => pickup,
+    'delivering' => delivery,
+    _ => general,
+  };
+}
 
 class OrderContactMessage {
   const OrderContactMessage({
@@ -164,9 +174,13 @@ class OrderContactConversation {
     required this.messages,
     required this.canSend,
     this.retentionEndsAt,
+    this.stage,
+    this.assignmentChanged = false,
   });
 
   final List<OrderContactMessage> messages;
   final bool canSend;
   final DateTime? retentionEndsAt;
+  final OrderContactStage? stage;
+  final bool assignmentChanged;
 }

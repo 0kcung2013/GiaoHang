@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 
+import '../../discounts/delivery_coupon_strings.dart';
 import '../../system_announcements/system_announcement_strings.dart';
 
 enum AdminSection {
   overview('overview', 'Tổng quan', Icons.space_dashboard_rounded, 'Điều hành'),
   drivers('drivers', 'Phê duyệt tài xế', Icons.badge_rounded, 'Cần Admin'),
   accounts('accounts', 'Người dùng', Icons.people_alt_rounded, 'Quản trị'),
+  backups('backups', 'Sao lưu & khôi phục', Icons.backup_outlined, 'Quản trị'),
   configuration(
     'configuration',
     'Cấu hình hệ thống',
@@ -16,6 +18,12 @@ enum AdminSection {
     'announcements',
     SystemAnnouncementStrings.title,
     Icons.campaign_outlined,
+    'Quản trị',
+  ),
+  coupons(
+    'coupons',
+    DeliveryCouponStrings.title,
+    Icons.local_offer_outlined,
     'Quản trị',
   ),
   orders('orders', 'Đơn hàng', Icons.inventory_2_rounded, 'Tra cứu vận hành'),
@@ -52,6 +60,8 @@ enum AdminSection {
     accounts,
     configuration,
     announcements,
+    coupons,
+    backups,
   ];
   static const lookups = [orders, reviews, monitoring, journeys, transactions];
   bool get isLookup => lookups.contains(this);

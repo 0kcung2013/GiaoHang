@@ -7,14 +7,17 @@ import 'package:giaohang_design/giaohang_design.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../support_digital_twin/twin_work_data.dart';
+import '../../support_reviews/twin/review_hud_theme.dart';
 import '../constants/support_ticket_strings.dart';
 import '../constants/support_monitoring_strings.dart';
 import '../data/support_ticket_repository.dart';
+import '../demo/support_sample_button.dart';
 import '../dialogs/create_support_ticket_dialog.dart';
 import '../dialogs/support_ticket_detail_dialog.dart';
 import '../models/support_ticket.dart';
 import '../models/support_queue_scope.dart';
 import '../models/support_chat_category.dart';
+import '../widgets/admin_monitoring_incidents_view.dart';
 import '../widgets/support_chat_categories.dart';
 import '../widgets/support_ticket_card.dart';
 import '../widgets/support_ticket_columns.dart';
@@ -24,6 +27,8 @@ import '../widgets/support_ticket_states.dart';
 import '../widgets/support_work_queue.dart';
 import '../widgets/support_work_toolbar.dart';
 import '../widgets/support_work_dashboard.dart';
+import '../widgets/support_work_hud.dart';
+import '../widgets/support_work_theme.dart';
 import '../widgets/support_workspace_scaffold.dart';
 
 class SupportHomeScreen extends StatefulWidget {
@@ -35,6 +40,7 @@ class SupportHomeScreen extends StatefulWidget {
     this.waitingAdminOnly = false,
     this.workQueue = false,
     this.digitalTwin = false,
+    this.showSampleInQueue = false,
     this.onClearWaitingAdminFilter,
     super.key,
   });
@@ -46,6 +52,7 @@ class SupportHomeScreen extends StatefulWidget {
   final bool waitingAdminOnly;
   final bool workQueue;
   final bool digitalTwin;
+  final bool showSampleInQueue;
   final VoidCallback? onClearWaitingAdminFilter;
 
   @override
@@ -64,7 +71,9 @@ class _SupportHomeScreenState extends State<SupportHomeScreen>
   DateTime? _lastSync;
   bool _streamFailed = false;
   SupportTicket? _selectedTicket;
-  bool _showOverview = true;
+  bool _showOverview = false;
+  bool _acceptingNext = false;
+  SupportWorkFilter _workFilter = SupportWorkFilter.all;
   List<SupportTicket> _tickets = const [];
   String _query = '';
   late SupportQueueScope _scope = widget.workQueue
@@ -84,7 +93,7 @@ class _SupportHomeScreenState extends State<SupportHomeScreen>
         : widget.monitoring
         ? ticket.isMonitoring
         : widget.workQueue
-        ? !ticket.isMonitoring
+        ? !ticket.isAutomaticMonitoringNotice
         : _category.includes(ticket),
   );
 
@@ -92,6 +101,7 @@ class _SupportHomeScreenState extends State<SupportHomeScreen>
     final query = _query.trim().toLowerCase();
     final tickets = _sectionTickets.where((ticket) {
       if (!_scope.includes(ticket, _currentUserId)) return false;
+      if (widget.workQueue && !_workFilter.matches(ticket)) return false;
       if (query.isEmpty) return true;
       return ticket.subject.toLowerCase().contains(query) ||
           (ticket.trackingCode?.toLowerCase().contains(query) ?? false) ||
@@ -119,6 +129,10 @@ class _SupportHomeScreenState extends State<SupportHomeScreen>
       }
       final priority = right.priority.index.compareTo(left.priority.index);
       if (priority != 0) return priority;
+      if (widget.workQueue) {
+        final firstCreated = left.createdAt.compareTo(right.createdAt);
+        return firstCreated != 0 ? firstCreated : left.id.compareTo(right.id);
+      }
       return left.updatedAt.compareTo(right.updatedAt);
     });
     return tickets;
@@ -330,6 +344,43 @@ class _SupportHomeScreenState extends State<SupportHomeScreen>
       );
   }
 
+  Future<void> _acceptNextTicket() async {
+    final repository = _repository;
+    if (_acceptingNext ||
+        repository is! SupportTicketQueueRepository ||
+        repository is! SupportTicketDetailRepository) {
+      return;
+    }
+    setState(() => _acceptingNext = true);
+    String? ticketId;
+    try {
+      ticketId = await (repository as SupportTicketQueueRepository)
+          .acceptNextTicket();
+      if (!mounted) return;
+      if (ticketId == null) {
+        _showMessage(SupportTicketStrings.noCaseToAccept);
+        return;
+      }
+      final ticket = await (repository as SupportTicketDetailRepository)
+          .fetchTicket(ticketId);
+      if (mounted) setState(() => _selectedTicket = ticket);
+    } catch (_) {
+      if (mounted) {
+        _showMessage(
+          ticketId == null
+              ? SupportTicketStrings.acceptNextCaseError
+              : SupportTicketStrings.acceptedCaseLoadError,
+          error: true,
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _acceptingNext = false);
+        _scheduleQueueRefresh();
+      }
+    }
+  }
+
   void _inspectWorkTicket(String id) {
     final ticket = _sectionTickets
         .where((ticket) => ticket.id == id)
@@ -342,16 +393,61 @@ class _SupportHomeScreenState extends State<SupportHomeScreen>
   }
 
   Widget _buildWorkQueue() {
+    final scopedTickets = _sectionTickets
+        .where((ticket) => _scope.includes(ticket, _currentUserId))
+        .toList();
+    final filterCounts = {
+      for (final f in SupportWorkFilter.values)
+        f: scopedTickets.where(f.matches).length,
+    };
+
     final filtered = _filteredTickets;
     final selected = _selectedTicket;
+    final showSampleRow =
+        widget.showSampleInQueue &&
+        _scope == SupportQueueScope.workInbox &&
+        _workFilter == SupportWorkFilter.all &&
+        _query.trim().isEmpty;
+    final showAcceptNext =
+        _repository is SupportTicketQueueRepository &&
+        _scope == SupportQueueScope.workInbox &&
+        _workFilter == SupportWorkFilter.all &&
+        _query.trim().isEmpty;
     void closeDetail() => setState(() => _selectedTicket = null);
 
     final queue = SupportWorkQueue(
+      workHud: true,
+      emptyDetail: const SupportWorkEmptyDetail(
+        title: SupportTicketStrings.selectWork,
+      ),
       toolbar: SupportWorkToolbar(
+        onAcceptNext:
+            showAcceptNext &&
+                !_acceptingNext &&
+                filtered.any(
+                  (ticket) =>
+                      ticket.status == SupportTicketStatus.open &&
+                      ticket.assignedTo == null,
+                )
+            ? _acceptNextTicket
+            : null,
+        acceptingNext: _acceptingNext,
+        sampleAction: showSampleRow
+            ? null
+            : const SupportSampleButton(kind: SupportSampleKind.work),
         search: _searchController,
         scope: _scope,
+        filter: _workFilter,
+        filterCounts: filterCounts,
         onSearch: (value) => setState(() => _query = value),
-        onScope: (value) => setState(() => _scope = value),
+        onScope: (value) => setState(() {
+          _scope = value;
+          _workFilter = SupportWorkFilter.all;
+        }),
+        onFilter: (value) => setState(() => _workFilter = value),
+        onOverview: widget.digitalTwin
+            ? () => setState(() => _showOverview = true)
+            : null,
         onCreate: _createTicket,
         onRefresh: _loading || _refreshing ? null : _refreshWorkQueue,
         lastSync: _lastSync,
@@ -372,19 +468,28 @@ class _SupportHomeScreenState extends State<SupportHomeScreen>
               repository: _repository,
               embedded: true,
               workQueue: true,
+              defaultShowContext: true,
               onChanged: _scheduleQueueRefresh,
               onClose: closeDetail,
             ),
       queue: CustomScrollView(
         key: const PageStorageKey('support-work-scroll'),
         slivers: [
-          if (filtered.isEmpty && !_loading && (_hasLoaded || _error == null))
+          const SliverToBoxAdapter(child: SizedBox(height: 6)),
+          if (!showSampleRow &&
+              filtered.isEmpty &&
+              !_loading &&
+              (_hasLoaded || _error == null))
             SliverToBoxAdapter(
               child: SupportTicketEmpty(
-                title: _query.trim().isEmpty
+                title:
+                    _query.trim().isEmpty &&
+                        _workFilter == SupportWorkFilter.all
                     ? SupportTicketStrings.queueEmpty
                     : SupportTicketStrings.noResults,
-                subtitle: _query.trim().isEmpty
+                subtitle:
+                    _query.trim().isEmpty &&
+                        _workFilter == SupportWorkFilter.all
                     ? SupportTicketStrings.queueEmptyHint
                     : SupportTicketStrings.noResultsHint,
               ),
@@ -404,279 +509,333 @@ class _SupportHomeScreenState extends State<SupportHomeScreen>
               );
             },
           ),
+          if (showSampleRow)
+            const SliverToBoxAdapter(
+              child: SupportSampleRow(kind: SupportSampleKind.work),
+            ),
+          const SliverToBoxAdapter(child: SizedBox(height: 12)),
         ],
       ),
     );
-    if (!widget.digitalTwin) return queue;
-    return SupportWorkDashboard(
-      overview: _showOverview,
-      onViewChanged: (overview) => setState(() => _showOverview = overview),
-      data: TwinWorkData(
-        tickets: _tickets,
-        syncedAt: _lastSync,
-        failed: _streamFailed || _error != null,
-      ),
-      onRefresh: _refreshWorkQueue,
-      onCaseSelected: _inspectWorkTicket,
-      queue: queue,
+    final body = !widget.digitalTwin
+        ? queue
+        : SupportWorkDashboard(
+            overview: _showOverview,
+            onBackToQueue: () => setState(() => _showOverview = false),
+            data: TwinWorkData(
+              tickets: _tickets,
+              syncedAt: _lastSync,
+              failed: _streamFailed || _error != null,
+            ),
+            onRefresh: _refreshWorkQueue,
+            onCaseSelected: _inspectWorkTicket,
+            queue: queue,
+          );
+    return Theme(
+      data: supportWorkThemeData(Theme.of(context)),
+      child: SupportWorkBackdrop(child: body),
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    return SupportWorkspaceScaffold(
-      activeSection: widget.monitoring
-          ? SupportWorkspaceSection.monitoring
-          : SupportWorkspaceSection.tickets,
-      body: widget.workQueue
-          ? _buildWorkQueue()
-          : LayoutBuilder(
-              builder: (context, constraints) {
-                final horizontalPadding = math.max(
-                  AppSpacing.screenH,
-                  (constraints.maxWidth - 1280) / 2,
-                );
-                final filtered = _filteredTickets;
-                return RefreshIndicator(
+    final darkAdminMonitoring = widget.isAdmin == true && widget.monitoring;
+    if (darkAdminMonitoring) {
+      return SupportWorkspaceScaffold(
+        activeSection: SupportWorkspaceSection.monitoring,
+        body: Theme(
+          data: reviewHudThemeData(Theme.of(context)),
+          child: SizedBox.expand(
+            child: RepaintBoundary(
+              child: ReviewHudBackdrop(
+                child: AdminMonitoringIncidentsView(
+                  allTickets: _sectionTickets.toList(),
+                  filteredTickets: _filteredTickets,
+                  scope: _scope,
+                  currentUserId: _currentUserId,
+                  searchController: _searchController,
+                  loading: _loading,
+                  refreshing: _refreshing,
+                  hasLoaded: _hasLoaded,
+                  error: _error,
+                  onSearchChanged: (value) => setState(() => _query = value),
+                  onScopeChanged: (value) => setState(() => _scope = value),
                   onRefresh: _loadTickets,
-                  child: CustomScrollView(
-                    physics: const AlwaysScrollableScrollPhysics(),
-                    key: const Key('support-ticket-scroll-view'),
-                    slivers: [
+                  onOpenTicket: _openTicket,
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+    final content = widget.workQueue
+        ? _buildWorkQueue()
+        : LayoutBuilder(
+            builder: (context, constraints) {
+              final horizontalPadding = math.max(
+                AppSpacing.screenH,
+                (constraints.maxWidth - 1280) / 2,
+              );
+              final filtered = _filteredTickets;
+              return RefreshIndicator(
+                onRefresh: _loadTickets,
+                child: CustomScrollView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  key: const Key('support-ticket-scroll-view'),
+                  slivers: [
+                    SliverPadding(
+                      padding: EdgeInsets.fromLTRB(
+                        horizontalPadding,
+                        AppSpacing.xl2,
+                        horizontalPadding,
+                        0,
+                      ),
+                      sliver: SliverToBoxAdapter(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            SupportTicketHeader(
+                              title: widget.waitingAdminOnly
+                                  ? SupportTicketStrings.waitingAdminTitle
+                                  : widget.monitoring
+                                  ? SupportMonitoringStrings.casesTitle
+                                  : SupportTicketStrings.ticketsTitle,
+                              onCreate:
+                                  widget.monitoring || widget.waitingAdminOnly
+                                  ? null
+                                  : _createTicket,
+                              onRefresh: _loadTickets,
+                              refreshing: _loading || _refreshing,
+                            ),
+                            if (widget.waitingAdminOnly &&
+                                widget.onClearWaitingAdminFilter != null)
+                              Align(
+                                alignment: Alignment.centerLeft,
+                                child: TextButton.icon(
+                                  onPressed: widget.onClearWaitingAdminFilter,
+                                  icon: const Icon(
+                                    Icons.filter_alt_off_rounded,
+                                  ),
+                                  label: const Text(
+                                    SupportTicketStrings.allSupportRequests,
+                                  ),
+                                ),
+                              ),
+                            if (!widget.monitoring &&
+                                !widget.waitingAdminOnly) ...[
+                              const SizedBox(height: AppSpacing.xl),
+                              SupportChatCategories(
+                                value: _category,
+                                onChanged: (value) =>
+                                    setState(() => _category = value),
+                              ),
+                            ],
+                            if (widget.monitoring) ...[
+                              const SizedBox(height: AppSpacing.xs),
+                              Text(
+                                _scope == SupportQueueScope.automatic
+                                    ? SupportMonitoringStrings.logHint
+                                    : SupportMonitoringStrings.queueHint,
+                                style: AppTextStyles.bodySmall.copyWith(
+                                  color: darkAdminMonitoring
+                                      ? ReviewHudColors.textSecondary
+                                      : AppColors.textSecondary,
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
+                    ),
+                    SliverPadding(
+                      padding: EdgeInsets.fromLTRB(
+                        horizontalPadding,
+                        AppSpacing.xl,
+                        horizontalPadding,
+                        AppSpacing.lg,
+                      ),
+                      sliver: SliverToBoxAdapter(
+                        child: SupportQueueControls<SupportQueueScope>(
+                          framed: constraints.maxWidth >= 600,
+                          searchController: _searchController,
+                          searchKey: const Key('support-ticket-search'),
+                          searchHint: SupportTicketStrings.searchHint,
+                          onSearchChanged: (value) =>
+                              setState(() => _query = value),
+                          value: _scope,
+                          onChanged: (value) => setState(() => _scope = value),
+                          choices: [
+                            for (final scope in [
+                              SupportQueueScope.active,
+                              SupportQueueScope.mine,
+                              if (!widget.monitoring)
+                                SupportQueueScope.unassigned,
+                              if (!widget.monitoring)
+                                SupportQueueScope.needsReply,
+                              if (!widget.waitingAdminOnly)
+                                SupportQueueScope.finished,
+                              if (widget.monitoring)
+                                SupportQueueScope.automatic,
+                            ])
+                              SupportQueueChoice(
+                                value: scope,
+                                label:
+                                    widget.monitoring &&
+                                        scope == SupportQueueScope.active
+                                    ? SupportMonitoringStrings.intervention
+                                    : scope == SupportQueueScope.finished
+                                    ? SupportTicketStrings.finished
+                                    : scope.label,
+                                count: _sectionTickets
+                                    .where(
+                                      (ticket) => scope.includes(
+                                        ticket,
+                                        _currentUserId,
+                                      ),
+                                    )
+                                    .length,
+                                key: ValueKey('support-queue-${scope.name}'),
+                              ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    if (_hasLoaded)
                       SliverPadding(
                         padding: EdgeInsets.fromLTRB(
                           horizontalPadding,
-                          AppSpacing.xl2,
-                          horizontalPadding,
                           0,
+                          horizontalPadding,
+                          AppSpacing.lg,
                         ),
                         sliver: SliverToBoxAdapter(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
-                              SupportTicketHeader(
-                                title: widget.waitingAdminOnly
-                                    ? SupportTicketStrings.waitingAdminTitle
-                                    : widget.monitoring
-                                    ? SupportMonitoringStrings.casesTitle
-                                    : SupportTicketStrings.ticketsTitle,
-                                onCreate:
-                                    widget.monitoring || widget.waitingAdminOnly
-                                    ? null
-                                    : _createTicket,
-                                onRefresh: _loadTickets,
-                                refreshing: _loading || _refreshing,
-                              ),
-                              if (widget.waitingAdminOnly &&
-                                  widget.onClearWaitingAdminFilter != null)
-                                Align(
-                                  alignment: Alignment.centerLeft,
-                                  child: TextButton.icon(
-                                    onPressed: widget.onClearWaitingAdminFilter,
-                                    icon: const Icon(
-                                      Icons.filter_alt_off_rounded,
-                                    ),
-                                    label: const Text(
-                                      SupportTicketStrings.allSupportRequests,
-                                    ),
-                                  ),
+                              if (_refreshing)
+                                LinearProgressIndicator(
+                                  minHeight: 2,
+                                  color: darkAdminMonitoring
+                                      ? ReviewHudColors.cyan
+                                      : AppColors.accent,
+                                  semanticsLabel:
+                                      SupportTicketStrings.refreshingQueue,
                                 ),
-                              if (!widget.monitoring &&
-                                  !widget.waitingAdminOnly) ...[
-                                const SizedBox(height: AppSpacing.xl),
-                                SupportChatCategories(
-                                  value: _category,
-                                  onChanged: (value) =>
-                                      setState(() => _category = value),
+                              if (_error != null)
+                                Wrap(
+                                  spacing: AppSpacing.sm,
+                                  crossAxisAlignment: WrapCrossAlignment.center,
+                                  children: [
+                                    Text(
+                                      SupportTicketStrings.staleQueue,
+                                      style: AppTextStyles.bodyMedium,
+                                    ),
+                                    TextButton(
+                                      onPressed: _loadTickets,
+                                      child: const Text(
+                                        SupportTicketStrings.retry,
+                                      ),
+                                    ),
+                                  ],
                                 ),
-                              ],
-                              if (widget.monitoring) ...[
-                                const SizedBox(height: AppSpacing.xs),
+                              if (_query.trim().isNotEmpty)
                                 Text(
-                                  _scope == SupportQueueScope.automatic
-                                      ? SupportMonitoringStrings.logHint
-                                      : SupportMonitoringStrings.queueHint,
-                                  style: AppTextStyles.bodySmall.copyWith(
-                                    color: AppColors.textSecondary,
+                                  SupportTicketStrings.resultCount(
+                                    filtered.length,
                                   ),
+                                  style: AppTextStyles.bodySmall,
                                 ),
-                              ],
                             ],
                           ),
+                        ),
+                      ),
+                    if (_loading)
+                      SliverPadding(
+                        padding: EdgeInsets.fromLTRB(
+                          horizontalPadding,
+                          0,
+                          horizontalPadding,
+                          AppSpacing.xl2,
+                        ),
+                        sliver: const SliverToBoxAdapter(
+                          child: SupportTicketLoading(),
+                        ),
+                      )
+                    else if (_error != null && !_hasLoaded)
+                      SliverFillRemaining(
+                        hasScrollBody: false,
+                        child: SupportTicketEmpty(
+                          title: _error!,
+                          subtitle: SupportTicketStrings.retryHint,
+                          onRetry: _loadTickets,
+                        ),
+                      )
+                    else if (filtered.isEmpty)
+                      SliverFillRemaining(
+                        hasScrollBody: false,
+                        child: SupportTicketEmpty(
+                          title: _query.trim().isNotEmpty
+                              ? SupportTicketStrings.noResults
+                              : widget.monitoring &&
+                                    _scope == SupportQueueScope.active
+                              ? SupportMonitoringStrings.empty
+                              : SupportTicketStrings.queueEmpty,
+                          subtitle: _query.trim().isNotEmpty
+                              ? SupportTicketStrings.noResultsHint
+                              : widget.monitoring &&
+                                    _scope == SupportQueueScope.active
+                              ? SupportMonitoringStrings.emptyHint
+                              : SupportTicketStrings.queueEmptyHint,
+                        ),
+                      )
+                    else ...[
+                      SliverPadding(
+                        padding: EdgeInsets.symmetric(
+                          horizontal: horizontalPadding,
+                        ),
+                        sliver: const SliverToBoxAdapter(
+                          child: SupportTicketQueueHeading(),
                         ),
                       ),
                       SliverPadding(
                         padding: EdgeInsets.fromLTRB(
                           horizontalPadding,
-                          AppSpacing.xl,
+                          0,
                           horizontalPadding,
-                          AppSpacing.lg,
+                          AppSpacing.xl3,
                         ),
-                        sliver: SliverToBoxAdapter(
-                          child: SupportQueueControls<SupportQueueScope>(
-                            framed: constraints.maxWidth >= 600,
-                            searchController: _searchController,
-                            searchKey: const Key('support-ticket-search'),
-                            searchHint: SupportTicketStrings.searchHint,
-                            onSearchChanged: (value) =>
-                                setState(() => _query = value),
-                            value: _scope,
-                            onChanged: (value) =>
-                                setState(() => _scope = value),
-                            choices: [
-                              for (final scope in [
-                                SupportQueueScope.active,
-                                SupportQueueScope.mine,
-                                if (!widget.monitoring)
-                                  SupportQueueScope.unassigned,
-                                if (!widget.monitoring)
-                                  SupportQueueScope.needsReply,
-                                if (!widget.waitingAdminOnly)
-                                  SupportQueueScope.finished,
-                                if (widget.monitoring)
-                                  SupportQueueScope.automatic,
-                              ])
-                                SupportQueueChoice(
-                                  value: scope,
-                                  label:
-                                      widget.monitoring &&
-                                          scope == SupportQueueScope.active
-                                      ? SupportMonitoringStrings.intervention
-                                      : scope == SupportQueueScope.finished
-                                      ? SupportTicketStrings.finished
-                                      : scope.label,
-                                  count: _sectionTickets
-                                      .where(
-                                        (ticket) => scope.includes(
-                                          ticket,
-                                          _currentUserId,
-                                        ),
-                                      )
-                                      .length,
-                                  key: ValueKey('support-queue-${scope.name}'),
-                                ),
-                            ],
+                        sliver: SliverList.separated(
+                          itemCount: filtered.length,
+                          separatorBuilder: (_, _) =>
+                              const SizedBox(height: AppSpacing.sm),
+                          itemBuilder: (_, index) => SupportTicketCard(
+                            ticket: filtered[index],
+                            onTap: () => _openTicket(filtered[index]),
                           ),
                         ),
                       ),
-                      if (_hasLoaded)
-                        SliverPadding(
-                          padding: EdgeInsets.fromLTRB(
-                            horizontalPadding,
-                            0,
-                            horizontalPadding,
-                            AppSpacing.lg,
-                          ),
-                          sliver: SliverToBoxAdapter(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.stretch,
-                              children: [
-                                if (_refreshing)
-                                  const LinearProgressIndicator(
-                                    color: AppColors.accent,
-                                    semanticsLabel:
-                                        SupportTicketStrings.refreshingQueue,
-                                  ),
-                                if (_error != null)
-                                  Wrap(
-                                    spacing: AppSpacing.sm,
-                                    crossAxisAlignment:
-                                        WrapCrossAlignment.center,
-                                    children: [
-                                      Text(
-                                        SupportTicketStrings.staleQueue,
-                                        style: AppTextStyles.bodyMedium,
-                                      ),
-                                      TextButton(
-                                        onPressed: _loadTickets,
-                                        child: const Text(
-                                          SupportTicketStrings.retry,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                if (_query.trim().isNotEmpty)
-                                  Text(
-                                    SupportTicketStrings.resultCount(
-                                      filtered.length,
-                                    ),
-                                    style: AppTextStyles.bodySmall,
-                                  ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      if (_loading)
-                        SliverPadding(
-                          padding: EdgeInsets.fromLTRB(
-                            horizontalPadding,
-                            0,
-                            horizontalPadding,
-                            AppSpacing.xl2,
-                          ),
-                          sliver: const SliverToBoxAdapter(
-                            child: SupportTicketLoading(),
-                          ),
-                        )
-                      else if (_error != null && !_hasLoaded)
-                        SliverFillRemaining(
-                          hasScrollBody: false,
-                          child: SupportTicketEmpty(
-                            title: _error!,
-                            subtitle: SupportTicketStrings.retryHint,
-                            onRetry: _loadTickets,
-                          ),
-                        )
-                      else if (filtered.isEmpty)
-                        SliverFillRemaining(
-                          hasScrollBody: false,
-                          child: SupportTicketEmpty(
-                            title: _query.trim().isNotEmpty
-                                ? SupportTicketStrings.noResults
-                                : widget.monitoring &&
-                                      _scope == SupportQueueScope.active
-                                ? SupportMonitoringStrings.empty
-                                : SupportTicketStrings.queueEmpty,
-                            subtitle: _query.trim().isNotEmpty
-                                ? SupportTicketStrings.noResultsHint
-                                : widget.monitoring &&
-                                      _scope == SupportQueueScope.active
-                                ? SupportMonitoringStrings.emptyHint
-                                : SupportTicketStrings.queueEmptyHint,
-                          ),
-                        )
-                      else ...[
-                        SliverPadding(
-                          padding: EdgeInsets.symmetric(
-                            horizontal: horizontalPadding,
-                          ),
-                          sliver: const SliverToBoxAdapter(
-                            child: SupportTicketQueueHeading(),
-                          ),
-                        ),
-                        SliverPadding(
-                          padding: EdgeInsets.fromLTRB(
-                            horizontalPadding,
-                            0,
-                            horizontalPadding,
-                            AppSpacing.xl3,
-                          ),
-                          sliver: SliverList.separated(
-                            itemCount: filtered.length,
-                            separatorBuilder: (_, _) =>
-                                const SizedBox(height: AppSpacing.sm),
-                            itemBuilder: (_, index) => SupportTicketCard(
-                              ticket: filtered[index],
-                              onTap: () => _openTicket(filtered[index]),
-                            ),
-                          ),
-                        ),
-                      ],
                     ],
-                  ),
-                );
-              },
-            ),
+                  ],
+                ),
+              );
+            },
+          );
+
+    return SupportWorkspaceScaffold(
+      activeSection: widget.monitoring
+          ? SupportWorkspaceSection.monitoring
+          : SupportWorkspaceSection.tickets,
+      body: darkAdminMonitoring
+          ? Theme(
+              data: reviewHudThemeData(Theme.of(context)),
+              child: SizedBox.expand(
+                child: RepaintBoundary(
+                  child: ReviewHudBackdrop(child: content),
+                ),
+              ),
+            )
+          : content,
     );
   }
 }

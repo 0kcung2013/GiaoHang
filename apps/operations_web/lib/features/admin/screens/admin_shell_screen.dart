@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
+import '../../discounts/screens/delivery_coupons_screen.dart';
 import '../../support/screens/support_home_screen.dart';
 import '../../support_monitoring/screens/support_monitoring_screen.dart';
 import '../../support_reviews/support_reviews_screen.dart';
@@ -13,6 +14,7 @@ import '../models/admin_section.dart';
 import '../widgets/admin_workspace_frame.dart';
 import '../../account_controls/screens/account_controls_screen.dart';
 import 'dashboard/admin_dashboard_screen.dart';
+import 'backup/admin_backup_screen.dart';
 import 'drivers/admin_drivers_screen.dart';
 import 'orders/admin_orders_screen.dart';
 import 'settings/admin_settings_screen.dart';
@@ -92,6 +94,14 @@ class _AdminShellScreenState extends State<AdminShellScreen> {
       switch (section) {
         AdminSection.overview => AdminDashboardScreen(
           repository: widget.repository,
+          provinceCode: widget.view == 'province' ? widget.query : null,
+          onProvinceChanged: widget.onNavigate == null
+              ? (code) => _navigate(
+                  AdminSection.overview,
+                  query: code ?? '',
+                  view: code == null ? '' : 'province',
+                )
+              : null,
           onNavigate: _navigate,
           onProfileChanges: () =>
               _navigate(AdminSection.drivers, view: 'changes'),
@@ -111,10 +121,13 @@ class _AdminShellScreenState extends State<AdminShellScreen> {
           monitoring: true,
         ),
         AdminSection.journeys => SupportMonitoringScreen(
+          admin: true,
           initialOrderId: widget.query,
           onCases: () => _navigate(AdminSection.monitoring),
         ),
-        AdminSection.transactions => const SupportTransactionsScreen(),
+        AdminSection.transactions => const SupportTransactionsScreen(
+          admin: true,
+        ),
         AdminSection.accounts => AccountControlsScreen(
           isAdmin: true,
           initialSearch: widget.query,
@@ -127,6 +140,8 @@ class _AdminShellScreenState extends State<AdminShellScreen> {
           key: _configurationKey,
         ),
         AdminSection.announcements => const SystemAnnouncementsScreen(),
+        AdminSection.coupons => const DeliveryCouponsScreen(),
+        AdminSection.backups => const AdminBackupScreen(),
       };
   @override
   Widget build(BuildContext context) {
@@ -145,7 +160,16 @@ class _AdminShellScreenState extends State<AdminShellScreen> {
         widget.detail ??
         IndexedStack(
           index: sections.indexOf(widget.section),
-          children: sections.map((s) => _visited[s]!).toList(),
+          children: [
+            for (final section in sections)
+              if (section == AdminSection.overview)
+                TickerMode(
+                  enabled: widget.section == section,
+                  child: _visited[section]!,
+                )
+              else
+                _visited[section]!,
+          ],
         );
     return CallbackShortcuts(
       bindings: {

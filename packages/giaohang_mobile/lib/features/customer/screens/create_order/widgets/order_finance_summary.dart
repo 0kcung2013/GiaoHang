@@ -8,9 +8,10 @@ import '../utils/order_payment_strings.dart';
 import 'confirmation_components.dart';
 
 class OrderFinanceSummary extends StatelessWidget {
-  const OrderFinanceSummary({super.key, required this.data});
+  const OrderFinanceSummary({super.key, required this.data, this.onEdit});
 
   final OrderFormData data;
+  final VoidCallback? onEdit;
 
   @override
   Widget build(BuildContext context) {
@@ -35,6 +36,24 @@ class OrderFinanceSummary extends StatelessWidget {
                 ),
               ),
             ),
+            if (onEdit != null)
+              TextButton.icon(
+                key: const Key('confirm-edit-payment-button'),
+                onPressed: onEdit,
+                icon: const Icon(Icons.edit_outlined, size: 16),
+                label: const Text('Chỉnh sửa'),
+                style: TextButton.styleFrom(
+                  foregroundColor: SoftMinimalismColors.accentInk,
+                  minimumSize: const Size(48, 40),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.sm,
+                  ),
+                  visualDensity: VisualDensity.compact,
+                  textStyle: AppTextStyles.labelSmall.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
           ],
         ),
         const SizedBox(height: AppSpacing.lg),

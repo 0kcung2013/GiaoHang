@@ -213,11 +213,17 @@ void main() {
               await tester.pump(const Duration(seconds: 2));
               expect(view().driverLatitude, 10.771);
               expect(view().onStartSimulation, isNotNull);
-              view().onStartSimulation!();
+              await tester.tap(find.byKey(const ValueKey('driver-open-map')));
+              await tester.pump();
+              await tester.tap(find.byKey(const ValueKey('driver-map-start')));
+              await tester.pump();
+              expect(view().simulationRunning, isTrue);
               await tester.pump(const Duration(seconds: 20));
               expect(view().arrivedAtTarget, isTrue);
               expect(view().routeCompleted, isFalse);
               final arrivedLatitude = view().driverLatitude;
+              await tester.tap(find.byIcon(Icons.arrow_back_rounded));
+              await tester.pump();
               view().onConfirmPickupArrival!();
               await tester.pumpAndSettle();
               expect(view().order.status, 'picking_up');

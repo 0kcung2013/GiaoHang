@@ -13,6 +13,7 @@ import 'review_case_panels.dart';
 import 'review_decision_dialog.dart';
 import 'support_review_labels.dart';
 import 'support_review_repository.dart';
+import 'twin/review_hud_theme.dart';
 import 'widgets/review_case_sections.dart';
 import 'widgets/review_ops_style.dart';
 
@@ -162,6 +163,7 @@ class _SupportReviewCaseScreenState extends State<SupportReviewCaseScreen> {
           order: order,
           repository: _orders,
           asPanel: !widget.admin,
+          darkHud: widget.admin || Theme.of(context).brightness == Brightness.dark,
         );
       }
     } catch (_) {
@@ -277,170 +279,185 @@ class _SupportReviewCaseScreenState extends State<SupportReviewCaseScreen> {
       activeSection: SupportWorkspaceSection.reviews,
       body: !widget.admin
           ? _compactCase()
-          : ListView(
-              padding: const EdgeInsets.all(AppSpacing.lg),
-              children: [
-                Center(
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 1280),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Row(
+          : ReviewOpsTheme(
+              palette: ReviewOpsPalette.commandHud,
+              child: ReviewHudBackdrop(
+                child: ListView(
+                  padding: const EdgeInsets.all(AppSpacing.lg),
+                  children: [
+                    Center(
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 1280),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
-                            TextButton.icon(
-                              onPressed: _back,
-                              icon: const Icon(Icons.arrow_back_rounded),
-                              label: const Text(reviewTitle),
+                            Row(
+                              children: [
+                                TextButton.icon(
+                                  onPressed: _back,
+                                  icon: const Icon(Icons.arrow_back_rounded),
+                                  label: const Text(reviewTitle),
+                                ),
+                                const Spacer(),
+                                IconButton(
+                                  tooltip: 'Làm mới',
+                                  color: ReviewHudColors.cyan,
+                                  onPressed: _busy ? null : _refresh,
+                                  icon: const Icon(Icons.refresh_rounded),
+                                ),
+                              ],
                             ),
-                            const Spacer(),
-                            IconButton(
-                              tooltip: 'Làm mới',
-                              onPressed: _busy ? null : _refresh,
-                              icon: const Icon(Icons.refresh_rounded),
+                            if (_error != null)
+                              Padding(
+                                padding: const EdgeInsets.all(AppSpacing.md),
+                                child: Text(
+                                  _error!,
+                                  style: AppTextStyles.bodyMedium.copyWith(
+                                    color: ReviewHudColors.red,
+                                  ),
+                                ),
+                              ),
+                            FutureBuilder(
+                              future: _future,
+                              builder: (_, snapshot) {
+                                if (snapshot.connectionState !=
+                                    ConnectionState.done) {
+                                  return const LinearProgressIndicator(
+                                    minHeight: 2,
+                                    color: ReviewHudColors.cyan,
+                                    backgroundColor:
+                                        ReviewHudColors.surfaceSubtle,
+                                  );
+                                }
+                                final row = snapshot.data;
+                                if (snapshot.hasError || row == null) {
+                                  return Center(
+                                    child: OutlinedButton(
+                                      onPressed: _refresh,
+                                      child: const Text(
+                                        'Không tải được hồ sơ. Thử lại',
+                                      ),
+                                    ),
+                                  );
+                                }
+                                return _adminBody(row);
+                              },
                             ),
                           ],
                         ),
-                        if (_error != null)
-                          Padding(
-                            padding: const EdgeInsets.all(AppSpacing.md),
-                            child: Text(
-                              _error!,
-                              style: AppTextStyles.bodyMedium.copyWith(
-                                color: AppColors.error,
-                              ),
-                            ),
-                          ),
-                        FutureBuilder(
-                          future: _future,
-                          builder: (_, snapshot) {
-                            if (snapshot.connectionState !=
-                                ConnectionState.done) {
-                              return const LinearProgressIndicator();
-                            }
-                            final row = snapshot.data;
-                            if (snapshot.hasError || row == null) {
-                              return Center(
-                                child: OutlinedButton(
-                                  onPressed: _refresh,
-                                  child: const Text(
-                                    'Không tải được hồ sơ. Thử lại',
-                                  ),
-                                ),
-                              );
-                            }
-                            return _adminBody(row);
-                          },
-                        ),
-                      ],
+                      ),
                     ),
-                  ),
+                  ],
                 ),
-              ],
+              ),
             ),
     );
   }
 
-  Widget _compactCase() => ColoredBox(
-    color: ReviewOpsColors.workspaceBg,
-    child: FutureBuilder<ReviewRow?>(
-      future: _future,
-      builder: (_, snapshot) {
-        final row = snapshot.data;
-        if (row == null) {
-          return Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 820),
-              child: Padding(
-                padding: const EdgeInsets.all(20),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    ReviewCaseHeaderCard(
-                      row: null,
-                      busy: _busy,
-                      onCallCustomer: null,
-                      onCallDriver: null,
-                      onPrimaryAction: null,
-                      onOpenOrder: null,
-                      onRefresh: _refresh,
-                      onClose: _back,
-                    ),
-                    if (snapshot.connectionState != ConnectionState.done)
-                      const Padding(
-                        padding: EdgeInsets.only(top: 12),
-                        child: LinearProgressIndicator(
-                          minHeight: 2,
-                          color: ReviewOpsColors.accent,
-                        ),
-                      )
-                    else
-                      Expanded(
-                        child: SupportLookupState(
-                          'Không tải được hồ sơ',
-                          onRetry: _refresh,
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-            ),
-          );
-        }
-        return ListView(
-          key: PageStorageKey('review-detail-${widget.id}'),
-          padding: const EdgeInsets.all(20),
-          children: [
-            Center(
+  Widget _compactCase() {
+    final p = ReviewOpsPalette.of(context);
+    return ColoredBox(
+      color: p.workspaceBg,
+      child: FutureBuilder<ReviewRow?>(
+        future: _future,
+        builder: (_, snapshot) {
+          final row = snapshot.data;
+          if (row == null) {
+            return Center(
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 820),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    ReviewCaseHeaderCard(
-                      row: row,
-                      busy: _busy,
-                      onCallCustomer: () => _quickCall(row, 'customer'),
-                      onCallDriver: () => _quickCall(row, 'driver'),
-                      onPrimaryAction: () => _handlePrimaryAction(row),
-                      onOpenOrder: () => _openOrder(row),
-                      onRefresh: _refresh,
-                      onClose: _back,
-                    ),
-                    if (snapshot.connectionState != ConnectionState.done)
-                      const Padding(
-                        padding: EdgeInsets.only(top: 8),
-                        child: LinearProgressIndicator(
-                          minHeight: 2,
-                          color: ReviewOpsColors.accent,
-                        ),
+                child: Padding(
+                  padding: const EdgeInsets.all(20),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      ReviewCaseHeaderCard(
+                        row: null,
+                        busy: _busy,
+                        onCallCustomer: null,
+                        onCallDriver: null,
+                        onPrimaryAction: null,
+                        onOpenOrder: null,
+                        onRefresh: _refresh,
+                        onClose: _back,
                       ),
-                    if (_error != null)
-                      Container(
-                        margin: const EdgeInsets.only(top: 12),
-                        padding: const EdgeInsets.all(12),
-                        decoration: BoxDecoration(
-                          color: ReviewOpsColors.criticalBg,
-                          borderRadius: AppRadius.sm,
-                        ),
-                        child: Text(
-                          _error!,
-                          style: AppTextStyles.bodySmall.copyWith(
-                            color: ReviewOpsColors.criticalText,
+                      if (snapshot.connectionState != ConnectionState.done)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 12),
+                          child: LinearProgressIndicator(
+                            minHeight: 2,
+                            color: p.accent,
+                          ),
+                        )
+                      else
+                        Expanded(
+                          child: SupportLookupState(
+                            'Không tải được hồ sơ',
+                            onRetry: _refresh,
                           ),
                         ),
-                      ),
-                    const SizedBox(height: 14),
-                    _supportBody(row),
-                  ],
+                    ],
+                  ),
                 ),
               ),
-            ),
-          ],
-        );
-      },
-    ),
-  );
+            );
+          }
+          return ListView(
+            key: PageStorageKey('review-detail-${widget.id}'),
+            padding: const EdgeInsets.all(16),
+            children: [
+              Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 820),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      ReviewCaseHeaderCard(
+                        row: row,
+                        busy: _busy,
+                        onCallCustomer: () => _quickCall(row, 'customer'),
+                        onCallDriver: () => _quickCall(row, 'driver'),
+                        onPrimaryAction: () => _handlePrimaryAction(row),
+                        onOpenOrder: () => _openOrder(row),
+                        onRefresh: _refresh,
+                        onClose: _back,
+                      ),
+                      if (snapshot.connectionState != ConnectionState.done)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 8),
+                          child: LinearProgressIndicator(
+                            minHeight: 2,
+                            color: p.accent,
+                          ),
+                        ),
+                      if (_error != null)
+                        Container(
+                          margin: const EdgeInsets.only(top: 12),
+                          padding: const EdgeInsets.all(12),
+                          decoration: BoxDecoration(
+                            color: p.criticalBg,
+                            borderRadius: AppRadius.sm,
+                            border: Border.all(color: p.criticalBorder),
+                          ),
+                          child: Text(
+                            _error!,
+                            style: AppTextStyles.bodySmall.copyWith(
+                              color: p.criticalText,
+                            ),
+                          ),
+                        ),
+                      const SizedBox(height: 12),
+                      _supportBody(row),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
 
   Widget _supportBody(ReviewRow row) {
     final orderId = row['order_id'] as String;
@@ -532,12 +549,23 @@ class _SupportReviewCaseScreenState extends State<SupportReviewCaseScreen> {
           style: AppTextStyles.bodyLarge,
         ),
         if ((row['tags'] as List?)?.isNotEmpty == true)
-          Wrap(
-            spacing: AppSpacing.sm,
-            children: [
-              for (final tag in row['tags'] as List)
-                Chip(label: Text(reviewTags[tag] ?? tag.toString())),
-            ],
+          Padding(
+            padding: const EdgeInsets.only(top: AppSpacing.sm),
+            child: Wrap(
+              spacing: AppSpacing.sm,
+              runSpacing: AppSpacing.xs,
+              children: [
+                for (final tag in row['tags'] as List)
+                  Chip(
+                    backgroundColor: ReviewHudColors.surfaceSubtle,
+                    side: const BorderSide(color: ReviewHudColors.border),
+                    labelStyle: AppTextStyles.labelSmall.copyWith(
+                      color: ReviewHudColors.cyan,
+                    ),
+                    label: Text(reviewTags[tag] ?? tag.toString()),
+                  ),
+              ],
+            ),
           ),
       ],
     );

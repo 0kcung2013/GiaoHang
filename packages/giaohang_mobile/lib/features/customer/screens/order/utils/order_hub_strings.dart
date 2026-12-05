@@ -5,6 +5,7 @@ abstract final class OrderHubStrings {
   static const active = 'Đang xử lý';
   static const history = 'Lịch sử';
   static const create = 'Tạo đơn mới';
+  static const recreate = 'Tạo lại';
   static const pickDate = 'Chọn ngày';
   static const pickCreatedDate = 'Chọn ngày tạo đơn';
   static const pickCreatedRange = 'Chọn khoảng ngày tạo đơn';

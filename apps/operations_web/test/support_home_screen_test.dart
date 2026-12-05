@@ -213,7 +213,8 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
-    expect(find.text('Tra cứu đơn').hitTestable(), findsOneWidget);
+    expect(find.text('Tổng quan').hitTestable(), findsOneWidget);
+    expect(find.text('Công việc').hitTestable(), findsOneWidget);
     await tester.scrollUntilVisible(
       find.byKey(const Key('support-ticket-search')),
       100,

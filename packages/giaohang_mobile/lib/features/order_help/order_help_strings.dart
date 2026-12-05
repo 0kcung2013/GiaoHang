@@ -19,6 +19,12 @@ abstract final class OrderHelpStrings {
   static const descriptionPlaceholder = 'Nhập nội dung cần hỗ trợ…';
   static const descriptionRequired = 'Mô tả cần có ít nhất 10 ký tự.';
   static const sendSupport = 'Gửi yêu cầu';
+  static const connectingToSupport = 'Đang kết nối với CSKH';
+  static const supportAgentConnected = 'CSKH đang hỗ trợ bạn';
+  static const supportConversationClosed = 'Cuộc trao đổi đã kết thúc';
+  static const sendNewSupportRequest = 'Gửi yêu cầu mới';
+  static String supportQueuePosition(int position) =>
+      'Bạn ở hàng đợi thứ $position';
   static const sending = 'Đang gửi…';
   static const receiptCreated = 'Đã gửi thành công';
   static const receiptExisting = 'Yêu cầu đang được xử lý';

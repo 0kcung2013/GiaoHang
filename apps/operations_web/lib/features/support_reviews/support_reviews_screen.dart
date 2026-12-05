@@ -12,16 +12,28 @@ import '../support/widgets/support_workspace_scaffold.dart';
 import 'support_review_case_screen.dart';
 import 'support_review_labels.dart';
 import 'support_review_repository.dart';
+import 'twin/review_hud_theme.dart';
+import 'twin/review_twin_view.dart';
+import 'twin/review_view_switch.dart';
+import 'widgets/admin_reviews_analytics_view.dart';
 import 'widgets/review_empty_states.dart';
 import 'widgets/review_ops_style.dart';
 import 'widgets/review_queue_card.dart';
 import 'widgets/review_queue_header.dart';
 
 class SupportReviewsScreen extends StatefulWidget {
-  const SupportReviewsScreen({this.admin = false, this.repository, super.key});
+  const SupportReviewsScreen({
+    this.admin = false,
+    this.repository,
+    this.initialTwin = true,
+    super.key,
+  });
 
   final bool admin;
   final SupportReviewRepository? repository;
+
+  /// CSKH mở trang ở chế độ mô hình 3D; đặt `false` để mở thẳng danh sách.
+  final bool initialTwin;
 
   @override
   State<SupportReviewsScreen> createState() => _SupportReviewsScreenState();
@@ -44,6 +56,9 @@ class _SupportReviewsScreenState extends State<SupportReviewsScreen> {
   bool _newest = false;
   String? _selectedId;
   GlobalKey? _selectedKey;
+  late bool _twin = widget.initialTwin;
+  int _twinRefresh = 0;
+  final _twinKey = GlobalKey();
   Map<String, int> _latestScopes = const {};
 
   bool get _hasActiveFilters =>
@@ -138,220 +153,105 @@ class _SupportReviewsScreenState extends State<SupportReviewsScreen> {
     body: widget.admin ? _adminView() : _supportInbox(),
   );
 
-  Widget _adminView() => ListView(
-    padding: const EdgeInsets.all(AppSpacing.xl2),
-    children: [
-      Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 1280),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(reviewTitle, style: AppTextStyles.headingLarge),
-                  ),
-                  IconButton(
-                    tooltip: 'Làm mới',
-                    onPressed: () => setState(_load),
-                    icon: const Icon(Icons.refresh_rounded),
-                  ),
-                ],
+  Widget _adminView() => AdminReviewsAnalyticsView(
+    pageFuture: _page,
+    scope: _scope,
+    rating: _rating,
+    category: _category,
+    dates: _dates,
+    newest: _newest,
+    offset: _offset,
+    hasActiveFilters: _hasActiveFilters,
+    searchField: _searchField(),
+    extraFilters: _additionalFilters(),
+    onRefresh: () => setState(_load),
+    onSelectScope: (nextScope) => _filter(() {
+      _scope = nextScope;
+      _state = null;
+      if (_scope != 'closed') _outcome = null;
+    }),
+    onSelectRating: (star) => _filter(() => _rating = star),
+    onSelectCategory: (cat) => _filter(() => _category = cat),
+    onPickDates: _pickDates,
+    onToggleSort: () => _filter(() => _newest = !_newest),
+    onClear: _clear,
+    onOpenReview: _open,
+    onPrevPage: () => setState(() {
+      _offset = (_offset - 25).clamp(0, _offset);
+      _load();
+    }),
+    onNextPage: () => setState(() {
+      _offset += 25;
+      _load();
+    }),
+  );
+
+  Widget _searchField() {
+    final darkAdmin = widget.admin;
+    return TextField(
+      controller: _search,
+      maxLength: 120,
+      style: AppTextStyles.bodySmall.copyWith(
+        color: darkAdmin ? ReviewHudColors.text : ReviewOpsColors.ink,
+      ),
+      decoration: InputDecoration(
+        isDense: !darkAdmin,
+        labelText: darkAdmin ? _searchHint : null,
+        hintText: darkAdmin ? null : _searchHint,
+        hintStyle: AppTextStyles.bodySmall.copyWith(
+          color: darkAdmin
+              ? ReviewHudColors.textMuted
+              : ReviewOpsColors.inkMuted,
+        ),
+        prefixIcon: Icon(
+          Icons.search_rounded,
+          size: 18,
+          color: darkAdmin ? ReviewHudColors.cyan : ReviewOpsColors.inkMuted,
+        ),
+        suffixIcon: _search.text.isEmpty
+            ? null
+            : IconButton(
+                tooltip: 'Xóa tìm kiếm',
+                onPressed: () => _filter(_search.clear),
+                icon: const Icon(Icons.close_rounded, size: 16),
               ),
-              const SizedBox(height: AppSpacing.md),
-              FutureBuilder(
-                future: _page,
-                builder: (context, snapshot) => Wrap(
-                  spacing: AppSpacing.sm,
-                  runSpacing: AppSpacing.sm,
-                  children: [
-                    for (final scope in reviewScopes.entries)
-                      ChoiceChip(
-                        label: Text(
-                          snapshot.data == null
-                              ? scope.value
-                              : '${scope.value} · ${snapshot.data!.scopes[scope.key] ?? 0}',
-                        ),
-                        selected: scope.key == _scope,
-                        onSelected: (_) => _filter(() {
-                          _scope = scope.key;
-                          _state = null;
-                          if (_scope != 'closed') _outcome = null;
-                        }),
-                      ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: AppSpacing.lg),
-              Wrap(
-                spacing: AppSpacing.md,
-                runSpacing: AppSpacing.md,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                children: [
-                  SizedBox(width: 290, child: _searchField()),
-                  ..._additionalFilters(),
-                  OutlinedButton.icon(
-                    onPressed: _pickDates,
-                    icon: const Icon(Icons.calendar_today_rounded),
-                    label: Text(
-                      _dates == null
-                          ? 'Ngày gửi'
-                          : '${reviewDay(_dates!.start)} – ${reviewDay(_dates!.end)}',
-                    ),
-                  ),
-                  TextButton.icon(
-                    onPressed: () => _filter(() => _newest = !_newest),
-                    icon: const Icon(Icons.sort_rounded),
-                    label: Text(_newest ? 'Mới nhất trước' : 'Cũ nhất trước'),
-                  ),
-                  TextButton(onPressed: _clear, child: const Text('Bỏ bộ lọc')),
-                ],
-              ),
-              const SizedBox(height: AppSpacing.xl),
-              FutureBuilder(
-                future: _page,
-                builder: (context, snapshot) {
-                  if (snapshot.connectionState != ConnectionState.done) {
-                    return const LinearProgressIndicator();
-                  }
-                  if (snapshot.hasError) {
-                    return Center(
-                      child: OutlinedButton(
-                        onPressed: () => setState(_load),
-                        child: const Text('Không tải được. Thử lại'),
-                      ),
-                    );
-                  }
-                  final result = snapshot.data!;
-                  if (result.items.isEmpty && _offset > 0) {
-                    return Align(
-                      alignment: Alignment.centerLeft,
-                      child: OutlinedButton(
-                        onPressed: () => setState(() {
-                          _offset -= 25;
-                          _load();
-                        }),
-                        child: const Text('Về trang trước'),
-                      ),
-                    );
-                  }
-                  if (result.items.isEmpty) {
-                    return ReviewQueueEmptyState(
-                      onClearFilters: _clear,
-                      hasFilters: _hasActiveFilters,
-                    );
-                  }
-                  return Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Text(
-                        '${result.total} hồ sơ',
-                        style: AppTextStyles.labelMedium,
-                      ),
-                      const SizedBox(height: AppSpacing.sm),
-                      for (final row in result.items)
-                        Padding(
-                          padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-                          child: _ReviewTile(
-                            row: row,
-                            onOpen: () => _open(row['review_id'] as String),
-                          ),
-                        ),
-                      Wrap(
-                        alignment: WrapAlignment.end,
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        children: [
-                          IconButton(
-                            tooltip: 'Trang trước',
-                            onPressed: _offset == 0
-                                ? null
-                                : () => setState(() {
-                                    _offset -= 25;
-                                    _load();
-                                  }),
-                            icon: const Icon(Icons.chevron_left_rounded),
-                          ),
-                          Text(
-                            '${_offset + 1}–${_offset + result.items.length} / ${result.total}',
-                          ),
-                          IconButton(
-                            tooltip: 'Trang sau',
-                            onPressed: _offset + 25 >= result.total
-                                ? null
-                                : () => setState(() {
-                                    _offset += 25;
-                                    _load();
-                                  }),
-                            icon: const Icon(Icons.chevron_right_rounded),
-                          ),
-                        ],
-                      ),
-                    ],
-                  );
-                },
-              ),
-            ],
+        counterText: '',
+        filled: true,
+        fillColor: darkAdmin
+            ? ReviewHudColors.surfaceSubtle
+            : ReviewOpsColors.subtleBg,
+        contentPadding: darkAdmin
+            ? null
+            : const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
+        border: OutlineInputBorder(
+          borderRadius: AppRadius.sm,
+          borderSide: BorderSide(
+            color: darkAdmin ? ReviewHudColors.border : Colors.transparent,
+          ),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: AppRadius.sm,
+          borderSide: BorderSide(
+            color: darkAdmin ? ReviewHudColors.border : Colors.transparent,
+          ),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: AppRadius.sm,
+          borderSide: BorderSide(
+            color: darkAdmin ? ReviewHudColors.cyan : ReviewOpsColors.accent,
+            width: 1.5,
           ),
         ),
       ),
-    ],
-  );
-
-  Widget _searchField() => TextField(
-    controller: _search,
-    maxLength: 120,
-    style: AppTextStyles.bodySmall.copyWith(color: ReviewOpsColors.ink),
-    decoration: InputDecoration(
-      isDense: !widget.admin,
-      labelText: widget.admin ? _searchHint : null,
-      hintText: widget.admin ? null : _searchHint,
-      hintStyle: AppTextStyles.bodySmall.copyWith(
-        color: ReviewOpsColors.inkMuted,
-      ),
-      prefixIcon: const Icon(
-        Icons.search_rounded,
-        size: 18,
-        color: ReviewOpsColors.inkMuted,
-      ),
-      suffixIcon: _search.text.isEmpty
-          ? null
-          : IconButton(
-              tooltip: 'Xóa tìm kiếm',
-              onPressed: () => _filter(_search.clear),
-              icon: const Icon(Icons.close_rounded, size: 16),
-            ),
-      counterText: '',
-      filled: true,
-      fillColor: widget.admin ? AppColors.bgCard : ReviewOpsColors.subtleBg,
-      contentPadding: widget.admin
-          ? null
-          : const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
-      border: OutlineInputBorder(
-        borderRadius: AppRadius.sm,
-        borderSide: BorderSide(
-          color: widget.admin ? AppColors.border : Colors.transparent,
-        ),
-      ),
-      enabledBorder: OutlineInputBorder(
-        borderRadius: AppRadius.sm,
-        borderSide: BorderSide(
-          color: widget.admin ? AppColors.border : Colors.transparent,
-        ),
-      ),
-      focusedBorder: const OutlineInputBorder(
-        borderRadius: AppRadius.sm,
-        borderSide: BorderSide(color: ReviewOpsColors.accent, width: 1.5),
-      ),
-    ),
-    onChanged: (_) {
-      _debounce?.cancel();
-      _debounce = Timer(
-        const Duration(milliseconds: 280),
-        () => _filter(() {}),
-      );
-    },
-  );
+      onChanged: (_) {
+        _debounce?.cancel();
+        _debounce = Timer(
+          const Duration(milliseconds: 280),
+          () => _filter(() {}),
+        );
+      },
+    );
+  }
 
   static const _searchHint = 'Tìm mã đơn, tên hoặc SĐT';
 
@@ -392,6 +292,120 @@ class _SupportReviewsScreenState extends State<SupportReviewsScreen> {
   ];
 
   Widget _supportInbox() {
+    if (_twin) {
+      return Theme(
+        data: reviewHudThemeData(Theme.of(context)),
+        child: ReviewOpsTheme(
+          palette: ReviewOpsPalette.commandHud,
+          child: ReviewHudBackdrop(
+            child: Column(
+              children: [
+                ReviewViewSwitch(
+                  twin: true,
+                  onRefresh: () => setState(() => _twinRefresh++),
+                  onChanged: (value) => setState(() {
+                    _twin = value;
+                    if (!value) _load();
+                  }),
+                ),
+                Expanded(child: _supportTwin()),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+    return Column(
+      children: [
+        ReviewViewSwitch(
+          twin: false,
+          onChanged: (value) => setState(() {
+            _twin = value;
+            if (!value) _load();
+          }),
+        ),
+        Expanded(child: _supportListView()),
+      ],
+    );
+  }
+
+  Widget _supportTwin() {
+    final selectedId = _selectedId;
+    void close() => setState(() => _selectedId = null);
+
+    return CallbackShortcuts(
+      bindings: {
+        const SingleActivator(LogicalKeyboardKey.escape): () {
+          if (_selectedId != null) close();
+        },
+      },
+      child: LayoutBuilder(
+        builder: (context, box) {
+          final twin = ReviewTwinView(
+            key: _twinKey,
+            repository: _repository,
+            selectedId: selectedId,
+            refreshToken: _twinRefresh,
+            onOpenCase: (id) {
+              if (selectedId != id) {
+                setState(() {
+                  _selectedId = id;
+                  _selectedKey = GlobalKey();
+                });
+              }
+            },
+          );
+          final detail = selectedId == null
+              ? const ReviewHudEmptyPanel()
+              : ReviewHudPanel(
+                  child: SupportReviewCaseScreen(
+                    key: _selectedKey,
+                    id: selectedId,
+                    embedded: true,
+                    repository: _repository,
+                    onClose: close,
+                    onChanged: () => setState(() {
+                      _load();
+                      _twinRefresh++;
+                    }),
+                  ),
+                );
+          if (box.maxWidth < 1000) {
+            return Stack(
+              children: [
+                Offstage(
+                  offstage: selectedId != null,
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(12, 4, 12, 12),
+                    child: twin,
+                  ),
+                ),
+                if (selectedId != null)
+                  Positioned.fill(
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(12, 4, 12, 12),
+                      child: detail,
+                    ),
+                  ),
+              ],
+            );
+          }
+          return Padding(
+            padding: const EdgeInsets.fromLTRB(12, 4, 12, 12),
+            child: Row(
+              children: [
+                Expanded(flex: 5, child: twin),
+                const SizedBox(width: 10),
+                Expanded(flex: 6, child: detail),
+              ],
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _supportListView() {
     final selectedId = _selectedId;
     void close() => setState(() => _selectedId = null);
 
@@ -568,133 +582,48 @@ class _Filter extends StatelessWidget {
   final ValueChanged<String?> onChanged;
 
   @override
-  Widget build(BuildContext context) => PopupMenuButton<String>(
-    tooltip: label,
-    onSelected: (selected) => onChanged(selected.isEmpty ? null : selected),
-    itemBuilder: (_) => [
-      PopupMenuItem(value: '', child: Text(label)),
-      for (final option in options.entries)
-        PopupMenuItem(value: option.key, child: Text(option.value)),
-    ],
-    child: ConstrainedBox(
-      constraints: const BoxConstraints(minHeight: 36),
-      child: Chip(
-        visualDensity: VisualDensity.compact,
-        label: Text(options[value] ?? label),
-        avatar: const Icon(Icons.expand_more_rounded, size: 16),
-      ),
-    ),
-  );
-}
-
-class _ReviewTile extends StatelessWidget {
-  const _ReviewTile({required this.row, required this.onOpen});
-  final ReviewRow row;
-  final VoidCallback onOpen;
-
-  @override
-  Widget build(BuildContext context) => Material(
-    color: AppColors.bgCard,
-    shape: const RoundedRectangleBorder(
-      borderRadius: AppRadius.lg,
-      side: BorderSide(color: AppColors.border),
-    ),
-    child: InkWell(
-      borderRadius: AppRadius.lg,
-      onTap: onOpen,
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.lg),
-        child: LayoutBuilder(
-          builder: (context, box) {
-            final review = row['comment'] as String?;
-            final parts = [
-              _TilePart(
-                '${row['rating']}/5 sao · ${row['tracking_code'] ?? '—'}',
-                reviewDate(row['created_at']),
-                icon: Icons.star_rounded,
-              ),
-              _TilePart(
-                reviewDirections[row['direction']] ?? '—',
-                '${row['sender_name'] ?? '—'} → ${row['recipient_name'] ?? '—'}',
-              ),
-              _TilePart(
-                review == null || review.isEmpty ? 'Không có nhận xét' : review,
-                row['category'] == 'other'
-                    ? null
-                    : reviewCategories[row['category']],
-              ),
-              _TilePart(
-                reviewAppeals[row['appeal_state']] ??
-                    reviewStates[row['state']] ??
-                    '—',
-                row['assignee_name'] as String? ?? 'Chưa có người phụ trách',
-              ),
-            ];
-            if (box.maxWidth < 830) {
-              return Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  for (final part in parts)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-                      child: part,
-                    ),
-                ],
-              );
-            }
-            return Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                for (var i = 0; i < parts.length; i++)
-                  Expanded(
-                    flex: i == 2 ? 2 : 1,
-                    child: Padding(
-                      padding: const EdgeInsets.only(right: AppSpacing.lg),
-                      child: parts[i],
-                    ),
-                  ),
-              ],
-            );
-          },
-        ),
-      ),
-    ),
-  );
-}
-
-class _TilePart extends StatelessWidget {
-  const _TilePart(this.title, this.subtitle, {this.icon});
-  final String title;
-  final String? subtitle;
-  final IconData? icon;
-
-  @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      Row(
-        children: [
-          if (icon != null) ...[
-            Icon(icon, size: 18, color: AppColors.warning),
-            const SizedBox(width: AppSpacing.xs),
-          ],
-          Flexible(
-            child: Text(
-              title,
-              style: AppTextStyles.labelMedium,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-            ),
-          ),
-        ],
-      ),
-      if (subtitle != null)
-        Text(
-          subtitle!,
-          style: AppTextStyles.bodySmall.copyWith(
-            color: AppColors.textSecondary,
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    return PopupMenuButton<String>(
+      tooltip: label,
+      color: isDark ? ReviewHudColors.surfaceStrong : null,
+      onSelected: (selected) => onChanged(selected.isEmpty ? null : selected),
+      itemBuilder: (_) => [
+        PopupMenuItem(value: '', child: Text(label)),
+        for (final option in options.entries)
+          PopupMenuItem(value: option.key, child: Text(option.value)),
+      ],
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 36),
+        child: Chip(
+          visualDensity: VisualDensity.compact,
+          backgroundColor: isDark
+              ? (value != null
+                    ? ReviewHudColors.cyan.withValues(alpha: 0.16)
+                    : ReviewHudColors.surfaceSubtle)
+              : null,
+          side: isDark
+              ? BorderSide(
+                  color: value != null
+                      ? ReviewHudColors.cyan
+                      : ReviewHudColors.border,
+                )
+              : null,
+          labelStyle: isDark
+              ? AppTextStyles.labelSmall.copyWith(
+                  color: value != null
+                      ? ReviewHudColors.cyan
+                      : ReviewHudColors.textSecondary,
+                )
+              : null,
+          label: Text(options[value] ?? label),
+          avatar: Icon(
+            Icons.expand_more_rounded,
+            size: 16,
+            color: isDark ? ReviewHudColors.cyan : null,
           ),
         ),
-    ],
-  );
+      ),
+    );
+  }
 }

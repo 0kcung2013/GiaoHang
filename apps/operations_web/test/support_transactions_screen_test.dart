@@ -130,6 +130,43 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+  testWidgets(
+    'desktop overview charts filter status and return after closing detail',
+    (tester) async {
+      final repo = TransactionTestRepository();
+      await _mount(tester, repo);
+
+      expect(find.text('TRUNG TÂM ĐỐI SOÁT GIAO DỊCH'), findsOneWidget);
+      expect(find.text('TỶ LỆ TRẠNG THÁI GIAO DỊCH'), findsOneWidget);
+      expect(find.text('CƠ CẤU THEO LOẠI & NGUỒN'), findsOneWidget);
+
+      await tester.tap(find.byKey(const Key('overview-tx-status-pending')));
+      await tester.pumpAndSettle();
+      expect(repo.calls.last.status, 'pending');
+
+      await tester.tap(find.text('VNPAY-topups'));
+      await tester.pumpAndSettle();
+      expect(find.byType(TransactionDetailDialog), findsOneWidget);
+      expect(find.text('TỶ LỆ TRẠNG THÁI GIAO DỊCH'), findsNothing);
+
+      await tester.tap(find.byTooltip('Đóng'));
+      await tester.pumpAndSettle();
+      expect(find.text('TỶ LỆ TRẠNG THÁI GIAO DỊCH'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
+  testWidgets(
+    'wide 1920x1080 desktop renders multi-column Sci-Fi charts cleanly',
+    (tester) async {
+      final repo = TransactionTestRepository();
+      await _mount(tester, repo, size: const Size(1920, 1080));
+      expect(find.text('TRUNG TÂM ĐỐI SOÁT GIAO DỊCH'), findsOneWidget);
+      expect(find.text('TỶ LỆ TRẠNG THÁI GIAO DỊCH'), findsOneWidget);
+      expect(find.text('CƠ CẤU THEO LOẠI & NGUỒN'), findsOneWidget);
+      expect(find.text('XU HƯỚNG GIÁ TRỊ GIAO DỊCH'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
 }
 
 Future<void> _mount(

@@ -128,8 +128,15 @@ class _OrderConfirmationScreenState
       child: Scaffold(
         backgroundColor: SoftMinimalismColors.background,
         appBar: OrderConfirmationAppBar(
+          title: widget.formData.isRecreate
+              ? 'Xác nhận tạo lại đơn'
+              : 'Kiểm tra đơn hàng',
           canEdit: canEdit,
-          onEdit: () => context.pop(),
+          onEdit: () => context.pop(
+            widget.formData.isRecreate
+                ? OrderConfirmationResult.editInformation
+                : null,
+          ),
         ),
         bottomNavigationBar: Column(
           mainAxisSize: MainAxisSize.min,
@@ -166,6 +173,16 @@ class _OrderConfirmationScreenState
               Expanded(
                 child: OrderConfirmationContent(
                   data: widget.formData,
+                  onEditLocation: widget.formData.isRecreate && canEdit
+                      ? () => context.pop(OrderConfirmationResult.editLocation)
+                      : null,
+                  onEditDetails: widget.formData.isRecreate && canEdit
+                      ? () =>
+                            context.pop(OrderConfirmationResult.editInformation)
+                      : null,
+                  onEditPayment: widget.formData.isRecreate && canEdit
+                      ? () => context.pop(OrderConfirmationResult.editPayment)
+                      : null,
                   paymentDetails: prepaid
                       ? OrderConfirmationWalletCard(
                           businessWallet:
@@ -208,7 +225,7 @@ class _OrderConfirmationScreenState
       recipientPhone: data.recipientPhone,
       itemName: data.itemName,
       itemCategory: data.itemCategory,
-      hasPhoto: data.cargoImage != null,
+      hasPhoto: data.hasCargoPhoto,
     );
     if (error != null) {
       _showSnackBar(error, isError: true);
@@ -239,7 +256,10 @@ class _OrderConfirmationScreenState
         _latestSettingsRevision = current.revision;
       }
       if (_needsSettingsReview) return;
-      String? itemImageUrl;
+      String? itemImageUrl = data.existingItemImageUrl?.trim();
+      if (itemImageUrl != null && itemImageUrl.isEmpty) {
+        itemImageUrl = null;
+      }
       final cargoImage = data.cargoImage;
       if (cargoImage != null) {
         try {

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:giaohang_design/giaohang_design.dart';
 
+import '../../support_reviews/twin/review_hud_theme.dart';
 import '../constants/risk_report_strings.dart';
 import '../models/risk_report.dart';
 import '../utils/risk_report_ui.dart';
@@ -12,12 +13,15 @@ class RiskCaseOverview extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Container(
       padding: const EdgeInsets.all(AppSpacing.lg),
       decoration: BoxDecoration(
-        color: AppColors.bgLight,
+        color: isDark ? ReviewHudColors.surfaceSubtle : AppColors.bgLight,
         borderRadius: AppRadius.md,
-        border: Border.all(color: AppColors.border),
+        border: Border.all(
+          color: isDark ? ReviewHudColors.border : AppColors.border,
+        ),
       ),
       child: Wrap(
         spacing: AppSpacing.xl2,
@@ -54,20 +58,27 @@ class _Fact extends StatelessWidget {
   final String value;
 
   @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      Text(
-        label,
-        style: AppTextStyles.labelSmall.copyWith(
-          color: AppColors.textSecondary,
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label,
+          style: AppTextStyles.labelSmall.copyWith(
+            color: isDark
+                ? ReviewHudColors.textMuted
+                : AppColors.textSecondary,
+          ),
         ),
-      ),
-      const SizedBox(height: AppSpacing.xs),
-      Text(
-        value,
-        style: AppTextStyles.labelMedium.copyWith(color: AppColors.textPrimary),
-      ),
-    ],
-  );
+        const SizedBox(height: AppSpacing.xs),
+        Text(
+          value,
+          style: AppTextStyles.labelMedium.copyWith(
+            color: isDark ? ReviewHudColors.text : AppColors.textPrimary,
+          ),
+        ),
+      ],
+    );
+  }
 }

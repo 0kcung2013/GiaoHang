@@ -1,4 +1,5 @@
 abstract final class RiskReportStrings {
+  static String linkedMessages(int count) => '$count tin nhắn của đơn đính kèm';
   static const compactWaiting = 'Đã gửi báo cáo · Chờ CSKH';
   static const viewReport = 'Xem';
   static const reportTitle = 'Báo cáo sự cố';

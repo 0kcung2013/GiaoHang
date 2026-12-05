@@ -22,7 +22,12 @@ void main() {
       addTearDown(tester.view.resetDevicePixelRatio);
       final repository = _QueueRepository();
       await tester.pumpWidget(
-        MaterialApp(home: SupportReviewsScreen(repository: repository)),
+        MaterialApp(
+          home: SupportReviewsScreen(
+            repository: repository,
+            initialTwin: false,
+          ),
+        ),
       );
       await tester.pumpAndSettle();
       expect(find.text('GH-1042'), findsOneWidget);
@@ -78,7 +83,9 @@ void main() {
     ))!;
     addTearDown(repository.client.dispose);
     await tester.pumpWidget(
-      MaterialApp(home: SupportReviewsScreen(repository: repository)),
+      MaterialApp(
+        home: SupportReviewsScreen(repository: repository, initialTwin: false),
+      ),
     );
     await tester.pumpAndSettle();
     await tester.tap(find.text('GH-1042'));
@@ -102,7 +109,12 @@ void main() {
       addTearDown(tester.view.resetDevicePixelRatio);
       final repository = _QueueRepository(empty: true);
       await tester.pumpWidget(
-        MaterialApp(home: SupportReviewsScreen(repository: repository)),
+        MaterialApp(
+          home: SupportReviewsScreen(
+            repository: repository,
+            initialTwin: false,
+          ),
+        ),
       );
       await tester.pumpAndSettle();
 

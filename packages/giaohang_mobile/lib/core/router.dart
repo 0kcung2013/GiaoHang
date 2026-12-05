@@ -14,6 +14,7 @@ import '../features/auth/screens/driver_auth/driver_auth_screen.dart';
 import '../features/auth/screens/login/login_screen.dart';
 import '../features/auth/screens/register/register_screen.dart';
 import '../features/customer/screens/create_order/create_order_screen.dart';
+import '../features/customer/screens/create_order/models/order_recreate_draft.dart';
 import '../features/customer/screens/create_order/order_confirmation_screen.dart';
 import '../features/customer/screens/create_order/order_success_screen.dart';
 import '../features/customer/screens/home/home_screen.dart';
@@ -193,7 +194,12 @@ GoRouter createRouter({
       if (role == MobileAppRole.customer)
         GoRoute(
           path: '/customer/create-order',
-          builder: (_, _) => const CreateOrderScreen(),
+          builder: (_, state) {
+            final draft = state.extra is OrderRecreateDraft
+                ? state.extra as OrderRecreateDraft
+                : null;
+            return CreateOrderScreen(initialDraft: draft);
+          },
           routes: [
             if (role == MobileAppRole.customer)
               GoRoute(

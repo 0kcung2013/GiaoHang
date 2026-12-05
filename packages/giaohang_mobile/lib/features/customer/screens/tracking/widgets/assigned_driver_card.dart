@@ -88,6 +88,7 @@ class _DriverProfileCard extends StatelessWidget {
       currentUserId:
           Supabase.instance.client.auth.currentUser?.id ?? 'customer-demo',
       currentRole: OrderContactSenderRole.customer,
+      expectedDriverId: driver.userId,
       counterpartName: name,
       stage: OrderContactStage.general,
     );

@@ -20,12 +20,12 @@ abstract interface class ParticipantGeneralSupportTicketRepository
   Future<List<SupportTicket>> fetchGeneralTickets();
 }
 
-abstract interface class ParticipantSupportReopenRepository {
-  Future<SupportTicket> reopen(String ticketId, String reason);
-}
-
 abstract interface class ParticipantSupportDetailRepository {
   Stream<List<SupportTicket>> watchTicket(String ticketId);
+}
+
+abstract interface class ParticipantSupportQueueRepository {
+  Future<int?> fetchQueuePosition(String ticketId);
 }
 
 class SupabaseParticipantSupportTicketRepository
@@ -33,7 +33,7 @@ class SupabaseParticipantSupportTicketRepository
         ParticipantSupportTicketRepository,
         ParticipantGeneralSupportTicketRepository,
         ParticipantSupportDetailRepository,
-        ParticipantSupportReopenRepository,
+        ParticipantSupportQueueRepository,
         ParticipantSupportConversationRepository {
   SupabaseParticipantSupportTicketRepository({SupabaseClient? client})
     : _client = client ?? Supabase.instance.client;
@@ -41,20 +41,17 @@ class SupabaseParticipantSupportTicketRepository
   final SupabaseClient _client;
 
   @override
+  Future<int?> fetchQueuePosition(String ticketId) => _client.rpc<int?>(
+    'support_ticket_queue_position',
+    params: {'p_ticket_id': ticketId},
+  );
+
+  @override
   Stream<List<SupportTicket>> watchTicket(String ticketId) => _client
       .from('support_tickets')
       .stream(primaryKey: ['id'])
       .eq('id', ticketId)
       .map((rows) => rows.map(SupportTicket.fromJson).toList());
-
-  @override
-  Future<SupportTicket> reopen(String ticketId, String reason) async {
-    final row = await _client.rpc<Map<String, dynamic>>(
-      'reopen_support_ticket',
-      params: {'p_ticket_id': ticketId, 'p_message': reason.trim()},
-    );
-    return SupportTicket.fromJson(row);
-  }
 
   static const _selection =
       'id, order_id, requester_id, assigned_to, subject, message, '

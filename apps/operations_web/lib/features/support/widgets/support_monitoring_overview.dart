@@ -1,9 +1,13 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:giaohang_design/giaohang_design.dart';
+
 import '../constants/support_monitoring_strings.dart';
 import '../models/support_ticket.dart';
+import '../utils/support_ticket_ui.dart';
+import 'support_work_theme.dart';
 
-/// Shows the operational outcome before the raw system event details.
+/// Khối tóm tắt lý do cảnh báo giám sát (viền trái đỏ/vàng, lý do, thời điểm phát sinh & thời gian trôi qua).
 class SupportMonitoringOverview extends StatelessWidget {
   const SupportMonitoringOverview({
     required this.ticket,
@@ -17,70 +21,149 @@ class SupportMonitoringOverview extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final isAutomatic = automatic ?? ticket.isAutomaticMonitoringNotice;
+    final body = ticket.lastMessageBody ?? ticket.message;
+    final lostGps =
+        ticket.subject.toLowerCase().contains('mất gps') ||
+        body.toLowerCase().contains('mất gps');
     final custody =
-        ticket.subject.contains('mất GPS khi đang giữ hàng') ||
+        lostGps ||
         ticket.subject.contains('cần xác minh hành trình') ||
-        (ticket.lastMessageBody ?? ticket.message).contains(
-          'CSKH cần liên hệ xác minh',
-        ) ||
+        body.contains('CSKH cần liên hệ xác minh') ||
         (messages?.any(
               (item) =>
                   item.isSystem &&
                   item.body.contains('CSKH cần liên hệ xác minh'),
             ) ??
             false);
-    final color = isAutomatic ? AppColors.info : AppColors.warning;
+
+    final accentColor = isDark
+        ? (isAutomatic
+              ? SupportWorkColors.cyan
+              : custody
+              ? SupportWorkColors.error
+              : SupportWorkColors.warning)
+        : (isAutomatic
+              ? AppColors.info
+              : custody
+              ? AppColors.error
+              : AppColors.warning);
+
+    final bgColor = isDark
+        ? (isAutomatic
+              ? SupportWorkColors.cyanSoft
+              : custody
+              ? SupportWorkColors.errorSoft
+              : SupportWorkColors.warningSoft)
+        : accentColor.withValues(alpha: 0.06);
+
+    final elapsed = DateTime.now().toUtc().difference(
+      ticket.createdAt.toUtc(),
+    );
+    final elapsedText = _formatElapsed(elapsed);
+    final createdText = SupportTicketUi.dateTimeLabel(ticket.createdAt);
+
+    final headline = isAutomatic
+        ? SupportMonitoringStrings.automaticStatus
+        : custody
+        ? SupportMonitoringStrings.verify
+        : SupportMonitoringStrings.participantRequest;
+    final summary = isAutomatic
+        ? SupportMonitoringStrings.automaticSummary
+        : custody
+        ? SupportMonitoringStrings.verifySummary
+        : SupportMonitoringStrings.participantHelp;
+    final help = isAutomatic
+        ? SupportMonitoringStrings.automaticHelp
+        : custody
+        ? SupportMonitoringStrings.verifyHelp
+        : SupportMonitoringStrings.queueHint;
+
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(AppSpacing.lg),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.06),
-        border: Border(bottom: BorderSide(color: color.withValues(alpha: 0.2))),
+        color: bgColor,
+        border: Border(
+          left: BorderSide(color: accentColor, width: 3),
+          bottom: BorderSide(
+            color: isDark ? SupportWorkColors.border : AppColors.border,
+          ),
+        ),
       ),
+      padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Icon(
-            isAutomatic ? Icons.history_rounded : Icons.support_agent_rounded,
-            color: color,
+            isAutomatic
+                ? CupertinoIcons.clock
+                : CupertinoIcons.exclamationmark_triangle,
+            size: 18,
+            color: isDark ? SupportWorkColors.cyan : accentColor,
           ),
-          const SizedBox(width: AppSpacing.md),
+          const SizedBox(width: 10),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  isAutomatic
-                      ? SupportMonitoringStrings.automaticStatus
-                      : custody
-                      ? SupportMonitoringStrings.verify
-                      : SupportMonitoringStrings.participantRequest,
-                  style: AppTextStyles.headingSmall.copyWith(
-                    color: AppColors.textPrimary,
-                  ),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 4,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    Text(
+                      headline,
+                      style: isDark
+                          ? SupportWorkText.sans(
+                              fontSize: 13.5,
+                              fontWeight: FontWeight.w700,
+                              color: SupportWorkColors.text,
+                            )
+                          : AppTextStyles.headingSmall,
+                    ),
+                    Text(
+                      'Phát sinh $createdText',
+                      style: isDark
+                          ? SupportWorkText.mono(
+                              fontSize: 11.5,
+                              color: SupportWorkColors.textSecondary,
+                            )
+                          : AppTextStyles.bodySmall,
+                    ),
+                    if (!ticket.status.isClosed && elapsed.inMinutes >= 1)
+                      SupportWorkTag(
+                        label: lostGps
+                            ? 'Mất GPS $elapsedText'
+                            : 'Đã $elapsedText',
+                        foreground: accentColor,
+                        background: accentColor.withValues(alpha: 0.14),
+                        border: accentColor.withValues(alpha: 0.45),
+                        mono: true,
+                      ),
+                  ],
                 ),
-                const SizedBox(height: AppSpacing.xs),
+                const SizedBox(height: 4),
                 Text(
-                  isAutomatic
-                      ? SupportMonitoringStrings.automaticSummary
-                      : custody
-                      ? SupportMonitoringStrings.verifySummary
-                      : SupportMonitoringStrings.participantHelp,
-                  style: AppTextStyles.bodyMedium.copyWith(
-                    color: AppColors.textPrimary,
-                  ),
+                  summary,
+                  style: isDark
+                      ? SupportWorkText.sans(
+                          fontSize: 13,
+                          color: SupportWorkColors.text,
+                        )
+                      : AppTextStyles.bodyMedium,
                 ),
-                const SizedBox(height: AppSpacing.sm),
+                const SizedBox(height: 2),
                 Text(
-                  isAutomatic
-                      ? SupportMonitoringStrings.automaticHelp
-                      : custody
-                      ? SupportMonitoringStrings.verifyHelp
-                      : SupportMonitoringStrings.queueHint,
-                  style: AppTextStyles.bodySmall.copyWith(
-                    color: AppColors.textSecondary,
-                  ),
+                  help,
+                  style: isDark
+                      ? SupportWorkText.sans(
+                          fontSize: 12,
+                          color: SupportWorkColors.textSecondary,
+                        )
+                      : AppTextStyles.bodySmall.copyWith(
+                          color: AppColors.textSecondary,
+                        ),
                 ),
               ],
             ),
@@ -88,6 +171,13 @@ class SupportMonitoringOverview extends StatelessWidget {
         ],
       ),
     );
+  }
+
+  static String _formatElapsed(Duration d) {
+    if (d.isNegative || d.inMinutes < 1) return '<1p';
+    if (d.inMinutes < 60) return '${d.inMinutes}p';
+    if (d.inHours < 24) return '${d.inHours}g ${d.inMinutes % 60}p';
+    return '${d.inDays}n ${d.inHours % 24}g';
   }
 }
 
@@ -101,40 +191,68 @@ class SupportAutomaticMonitoringLog extends StatelessWidget {
   final List<CaseMessage>? messages;
 
   @override
-  Widget build(BuildContext context) => ColoredBox(
-    color: AppColors.bgLight,
-    child: ListView(
-      padding: const EdgeInsets.all(AppSpacing.xl),
-      children: [
-        SupportMonitoringOverview(ticket: ticket, automatic: true),
-        const SizedBox(height: AppSpacing.lg),
-        ExpansionTile(
-          tilePadding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
-          title: Text(
-            SupportMonitoringStrings.eventDetails,
-            style: AppTextStyles.labelMedium,
-          ),
-          childrenPadding: const EdgeInsets.all(AppSpacing.lg),
-          children: [
-            for (final body in {
-              ticket.message,
-              ...?messages?.map((item) => item.body),
-            })
-              Padding(
-                padding: const EdgeInsets.only(bottom: AppSpacing.md),
-                child: Align(
-                  alignment: Alignment.centerLeft,
-                  child: SelectableText(
-                    CaseMessageContent.decode(body).text,
-                    style: AppTextStyles.bodySmall.copyWith(
-                      color: AppColors.textSecondary,
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    return ColoredBox(
+      color: isDark ? SupportWorkColors.panel : AppColors.bgLight,
+      child: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          SupportMonitoringOverview(ticket: ticket, automatic: true),
+          const SizedBox(height: 12),
+          Container(
+            decoration: isDark
+                ? BoxDecoration(
+                    color: SupportWorkColors.bgPage,
+                    borderRadius: SupportWorkRadius.controlBorder,
+                    border: Border.all(color: SupportWorkColors.border),
+                  )
+                : null,
+            child: ExpansionTile(
+              tilePadding: const EdgeInsets.symmetric(horizontal: 12),
+              iconColor: isDark ? SupportWorkColors.cyan : null,
+              collapsedIconColor: isDark ? SupportWorkColors.textMuted : null,
+              shape: const Border(),
+              collapsedShape: const Border(),
+              title: Text(
+                SupportMonitoringStrings.eventDetails,
+                style: isDark
+                    ? SupportWorkText.sans(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                        color: SupportWorkColors.text,
+                      )
+                    : AppTextStyles.labelMedium,
+              ),
+              childrenPadding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+              children: [
+                for (final body in {
+                  ticket.message,
+                  ...?messages?.map((item) => item.body),
+                })
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 10),
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: SelectableText(
+                        CaseMessageContent.decode(body).text,
+                        style: isDark
+                            ? SupportWorkText.sans(
+                                fontSize: 13,
+                                color: SupportWorkColors.textSecondary,
+                                height: 1.5,
+                              )
+                            : AppTextStyles.bodySmall.copyWith(
+                                color: AppColors.textSecondary,
+                              ),
+                      ),
                     ),
                   ),
-                ),
-              ),
-          ],
-        ),
-      ],
-    ),
-  );
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }

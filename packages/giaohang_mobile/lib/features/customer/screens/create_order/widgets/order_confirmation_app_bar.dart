@@ -8,10 +8,12 @@ class OrderConfirmationAppBar extends StatelessWidget
     super.key,
     required this.canEdit,
     required this.onEdit,
+    this.title = 'Kiểm tra đơn hàng',
   });
 
   final bool canEdit;
   final VoidCallback onEdit;
+  final String title;
 
   @override
   Size get preferredSize => const Size.fromHeight(kToolbarHeight);
@@ -22,7 +24,7 @@ class OrderConfirmationAppBar extends StatelessWidget
       centerTitle: false,
       titleSpacing: 0,
       title: Text(
-        'Kiểm tra đơn hàng',
+        title,
         style: AppTextStyles.headingMedium.copyWith(
           color: SoftMinimalismColors.ink,
         ),

@@ -6,8 +6,10 @@ import 'package:giaohang_design/giaohang_design.dart';
 import 'package:giaohang_domain/giaohang_domain.dart' show ReturnApprovalDraft;
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../constants/risk_report_strings.dart';
 import '../data/risk_report_repository.dart';
 import '../../returns/data/support_order_return_repository.dart';
+import '../../support_reviews/twin/review_hud_theme.dart';
 import '../models/risk_message_evidence.dart';
 import '../models/risk_report.dart';
 import '../models/risk_report_policy.dart';
@@ -23,6 +25,7 @@ class RiskReportDetailDialog extends StatefulWidget {
     required this.repository,
     this.embedded = false,
     this.compactWorkspace = false,
+    this.sample = false,
     this.onClose,
     this.onChanged,
     super.key,
@@ -34,6 +37,7 @@ class RiskReportDetailDialog extends StatefulWidget {
   final RiskReportRepository repository;
   final bool embedded;
   final bool compactWorkspace;
+  final bool sample;
   final VoidCallback? onClose;
   final VoidCallback? onChanged;
 
@@ -58,6 +62,15 @@ class _RiskReportDetailDialogState extends State<RiskReportDetailDialog> {
   StreamSubscription<List<CaseMessage>>? _conversationSubscription;
   int _revision = 0;
   int _messageRevision = 0;
+
+  bool get _canClaimOnReply =>
+      !widget.isAdmin &&
+      !_report.isSystemIncident &&
+      _report.assignedTo == null &&
+      _report.status == RiskStatus.open &&
+      (_report.reporterRole == RiskReporterRole.driver ||
+          _report.reporterRole == RiskReporterRole.customer) &&
+      widget.repository is RiskCaseConversationRepository;
 
   @override
   void initState() {
@@ -264,15 +277,36 @@ class _RiskReportDetailDialogState extends State<RiskReportDetailDialog> {
     CaseMessageVisibility visibility,
   ) async {
     final repository = widget.repository;
-    if (repository is! RiskCaseConversationRepository) return;
+    final claim =
+        _canClaimOnReply && visibility == CaseMessageVisibility.public;
+    if (repository is! RiskCaseConversationRepository ||
+        _submitting ||
+        (!claim &&
+            (_report.assignedTo != widget.currentUserId ||
+                _report.status.isClosed))) {
+      throw StateError('Reply is unavailable');
+    }
     final conversations = repository as RiskCaseConversationRepository;
-    await conversations.postCaseMessage(
-      widget.report.id,
-      body,
-      visibility: visibility,
-    );
-    await _loadCaseMessages();
-    await _loadEvents();
+    setState(() => _submitting = true);
+    try {
+      if (claim) await _acceptReportIfNeeded();
+      await conversations.postCaseMessage(
+        widget.report.id,
+        body,
+        visibility: visibility,
+      );
+      if (mounted) {
+        await _loadCaseMessages();
+        if (!claim) await _loadEvents();
+      }
+    } finally {
+      if (mounted && claim) {
+        // The claim succeeds independently of posting the reply.
+        await _refreshReport();
+        if (mounted) widget.onChanged?.call();
+      }
+      if (mounted) setState(() => _submitting = false);
+    }
   }
 
   Future<void> _changeStatus(
@@ -321,6 +355,11 @@ class _RiskReportDetailDialogState extends State<RiskReportDetailDialog> {
       if (!mounted) return;
       if (closeAfter) {
         await _refreshReport();
+        if (mounted) {
+          ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+            const SnackBar(content: Text(RiskReportStrings.orderActionSaved)),
+          );
+        }
       } else {
         await _loadIntervention();
       }
@@ -385,10 +424,28 @@ class _RiskReportDetailDialogState extends State<RiskReportDetailDialog> {
     final unassignedOpen =
         report.assignedTo == null && report.status == RiskStatus.open;
     final actsAsOwner = report.assignedTo == widget.currentUserId;
+    final claimOnReply = _canClaimOnReply;
+    final canReply =
+        widget.repository is RiskCaseConversationRepository &&
+        (claimOnReply || (actsAsOwner && !report.status.isClosed));
+    final hasPublicConversation =
+        report.reporterRole == RiskReporterRole.customer ||
+        report.reporterRole == RiskReporterRole.driver;
+    final guideToBody =
+        !widget.isAdmin &&
+        ((canReply && hasPublicConversation) ||
+            ((unassignedOpen || actsAsOwner) &&
+                RiskReportPolicy.hasPendingOrderWork(
+                  report,
+                  _intervention?.state,
+                )));
     final screen = MediaQuery.sizeOf(context);
+    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     final content = Material(
-      color: widget.compactWorkspace
+      color: isDark
+          ? ReviewHudColors.bgBase
+          : widget.compactWorkspace
           ? SoftMinimalismColors.background
           : widget.isAdmin
           ? AppColors.bgWarm
@@ -404,20 +461,38 @@ class _RiskReportDetailDialogState extends State<RiskReportDetailDialog> {
               await _refreshReport();
               await _loadCaseMessages();
             },
-            onClose:
-                widget.onClose ??
-                () {
-                  if (Navigator.of(context).canPop()) {
-                    Navigator.pop(context);
-                  } else {
-                    context.go('/support-risk');
-                  }
-                },
+            onClose: widget.sample
+                ? null
+                : widget.onClose ??
+                      () {
+                        if (Navigator.of(context).canPop()) {
+                          Navigator.pop(context);
+                        } else {
+                          context.go('/support-risk');
+                        }
+                      },
           ),
+          if (_error != null)
+            Semantics(
+              liveRegion: true,
+              child: Container(
+                width: double.infinity,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.xl,
+                  vertical: AppSpacing.sm,
+                ),
+                color: AppColors.error.withValues(alpha: 0.1),
+                child: Text(
+                  _error!,
+                  style: AppTextStyles.bodySmall.copyWith(
+                    color: isDark ? ReviewHudColors.red : AppColors.error,
+                  ),
+                ),
+              ),
+            ),
           Expanded(
             child: RiskReportDetailBody(
               report: report,
-              compactWorkspace: widget.compactWorkspace,
               currentUserId: widget.currentUserId,
               intervention: _intervention,
               notes: _notes,
@@ -431,13 +506,13 @@ class _RiskReportDetailDialogState extends State<RiskReportDetailDialog> {
                   _messageEvidence == null || _orderMessages == null,
               attachingEvidence: _attachingEvidence,
               onAttachEvidence: _attachMessageEvidence,
+              showOrderJourney: !widget.sample,
               caseMessages: _caseMessages,
-              canReply:
-                  report.assignedTo == widget.currentUserId &&
-                  !report.status.isClosed,
+              canReply: canReply,
+              claimOnReply: claimOnReply,
+              submitting: _submitting,
               onSendMessage: _sendCaseMessage,
               events: _events,
-              error: _error,
               onHoldBeforePickup: () => _runIntervention(
                 (commands) => commands.holdBeforePickup(
                   report.id,
@@ -454,7 +529,7 @@ class _RiskReportDetailDialogState extends State<RiskReportDetailDialog> {
                 ),
                 acceptIfNeeded: true,
               ),
-              onApproveReturn: _approveReturn,
+              onApproveReturn: widget.sample ? null : _approveReturn,
               onConfirmCustody: () => _runIntervention(
                 (commands) => commands.confirmCustodyResolved(report.id),
               ),
@@ -470,11 +545,13 @@ class _RiskReportDetailDialogState extends State<RiskReportDetailDialog> {
             ),
           ),
           RiskReportActionBar(
+            status: report.status,
             assignedToMe: actsAsOwner,
             unassigned: unassignedOpen,
             submitting: _submitting,
             transitions: transitions,
             statusLocked: statusLocked,
+            secondary: guideToBody,
             onAssign: () =>
                 _changeStatus(RiskStatus.investigating, acceptIfNeeded: true),
             canTakeOver:

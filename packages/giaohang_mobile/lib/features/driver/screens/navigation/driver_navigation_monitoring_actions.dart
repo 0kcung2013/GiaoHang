@@ -31,26 +31,6 @@ extension _DriverNavigationMonitoringActions on _DriverNavigationScreenState {
     }
   }
 
-  Future<void> _recoverMonitoringGps() async {
-    if (_usesRouteSimulation) {
-      await _publishMonitoringHeartbeat();
-    } else {
-      final position = await ref
-          .read(locationServiceProvider)
-          .getCurrentPosition();
-      if (position == null) throw StateError('LOCATION_PERMISSION_REQUIRED');
-      if (!mounted) return;
-      await _onDriverMoved(
-        LatLng(position.latitude, position.longitude),
-        source: DriverPositionSource.deviceGps,
-        gpsTimestamp: position.timestamp,
-        gpsAccuracy: position.accuracy,
-        forceSync: true,
-      );
-    }
-    if (mounted) ref.invalidate(driverMonitoringProvider(_currentOrder.id));
-  }
-
   Future<void> _handleMonitoringRelease(String? ticketId) async {
     if (_exitingForOrderCancellation || !mounted) return;
     _exitingForOrderCancellation = true;

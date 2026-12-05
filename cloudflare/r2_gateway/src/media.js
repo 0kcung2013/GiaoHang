@@ -16,6 +16,8 @@ const maximumTicketSeconds = 3600;
 const photoSetOptions = [
   { flag: "separatePickupPhoto", stage: "pickup", status: "picking_up" },
   { flag: "separateDeliveryPhoto", stage: "delivery", status: "delivering" },
+  { flag: "separateReturnPhoto", stage: "return", status: "returning" },
+  { flag: "separateReturnSignature", stage: "return_signature", status: "returning" },
 ];
 const purposePolicy = {
   order_cargo: { maxBytes: 8 * 1024 * 1024, prefix: "order-cargo" },
@@ -212,9 +214,12 @@ async function authorizeUpload(userId, body, photoSet, request, env) {
   if (body.purpose === "delivery_proof") {
     if (
       !body.contextId ||
-      !["pickup", "delivery", "return"].includes(body.stage)
+      !["pickup", "delivery", "return", "return_signature"].includes(body.stage)
     ) {
       throw httpError(400, "Delivery proof requires order and stage");
+    }
+    if (body.stage === "return_signature" && !photoSet) {
+      throw httpError(400, "Signature requires a separate immutable object");
     }
     await requireRestRow(
       `orders?id=eq.${encodeURIComponent(body.contextId)}` +

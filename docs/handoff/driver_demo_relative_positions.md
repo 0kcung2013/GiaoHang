@@ -9,19 +9,19 @@ từng phiên tài xế; không tự chuyển tài xế theo thao tác ở app k
 | Chế độ | taixe | taixe2 | taixe3 |
 |---|---|---|---|
 | Demo hiện tại, mặc định build demo | GPS hiện tại | GPS + độ lệch khoảng 160 m | GPS + độ lệch khoảng 320 m |
-| Demo TP.HCM, chọn riêng từng phiên | 10.849230, 106.747293 | 10.850616, 106.747684 | 10.852000, 106.748100 |
+| Demo TP.HCM, chọn riêng từng phiên | 10.8905489, 106.7029642 | 10.8915997, 106.703963 | 10.892724, 106.7048774 |
 
-`GeoUtils.applyCurrentPositionDriverOffset` dịch cả bố cục nhóm TP.HCM về GPS
-thiết bị: độ lệch của mỗi tài khoản là chênh lệch lat/lng với `taixe` trong
-`testDriverDemoPositions`. Vì vậy tài xế 1 giữ chính xác GPS đầu vào, khoảng
-cách giữa các tài xế tương tự nhóm TP.HCM, và điểm gốc thay đổi thì cả nhóm
-di chuyển theo. Tên tài khoản được trim và so sánh không phân biệt hoa thường.
+`GeoUtils.applyCurrentPositionDriverOffset` cộng độ lệch riêng vào GPS thiết bị.
+`taixe` giữ GPS đầu vào, `taixe2` lệch `(+0.001386, +0.000391)` và `taixe3` lệch
+`(+0.002770, +0.000807)` theo vĩ độ/kinh độ. Các độ lệch có cấu hình riêng với
+ba điểm cố định của TP.HCM. Khi GPS thiết bị thay đổi, cả nhóm di chuyển theo.
+Tên tài khoản được trim và so sánh không phân biệt hoa thường.
 Tài khoản ngoài ba email demo không nhận độ lệch.
 
 Đây là cự ly địa lý xấp xỉ tại Việt Nam, không bảo đảm điểm dịch nằm đúng tim
 đường. Phân đơn vẫn xét khoảng cách đường bộ OSRM, bán kính, GPS mới, ví, khóa
-nhận đơn và nhiệm vụ hiện có. Không sửa thứ tự xếp hạng ở backend. Nhóm TP.HCM
-giữ nguyên tọa độ và fixture thứ tự `taixe → taixe2 → taixe3` của tuyến Linh Đông.
+nhận đơn và nhiệm vụ hiện có. Ba điểm cố định ngày 2026-12-04 phục vụ tuyến
+GH-10643 theo thứ tự `taixe → taixe2 → taixe3`, xem [cách demo chuyển đơn](../driver_demo_transfer.md).
 
 ## Đồng bộ vị trí
 
@@ -59,14 +59,29 @@ Khi đổi chế độ có chủ đích và server xác nhận, marker chung chu
 
 ## Kiểm tra và khôi phục
 
+### Bản đồ kiểm tra vị trí
+
+Khi mở **Kiểm tra vị trí**, bản đồ lấy khung theo GPS thiết bị và điểm demo nếu
+cả hai khác nhau. Ghim xanh có biểu tượng định vị, ghim cam có biểu tượng xe.
+Đường nét đứt thể hiện khoảng cách thẳng giữa hai điểm. Màn hình cũng có chú
+giải dưới bản đồ.
+
+Bấm **+** hoặc **−** để đổi một mức zoom, kéo bản đồ để di chuyển và chụm hai
+ngón tay để đổi tỷ lệ. Bản web cũng hỗ trợ con lăn. Nút **Xem cả hai vị trí**
+đưa hai ghim trở lại khung nhìn. Khi chỉ có một ghim, dùng **Về vị trí GPS**.
+Các điều khiển chỉ đổi góc nhìn bản đồ. Thay đổi được nạp cùng bản Driver App
+và dùng nguồn bản đồ OpenStreetMap đã có.
+
 ### Demo trên trình duyệt
 
 Từ `apps/driver_app`, chạy
 `flutter run -d web-server --web-hostname=127.0.0.1 --web-port=8789`.
 Từ thư mục gốc, chạy `node tool/driver_browser_demo.mjs` với Node.js 22 trở lên.
 Lệnh mở cửa sổ trình duyệt riêng cho app tài xế và phát một mẫu định vị thử
-ở Linh Đông mỗi 4 giây. Có thể truyền thêm URL local, vĩ độ và kinh độ trên
-cùng dòng lệnh. Đăng nhập tài khoản demo và nhập PIN Online trong cửa sổ đó.
+ở Linh Đông mỗi 4 giây theo mặc định. Với chế độ GPS hiện tại, có thể phát mẫu
+tại điểm xuất phát mới bằng `node tool/driver_browser_demo.mjs http://127.0.0.1:8789 10.8905489 106.7029642`.
+Để trình diễn đúng ba vị trí đã đo đường bộ, chọn **Dùng vị trí demo TP.HCM**
+riêng trên từng phiên. Đăng nhập tài khoản demo và nhập PIN Online trong cửa sổ đó.
 Trong CSKH, mở **Giám sát** rồi bấm **Làm mới** để xem tài xế.
 
 Cửa sổ demo dùng hồ sơ trình duyệt tạm riêng. Khi đóng cửa sổ hoặc dừng lệnh,

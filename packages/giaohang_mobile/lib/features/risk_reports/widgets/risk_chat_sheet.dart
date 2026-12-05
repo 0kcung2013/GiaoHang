@@ -6,6 +6,7 @@ import 'package:giaohang_design/giaohang_design.dart';
 import 'package:giaohang_storage/giaohang_storage.dart';
 import 'package:giaohang_domain/giaohang_domain.dart';
 
+import '../../notifications/widgets/support_chat_bubble_scope.dart';
 import '../../order_help/controllers/support_chat_attachment_draft.dart';
 import '../../order_help/widgets/support_chat/support_chat_attachment_preview.dart';
 import '../../order_help/widgets/support_chat/support_chat_composer.dart';
@@ -56,7 +57,7 @@ class RiskChatSheet extends StatefulWidget {
 }
 
 class _RiskChatSheetState extends State<RiskChatSheet>
-    with WidgetsBindingObserver {
+    with WidgetsBindingObserver, HideSupportChatBubble<RiskChatSheet> {
   final _composer = TextEditingController();
   final _scroll = ScrollController();
   late final RiskChatController _chat;

@@ -1,6 +1,6 @@
 class TrafficDemoStrings {
   TrafficDemoStrings._();
-  static const sampleRouteLabel = 'Tuyến mẫu Linh Đông';
+  static const sampleRouteLabel = 'Tuyến mẫu ETA';
   static const sampleRouteHint =
       'Điền điểm lấy và điểm giao mẫu, giữ giờ đã chọn';
 

@@ -64,10 +64,8 @@ import '../../finance/models/driver_goods_deposit.dart';
 import '../../finance/providers/driver_goods_deposit_provider.dart';
 import '../../finance/widgets/driver_goods_deposit_panel.dart';
 import '../../../returns/models/return_redelivery_result.dart';
-import '../../monitoring/driver_monitoring_providers.dart';
 import '../../monitoring/driver_monitoring_release_actions.dart';
 import '../../monitoring/widgets/driver_monitoring_guard.dart';
-import '../../monitoring/widgets/driver_monitoring_panel.dart';
 
 part 'driver_navigation_delivery_actions.dart';
 part 'driver_navigation_location_actions.dart';
@@ -84,11 +82,13 @@ part 'driver_navigation_monitoring_actions.dart';
 class DriverNavigationScreen extends ConsumerStatefulWidget {
   final OrderModel order;
   final RiskInterventionRepository? riskInterventionRepository;
+  final bool initialShowMap;
 
   const DriverNavigationScreen({
     super.key,
     required this.order,
     this.riskInterventionRepository,
+    this.initialShowMap = false,
   });
 
   @override
@@ -419,17 +419,6 @@ class _DriverNavigationScreenState
         );
 
     final view = DriverNavigationView(
-      monitoringPanel: _authenticatedUser == null
-          ? null
-          : DriverMonitoringPanel(
-              orderId: order.id,
-              pickupArrivedAt: order.pickupArrivedAt,
-              holdingGoods:
-                  _pickupConfirmed ||
-                  order.actualPickedUpAt != null ||
-                  order.status == 'delivering',
-              onRecover: _recoverMonitoringGps,
-            ),
       onReturnCancelled: _resumeAfterReturnCancelled,
       showMapStart: _usesRouteSimulation,
       simulationRunning: _canSimulateMovement && (_simTimer?.isActive ?? false),
@@ -448,6 +437,7 @@ class _DriverNavigationScreenState
           ? _startSimulationFromMap
           : null,
       showOrderDetails: true,
+      initialShowMap: widget.initialShowMap,
       order: order,
       totalDistance: _totalDistance,
       totalDuration: _totalDuration,

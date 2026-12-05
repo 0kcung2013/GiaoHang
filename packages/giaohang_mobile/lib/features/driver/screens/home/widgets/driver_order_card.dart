@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:latlong2/latlong.dart';
 
 import 'package:giaohang_design/giaohang_design.dart';
+import 'package:giaohang_domain/giaohang_domain.dart' show OrderReturnStatus;
 import '../../../../../core/models/order_model.dart';
 import '../../../../../core/providers/customer_providers.dart';
 import '../../../../../core/providers/driver_nav_session_provider.dart';
@@ -13,6 +14,9 @@ import '../../../../../core/providers/driver_wallet_providers.dart';
 import '../../../../../core/utils/money_formatter.dart';
 import '../../../../../core/utils/order_cargo_utils.dart';
 import '../../../../../core/widgets/order_cargo_info_block.dart';
+import '../../../../returns/data/order_return_repository.dart';
+import '../../../../returns/driver_return_navigation_screen.dart';
+import '../../../../returns/models/return_redelivery_result.dart';
 import '../../../../reviews/widgets/driver_rate_customer_sheet.dart';
 import '../../navigation/driver_navigation_screen.dart';
 import '../../navigation/driver_accepted_order_screen.dart';
@@ -35,8 +39,6 @@ import '../../../offer_transfer/driver_offer_transfer_strings.dart';
 import '../../../offer_transfer/models/driver_offer_transfer_state.dart';
 import '../../../offer_transfer/widgets/driver_transfer_limit_hint.dart';
 import '../../../offer_transfer/utils/refresh_transfer_acceptance.dart';
-import '../../../monitoring/widgets/driver_monitoring_panel.dart';
-import '../../../monitoring/driver_monitoring_gps_recovery.dart';
 
 /// Card đơn hàng dùng chung cho Tổng quan và danh sách đơn của tài xế.
 ///
@@ -51,6 +53,7 @@ class DriverOrderCard extends ConsumerStatefulWidget {
     this.showCancelAction = false,
     this.showDashboardSummary = false,
     this.showOrdersSummary = false,
+    this.returnRepository,
   });
 
   final OrderModel order;
@@ -59,6 +62,7 @@ class DriverOrderCard extends ConsumerStatefulWidget {
   final bool showCancelAction;
   final bool showDashboardSummary;
   final bool showOrdersSummary;
+  final OrderReturnRepository? returnRepository;
 
   @override
   ConsumerState<DriverOrderCard> createState() => _DriverOrderCardState();
@@ -68,6 +72,7 @@ class _DriverOrderCardState extends ConsumerState<DriverOrderCard> {
   bool _isAccepting = false;
   bool _isTransferring = false;
   bool _isConfirmingTransfer = false;
+  bool _isOpeningReturn = false;
   bool get _offerActionBusy =>
       _isAccepting || _isTransferring || _isConfirmingTransfer;
 
@@ -194,17 +199,66 @@ class _DriverOrderCardState extends ConsumerState<DriverOrderCard> {
     );
   }
 
-  void _openNavigation() {
+  Future<void> _openNavigation() async {
+    final order = widget.order;
+    if (order.status == 'return_approved' || order.status == 'returning') {
+      if (_isOpeningReturn) return;
+      setState(() => _isOpeningReturn = true);
+      try {
+        final repository =
+            widget.returnRepository ?? SupabaseOrderReturnRepository();
+        final mission = await repository.fetchForOrder(order.id);
+        if (!mounted) return;
+        if (mission != null &&
+            mission.status != OrderReturnStatus.cancelled &&
+            mission.status != OrderReturnStatus.returned) {
+          final result = await Navigator.of(context).push<Object?>(
+            MaterialPageRoute<Object?>(
+              builder: (_) => DriverReturnNavigationScreen(
+                order: order,
+                mission: mission,
+                repository: repository,
+              ),
+            ),
+          );
+          if (!mounted) return;
+          final driverId = order.driverId;
+          if (driverId != null) {
+            ref.invalidate(driverOrdersProvider(driverId));
+          }
+          ref.invalidate(orderByIdProvider(order.id));
+          if (result is ReturnRedeliveryResult && mounted) {
+            _pushDeliveryNavigation(result.order);
+          }
+          return;
+        }
+      } catch (_) {
+        // Fallback sang màn điều hướng đơn nếu tạm thời chưa tải được bản ghi hoàn.
+      } finally {
+        if (mounted) setState(() => _isOpeningReturn = false);
+      }
+      if (!mounted) return;
+    }
+    _pushDeliveryNavigation(order);
+  }
+
+  void _pushDeliveryNavigation(
+    OrderModel order, {
+    bool initialShowMap = false,
+  }) {
     Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => DriverOrderCancellationGuard(
-          orderId: widget.order.id,
+          orderId: order.id,
           onCancelled: () {
             return ref
                 .read(driverNavSessionsProvider.notifier)
-                .remove(widget.order.id);
+                .remove(order.id);
           },
-          child: DriverNavigationScreen(order: widget.order),
+          child: DriverNavigationScreen(
+            order: order,
+            initialShowMap: initialShowMap,
+          ),
         ),
       ),
     );
@@ -225,22 +279,6 @@ class _DriverOrderCardState extends ConsumerState<DriverOrderCard> {
     }
   }
 
-  Widget? _monitoringPanel({bool compact = false}) {
-    final order = widget.order;
-    final driverId = order.driverId;
-    if (order.driverMonitoring == null || driverId == null) return null;
-
-    return DriverMonitoringPanel(
-      orderId: order.id,
-      pickupArrivedAt: order.pickupArrivedAt,
-      holdingGoods:
-          order.actualPickedUpAt != null || order.status == 'delivering',
-      onRecover: () =>
-          recoverDriverOrderGps(ref, orderId: order.id, userId: driverId),
-      compact: compact,
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     if (widget.order.isRecipientHeld) {
@@ -252,7 +290,6 @@ class _DriverOrderCardState extends ConsumerState<DriverOrderCard> {
       return DriverDashboardOrderCard(
         order: order,
         onContinue: _openNavigation,
-        monitoring: _monitoringPanel(compact: true),
         cancellationAction: widget.showCancelAction
             ? DriverCancelOrderAction(order: order)
             : null,
@@ -270,10 +307,6 @@ class _DriverOrderCardState extends ConsumerState<DriverOrderCard> {
         footer: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            if (_monitoringPanel() case final monitoring?) ...[
-              monitoring,
-              const SizedBox(height: AppSpacing.md),
-            ],
             DriverContinueDeliveryButton(
               status: order.status,
               onTap: _openNavigation,
@@ -361,7 +394,6 @@ class _DriverOrderCardState extends ConsumerState<DriverOrderCard> {
       );
     }
 
-    final monitoring = canContinueDelivery ? _monitoringPanel() : null;
     return Material(
       color: Colors.transparent,
       child: InkWell(
@@ -478,10 +510,6 @@ class _DriverOrderCardState extends ConsumerState<DriverOrderCard> {
                     ),
                     if (canContinueDelivery) ...[
                       const SizedBox(height: AppSpacing.lg),
-                      if (monitoring != null) ...[
-                        monitoring,
-                        const SizedBox(height: AppSpacing.md),
-                      ],
                       DriverContinueDeliveryButton(
                         status: order.status,
                         onTap: _openNavigation,

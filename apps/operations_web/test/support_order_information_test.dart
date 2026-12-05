@@ -1,12 +1,65 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:giaohang_domain/giaohang_domain.dart';
+import 'package:latlong2/latlong.dart';
+import 'package:operations_web/features/risk_reports/models/risk_journey.dart';
+import 'package:operations_web/features/risk_reports/widgets/risk_journey_map.dart';
 import 'package:operations_web/features/support/data/support_order_context_repository.dart';
+import 'package:operations_web/features/support/widgets/support_case_order_journey.dart';
 import 'package:operations_web/features/support/widgets/support_order_context.dart';
+import 'package:operations_web/features/support_orders/data/support_order_repository.dart';
+import 'package:operations_web/features/support_orders/models/support_order.dart';
 import 'package:operations_web/features/support_orders/utils/support_order_information_strings.dart';
 import 'package:operations_web/features/support_orders/widgets/support_order_information.dart';
 
+import 'support_monitoring_journey_test.dart' show JourneyTiles;
+
 void main() {
+  testWidgets('journey compares the linked order status time with its GPS', (
+    tester,
+  ) async {
+    final arrival = DateTime.utc(2026, 12, 4, 4, 5);
+    final end = arrival.add(const Duration(seconds: 10));
+    final loaded = <String>[];
+    final order = _order();
+    final repository = _JourneyOrderRepository(arrival);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SingleChildScrollView(
+            child: SupportCaseOrderJourney(
+              order: order,
+              repository: repository,
+              tileProvider: JourneyTiles(),
+              loadJourney: (orderId) async {
+                loaded.add(orderId);
+                return RiskJourney([
+                  RiskJourneyPoint(
+                    const LatLng(10.799, 106.71),
+                    arrival,
+                    'driver',
+                  ),
+                  RiskJourneyPoint(const LatLng(10.80, 106.71), end, 'driver'),
+                ]);
+              },
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(loaded, [order.id]);
+    expect(repository.loaded, [order.id]);
+    final map = find.byType(RiskJourneyMap);
+    expect(tester.widget<RiskJourneyMap>(map).eventTime, end);
+    final event = find.text('Đã đến điểm giao để xác minh');
+    await tester.ensureVisible(event);
+    await tester.tap(event);
+    await tester.pumpAndSettle();
+    expect(tester.widget<RiskJourneyMap>(map).eventTime, arrival);
+    expect(tester.takeException(), isNull);
+  });
+
   test(
     'shared snapshot keeps cargo, contacts, payments and current-driver ETA',
     () {
@@ -184,6 +237,24 @@ void main() {
       findsOneWidget,
     );
   });
+}
+
+class _JourneyOrderRepository extends Fake implements SupportOrderRepository {
+  _JourneyOrderRepository(this.arrival);
+  final DateTime arrival;
+  final loaded = <String>[];
+
+  @override
+  Future<List<SupportOrderStatusLog>> fetchStatusLogs(String orderId) async {
+    loaded.add(orderId);
+    return [
+      SupportOrderStatusLog.fromJson({
+        'status': 'delivering',
+        'title': 'Đã đến điểm giao để xác minh',
+        'created_at': arrival.toIso8601String(),
+      }),
+    ];
+  }
 }
 
 RiskOrderSummary _order() => RiskOrderSummary.fromJson({

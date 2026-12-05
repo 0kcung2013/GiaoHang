@@ -30,6 +30,7 @@ Future<RiskReportSubmissionResult?> showRiskReportSheet(
   RiskCategory? initialCategory,
   double? initialLatitude,
   double? initialLongitude,
+  List<String> initialMessageIds = const [],
   ParticipantRiskReportRepository? repository,
 }) {
   return showModalBottomSheet<RiskReportSubmissionResult>(
@@ -44,6 +45,7 @@ Future<RiskReportSubmissionResult?> showRiskReportSheet(
       initialCategory: initialCategory,
       initialLatitude: initialLatitude,
       initialLongitude: initialLongitude,
+      initialMessageIds: initialMessageIds,
       repository: repository ?? SupabaseParticipantRiskReportRepository(),
     ),
   );
@@ -57,6 +59,7 @@ class RiskReportSheet extends StatefulWidget {
     this.initialCategory,
     this.initialLatitude,
     this.initialLongitude,
+    this.initialMessageIds = const [],
     super.key,
   });
 
@@ -66,6 +69,7 @@ class RiskReportSheet extends StatefulWidget {
   final RiskCategory? initialCategory;
   final double? initialLatitude;
   final double? initialLongitude;
+  final List<String> initialMessageIds;
 
   @override
   State<RiskReportSheet> createState() => _RiskReportSheetState();
@@ -103,6 +107,7 @@ class _RiskReportSheetState extends State<RiskReportSheet> {
             widget.order.id,
           )).canReport,
     );
+    _controller.setMessageIds(widget.initialMessageIds);
     final initialCategory = widget.initialCategory;
     if (initialCategory != null &&
         riskOptionFor(
@@ -169,6 +174,18 @@ class _RiskReportSheetState extends State<RiskReportSheet> {
                         ? null
                         : () => Navigator.pop(context),
                   ),
+                  if (state.messageIds.isNotEmpty)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppSpacing.screenH,
+                      ),
+                      child: Text(
+                        RiskReportStrings.linkedMessages(
+                          state.messageIds.length,
+                        ),
+                        style: AppTextStyles.labelMedium,
+                      ),
+                    ),
                   Expanded(
                     child: SingleChildScrollView(
                       padding: const EdgeInsets.fromLTRB(
@@ -245,6 +262,7 @@ class _RiskReportSheetState extends State<RiskReportSheet> {
         onDescriptionChanged: _controller.setDescription,
         onPickPhotos: _pickPhotos,
         onCaptureLocation: _captureLocation,
+        onRemovePhoto: _removePhotoAt,
       );
     }
     return RiskReviewStep(
@@ -252,10 +270,20 @@ class _RiskReportSheetState extends State<RiskReportSheet> {
       option: riskOptionFor(widget.role, state.category),
       description: state.description,
       photoCount: state.photos.length,
+      photos: state.photos,
       hasLocation: state.latitude != null,
       locationAddress: state.locationAddress,
       requestsRecipientReturn: _controller.requestsRecipientReturn,
     );
+  }
+
+  void _removePhotoAt(int index) {
+    final photos = _controller.state.photos;
+    if (index < 0 || index >= photos.length) return;
+    _controller.setPhotos([
+      for (var i = 0; i < photos.length; i++)
+        if (i != index) photos[i],
+    ]);
   }
 
   Future<void> _pickPhotos() async {

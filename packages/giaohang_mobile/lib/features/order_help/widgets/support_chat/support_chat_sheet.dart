@@ -6,6 +6,7 @@ import 'package:giaohang_design/giaohang_design.dart';
 import 'package:giaohang_domain/giaohang_domain.dart';
 import 'package:giaohang_storage/giaohang_storage.dart';
 
+import '../../../notifications/widgets/support_chat_bubble_scope.dart';
 import '../../controllers/support_chat_attachment_draft.dart';
 import '../../data/customer_support_ticket_repository.dart';
 import '../../utils/order_help_ui.dart';
@@ -14,6 +15,7 @@ import 'support_chat_composer.dart';
 import 'support_chat_header.dart';
 import 'support_chat_messages.dart';
 import 'support_chat_attachment_preview.dart';
+import 'support_chat_queue_status.dart';
 
 Future<SupportTicket?> showParticipantSupportChatSheet(
   BuildContext context, {
@@ -59,6 +61,7 @@ class SupportChatSheet extends StatefulWidget {
     this.embedded = false,
     this.initialBody,
     this.contextMarker,
+    this.onNewRequest,
     super.key,
   });
 
@@ -73,12 +76,14 @@ class SupportChatSheet extends StatefulWidget {
   final SupportChatAttachmentDraft? attachmentDraft;
   final bool embedded;
   final String? initialBody, contextMarker;
+  final VoidCallback? onNewRequest;
 
   @override
   State<SupportChatSheet> createState() => _SupportChatSheetState();
 }
 
-class _SupportChatSheetState extends State<SupportChatSheet> {
+class _SupportChatSheetState extends State<SupportChatSheet>
+    with HideSupportChatBubble<SupportChatSheet> {
   final _composerController = TextEditingController();
   final _scrollController = ScrollController();
   late final SupportChatAttachmentDraft _attachments;
@@ -95,7 +100,6 @@ class _SupportChatSheetState extends State<SupportChatSheet> {
   bool _sending = false;
   bool _connected = false;
   bool _streamFailed = false;
-  bool _reopening = false;
   int _messageRevision = 0;
 
   ParticipantSupportConversationRepository? get _conversations {
@@ -255,7 +259,9 @@ class _SupportChatSheetState extends State<SupportChatSheet> {
   }
 
   Future<void> _pickImages() async {
-    if (_sending || _selectingImages) return;
+    if (_sending || _selectingImages || (_ticket?.status.isClosed ?? false)) {
+      return;
+    }
     setState(() {
       _selectingImages = true;
       _error = null;
@@ -278,16 +284,12 @@ class _SupportChatSheetState extends State<SupportChatSheet> {
 
   Future<void> _send() async {
     var body = _composerController.text.trim();
-    if (_sending || _selectingImages) return;
+    if (_sending || _selectingImages || (_ticket?.status.isClosed ?? false)) {
+      return;
+    }
     if (body.isEmpty) {
       if (_attachments.images.isEmpty) return;
       body = CaseMessageContent.imageLabel;
-    }
-    if (widget.requesterRole != 'driver' &&
-        _reopening &&
-        (body.length < 3 || body.length > 3900)) {
-      setState(() => _error = 'Nêu vấn đề cần hỗ trợ tiếp bằng 3–3900 ký tự.');
-      return;
     }
     if (widget.requesterRole != 'driver' &&
         _ticket == null &&
@@ -310,10 +312,9 @@ class _SupportChatSheetState extends State<SupportChatSheet> {
 
     try {
       final images = await _attachments.upload();
-      if (!mounted) return;
+      if (!mounted || (_ticket?.status.isClosed ?? false)) return;
       body = CaseMessageContent(text: body, images: images).encode();
-      final maxLength = _reopening ? 3900 : 4000;
-      if (widget.requesterRole != 'driver' && body.length > maxLength) {
+      if (widget.requesterRole != 'driver' && body.length > 4000) {
         throw const CustomerSupportTicketException(
           'Tin nhắn kèm ảnh quá dài. Hãy rút gọn nội dung hoặc bớt ảnh.',
         );
@@ -321,19 +322,7 @@ class _SupportChatSheetState extends State<SupportChatSheet> {
       setState(() => _pendingBody = body);
       _composerController.clear();
       _scrollToBottom();
-      if (_reopening && _ticket != null) {
-        final repository = widget.repository;
-        if (repository is! ParticipantSupportReopenRepository) return;
-        final ticket = await (repository as ParticipantSupportReopenRepository)
-            .reopen(_ticket!.id, body);
-        if (!mounted) return;
-        setState(() {
-          _ticket = ticket;
-          _reopening = false;
-          _pendingBody = null;
-        });
-        await _connectToTicket();
-      } else if (_ticket == null) {
+      if (_ticket == null) {
         final ticket = await widget.repository.create(
           SupportTicketDraft(
             requesterId: widget.requesterId,
@@ -442,9 +431,14 @@ class _SupportChatSheetState extends State<SupportChatSheet> {
   void _close() => Navigator.pop(context, _ticket);
 
   String get _connectionLabel {
-    if (_ticket == null) return 'Gửi yêu cầu để CSKH tiếp nhận';
+    final ticket = _ticket;
+    if (ticket == null) return 'Gửi yêu cầu để CSKH tiếp nhận';
     if (_streamFailed) return 'Mất kết nối · Chạm để thử lại';
-    if (_connected) return 'Đã đồng bộ hội thoại';
+    if (_connected) {
+      return ticket.assignedTo != null && !ticket.status.isClosed
+          ? OrderHelpStrings.supportAgentConnected
+          : 'Đã đồng bộ hội thoại';
+    }
     return 'Đang chờ cập nhật · Chạm để tải lại';
   }
 
@@ -466,6 +460,12 @@ class _SupportChatSheetState extends State<SupportChatSheet> {
     final statusColor = ticket == null
         ? MobileUiStyle.of(context).info
         : OrderHelpUi.supportStatusColor(ticket.status);
+    final awaitingStaff =
+        ticket != null &&
+        ticket.status == SupportTicketStatus.open &&
+        ticket.assignedTo == null &&
+        !ticket.isAutomaticMonitoringNotice;
+    final repository = widget.repository;
     final keyboard = MediaQuery.viewInsetsOf(context).bottom;
 
     return Padding(
@@ -491,6 +491,16 @@ class _SupportChatSheetState extends State<SupportChatSheet> {
                   showSubject: widget.requesterRole != 'driver',
                   statusLabel: statusLabel,
                   statusColor: statusColor,
+                  statusOverride: awaitingStaff
+                      ? SupportChatQueueStatus(
+                          key: ValueKey(ticket.id),
+                          ticketId: ticket.id,
+                          repository:
+                              repository is ParticipantSupportQueueRepository
+                              ? repository as ParticipantSupportQueueRepository
+                              : null,
+                        )
+                      : null,
                   onClose: _close,
                   onRetry: ticket != null
                       ? () => unawaited(_connectToTicket())
@@ -521,12 +531,8 @@ class _SupportChatSheetState extends State<SupportChatSheet> {
                       controller: _composerController,
                       sending: _sending || _selectingImages,
                       started: ticket != null || widget.orderId == null,
-                      closed: !_reopening && (ticket?.status.isClosed ?? false),
-                      onReopen:
-                          widget.repository
-                              is ParticipantSupportReopenRepository
-                          ? () => setState(() => _reopening = true)
-                          : null,
+                      closed: ticket?.status.isClosed ?? false,
+                      onNewRequest: widget.onNewRequest,
                       error: _error,
                       unrestricted: widget.requesterRole == 'driver',
                       onSend: _send,
@@ -542,13 +548,6 @@ class _SupportChatSheetState extends State<SupportChatSheet> {
                     ),
                   ),
                 ),
-                if (_reopening)
-                  TextButton(
-                    onPressed: _sending
-                        ? null
-                        : () => setState(() => _reopening = false),
-                    child: const Text('Hủy mở lại yêu cầu'),
-                  ),
               ],
             ),
           ),

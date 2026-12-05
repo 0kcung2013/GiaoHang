@@ -1,14 +1,83 @@
 import 'package:flutter/material.dart';
-import '../../widgets/driver_ui_tokens.dart';
 import 'package:giaohang_design/giaohang_design.dart';
 import 'package:giaohang_domain/giaohang_domain.dart';
 
 import '../../../../../core/models/order_model.dart';
 import '../../../../order_help/data/customer_support_ticket_repository.dart';
-import '../../../../risk_reports/widgets/risk_report_sheet.dart';
+import '../../../../risk_reports/data/participant_risk_report_query_repository.dart';
+import '../../../../risk_reports/models/participant_risk_report_summary.dart';
 import '../../../../risk_reports/utils/risk_report_strings.dart';
+import '../../../../risk_reports/widgets/risk_chat_sheet.dart';
+import '../../../../risk_reports/widgets/risk_report_sheet.dart';
+import '../../widgets/driver_ui_tokens.dart';
 import 'driver_risk_action.dart';
 import 'driver_support_action.dart';
+
+Future<void> openDriverHelpMenuSheet(
+  BuildContext context, {
+  required OrderModel order,
+  double? initialLatitude,
+  double? initialLongitude,
+  ParticipantSupportTicketRepository? supportRepository,
+}) async {
+  ParticipantRiskReportSummary? activeRiskReport;
+  final driverId = order.driverId;
+  if (driverId != null) {
+    try {
+      final reports = await SupabaseParticipantRiskReportQueryRepository()
+          .fetchForOrder(order.id);
+      activeRiskReport = reports
+          .where((item) => !item.status.isClosed)
+          .firstOrNull;
+    } catch (_) {
+      // Isolated widget tests or temporary offline state.
+    }
+  }
+  if (!context.mounted) return;
+
+  final choice = await showModalBottomSheet<_DriverHelpChoice>(
+    context: context,
+    backgroundColor: DriverColors.bgCard,
+    shape: const RoundedRectangleBorder(borderRadius: DriverRadius.xl2),
+    builder: (sheetContext) => _DriverHelpActionSheet(
+      canContactSupport: order.driverId != null,
+      canReportRisk: order.status != 'delivered' && order.status != 'returned',
+      activeRiskReport: activeRiskReport,
+    ),
+  );
+  if (choice == null || !context.mounted) return;
+
+  switch (choice) {
+    case _DriverHelpChoice.activeRiskChat:
+      if (activeRiskReport != null && driverId != null) {
+        final repo = SupabaseParticipantRiskReportQueryRepository();
+        await showParticipantRiskChatSheet(
+          context,
+          report: activeRiskReport,
+          requesterId: driverId,
+          orderCode: order.trackingCode,
+          repository: repo,
+        );
+      }
+      break;
+    case _DriverHelpChoice.support:
+      await showDriverSupportFlow(
+        context,
+        order: order,
+        repository: supportRepository,
+      );
+      break;
+    case _DriverHelpChoice.risk:
+      await showRiskReportSheet(
+        context,
+        order: order,
+        role: RiskReporterRole.driver,
+        initialLatitude: initialLatitude,
+        initialLongitude: initialLongitude,
+      );
+      break;
+  }
+}
 
 class DriverHelpActions extends StatelessWidget {
   const DriverHelpActions({
@@ -60,7 +129,7 @@ class DriverHelpActions extends StatelessWidget {
   }
 }
 
-enum _DriverHelpChoice { support, risk }
+enum _DriverHelpChoice { activeRiskChat, support, risk }
 
 class _CollapsedDriverHelpActions extends StatelessWidget {
   const _CollapsedDriverHelpActions({
@@ -75,39 +144,6 @@ class _CollapsedDriverHelpActions extends StatelessWidget {
   final double? initialLongitude;
   final ParticipantSupportTicketRepository? supportRepository;
 
-  Future<void> _openActions(BuildContext context) async {
-    final choice = await showModalBottomSheet<_DriverHelpChoice>(
-      context: context,
-      backgroundColor: DriverColors.bgCard,
-      shape: const RoundedRectangleBorder(borderRadius: DriverRadius.xl2),
-      builder: (sheetContext) => _DriverHelpActionSheet(
-        canContactSupport: order.driverId != null,
-        canReportRisk:
-            order.status != 'delivered' && order.status != 'returned',
-      ),
-    );
-    if (choice == null || !context.mounted) return;
-
-    switch (choice) {
-      case _DriverHelpChoice.support:
-        await showDriverSupportFlow(
-          context,
-          order: order,
-          repository: supportRepository,
-        );
-        break;
-      case _DriverHelpChoice.risk:
-        await showRiskReportSheet(
-          context,
-          order: order,
-          role: RiskReporterRole.driver,
-          initialLatitude: initialLatitude,
-          initialLongitude: initialLongitude,
-        );
-        break;
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     return Semantics(
@@ -120,7 +156,13 @@ class _CollapsedDriverHelpActions extends StatelessWidget {
         shadowColor: DriverColors.primary.withValues(alpha: 0.2),
         child: IconButton(
           key: const Key('driver-help-menu-button'),
-          onPressed: () => _openActions(context),
+          onPressed: () => openDriverHelpMenuSheet(
+            context,
+            order: order,
+            initialLatitude: initialLatitude,
+            initialLongitude: initialLongitude,
+            supportRepository: supportRepository,
+          ),
           tooltip: 'Hỗ trợ và sự cố',
           icon: const Icon(
             Icons.headset_mic_rounded,
@@ -137,10 +179,12 @@ class _DriverHelpActionSheet extends StatelessWidget {
   const _DriverHelpActionSheet({
     required this.canContactSupport,
     required this.canReportRisk,
+    this.activeRiskReport,
   });
 
   final bool canContactSupport;
   final bool canReportRisk;
+  final ParticipantRiskReportSummary? activeRiskReport;
 
   @override
   Widget build(BuildContext context) {
@@ -170,6 +214,18 @@ class _DriverHelpActionSheet extends StatelessWidget {
             const SizedBox(height: AppSpacing.lg),
             Text('Hỗ trợ chuyến đi', style: AppTextStyles.headingMedium),
             const SizedBox(height: AppSpacing.md),
+            if (activeRiskReport != null) ...[
+              _DriverHelpActionTile(
+                key: const Key('driver-help-active-risk-chat-option'),
+                icon: Icons.mark_chat_unread_rounded,
+                iconColor: DriverColors.accent,
+                title: 'Trao đổi báo cáo đang xử lý',
+                subtitle: activeRiskReport!.title,
+                onTap: () =>
+                    Navigator.pop(context, _DriverHelpChoice.activeRiskChat),
+              ),
+              const SizedBox(height: AppSpacing.sm),
+            ],
             _DriverHelpActionTile(
               key: const Key('driver-help-support-option'),
               icon: Icons.support_agent_rounded,

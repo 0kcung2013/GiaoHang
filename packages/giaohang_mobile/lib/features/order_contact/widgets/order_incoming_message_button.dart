@@ -12,6 +12,9 @@ class OrderIncomingMessageButton extends StatefulWidget {
     required this.onPressed,
     required this.semanticLabel,
     required this.tooltip,
+    this.icon = Icons.chat_bubble_rounded,
+    this.backgroundColor,
+    this.onDismissed,
   });
 
   final Key buttonKey;
@@ -19,6 +22,9 @@ class OrderIncomingMessageButton extends StatefulWidget {
   final VoidCallback onPressed;
   final String semanticLabel;
   final String tooltip;
+  final IconData icon;
+  final Color? backgroundColor;
+  final VoidCallback? onDismissed;
 
   @override
   State<OrderIncomingMessageButton> createState() =>
@@ -61,6 +67,7 @@ class _OrderIncomingMessageButtonState
                 onWillAcceptWithDetails: (_) => true,
                 onAcceptWithDetails: (_) {
                   if (mounted) setState(() => _dismissed = true);
+                  widget.onDismissed?.call();
                 },
                 builder: (context, candidates, _) {
                   final highlighted = candidates.isNotEmpty;
@@ -141,6 +148,8 @@ class _OrderIncomingMessageButtonState
           type: MaterialType.transparency,
           child: _MessageBubble(
             unreadCount: widget.unreadCount,
+            icon: widget.icon,
+            backgroundColor: widget.backgroundColor,
             dragging: true,
           ),
         ),
@@ -149,6 +158,8 @@ class _OrderIncomingMessageButtonState
           child: _MessageBubble(
             buttonKey: widget.buttonKey,
             unreadCount: widget.unreadCount,
+            icon: widget.icon,
+            backgroundColor: widget.backgroundColor,
             onPressed: widget.onPressed,
             tooltip: widget.tooltip,
           ),
@@ -156,6 +167,8 @@ class _OrderIncomingMessageButtonState
         child: _MessageBubble(
           buttonKey: widget.buttonKey,
           unreadCount: widget.unreadCount,
+          icon: widget.icon,
+          backgroundColor: widget.backgroundColor,
           onPressed: widget.onPressed,
           tooltip: widget.tooltip,
         ),
@@ -167,6 +180,8 @@ class _OrderIncomingMessageButtonState
 class _MessageBubble extends StatelessWidget {
   const _MessageBubble({
     required this.unreadCount,
+    required this.icon,
+    this.backgroundColor,
     this.buttonKey,
     this.onPressed,
     this.tooltip,
@@ -174,6 +189,8 @@ class _MessageBubble extends StatelessWidget {
   });
 
   final int unreadCount;
+  final IconData icon;
+  final Color? backgroundColor;
   final Key? buttonKey;
   final VoidCallback? onPressed;
   final String? tooltip;
@@ -181,6 +198,11 @@ class _MessageBubble extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final style = MobileUiStyle.of(context);
+    final bubbleColor = backgroundColor ?? style.accent;
+    final iconColor = backgroundColor == null
+        ? style.textOnAccent
+        : style.textOnDark;
     final badgeLabel = unreadCount > 99 ? '99+' : '$unreadCount';
     return Semantics(
       excludeSemantics: dragging,
@@ -188,12 +210,10 @@ class _MessageBubble extends StatelessWidget {
         clipBehavior: Clip.none,
         children: [
           Material(
-            color: MobileUiStyle.of(context).accent,
+            color: bubbleColor,
             shape: const CircleBorder(),
             elevation: 5,
-            shadowColor: MobileUiStyle.of(
-              context,
-            ).primary.withValues(alpha: 0.28),
+            shadowColor: style.primary.withValues(alpha: 0.28),
             child: InkWell(
               key: buttonKey,
               onTap: dragging ? null : onPressed,
@@ -201,18 +221,10 @@ class _MessageBubble extends StatelessWidget {
               child: SizedBox.square(
                 dimension: 56,
                 child: tooltip == null || dragging
-                    ? Icon(
-                        Icons.chat_bubble_rounded,
-                        color: MobileUiStyle.of(context).textOnAccent,
-                        size: 27,
-                      )
+                    ? Icon(icon, color: iconColor, size: 27)
                     : Tooltip(
                         message: tooltip!,
-                        child: Icon(
-                          Icons.chat_bubble_rounded,
-                          color: MobileUiStyle.of(context).textOnAccent,
-                          size: 27,
-                        ),
+                        child: Icon(icon, color: iconColor, size: 27),
                       ),
               ),
             ),

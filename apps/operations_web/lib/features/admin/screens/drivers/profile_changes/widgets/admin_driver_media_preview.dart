@@ -85,7 +85,7 @@ class _AdminDriverMediaPreviewState extends State<AdminDriverMediaPreview> {
                   'Chưa có ảnh',
                   textAlign: TextAlign.center,
                   style: AppTextStyles.labelSmall.copyWith(
-                    color: AppColors.textMuted,
+                    color: AppColors.textSecondary,
                   ),
                 ),
               ),

@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:giaohang_design/giaohang_design.dart';
 
+import '../../support_reviews/twin/review_hud_theme.dart';
 import '../models/support_ticket.dart';
 import 'support_live_composer.dart';
 import 'support_live_messages.dart';
+import 'support_work_theme.dart';
 
 typedef SupportMessageSender =
     Future<void> Function(String body, CaseMessageVisibility visibility);
@@ -123,9 +125,13 @@ class _SupportLiveConversationState extends State<SupportLiveConversation> {
 
   @override
   Widget build(BuildContext context) {
+    final darkHud =
+        widget.workQueue || Theme.of(context).brightness == Brightness.dark;
     return ColoredBox(
       color: widget.workQueue
-          ? SoftMinimalismColors.background
+          ? SupportWorkColors.panel
+          : darkHud
+          ? ReviewHudColors.bgBase
           : AppColors.bgLight,
       child: LayoutBuilder(
         builder: (context, constraints) {
@@ -144,7 +150,14 @@ class _SupportLiveConversationState extends State<SupportLiveConversation> {
                 SizedBox(height: widget.workQueue ? 120 : 220, child: messages)
               else
                 Expanded(child: messages),
-              const Divider(height: 1, color: AppColors.border),
+              Divider(
+                height: 1,
+                color: widget.workQueue
+                    ? SupportWorkColors.border
+                    : darkHud
+                    ? ReviewHudColors.border
+                    : AppColors.border,
+              ),
               if (_canCompose)
                 SupportLiveComposer(
                   workQueue: widget.workQueue,
@@ -162,7 +175,10 @@ class _SupportLiveConversationState extends State<SupportLiveConversation> {
                   onSend: _send,
                 )
               else
-                SupportReplyLocked(message: widget.lockedMessage),
+                SupportReplyLocked(
+                  message: widget.lockedMessage,
+                  darkHud: darkHud,
+                ),
             ],
           );
           return compact ? SingleChildScrollView(child: content) : content;

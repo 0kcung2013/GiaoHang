@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:giaohang_mobile/features/returns/utils/return_navigation_strings.dart';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:ui' as ui;
@@ -6,8 +7,8 @@ import 'dart:ui' as ui;
 import 'package:giaohang_mobile/core/location/driver_location_producer_policy.dart';
 import 'package:giaohang_mobile/core/location/location_ingest_service.dart';
 import 'package:giaohang_mobile/core/models/order_model.dart';
-import 'package:giaohang_mobile/core/models/delivery_proof_model.dart';
-import 'package:giaohang_mobile/core/services/delivery_proof_service.dart';
+import 'package:giaohang_mobile/features/returns/data/return_proof_service.dart';
+import 'package:giaohang_mobile/features/returns/widgets/return_signature_pad.dart';
 import 'package:giaohang_mobile/core/services/delivery_proof_watermark_service.dart';
 import 'package:giaohang_mobile/core/providers/customer_providers.dart';
 import 'package:giaohang_mobile/core/providers/driver_nav_session_provider.dart';
@@ -80,6 +81,12 @@ void main() {
         .setMockMessageHandler('flutter/assets', null),
   );
   for (final scenario in [
+    (
+      name: 'start failure can retry',
+      restart: false,
+      staleProfile: false,
+      visitDelivery: false,
+    ),
     (
       name: 'cached profile',
       restart: false,
@@ -190,6 +197,7 @@ void main() {
         addTearDown(transport.close);
         final repository = _Repository(
           failCancellation: scenario.name == 'delayed position sync',
+          failStartOnce: scenario.name == 'start failure can retry',
         );
         final proof = _ReturnProof();
         ReturnRedeliveryResult? redelivery;
@@ -197,7 +205,9 @@ void main() {
         await http.runWithClient(() async {
           Future<void> mount() async {
             final startsApproved =
-                scenario.name == 'cached profile' && firstMount;
+                (scenario.name == 'cached profile' ||
+                    scenario.name == 'start failure can retry') &&
+                firstMount;
             firstMount = false;
             await tester.pumpWidget(
               UncontrolledProviderScope(
@@ -270,27 +280,58 @@ void main() {
             () => container.read(driverNavSessionsProvider.notifier).ready,
           );
           await mount();
-          if (tester
-              .widget<ReturnBottomPanel>(find.byType(ReturnBottomPanel))
-              .mission
-              .canStart) {
-            await tester.drag(
-              find.byKey(const Key('return-primary-action')),
-              const Offset(500, 0),
+          if (scenario.name == 'start failure can retry') {
+            final failed = tester.widget<ReturnBottomPanel>(
+              find.byType(ReturnBottomPanel),
             );
-            await tester.pump(const Duration(milliseconds: 350));
+            expect(failed.error, ReturnNavigationStrings.startReturnError);
             expect(
               tester
-                  .widget<ReturnBottomPanel>(find.byType(ReturnBottomPanel))
-                  .mission
-                  .status,
-              OrderReturnStatus.returning,
+                  .widget<DriverSwipeAction>(
+                    find.byKey(const Key('return-primary-action')),
+                  )
+                  .onCompleted,
+              isNull,
             );
+            failed.onRefresh();
+            for (var tick = 0; tick < 10; tick++) {
+              await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+              await tester.pump(const Duration(milliseconds: 1));
+              if (!tester
+                  .widget<ReturnBottomPanel>(find.byType(ReturnBottomPanel))
+                  .loading) {
+                break;
+              }
+            }
+            expect(repository.starts, 2);
           }
+          expect(
+            tester
+                .widget<ReturnBottomPanel>(find.byType(ReturnBottomPanel))
+                .mission
+                .status,
+            OrderReturnStatus.returning,
+          );
+          expect(
+            repository.starts,
+            scenario.name == 'start failure can retry'
+                ? 2
+                : scenario.name == 'cached profile'
+                ? 1
+                : 0,
+          );
+          expect(
+            tester
+                .widget<DriverSwipeAction>(
+                  find.byKey(const Key('return-primary-action')),
+                )
+                .label,
+            ReturnNavigationStrings.swipeConfirmHandoff,
+          );
           // Niêm phong hành vi mới: mount/chờ/mở MAP không tự chạy GPS.
           expect(find.byType(ReturnNavigationMap), findsNothing);
-          expect(find.text('Lấy'), findsOneWidget);
-          expect(find.text('Giao'), findsOneWidget);
+          expect(find.byKey(const Key('return-pickup-tab')), findsOneWidget);
+          expect(find.byKey(const Key('return-delivery-tab')), findsOneWidget);
           await tester.pump(const Duration(seconds: 3));
           expect(persistedPosition, _origin);
           await tester.ensureVisible(find.byKey(const Key('return-open-map')));
@@ -424,13 +465,10 @@ void main() {
           await tester.tap(find.byKey(const Key('return-delivery-tab')));
           await tester.pump();
           expect(
-            tester
-                .widget<DriverSwipeAction>(
-                  find.byKey(const Key('return-delivery-disabled')),
-                )
-                .onCompleted,
-            isNull,
+            find.byKey(const Key('return-delivery-disabled')),
+            findsNothing,
           );
+          expect(find.byType(DriverSwipeAction), findsOneWidget);
           if (scenario.name.startsWith('complete return')) {
             await tester.ensureVisible(
               find.byKey(const Key('return-pickup-tab')),
@@ -442,22 +480,19 @@ void main() {
                 .onAction();
             await tester.pumpAndSettle();
             expect(find.byType(CheckboxListTile), findsNothing);
-            final confirm = find.byKey(const Key('confirm-order-return'));
-            final receiver = find.byKey(const Key('return-receiver-name'));
-            await tester.ensureVisible(receiver);
-            await tester.enterText(receiver, 'Người gửi');
-            await tester.ensureVisible(confirm);
-            await tester.tap(confirm);
+            final next = find.byKey(const Key('return-proof-next'));
+            await tester.ensureVisible(next);
+            await tester.tap(next);
             await tester.pumpAndSettle();
             expect(
-              find.text('Nhập tên người tiếp nhận và chụp ảnh kiện hàng.'),
+              find.text('Chụp từ 1 đến 5 ảnh kiện hàng tại điểm hoàn.'),
               findsOneWidget,
             );
             tester
                 .widget<DriverProofPhotoField>(
                   find.byType(DriverProofPhotoField),
                 )
-                .onChanged!(
+                .onPhotosChanged!([
               DeliveryProofCapture(
                 image: XFile.fromData(
                   Uint8List.fromList([1]),
@@ -471,10 +506,26 @@ void main() {
                 ),
                 address: 'Điểm trả hàng',
               ),
-            );
+            ]);
             await tester.pump();
+            await tester.tap(next);
+            await tester.pumpAndSettle();
+            final receiver = find.byKey(const Key('return-receiver-name'));
+            await tester.ensureVisible(receiver);
+            await tester.enterText(receiver, 'Người gửi');
+            tester
+                .widget<ReturnSignaturePad>(find.byType(ReturnSignaturePad))
+                .onChanged(
+                  const ReturnSignature([
+                    [Offset(.1, .3), Offset(.5, .8), Offset(.9, .2)],
+                  ]),
+                );
+            final confirm = find.byKey(const Key('confirm-order-return'));
             await tester.ensureVisible(confirm);
             await tester.tap(confirm);
+            await tester.runAsync(() async {
+              await Future<void>.delayed(const Duration(milliseconds: 100));
+            });
             await tester.pumpAndSettle();
             expect(
               find.text('Hoàn đơn thành công'),
@@ -483,7 +534,7 @@ void main() {
                   '${tester.widget<ReturnBottomPanel>(find.byType(ReturnBottomPanel)).error}; proof=${proof.submissions}; confirmations=${repository.confirmations}',
             );
             expect(proof.submissions, 1);
-            expect(repository.confirmations, 1);
+            expect(repository.confirmations, 0);
             expect(
               container.read(driverNavSessionsProvider).containsKey(_order.id),
               isFalse,
@@ -566,9 +617,11 @@ class _Realtime extends RealtimeService {
 
 class _Repository
     implements OrderReturnRepository, OrderReturnRedeliveryRepository {
-  _Repository({this.failCancellation = false});
+  _Repository({this.failCancellation = false, this.failStartOnce = false});
+  final bool failStartOnce;
   final bool failCancellation;
   int confirmations = 0;
+  int starts = 0;
   @override
   Future<bool> canCancelReturn(String orderId) async => true;
   @override
@@ -588,7 +641,12 @@ class _Repository
   @override
   Stream<OrderReturn?> watchForOrder(String id) => Stream.value(_mission);
   @override
-  Future<OrderReturn> startReturn(String id) async => _mission;
+  Future<OrderReturn> startReturn(String id) async {
+    starts++;
+    if (failStartOnce && starts == 1) throw StateError('offline');
+    return _mission;
+  }
+
   @override
   Future<OrderReturn> confirmReturn({
     required String orderId,
@@ -605,35 +663,33 @@ class _Repository
   }
 }
 
-class _ReturnProof implements DeliveryProofService {
+class _ReturnProof implements ReturnProofService {
   int submissions = 0;
   @override
-  Future<DeliveryProofModel> submitProof({
+  Future<OrderReturn> complete({
     required String orderId,
-    required String driverId,
-    required DeliveryProofStage stage,
-    required XFile image,
-    DateTime? capturedAt,
-    double? capturedLat,
-    double? capturedLng,
+    required List<DeliveryProofCapture> photos,
+    required XFile signature,
+    required String receiverName,
+    required Map<XFile, String> uploaded,
+    String? note,
   }) async {
-    expectSync(stage, DeliveryProofStage.returnHandoff);
+    expectSync(receiverName, 'Người gửi');
+    expectSync(photos.length, 1);
+    expectSync(await signature.readAsBytes(), isNotEmpty);
     expectSync(
       const Distance(roundResult: false)(
-        LatLng(capturedLat!, capturedLng!),
+        LatLng(photos.first.location.latitude, photos.first.location.longitude),
         _destination,
       ),
       lessThanOrEqualTo(150),
     );
     submissions++;
-    return DeliveryProofModel(
-      id: 'return-proof',
-      orderId: orderId,
-      driverId: driverId,
-      stage: stage,
-      storagePath: 'return.png',
-      capturedAt: capturedAt!,
-    );
+    return OrderReturn.fromJson({
+      ..._mission.toJson(),
+      'status': 'returned',
+      'fee_status': 'settled',
+    });
   }
 
   @override

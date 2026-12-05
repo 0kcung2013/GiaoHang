@@ -4,6 +4,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../risk_reports/data/risk_report_repository.dart';
 import '../../risk_reports/dialogs/risk_report_detail_dialog.dart';
+import '../../support_reviews/twin/review_hud_theme.dart';
 import '../data/support_ticket_repository.dart';
 import '../dialogs/support_ticket_detail_dialog.dart';
 import '../widgets/support_workspace_scaffold.dart';
@@ -40,19 +41,28 @@ class _SupportCaseScreenState extends State<SupportCaseScreen> {
         .single();
     if (widget.risk) {
       final repository = SupabaseRiskReportRepository(client);
-      return RiskReportDetailDialog(
+      final isAdmin = user['role'] == 'admin';
+      final detail = RiskReportDetailDialog(
         key: ValueKey('risk-${widget.id}'),
         report: await repository.fetchReport(widget.id),
         currentUserId: actor,
-        isAdmin: user['role'] == 'admin',
+        isAdmin: isAdmin,
         repository: repository,
         embedded: true,
-        compactWorkspace: user['role'] == 'support',
+        compactWorkspace: false,
+      );
+      if (isAdmin) return detail;
+      return Builder(
+        builder: (context) => Theme(
+          data: reviewHudThemeData(Theme.of(context)),
+          child: ReviewHudBackdrop(child: detail),
+        ),
       );
     }
     final repository = SupabaseSupportTicketRepository(client);
     final ticket = await repository.fetchTicket(widget.id);
     if (mounted) setState(() => _monitoring = ticket.isMonitoring);
+    final workQueue = user['role'] == 'support' && !ticket.isMonitoring;
     return SupportTicketDetailDialog(
       key: ValueKey('ticket-${widget.id}'),
       ticket: ticket,
@@ -60,45 +70,53 @@ class _SupportCaseScreenState extends State<SupportCaseScreen> {
       isAdmin: user['role'] == 'admin',
       repository: repository,
       embedded: true,
-      workQueue: user['role'] == 'support' && !ticket.isMonitoring,
+      workQueue: workQueue,
+      defaultShowContext: workQueue,
     );
   }
 
   @override
-  Widget build(BuildContext context) => SupportWorkspaceScaffold(
-    activeSection: widget.risk
-        ? SupportWorkspaceSection.risks
-        : _monitoring
-        ? SupportWorkspaceSection.monitoring
-        : SupportWorkspaceSection.tickets,
-    body: FutureBuilder<Widget>(
-      future: _content,
-      builder: (context, snapshot) {
-        if (snapshot.connectionState == ConnectionState.done &&
-            snapshot.hasData) {
-          return snapshot.data!;
-        }
-        if (snapshot.hasError) {
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    return SupportWorkspaceScaffold(
+      activeSection: widget.risk
+          ? SupportWorkspaceSection.risks
+          : _monitoring
+          ? SupportWorkspaceSection.monitoring
+          : SupportWorkspaceSection.tickets,
+      body: FutureBuilder<Widget>(
+        future: _content,
+        builder: (context, snapshot) {
+          if (snapshot.connectionState == ConnectionState.done &&
+              snapshot.hasData) {
+            return snapshot.data!;
+          }
+          if (snapshot.hasError) {
+            return Center(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    'Không tải được hồ sơ hoặc bạn không có quyền truy cập.',
+                    style: AppTextStyles.bodyMedium.copyWith(
+                      color: isDark ? ReviewHudColors.text : null,
+                    ),
+                  ),
+                  TextButton(
+                    onPressed: () => setState(() => _content = _load()),
+                    child: const Text('Thử lại'),
+                  ),
+                ],
+              ),
+            );
+          }
           return Center(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  'Không tải được hồ sơ hoặc bạn không có quyền truy cập.',
-                  style: AppTextStyles.bodyMedium,
-                ),
-                TextButton(
-                  onPressed: () => setState(() => _content = _load()),
-                  child: const Text('Thử lại'),
-                ),
-              ],
+            child: CircularProgressIndicator(
+              color: isDark ? ReviewHudColors.cyan : AppColors.accent,
             ),
           );
-        }
-        return const Center(
-          child: CircularProgressIndicator(color: AppColors.accent),
-        );
-      },
-    ),
-  );
+        },
+      ),
+    );
+  }
 }

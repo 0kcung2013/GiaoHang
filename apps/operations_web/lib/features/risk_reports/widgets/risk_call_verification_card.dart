@@ -3,10 +3,11 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:giaohang_design/giaohang_design.dart';
 
+import '../../support_reviews/twin/review_hud_theme.dart';
 import '../constants/risk_report_strings.dart';
 import '../models/risk_report.dart';
 
-enum _CallParty { recipient, customer }
+enum _CallParty { recipient, customer, driver }
 
 enum _DemoOutcome {
   noAnswer(RiskReportStrings.noAnswer, Icons.phone_missed_rounded),
@@ -56,6 +57,15 @@ class _RiskCallVerificationCardState extends State<RiskCallVerificationCard> {
         phone: order.recipientPhone,
       );
     }
+    if (party == _CallParty.driver) {
+      return order.driver ??
+          (widget.report.reporterRole == RiskReporterRole.driver
+              ? RiskContact(
+                  name: widget.report.reporterName,
+                  phone: widget.report.reporterPhone,
+                )
+              : const RiskContact());
+    }
     return order.customer ??
         (widget.report.reporterRole == RiskReporterRole.customer
             ? RiskContact(
@@ -68,10 +78,15 @@ class _RiskCallVerificationCardState extends State<RiskCallVerificationCard> {
   bool _hasPhone(_CallParty party) =>
       _contactFor(party).phone?.trim().isNotEmpty ?? false;
 
-  _CallParty get _defaultParty =>
-      _hasPhone(_CallParty.recipient) || !_hasPhone(_CallParty.customer)
-      ? _CallParty.recipient
-      : _CallParty.customer;
+  List<_CallParty> get _availableParties =>
+      _CallParty.values.where(_hasPhone).toList();
+
+  _CallParty get _defaultParty {
+    if (_hasPhone(_CallParty.recipient)) return _CallParty.recipient;
+    if (_hasPhone(_CallParty.customer)) return _CallParty.customer;
+    if (_hasPhone(_CallParty.driver)) return _CallParty.driver;
+    return _CallParty.recipient;
+  }
 
   @override
   void didUpdateWidget(covariant RiskCallVerificationCard oldWidget) {
@@ -81,6 +96,8 @@ class _RiskCallVerificationCardState extends State<RiskCallVerificationCard> {
             widget.report.order.recipientPhone ||
         oldWidget.report.order.customer?.phone !=
             widget.report.order.customer?.phone ||
+        oldWidget.report.order.driver?.phone !=
+            widget.report.order.driver?.phone ||
         oldWidget.report.reporterPhone != widget.report.reporterPhone ||
         !widget.enabled) {
       _callTimer?.cancel();
@@ -122,30 +139,42 @@ class _RiskCallVerificationCardState extends State<RiskCallVerificationCard> {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final contact = _contactFor(_party);
     final name = contact.name?.trim();
     final phone = contact.phone?.trim();
-    final canChooseParty =
-        _hasPhone(_CallParty.recipient) && _hasPhone(_CallParty.customer);
+    final selectableParties = _availableParties;
+    final canChooseParty = selectableParties.length >= 2;
     final resultColor = _result == _DemoOutcome.answered
-        ? AppColors.primary
-        : AppColors.textSecondary;
+        ? (isDark ? ReviewHudColors.emerald : AppColors.primary)
+        : (isDark ? ReviewHudColors.textSecondary : AppColors.textSecondary);
     return Container(
       padding: const EdgeInsets.all(AppSpacing.lg),
       decoration: BoxDecoration(
-        color: AppColors.bgCard,
+        color: isDark ? ReviewHudColors.surface : AppColors.bgCard,
         borderRadius: AppRadius.lg,
-        border: Border.all(color: AppColors.border),
+        border: Border.all(
+          color: isDark ? ReviewHudColors.border : AppColors.border,
+        ),
+        boxShadow: isDark ? null : AppShadow.subtle,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Row(
             children: [
+              Icon(
+                Icons.phone_in_talk_outlined,
+                size: 18,
+                color: isDark ? ReviewHudColors.cyan : AppColors.accent,
+              ),
+              const SizedBox(width: AppSpacing.sm),
               Expanded(
                 child: Text(
                   RiskReportStrings.callVerification,
-                  style: AppTextStyles.headingSmall,
+                  style: AppTextStyles.headingSmall.copyWith(
+                    color: isDark ? ReviewHudColors.cyan : null,
+                  ),
                 ),
               ),
               const SizedBox(width: AppSpacing.sm),
@@ -154,14 +183,21 @@ class _RiskCallVerificationCardState extends State<RiskCallVerificationCard> {
                   horizontal: AppSpacing.sm,
                   vertical: AppSpacing.xs,
                 ),
-                decoration: const BoxDecoration(
-                  color: AppColors.bgLight,
+                decoration: BoxDecoration(
+                  color: isDark
+                      ? ReviewHudColors.surfaceSubtle
+                      : AppColors.bgLight,
                   borderRadius: AppRadius.sm,
+                  border: isDark
+                      ? Border.all(color: ReviewHudColors.border)
+                      : null,
                 ),
                 child: Text(
                   RiskReportStrings.demo,
                   style: AppTextStyles.labelSmall.copyWith(
-                    color: AppColors.textSecondary,
+                    color: isDark
+                        ? ReviewHudColors.textSecondary
+                        : AppColors.textSecondary,
                   ),
                 ),
               ),
@@ -173,7 +209,7 @@ class _RiskCallVerificationCardState extends State<RiskCallVerificationCard> {
             tooltip: RiskReportStrings.contactCustomer,
             enabled: canChooseParty && !_calling && widget.enabled,
             initialValue: _party,
-            color: AppColors.bgCard,
+            color: isDark ? ReviewHudColors.surfaceStrong : AppColors.bgCard,
             shape: const RoundedRectangleBorder(borderRadius: AppRadius.md),
             onSelected: (value) => setState(() {
               _party = value;
@@ -181,27 +217,34 @@ class _RiskCallVerificationCardState extends State<RiskCallVerificationCard> {
               _stopped = false;
             }),
             itemBuilder: (_) => [
-              for (final party in _CallParty.values)
+              for (final party in selectableParties)
                 PopupMenuItem(
                   value: party,
                   child: Text(
                     _partyLabel(party),
-                    style: AppTextStyles.bodyMedium,
+                    style: AppTextStyles.bodyMedium.copyWith(
+                      color: isDark ? ReviewHudColors.text : null,
+                    ),
                   ),
                 ),
             ],
             child: Container(
               constraints: const BoxConstraints(minHeight: 48),
               padding: const EdgeInsets.all(AppSpacing.md),
-              decoration: const BoxDecoration(
-                color: AppColors.bgLight,
+              decoration: BoxDecoration(
+                color: isDark
+                    ? ReviewHudColors.surfaceSubtle
+                    : AppColors.bgLight,
                 borderRadius: AppRadius.md,
+                border: isDark
+                    ? Border.all(color: ReviewHudColors.borderSubtle)
+                    : null,
               ),
               child: Row(
                 children: [
-                  const Icon(
-                    Icons.person_outline_rounded,
-                    color: AppColors.info,
+                  Icon(
+                    _partyIcon(_party),
+                    color: isDark ? ReviewHudColors.cyan : AppColors.info,
                   ),
                   const SizedBox(width: AppSpacing.sm),
                   Expanded(
@@ -210,26 +253,37 @@ class _RiskCallVerificationCardState extends State<RiskCallVerificationCard> {
                       children: [
                         Text(
                           _partyLabel(_party),
-                          style: AppTextStyles.labelSmall,
+                          style: AppTextStyles.labelSmall.copyWith(
+                            color: isDark ? ReviewHudColors.textMuted : null,
+                          ),
                         ),
                         if (name != null && name.isNotEmpty)
-                          Text(name, style: AppTextStyles.labelMedium),
+                          Text(
+                            name,
+                            style: AppTextStyles.labelMedium.copyWith(
+                              color: isDark ? ReviewHudColors.text : null,
+                            ),
+                          ),
                         Text(
                           phone == null || phone.isEmpty
                               ? RiskReportStrings.missingPhone
                               : phone,
                           style: AppTextStyles.bodySmall.copyWith(
-                            color: AppColors.textSecondary,
+                            color: isDark
+                                ? ReviewHudColors.textSecondary
+                                : AppColors.textSecondary,
                           ),
                         ),
                       ],
                     ),
                   ),
                   if (canChooseParty)
-                    const Icon(
+                    Icon(
                       Icons.unfold_more_rounded,
                       size: 20,
-                      color: AppColors.textSecondary,
+                      color: isDark
+                          ? ReviewHudColors.textSecondary
+                          : AppColors.textSecondary,
                     ),
                 ],
               ),
@@ -246,7 +300,9 @@ class _RiskCallVerificationCardState extends State<RiskCallVerificationCard> {
                       ? Icons.ring_volume_rounded
                       : _result?.icon ?? Icons.info_outline_rounded,
                   size: 18,
-                  color: _calling ? AppColors.info : resultColor,
+                  color: _calling
+                      ? (isDark ? ReviewHudColors.cyan : AppColors.info)
+                      : resultColor,
                 ),
                 const SizedBox(width: AppSpacing.sm),
                 Expanded(
@@ -284,9 +340,15 @@ class _RiskCallVerificationCardState extends State<RiskCallVerificationCard> {
                         : RiskReportStrings.callAgain,
                   ),
                   style: OutlinedButton.styleFrom(
-                    minimumSize: const Size(48, 48),
-                    foregroundColor: AppColors.primary,
-                    side: const BorderSide(color: AppColors.border),
+                    minimumSize: const Size(48, 46),
+                    foregroundColor: isDark
+                        ? ReviewHudColors.cyan
+                        : AppColors.primary,
+                    side: BorderSide(
+                      color: isDark
+                          ? ReviewHudColors.borderStrong
+                          : AppColors.border,
+                    ),
                     shape: const RoundedRectangleBorder(
                       borderRadius: AppRadius.md,
                     ),
@@ -301,7 +363,9 @@ class _RiskCallVerificationCardState extends State<RiskCallVerificationCard> {
                     '${RiskReportStrings.demoScenario}: ${_scenario.label}',
                 enabled: !_calling && widget.enabled,
                 initialValue: _scenario,
-                color: AppColors.bgCard,
+                color: isDark
+                    ? ReviewHudColors.surfaceStrong
+                    : AppColors.bgCard,
                 shape: const RoundedRectangleBorder(borderRadius: AppRadius.md),
                 onSelected: (value) => setState(() {
                   _scenario = value;
@@ -315,15 +379,19 @@ class _RiskCallVerificationCardState extends State<RiskCallVerificationCard> {
                       checked: outcome == _scenario,
                       child: Text(
                         outcome.label,
-                        style: AppTextStyles.bodyMedium,
+                        style: AppTextStyles.bodyMedium.copyWith(
+                          color: isDark ? ReviewHudColors.text : null,
+                        ),
                       ),
                     ),
                 ],
-                icon: const Icon(
+                icon: Icon(
                   Icons.tune_rounded,
-                  color: AppColors.textSecondary,
+                  color: isDark
+                      ? ReviewHudColors.textSecondary
+                      : AppColors.textSecondary,
                 ),
-                constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+                constraints: const BoxConstraints(minWidth: 48, minHeight: 46),
               ),
             ],
           ),
@@ -336,4 +404,11 @@ class _RiskCallVerificationCardState extends State<RiskCallVerificationCard> {
 String _partyLabel(_CallParty party) => switch (party) {
   _CallParty.recipient => RiskReportStrings.recipient,
   _CallParty.customer => RiskReportStrings.orderingCustomer,
+  _CallParty.driver => RiskReportStrings.assignedDriver,
+};
+
+IconData _partyIcon(_CallParty party) => switch (party) {
+  _CallParty.recipient => Icons.location_on_outlined,
+  _CallParty.customer => Icons.person_outline_rounded,
+  _CallParty.driver => Icons.local_shipping_outlined,
 };

@@ -28,10 +28,11 @@ extension _DriverNavigationContactActions on _DriverNavigationScreenState {
       orderId: order.id,
       currentUserId: currentUserId,
       currentRole: OrderContactSenderRole.driver,
+      expectedDriverId: order.driverId,
       counterpartName: senderName.isEmpty
           ? OrderContactStrings.senderName
           : senderName,
-      stage: OrderContactStage.pickup,
+      stage: OrderContactStage.fromStatus(order.status),
     );
   }
 
@@ -101,17 +102,6 @@ extension _DriverNavigationContactActions on _DriverNavigationScreenState {
       return;
     }
 
-    if (!workflow.allowsContactChat) return;
-
-    final currentUserId =
-        _authenticatedUser?.id ?? order.driverId ?? 'driver-demo';
-    await showOrderContactChatSheet(
-      context: context,
-      orderId: order.id,
-      currentUserId: currentUserId,
-      currentRole: OrderContactSenderRole.driver,
-      counterpartName: currentContact.name,
-      stage: OrderContactStage.pickup,
-    );
+    await _openOrderChat();
   }
 }

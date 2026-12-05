@@ -20,11 +20,23 @@ class SupportChatBubbleController extends ChangeNotifier {
   Offset? _savedOffset;
   final Map<String, NotificationModel> _unreadById =
       <String, NotificationModel>{};
+  final _openConversations = <Object>{};
   bool _disposed = false;
 
   bool get bubbleEnabled => _bubbleEnabled;
   Offset? get savedOffset => _savedOffset;
   int get unreadCount => _unreadById.length;
+  bool get hasOpenConversation => _openConversations.isNotEmpty;
+
+  void setConversationOpen(Object conversation, bool open) {
+    final wasOpen = hasOpenConversation;
+    if (open) {
+      _openConversations.add(conversation);
+    } else {
+      _openConversations.remove(conversation);
+    }
+    if (wasOpen != hasOpenConversation) _notify();
+  }
 
   NotificationModel? get latestUnread {
     if (_unreadById.isEmpty) return null;

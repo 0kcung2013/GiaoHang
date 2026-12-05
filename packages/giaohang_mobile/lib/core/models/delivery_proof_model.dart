@@ -43,7 +43,10 @@ class DeliveryProofModel {
       orderId: json['order_id']?.toString() ?? '',
       driverId: json['driver_id']?.toString() ?? '',
       stage: switch (rawStage) {
-        'return' => DeliveryProofStage.returnHandoff,
+        _
+            when returnProofPhotoNumber(rawStage) != null ||
+                rawStage == returnSignatureStage =>
+          DeliveryProofStage.returnHandoff,
         _ when deliveryPhoto != null => DeliveryProofStage.delivery,
         _ => DeliveryProofStage.pickup,
       },

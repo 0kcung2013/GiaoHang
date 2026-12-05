@@ -44,6 +44,10 @@ abstract interface class SupportTicketDetailRepository {
   Stream<void> watchTicket(String ticketId);
 }
 
+abstract interface class SupportTicketQueueRepository {
+  Future<String?> acceptNextTicket();
+}
+
 abstract interface class SupportTicketRepository {
   Future<List<SupportTicket>> fetchTickets();
   Future<void> createTicket(SupportTicketDraft draft, String actorId);
@@ -56,11 +60,16 @@ class SupabaseSupportTicketRepository
         SupportTicketCommandRepository,
         SupportTicketConversationRepository,
         SupportTicketRiskRepository,
+        SupportTicketQueueRepository,
         SupportTicketDetailRepository,
         SupportTicketChangesRepository {
   SupabaseSupportTicketRepository(this._client);
 
   final SupabaseClient _client;
+
+  @override
+  Future<String?> acceptNextTicket() =>
+      _client.rpc<String?>('accept_next_support_ticket');
 
   static const selection =
       'id, order_id, requester_id, assigned_to, subject, message, '

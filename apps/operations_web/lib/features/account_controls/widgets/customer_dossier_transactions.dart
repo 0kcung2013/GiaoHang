@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:giaohang_design/giaohang_design.dart';
 
 import '../../support_orders/data/support_order_repository.dart';
+import '../../support_reviews/twin/review_hud_theme.dart';
 import '../../support_transactions/data/transaction_repository.dart';
 import '../../support_transactions/dialogs/transaction_detail_dialog.dart';
 import '../../support_transactions/models/support_transaction.dart';
@@ -72,81 +73,121 @@ class _CustomerDossierTransactionsState
   }
 
   @override
-  Widget build(BuildContext context) => RefreshIndicator(
-    onRefresh: _load,
-    child: ListView(
-      padding: const EdgeInsets.all(AppSpacing.lg),
-      physics: const AlwaysScrollableScrollPhysics(),
-      children: [
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              CustomerDossierStrings.transactionHint,
-              style: AppTextStyles.bodySmall,
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final textPrimary = isDark ? ReviewHudColors.text : AppColors.textPrimary;
+    final textSecondary = isDark
+        ? ReviewHudColors.textSecondary
+        : AppColors.textSecondary;
+    return RefreshIndicator(
+      onRefresh: _load,
+      child: ListView(
+        padding: const EdgeInsets.all(AppSpacing.lg),
+        physics: const AlwaysScrollableScrollPhysics(),
+        children: [
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                CustomerDossierStrings.transactionHint,
+                style: AppTextStyles.bodySmall.copyWith(color: textSecondary),
+              ),
+              const SizedBox(height: AppSpacing.md),
+              Wrap(
+                spacing: AppSpacing.sm,
+                runSpacing: AppSpacing.sm,
+                children: [
+                  for (final group in TransactionGroup.values)
+                    ChoiceChip(
+                      label: Text(TransactionUi.group(group)),
+                      selected: _group == group,
+                      backgroundColor: isDark
+                          ? ReviewHudColors.surfaceSubtle
+                          : null,
+                      selectedColor: isDark
+                          ? const Color(0x3000E5FF)
+                          : AppColors.accentLight,
+                      side: isDark
+                          ? BorderSide(
+                              color: _group == group
+                                  ? ReviewHudColors.cyan
+                                  : ReviewHudColors.border,
+                            )
+                          : null,
+                      labelStyle: isDark
+                          ? AppTextStyles.labelSmall.copyWith(
+                              color: _group == group
+                                  ? ReviewHudColors.cyan
+                                  : ReviewHudColors.text,
+                            )
+                          : null,
+                      onSelected: (_) {
+                        if (_group == group) return;
+                        setState(() {
+                          _group = group;
+                          _rows = [];
+                          _cursor = null;
+                        });
+                        _load();
+                      },
+                    ),
+                ],
+              ),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.lg),
+          if (_loading)
+            LinearProgressIndicator(
+              color: isDark ? ReviewHudColors.cyan : AppColors.accent,
             ),
-            const SizedBox(height: AppSpacing.md),
-            Wrap(
-              spacing: AppSpacing.sm,
-              runSpacing: AppSpacing.sm,
-              children: [
-                for (final group in TransactionGroup.values)
-                  ChoiceChip(
-                    label: Text(TransactionUi.group(group)),
-                    selected: _group == group,
-                    selectedColor: AppColors.accentLight,
-                    onSelected: (_) {
-                      if (_group == group) return;
-                      setState(() {
-                        _group = group;
-                        _rows = [];
-                        _cursor = null;
-                      });
-                      _load();
-                    },
-                  ),
-              ],
+          if (_failed) ...[
+            Text(
+              CustomerDossierStrings.error,
+              style: AppTextStyles.bodyMedium.copyWith(color: textPrimary),
+            ),
+            TextButton(
+              onPressed: () => _load(more: _rows.isNotEmpty),
+              child: const Text(CustomerDossierStrings.retry),
             ),
           ],
-        ),
-        const SizedBox(height: AppSpacing.lg),
-        if (_loading) const LinearProgressIndicator(color: AppColors.accent),
-        if (_failed) ...[
-          Text(CustomerDossierStrings.error, style: AppTextStyles.bodyMedium),
-          TextButton(
-            onPressed: () => _load(more: _rows.isNotEmpty),
-            child: const Text(CustomerDossierStrings.retry),
-          ),
-        ],
-        if (!_loading && !_failed && _rows.isEmpty)
-          Text(CustomerDossierStrings.empty, style: AppTextStyles.bodyMedium),
-        for (final transaction in _rows)
-          ListTile(
-            title: Text(
-              TransactionUi.kind(transaction),
-              style: AppTextStyles.labelLarge,
+          if (!_loading && !_failed && _rows.isEmpty)
+            Text(
+              CustomerDossierStrings.empty,
+              style: AppTextStyles.bodyMedium.copyWith(color: textSecondary),
             ),
-            subtitle: Text(
-              '${TransactionUi.money(transaction.amount)} · ${TransactionUi.status(transaction.status)}\n${transaction.displayReference}',
-              style: AppTextStyles.bodySmall,
-            ),
-            trailing: const Icon(Icons.chevron_right_rounded),
-            onTap: () => showDialog<void>(
-              context: context,
-              builder: (_) => TransactionDetailDialog(
-                transaction: transaction,
-                repository: widget.transactionRepository,
-                orderRepository: widget.orderRepository,
-                serverNow: _serverNow!,
+          for (final transaction in _rows)
+            ListTile(
+              title: Text(
+                TransactionUi.kind(transaction),
+                style: AppTextStyles.labelLarge.copyWith(color: textPrimary),
+              ),
+              subtitle: Text(
+                '${TransactionUi.money(transaction.amount)} · ${TransactionUi.status(transaction.status)}\n${transaction.displayReference}',
+                style: AppTextStyles.bodySmall.copyWith(color: textSecondary),
+              ),
+              trailing: Icon(
+                Icons.chevron_right_rounded,
+                color: isDark ? ReviewHudColors.textMuted : null,
+              ),
+              onTap: () => showDialog<void>(
+                context: context,
+                builder: (_) => TransactionDetailDialog(
+                  transaction: transaction,
+                  repository: widget.transactionRepository,
+                  orderRepository: widget.orderRepository,
+                  serverNow: _serverNow!,
+                  asPanel: isDark,
+                  darkHud: isDark,
+                ),
               ),
             ),
-          ),
-        if (_hasMore && !_loading)
-          TextButton(
-            onPressed: () => _load(more: true),
-            child: const Text(CustomerDossierStrings.more),
-          ),
-      ],
-    ),
-  );
+          if (_hasMore && !_loading)
+            TextButton(
+              onPressed: () => _load(more: true),
+              child: const Text(CustomerDossierStrings.more),
+            ),
+        ],
+      ),
+    );
+  }
 }

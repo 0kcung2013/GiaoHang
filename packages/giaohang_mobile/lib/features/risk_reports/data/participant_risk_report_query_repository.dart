@@ -38,13 +38,16 @@ class SupabaseParticipantRiskReportQueryRepository
       .from('case_messages')
       .stream(primaryKey: ['id'])
       .eq('risk_report_id', reportId)
-      .order('created_at')
+      .order('created_at', ascending: true)
       .map(
-        (rows) => rows
-            .map(
-              (row) => CaseMessage.fromJson(row, caseIdKey: 'risk_report_id'),
-            )
-            .toList(),
+        (rows) =>
+            rows
+                .map(
+                  (row) =>
+                      CaseMessage.fromJson(row, caseIdKey: 'risk_report_id'),
+                )
+                .toList()
+              ..sort((a, b) => a.createdAt.compareTo(b.createdAt)),
       );
 
   @override

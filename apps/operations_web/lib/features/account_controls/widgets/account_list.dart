@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:giaohang_design/giaohang_design.dart';
 import '../../support/widgets/support_lookup_rows.dart';
+import '../../support_reviews/twin/review_hud_theme.dart';
 import '../constants/account_strings.dart';
 import '../constants/customer_dossier_strings.dart';
 import '../models/staff_account.dart';
@@ -23,30 +24,41 @@ class AccountList extends StatelessWidget {
     SupportLookupColumn('Trạng thái', flex: 2),
   ];
   @override
-  Widget build(BuildContext context) => Container(
-    decoration: BoxDecoration(
-      color: AppColors.bgCard,
-      borderRadius: AppRadius.lg,
-      border: Border.all(color: AppColors.border),
-    ),
-    clipBehavior: Clip.antiAlias,
-    child: Column(
-      children: [
-        if (compact) const SupportLookupHeader(columns: _columns),
-        for (var index = 0; index < accounts.length; index++) ...[
-          if (compact)
-            _compactRow(accounts[index])
-          else ...[
-            if (index > 0) const Divider(height: 1, color: AppColors.border),
-            _AccountRow(
-              account: accounts[index],
-              onTap: () => onOpen(accounts[index]),
-            ),
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    return Container(
+      decoration: BoxDecoration(
+        color: isDark ? const Color(0xEB071428) : AppColors.bgCard,
+        borderRadius: AppRadius.lg,
+        border: Border.all(
+          color: isDark ? ReviewHudColors.border : AppColors.border,
+        ),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        children: [
+          if (compact) const SupportLookupHeader(columns: _columns),
+          for (var index = 0; index < accounts.length; index++) ...[
+            if (compact)
+              _compactRow(accounts[index])
+            else ...[
+              if (index > 0)
+                Divider(
+                  height: 1,
+                  color: isDark
+                      ? ReviewHudColors.borderSubtle
+                      : AppColors.border,
+                ),
+              _AccountRow(
+                account: accounts[index],
+                onTap: () => onOpen(accounts[index]),
+              ),
+            ],
           ],
         ],
-      ],
-    ),
-  );
+      ),
+    );
+  }
 
   Widget _compactRow(StaffAccount account) => SupportLookupRow(
     columns: _columns,
@@ -75,7 +87,14 @@ class AccountStatus extends StatelessWidget {
   final StaffAccount account;
   @override
   Widget build(BuildContext context) {
-    final color = account.disabled ? AppColors.error : AppColors.success;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final color = account.disabled
+        ? (isDark ? ReviewHudColors.red : AppColors.error)
+        : (isDark ? ReviewHudColors.emerald : AppColors.success);
+    final primaryText = isDark ? ReviewHudColors.text : AppColors.textPrimary;
+    final secondaryText = isDark
+        ? ReviewHudColors.textSecondary
+        : AppColors.textSecondary;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -95,9 +114,7 @@ class AccountStatus extends StatelessWidget {
                 account.disabled
                     ? AccountStrings.disabledOnly
                     : AccountStrings.enabled,
-                style: AppTextStyles.labelMedium.copyWith(
-                  color: AppColors.textPrimary,
-                ),
+                style: AppTextStyles.labelMedium.copyWith(color: primaryText),
               ),
             ),
           ],
@@ -107,7 +124,7 @@ class AccountStatus extends StatelessWidget {
             padding: const EdgeInsets.only(top: AppSpacing.xs),
             child: Text(
               AccountUi.until(account.disabledUntil),
-              style: AppTextStyles.bodySmall,
+              style: AppTextStyles.bodySmall.copyWith(color: secondaryText),
             ),
           ),
         if (account.disabled && account.reason != null) ...[
@@ -116,14 +133,12 @@ class AccountStatus extends StatelessWidget {
             account.reason!,
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
-            style: AppTextStyles.bodySmall,
+            style: AppTextStyles.bodySmall.copyWith(color: primaryText),
           ),
           if (account.actorName != null)
             Text(
               account.actorName!,
-              style: AppTextStyles.bodySmall.copyWith(
-                color: AppColors.textSecondary,
-              ),
+              style: AppTextStyles.bodySmall.copyWith(color: secondaryText),
             ),
         ],
       ],
@@ -136,50 +151,76 @@ class _AccountRow extends StatelessWidget {
   final StaffAccount account;
   final VoidCallback onTap;
   @override
-  Widget build(BuildContext context) => Material(
-    color: Colors.transparent,
-    child: InkWell(
-      onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.xl),
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            final identity = Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  account.name.isEmpty ? AccountStrings.missing : account.name,
-                  style: AppTextStyles.headingSmall,
-                ),
-                const SizedBox(height: AppSpacing.xs),
-                Text(
-                  AccountStrings.role(account.role),
-                  style: AppTextStyles.bodySmall.copyWith(
-                    color: AppColors.textSecondary,
-                  ),
-                ),
-                if (account.role == 'customer') ...[
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final primaryText = isDark ? ReviewHudColors.text : AppColors.textPrimary;
+    final secondaryText = isDark
+        ? ReviewHudColors.textSecondary
+        : AppColors.textSecondary;
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        hoverColor: isDark ? ReviewHudColors.cyan.withValues(alpha: 0.06) : null,
+        child: Padding(
+          padding: const EdgeInsets.all(AppSpacing.xl),
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final identity = Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
                   Text(
-                    AccountStrings.customerKindLabel(account.customerType),
-                    style: AppTextStyles.labelMedium,
-                  ),
-                  if (account.businessName != null)
-                    Text(
-                      account.businessName!,
-                      style: AppTextStyles.bodyMedium,
+                    account.name.isEmpty ? AccountStrings.missing : account.name,
+                    style: AppTextStyles.headingSmall.copyWith(
+                      color: primaryText,
                     ),
-                  if (account.businessTaxCode != null)
+                  ),
+                  const SizedBox(height: AppSpacing.xs),
+                  Text(
+                    AccountStrings.role(account.role),
+                    style: AppTextStyles.mono.copyWith(
+                      fontSize: 11,
+                      color: isDark ? ReviewHudColors.cyan : secondaryText,
+                    ),
+                  ),
+                  if (account.role == 'customer') ...[
                     Text(
-                      '${AccountStrings.businessTaxCode}: ${account.businessTaxCode}',
-                      style: AppTextStyles.bodySmall,
+                      AccountStrings.customerKindLabel(account.customerType),
+                      style: AppTextStyles.labelMedium.copyWith(
+                        color: primaryText,
+                      ),
+                    ),
+                    if (account.businessName != null)
+                      Text(
+                        account.businessName!,
+                        style: AppTextStyles.bodyMedium.copyWith(
+                          color: primaryText,
+                        ),
+                      ),
+                    if (account.businessTaxCode != null)
+                      Text(
+                        '${AccountStrings.businessTaxCode}: ${account.businessTaxCode}',
+                        style: AppTextStyles.bodySmall.copyWith(
+                          color: secondaryText,
+                        ),
+                      ),
+                  ],
+                  if (account.email?.isNotEmpty == true)
+                    Text(
+                      account.email!,
+                      style: AppTextStyles.bodySmall.copyWith(
+                        color: secondaryText,
+                      ),
+                    ),
+                  if (account.phone?.isNotEmpty == true)
+                    Text(
+                      account.phone!,
+                      style: AppTextStyles.bodySmall.copyWith(
+                        color: secondaryText,
+                      ),
                     ),
                 ],
-                if (account.email?.isNotEmpty == true)
-                  Text(account.email!, style: AppTextStyles.bodySmall),
-                if (account.phone?.isNotEmpty == true)
-                  Text(account.phone!, style: AppTextStyles.bodySmall),
-              ],
-            );
+              );
             final open = TextButton.icon(
               onPressed: onTap,
               icon: const Icon(Icons.arrow_outward_rounded, size: 18),
@@ -211,9 +252,10 @@ class _AccountRow extends StatelessWidget {
                 open,
               ],
             );
-          },
+            },
+          ),
         ),
       ),
-    ),
-  );
+    );
+  }
 }

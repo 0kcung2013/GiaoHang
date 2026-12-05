@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:giaohang_design/giaohang_design.dart';
 import 'package:giaohang_domain/giaohang_domain.dart';
 
+import '../../notifications/widgets/support_chat_bubble_scope.dart';
 import '../../risk_reports/data/participant_risk_report_query_repository.dart';
 import '../../risk_reports/models/participant_risk_report_summary.dart';
 import '../data/customer_support_ticket_repository.dart';
@@ -55,7 +56,8 @@ class _RiskProgressLoader extends StatefulWidget {
   State<_RiskProgressLoader> createState() => _RiskProgressLoaderState();
 }
 
-class _RiskProgressLoaderState extends State<_RiskProgressLoader> {
+class _RiskProgressLoaderState extends State<_RiskProgressLoader>
+    with HideSupportChatBubble<_RiskProgressLoader> {
   late final Future<List<RiskReportEvent>> _events = widget.repository
       .fetchEvents(widget.report.id);
   List<CaseMessage>? _messages;

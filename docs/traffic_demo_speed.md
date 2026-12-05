@@ -1,8 +1,7 @@
 # Demo ETA, vận tốc và màu tuyến
 
-> Tài liệu này giữ lịch sử bản SmartTraffic ngày 11/10/2026. Bản hiện tại đã
-> chuyển sang UTraffic, khung giờ 18h/12h và tuyến Linh Đông. Hướng dẫn đang dùng
-> nằm tại [SHORT_DEMO.md](../experiments/utraffic_speed/SHORT_DEMO.md).
+> Tài liệu này ghi lại bản SmartTraffic ngày 11/10/2026. Cách trình diễn với
+> tuyến GH-10643 và hai khung giờ 18:00/12:00 nằm trong [hướng dẫn demo](driver_demo_transfer.md).
 
 Đã áp dụng SQL và triển khai theo chấp thuận của người dùng ngày 2026-10-11.
 Không thêm bảng. `orders.traffic_demo_key` giữ lựa chọn của khách;

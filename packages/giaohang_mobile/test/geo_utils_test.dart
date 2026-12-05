@@ -26,9 +26,9 @@ void main() {
       expect(GeoUtils.hasTestDriverOffset('taixe@gmail.com'), isTrue);
       expect(GeoUtils.hasTestDriverOffset('taixe2@gmail.com'), isTrue);
       expect(GeoUtils.hasTestDriverOffset('taixe3@gmail.com'), isTrue);
-      expect(taixe1, const LatLng(10.84923, 106.747293));
-      expect(taixe2, const LatLng(10.850616, 106.747684));
-      expect(taixe3, const LatLng(10.8520, 106.7481));
+      expect(taixe1, const LatLng(10.8905489, 106.7029642));
+      expect(taixe2, const LatLng(10.8915997, 106.703963));
+      expect(taixe3, const LatLng(10.892724, 106.7048774));
     });
 
     test('giữ ba vị trí demo không chồng lên nhau', () {

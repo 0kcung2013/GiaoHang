@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:giaohang_design/giaohang_design.dart';
 import 'package:giaohang_domain/giaohang_domain.dart';
 
+import '../../support_reviews/twin/review_hud_theme.dart';
 import '../models/risk_message_evidence.dart';
 
 abstract final class _Strings {
@@ -39,6 +40,7 @@ class RiskMessageEvidenceSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -48,7 +50,12 @@ class RiskMessageEvidenceSection extends StatelessWidget {
           spacing: AppSpacing.md,
           runSpacing: AppSpacing.sm,
           children: [
-            Text(_Strings.title, style: AppTextStyles.headingSmall),
+            Text(
+              _Strings.title,
+              style: AppTextStyles.headingSmall.copyWith(
+                color: isDark ? ReviewHudColors.text : null,
+              ),
+            ),
             OutlinedButton.icon(
               onPressed: loading || attaching
                   ? null
@@ -56,9 +63,15 @@ class RiskMessageEvidenceSection extends StatelessWidget {
               icon: const Icon(Icons.add_comment_rounded, size: 18),
               label: const Text(_Strings.attach),
               style: OutlinedButton.styleFrom(
-                foregroundColor: AppColors.accent,
-                side: const BorderSide(color: AppColors.border),
-                minimumSize: const Size(48, 48),
+                foregroundColor: isDark
+                    ? ReviewHudColors.cyan
+                    : AppColors.accent,
+                side: BorderSide(
+                  color: isDark
+                      ? ReviewHudColors.borderStrong
+                      : AppColors.border,
+                ),
+                minimumSize: const Size(48, 44),
                 shape: RoundedRectangleBorder(borderRadius: AppRadius.full),
               ),
             ),
@@ -71,14 +84,18 @@ class RiskMessageEvidenceSection extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(AppSpacing.lg),
             decoration: BoxDecoration(
-              color: AppColors.bgLight,
+              color: isDark ? ReviewHudColors.surfaceSubtle : AppColors.bgLight,
               borderRadius: AppRadius.md,
-              border: Border.all(color: AppColors.border),
+              border: Border.all(
+                color: isDark ? ReviewHudColors.borderSubtle : AppColors.border,
+              ),
             ),
             child: Text(
               _Strings.emptyEvidence,
               style: AppTextStyles.bodySmall.copyWith(
-                color: AppColors.textSecondary,
+                color: isDark
+                    ? ReviewHudColors.textSecondary
+                    : AppColors.textSecondary,
               ),
             ),
           )
@@ -101,23 +118,30 @@ class _EvidenceCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final tone = isDark ? ReviewHudColors.cyan : AppColors.info;
     return Container(
       padding: const EdgeInsets.all(AppSpacing.md),
       decoration: BoxDecoration(
-        color: AppColors.info.withValues(alpha: 0.06),
+        color: tone.withValues(alpha: isDark ? 0.1 : 0.06),
         borderRadius: AppRadius.md,
-        border: Border.all(color: AppColors.info.withValues(alpha: 0.2)),
+        border: Border.all(color: tone.withValues(alpha: isDark ? 0.35 : 0.2)),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Icon(Icons.chat_rounded, color: AppColors.info, size: 20),
+          Icon(Icons.chat_rounded, color: tone, size: 20),
           const SizedBox(width: AppSpacing.md),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(evidence.body, style: AppTextStyles.bodyMedium),
+                Text(
+                  evidence.body,
+                  style: AppTextStyles.bodyMedium.copyWith(
+                    color: isDark ? ReviewHudColors.text : null,
+                  ),
+                ),
                 const SizedBox(height: AppSpacing.xs),
                 Wrap(
                   spacing: AppSpacing.sm,
@@ -126,14 +150,18 @@ class _EvidenceCard extends StatelessWidget {
                     Text(
                       _formatDate(evidence.sentAt),
                       style: AppTextStyles.labelSmall.copyWith(
-                        color: AppColors.textMuted,
+                        color: isDark
+                            ? ReviewHudColors.textMuted
+                            : AppColors.textMuted,
                       ),
                     ),
                     if (evidence.sourceMessageId == null)
                       Text(
                         _Strings.sourceExpired,
                         style: AppTextStyles.labelSmall.copyWith(
-                          color: AppColors.warning,
+                          color: isDark
+                              ? ReviewHudColors.amber
+                              : AppColors.warning,
                           fontWeight: FontWeight.w700,
                         ),
                       ),

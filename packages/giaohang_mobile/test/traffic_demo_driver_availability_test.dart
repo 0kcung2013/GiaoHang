@@ -28,6 +28,7 @@ void main() {
           toLng: scenario.pickup.longitude,
         );
 
+        expect(distance, greaterThan(100), reason: 'Start outside pickup');
         expect(
           distance,
           lessThanOrEqualTo(NearestDriverService.radiusMeters),
@@ -36,32 +37,6 @@ void main() {
       }
     });
   }
-
-  test(
-    'primary demo driver passes the production OSRM road-distance offer limit',
-    () {
-      final replay = jsonDecode(
-        File('test/fixtures/traffic_demo_dispatch.json').readAsStringSync(),
-      );
-      final primary = GeoUtils.testDriverDemoPositions['taixe@gmail.com']!;
-      const scenario = TrafficDemoScenario.hcmHistoricCongestion;
-      expect(primary.latitude, replay['driver']['lat']);
-      expect(primary.longitude, replay['driver']['lng']);
-      expect(scenario.pickup.latitude, replay['pickup']['lat']);
-      expect(scenario.pickup.longitude, replay['pickup']['lng']);
-      expect(
-        replay['table']['distances'][0][0],
-        lessThanOrEqualTo(NearestDriverService.radiusMeters),
-        reason: 'Offers use road distance, not direct GPS distance',
-      );
-      expect(replay['table']['sources'][0]['distance'], lessThanOrEqualTo(100));
-      expect(
-        replay['table']['destinations'][0]['distance'],
-        lessThanOrEqualTo(100),
-      );
-      expect(replay['eligible'], isTrue);
-    },
-  );
 
   test('all demo GPS points match eligible road quotes in transfer order', () {
     final replay =

@@ -35,7 +35,12 @@ class SettingsHistory extends StatelessWidget {
         ),
       ),
       if (controller.historyLoading)
-        const LinearProgressIndicator(color: AppColors.primary),
+        LinearProgressIndicator(
+          minHeight: 2,
+          color: Theme.of(context).brightness == Brightness.dark
+              ? const Color(0xFF00E5FF)
+              : AppColors.primary,
+        ),
       for (final revision in controller.history)
         Padding(
           padding: const EdgeInsets.only(bottom: AppSpacing.md),

@@ -4,6 +4,7 @@ import 'package:giaohang_design/giaohang_design.dart';
 
 import '../data/risk_report_repository.dart';
 import '../utils/risk_report_strings.dart';
+import 'risk_evidence_photo_grid.dart';
 
 class RiskEvidenceStep extends StatelessWidget {
   const RiskEvidenceStep({
@@ -125,26 +126,12 @@ class RiskEvidenceStep extends StatelessWidget {
               ),
             ),
           ),
-        if (photos.isNotEmpty && onRemovePhoto != null)
+        if (photos.isNotEmpty)
           Padding(
             padding: const EdgeInsets.only(top: AppSpacing.sm),
-            child: Wrap(
-              spacing: AppSpacing.sm,
-              runSpacing: AppSpacing.sm,
-              children: List.generate(
-                photos.length,
-                (index) => InputChip(
-                  label: Text('Ảnh ${index + 1}'),
-                  onDeleted: () => onRemovePhoto!(index),
-                  deleteButtonTooltipMessage: 'Bỏ ảnh ${index + 1}',
-                  backgroundColor: MobileUiStyle.of(context).bgLight,
-                  labelStyle: AppTextStyles.labelMedium,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: MobileUiStyle.of(context).radius.md,
-                  ),
-                  side: BorderSide(color: MobileUiStyle.of(context).border),
-                ),
-              ),
+            child: RiskEvidencePhotoGrid(
+              photos: photos,
+              onRemovePhoto: onRemovePhoto,
             ),
           ),
         if (showLocation) ...[

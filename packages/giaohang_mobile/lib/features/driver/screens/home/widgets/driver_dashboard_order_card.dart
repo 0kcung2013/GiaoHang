@@ -33,6 +33,8 @@ class DriverDashboardOrderCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final delivery = order.status == 'delivering';
     final pickup = order.status == 'assigned' || order.status == 'picking_up';
+    final returning =
+        order.status == 'return_approved' || order.status == 'returning';
     final address = delivery ? order.deliveryAddress : order.pickupAddress;
     final fragile =
         order.itemCategory == 'fragile' || order.serviceType == 'fragile';
@@ -78,6 +80,26 @@ class DriverDashboardOrderCard extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               _OrderHeader(order: order),
+              if (returning && order.pickupAddress.trim().isNotEmpty) ...[
+                const SizedBox(height: AppSpacing.md),
+                Text(
+                  'Điểm hoàn trả',
+                  style: AppTextStyles.labelMedium.copyWith(
+                    color: DriverColors.textSecondary,
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.xs),
+                Text(
+                  order.pickupAddress,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTextStyles.bodyLarge.copyWith(
+                    color: DriverColors.primary,
+                    fontWeight: FontWeight.w700,
+                    height: 1.35,
+                  ),
+                ),
+              ],
               if (delivery || pickup) ...[
                 const SizedBox(height: AppSpacing.lg),
                 Text(

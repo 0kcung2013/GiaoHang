@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:giaohang_design/giaohang_design.dart';
 
 import '../../../widgets/admin_surface.dart';
+import '../../../../support_reviews/twin/review_hud_theme.dart';
 import '../controllers/business_settings_controller.dart';
 import '../models/settings_section.dart';
 import '../settings_strings.dart';
@@ -106,7 +107,10 @@ class SettingsDraftReview extends StatelessWidget {
                         icon: const Icon(Icons.edit_outlined, size: 18),
                         label: const Text(SettingsStrings.editSection),
                         style: TextButton.styleFrom(
-                          foregroundColor: AppColors.primary,
+                          foregroundColor:
+                              Theme.of(context).brightness == Brightness.dark
+                              ? ReviewHudColors.cyan
+                              : AppColors.primary,
                           textStyle: AppTextStyles.labelMedium,
                           minimumSize: const Size(48, 48),
                         ),
@@ -185,7 +189,10 @@ class SettingsDraftReview extends StatelessWidget {
                   icon: const Icon(Icons.undo_rounded),
                   label: const Text(SettingsStrings.discard),
                   style: TextButton.styleFrom(
-                    foregroundColor: AppColors.primary,
+                    foregroundColor:
+                        Theme.of(context).brightness == Brightness.dark
+                        ? ReviewHudColors.cyan
+                        : AppColors.primary,
                     textStyle: AppTextStyles.labelMedium,
                     minimumSize: const Size(48, 48),
                   ),

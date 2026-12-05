@@ -96,6 +96,41 @@ void main() {
       expect(inbox.single.visualKind, NotificationVisualKind.cancellation);
       expect(inbox.single.isActionRequired, isFalse);
     });
+
+    test(
+      'counts case replies separately from order updates on the same order',
+      () {
+        final count = NotificationService.countUnreadNotificationThreads([
+          {
+            'id': 'n-1',
+            'order_id': 'order-1',
+            'type': NotificationTypes.orderUpdate,
+            'review_case_id': null,
+          },
+          {
+            'id': 'n-2',
+            'order_id': 'order-1',
+            'type': NotificationTypes.orderUpdate,
+            'review_case_id': null,
+          },
+          {
+            'id': 'n-3',
+            'order_id': 'order-1',
+            'type': NotificationTypes.riskReportAccepted,
+            'review_case_id': null,
+          },
+          {
+            'id': 'n-4',
+            'order_id': 'order-1',
+            'type': NotificationTypes.riskReportMessage,
+            'review_case_id': null,
+          },
+        ]);
+
+        // 1 grouped order thread + 2 distinct case notifications.
+        expect(count, 3);
+      },
+    );
   });
 
   group('notification delivery policy', () {

@@ -62,6 +62,7 @@ extension _DriverReturnNavigationActions on _DriverReturnNavigationScreenState {
   }
 
   Future<void> _startReturn() async {
+    if (_submitting || _mission.status != OrderReturnStatus.approved) return;
     _updateUi(() => _submitting = true);
     try {
       final mission = await widget.repository.startReturn(widget.order.id);
@@ -75,10 +76,7 @@ extension _DriverReturnNavigationActions on _DriverReturnNavigationScreenState {
       }
     } catch (error) {
       if (mounted) {
-        _updateUi(
-          () => _error =
-              'Không thể bắt đầu hoàn hàng. Vui lòng kiểm tra kết nối.',
-        );
+        _updateUi(() => _error = ReturnNavigationStrings.startReturnError);
       }
     } finally {
       if (mounted) _updateUi(() => _submitting = false);
@@ -86,8 +84,37 @@ extension _DriverReturnNavigationActions on _DriverReturnNavigationScreenState {
   }
 
   Future<void> _completeReturn() async {
+    if (_loading ||
+        _submitting ||
+        _mission.status != OrderReturnStatus.returning) {
+      return;
+    }
+    final uploaded = <XFile, String>{};
     final result = await showDriverReturnConfirmationSheet(
       context,
+      onConfirm: (result) async {
+        final point = await _resolveReturnConfirmationPosition();
+        if (point == null) throw StateError('RETURN_LOCATION_REQUIRED');
+        final distance = ReturnCompletionGuard.distanceMeters(
+          currentLat: point.latitude,
+          currentLng: point.longitude,
+          destinationLat: _destination.latitude,
+          destinationLng: _destination.longitude,
+        );
+        if (!ReturnCompletionGuard.canComplete(distance)) {
+          throw StateError('RETURN_OUTSIDE_GEOFENCE');
+        }
+        final mission = await (widget.proofService ?? ReturnProofService())
+            .complete(
+              orderId: widget.order.id,
+              photos: result.photos,
+              signature: result.signature,
+              receiverName: result.receiverName,
+              note: result.note,
+              uploaded: uploaded,
+            );
+        if (mounted) _updateUi(() => _mission = mission);
+      },
       locationProvider: () {
         final position = _position;
         if (position == null) return null;
@@ -100,39 +127,6 @@ extension _DriverReturnNavigationActions on _DriverReturnNavigationScreenState {
     if (result == null || !mounted) return;
     _updateUi(() => _submitting = true);
     try {
-      final currentPoint = await _resolveReturnConfirmationPosition();
-      if (currentPoint == null) {
-        throw StateError('RETURN_LOCATION_REQUIRED');
-      }
-      final handoffDistance = ReturnCompletionGuard.distanceMeters(
-        currentLat: currentPoint.latitude,
-        currentLng: currentPoint.longitude,
-        destinationLat: _destination.latitude,
-        destinationLng: _destination.longitude,
-      );
-      if (!mounted) return;
-      if (!ReturnCompletionGuard.canComplete(handoffDistance)) {
-        _updateUi(
-          () => _error = ReturnCompletionGuard.blockedMessage(handoffDistance),
-        );
-        return;
-      }
-      await (widget.proofService ?? DeliveryProofService()).submitProof(
-        orderId: widget.order.id,
-        driverId: _mission.driverId,
-        stage: DeliveryProofStage.returnHandoff,
-        image: result.proof.image,
-        capturedAt: result.proof.capturedAt,
-        capturedLat: result.proof.location.latitude,
-        capturedLng: result.proof.location.longitude,
-      );
-      final mission = await widget.repository.confirmReturn(
-        orderId: widget.order.id,
-        receiverName: result.receiverName,
-        note: result.note,
-      );
-      if (!mounted) return;
-      _updateUi(() => _mission = mission);
       await _tracker.stop();
       _movementStarted = false;
       await ref

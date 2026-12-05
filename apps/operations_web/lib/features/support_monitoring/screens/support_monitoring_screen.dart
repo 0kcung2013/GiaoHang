@@ -1,40 +1,60 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
-import 'package:giaohang_design/giaohang_design.dart';
 import 'package:giaohang_storage/giaohang_storage.dart';
 import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
-import '../constants/journey_palette.dart';
+
+import '../../support/constants/support_ticket_strings.dart';
+import '../../support/data/support_ticket_repository.dart';
+import '../../support/models/support_queue_scope.dart';
+import '../../support/models/support_ticket.dart';
+import '../../support/widgets/support_work_theme.dart';
 import '../../support/widgets/support_workspace_scaffold.dart';
 import '../constants/journey_strings.dart';
-import '../data/journey_archive_repository.dart';
 import '../data/cached_journey_archive_repository.dart';
+import '../data/journey_archive_repository.dart';
 import '../models/archived_journey_order.dart';
-import '../widgets/journey_archive_header.dart';
-import '../widgets/journey_archive_map.dart';
+import '../widgets/admin_journey_telemetry_view.dart';
 import '../widgets/journey_detail_panel.dart';
-import '../widgets/journey_empty_state.dart';
-import '../widgets/journey_filters.dart';
-import '../widgets/journey_order_card.dart';
+import '../widgets/monitoring_hud_header.dart';
+import '../widgets/monitoring_incidents_panel.dart';
+import '../widgets/monitoring_journeys_panel.dart';
+
+export '../widgets/monitoring_hud_header.dart' show MonitoringWorkspaceMode;
 
 class SupportMonitoringScreen extends StatefulWidget {
   const SupportMonitoringScreen({
+    this.admin = false,
     this.repository,
+    this.ticketRepository,
+    this.currentUserId,
+    this.isAdmin,
     this.tileProvider,
     this.onCases,
     this.initialOrderId,
+    this.initialMode,
     super.key,
   });
+
+  final bool admin;
   final JourneyArchiveRepository? repository;
+  final SupportTicketRepository? ticketRepository;
+  final String? currentUserId;
+  final bool? isAdmin;
   final TileProvider? tileProvider;
   final VoidCallback? onCases;
   final String? initialOrderId;
+  final MonitoringWorkspaceMode? initialMode;
+
   @override
   State<SupportMonitoringScreen> createState() =>
       _SupportMonitoringScreenState();
 }
 
 class _SupportMonitoringScreenState extends State<SupportMonitoringScreen> {
+  // ---- Kho hành trình GPS 14 ngày ----
   late final _repository = CachedJourneyArchiveRepository(
     widget.repository ??
         R2JourneyArchiveRepository(
@@ -52,17 +72,141 @@ class _SupportMonitoringScreenState extends State<SupportMonitoringScreen> {
   int? _days = 14;
   DateTimeRange? _range;
 
+  // ---- Chế độ & Hồ sơ sự cố giám sát ----
+  late MonitoringWorkspaceMode _mode;
+  SupportTicketRepository? _ticketRepo;
+  String _currentUserId = '';
+  bool _isAdmin = false;
+  StreamSubscription<void>? _ticketChangesSubscription;
+  Timer? _ticketRefreshTimer;
+  final _ticketSearchController = TextEditingController();
+  List<SupportTicket> _tickets = const [];
+  SupportQueueScope _ticketScope = SupportQueueScope.active;
+  String _ticketQuery = '';
+  SupportTicket? _selectedTicket;
+  bool _ticketsLoading = false;
+  bool _ticketsRefreshing = false;
+  bool _ticketsLoaded = false;
+  int _ticketsVersion = 0;
+  String? _ticketsError;
+
+  bool get _ticketsEnabled =>
+      !widget.admin &&
+      (widget.ticketRepository != null || widget.repository == null);
+
   @override
   void initState() {
     super.initState();
+    _mode = _resolveInitialMode();
     _openInitialOrder();
     _load();
+    if (_ticketsEnabled) {
+      _initTickets();
+    }
+  }
+
+  MonitoringWorkspaceMode _resolveInitialMode() {
+    if (widget.initialMode != null) return widget.initialMode!;
+    if (widget.initialOrderId != null && widget.initialOrderId!.isNotEmpty) {
+      return MonitoringWorkspaceMode.journeys;
+    }
+    if (!_ticketsEnabled) return MonitoringWorkspaceMode.journeys;
+    return MonitoringWorkspaceMode.incidents;
+  }
+
+  void _initTickets() {
+    if (widget.ticketRepository != null) {
+      _ticketRepo = widget.ticketRepository;
+      _currentUserId = widget.currentUserId ?? '';
+      _isAdmin = widget.isAdmin ?? false;
+    } else {
+      final client = Supabase.instance.client;
+      _ticketRepo = SupabaseSupportTicketRepository(client);
+      _currentUserId = widget.currentUserId ?? client.auth.currentUser?.id ?? '';
+      _isAdmin = widget.isAdmin ?? false;
+      if (widget.isAdmin == null) unawaited(_loadRole(client));
+    }
+    _subscribeTicketChanges();
+    unawaited(_loadTickets());
+  }
+
+  Future<void> _loadRole(SupabaseClient client) async {
+    if (_currentUserId.isEmpty) return;
+    try {
+      final row = await client
+          .from('users')
+          .select('role')
+          .eq('id', _currentUserId)
+          .maybeSingle();
+      if (mounted) setState(() => _isAdmin = row?['role'] == 'admin');
+    } catch (_) {
+      // Giữ mặc định false nếu không đọc được role.
+    }
+  }
+
+  void _subscribeTicketChanges() {
+    final repo = _ticketRepo;
+    if (repo is! SupportTicketChangesRepository) return;
+    final changes = repo as SupportTicketChangesRepository;
+    _ticketChangesSubscription = changes.watchTicketChanges().listen((_) {
+      if (!mounted) return;
+      _ticketRefreshTimer ??= Timer(const Duration(milliseconds: 250), () {
+        _ticketRefreshTimer = null;
+        if (mounted) unawaited(_loadTickets());
+      });
+    }, onError: (_) {});
+  }
+
+  Future<void> _loadTickets() async {
+    final repo = _ticketRepo;
+    if (repo == null) return;
+    final version = ++_ticketsVersion;
+    setState(() {
+      _ticketsLoading = !_ticketsLoaded;
+      _ticketsRefreshing = _ticketsLoaded;
+      _ticketsError = null;
+    });
+    try {
+      final fetched = await repo.fetchTickets();
+      if (!mounted || version != _ticketsVersion) return;
+      final monitoringOnly = fetched.where((t) => t.isMonitoring).toList();
+      final selectedId = _selectedTicket?.id;
+      final updatedSelected = selectedId == null
+          ? null
+          : monitoringOnly.where((t) => t.id == selectedId).firstOrNull;
+      setState(() {
+        _tickets = monitoringOnly;
+        _selectedTicket = updatedSelected;
+        _ticketsLoaded = true;
+        _ticketsError = null;
+      });
+    } catch (_) {
+      if (mounted && version == _ticketsVersion) {
+        setState(() => _ticketsError = SupportTicketStrings.loadingError);
+      }
+    } finally {
+      if (mounted && version == _ticketsVersion) {
+        setState(() {
+          _ticketsLoading = false;
+          _ticketsRefreshing = false;
+        });
+      }
+    }
   }
 
   @override
   void didUpdateWidget(covariant SupportMonitoringScreen oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.initialOrderId != widget.initialOrderId) _openInitialOrder();
+    if (oldWidget.initialOrderId != widget.initialOrderId) {
+      _openInitialOrder();
+      if (widget.initialOrderId != null && widget.initialOrderId!.isNotEmpty) {
+        _mode = MonitoringWorkspaceMode.journeys;
+      }
+    }
+    if (oldWidget.initialMode != widget.initialMode &&
+        widget.initialMode != null) {
+      _mode = widget.initialMode!;
+    }
   }
 
   void _openInitialOrder() {
@@ -76,6 +220,9 @@ class _SupportMonitoringScreenState extends State<SupportMonitoringScreen> {
 
   @override
   void dispose() {
+    _ticketRefreshTimer?.cancel();
+    unawaited(_ticketChangesSubscription?.cancel());
+    _ticketSearchController.dispose();
     _search.dispose();
     super.dispose();
   }
@@ -143,21 +290,6 @@ class _SupportMonitoringScreenState extends State<SupportMonitoringScreen> {
     }
   }
 
-  Widget _filters() => JourneyFilters(
-    controller: _search,
-    onQuery: (_) => setState(() => _selectedId = null),
-    days: _days,
-    onDays: (days) => setState(() {
-      _days = days;
-      _range = null;
-      _selectedId = null;
-    }),
-    onDateRange: _chooseDates,
-    rangeLabel: _range == null
-        ? null
-        : '${_range!.start.day}/${_range!.start.month} – ${_range!.end.day}/${_range!.end.month}',
-  );
-
   Widget _detail(ArchivedJourneyOrder item) => JourneyDetailPanel(
     key: _detailKeys.putIfAbsent(item.order.id, () => GlobalKey()),
     item: item,
@@ -166,170 +298,154 @@ class _SupportMonitoringScreenState extends State<SupportMonitoringScreen> {
     tileProvider: widget.tileProvider,
   );
 
-  Widget _state() {
-    if (_loading && _archives.isEmpty) {
-      return const Center(
-        child: CircularProgressIndicator(color: AppColors.info),
-      );
-    }
-    return JourneyEmptyState(
-      title: _failed
-          ? JourneyStrings.loadError
-          : _archives.isEmpty
-          ? JourneyStrings.empty
-          : JourneyStrings.noResults,
-      subtitle: _failed
-          ? null
-          : _archives.isEmpty
-          ? JourneyStrings.emptyHint
-          : JourneyStrings.noResultsHint,
-      onRetry: _failed ? _load : null,
-    );
+  int get _interventionCount => _tickets
+      .where((t) => SupportQueueScope.active.includes(t, _currentUserId))
+      .length;
+
+  int get _trackingCount => _tickets
+      .where(
+        (t) =>
+            !t.status.isClosed &&
+            !t.isAutomaticMonitoringNotice &&
+            t.assignedTo != null,
+      )
+      .length;
+
+  int get _automaticCount => _tickets
+      .where((t) => SupportQueueScope.automatic.includes(t, _currentUserId))
+      .length;
+
+  String? get _activeKpi {
+    if (_mode == MonitoringWorkspaceMode.journeys) return 'archives';
+    return switch (_ticketScope) {
+      SupportQueueScope.active => 'intervention',
+      SupportQueueScope.mine => 'tracking',
+      SupportQueueScope.automatic => 'automatic',
+      _ => null,
+    };
   }
 
   @override
-  Widget build(BuildContext context) => SupportWorkspaceScaffold(
-    activeSection: SupportWorkspaceSection.monitoring,
-    body: ColoredBox(
-      color: JourneyPalette.workspaceBg,
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          final wide =
-              constraints.maxWidth >= 900 && constraints.maxHeight >= 500;
-          final items = _filtered;
-          final selected = items
-              .where((item) => item.order.id == _selectedId)
-              .firstOrNull;
-          final header = JourneyArchiveHeader(
-            onCases:
-                widget.onCases ??
-                () => context.push('/support-monitoring/cases'),
-            onRefresh: _loading ? null : _load,
-          );
-          if (!wide && selected != null) {
-            return Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: TextButton.icon(
-                    key: const Key('journey-back'),
-                    onPressed: () => setState(() => _selectedId = null),
-                    icon: const Icon(Icons.arrow_back_rounded),
-                    label: const Text(JourneyStrings.back),
-                  ),
-                ),
-                Expanded(
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(
-                      AppSpacing.lg,
-                      0,
-                      AppSpacing.lg,
-                      AppSpacing.lg,
-                    ),
-                    child: _detail(selected),
-                  ),
-                ),
-              ],
-            );
-          }
-          final list = SliverList.builder(
-            itemCount: items.length,
-            itemBuilder: (_, index) => JourneyOrderCard(
-              item: items[index],
-              selected: items[index].order.id == _selectedId,
-              onTap: () {
-                FocusScope.of(context).unfocus();
-                setState(() => _selectedId = items[index].order.id);
-              },
-            ),
-          );
-          final catalog = CustomScrollView(
-            key: const Key('journey-catalog'),
-            slivers: [
-              SliverToBoxAdapter(child: header),
-              SliverPadding(
-                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
-                sliver: SliverToBoxAdapter(child: _filters()),
-              ),
-              SliverPadding(
-                padding: const EdgeInsets.fromLTRB(
-                  AppSpacing.lg,
-                  10,
-                  AppSpacing.lg,
-                  8,
-                ),
-                sliver: SliverToBoxAdapter(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Text(
-                        JourneyStrings.results(items.length),
-                        style: AppTextStyles.labelSmall.copyWith(
-                          color: JourneyPalette.inkMuted,
-                          letterSpacing: 0,
-                        ),
-                      ),
-                      if (_loading)
-                        const Padding(
-                          padding: EdgeInsets.only(top: AppSpacing.sm),
-                          child: LinearProgressIndicator(
-                            minHeight: 2,
-                            color: JourneyPalette.accent,
-                          ),
-                        ),
-                      if (_failed && _archives.isNotEmpty)
-                        TextButton.icon(
-                          onPressed: _load,
-                          icon: const Icon(Icons.refresh_rounded),
-                          label: const Text(JourneyStrings.loadError),
-                        ),
-                    ],
-                  ),
-                ),
-              ),
-              if (items.isEmpty)
-                SliverFillRemaining(hasScrollBody: false, child: _state())
-              else
-                SliverPadding(
-                  padding: const EdgeInsets.fromLTRB(
-                    AppSpacing.lg,
-                    0,
-                    AppSpacing.lg,
-                    AppSpacing.lg,
-                  ),
-                  sliver: list,
-                ),
-            ],
-          );
-          if (!wide) return catalog;
-          return Row(
+  Widget build(BuildContext context) {
+    if (widget.admin) {
+      return SupportWorkspaceScaffold(
+        activeSection: SupportWorkspaceSection.monitoring,
+        body: AdminJourneyTelemetryView(
+          allArchives: _archives,
+          filtered: _filtered,
+          selectedId: _selectedId,
+          loading: _loading,
+          failed: _failed,
+          days: _days,
+          range: _range,
+          searchController: _search,
+          repository: _repository,
+          tileProvider: widget.tileProvider,
+          onQueryChanged: (_) => setState(() => _selectedId = null),
+          onDaysChanged: (days) => setState(() {
+            _days = days;
+            _range = null;
+            _selectedId = null;
+          }),
+          onPickDateRange: _chooseDates,
+          onRefresh: _load,
+          onOpenCases:
+              widget.onCases ?? () => context.push('/support-monitoring/cases'),
+          onSelectOrder: (id) {
+            FocusScope.of(context).unfocus();
+            setState(() => _selectedId = id);
+          },
+          detailBuilder: _detail,
+        ),
+      );
+    }
+
+    return SupportWorkspaceScaffold(
+      activeSection: SupportWorkspaceSection.monitoring,
+      body: Theme(
+        data: supportWorkThemeData(Theme.of(context)),
+        child: SupportWorkBackdrop(
+          child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              SizedBox(
-                width: 330,
-                child: ColoredBox(color: JourneyPalette.cardBg, child: catalog),
+              MonitoringHudHeader(
+                mode: _mode,
+                onModeChanged: (next) => setState(() => _mode = next),
+                interventionCount: _interventionCount,
+                trackingCount: _trackingCount,
+                automaticCount: _automaticCount,
+                archiveCount: _archives.length,
+                loadingIncidents: _ticketsLoading && !_ticketsLoaded,
+                loadingArchives: _loading && _archives.isEmpty,
+                activeKpi: _activeKpi,
+                onTapIntervention: () => setState(() {
+                  _mode = MonitoringWorkspaceMode.incidents;
+                  _ticketScope = SupportQueueScope.active;
+                }),
+                onTapTracking: () => setState(() {
+                  _mode = MonitoringWorkspaceMode.incidents;
+                  _ticketScope = SupportQueueScope.mine;
+                }),
+                onTapAutomatic: () => setState(() {
+                  _mode = MonitoringWorkspaceMode.incidents;
+                  _ticketScope = SupportQueueScope.automatic;
+                }),
+                onTapArchives: () => setState(() {
+                  _mode = MonitoringWorkspaceMode.journeys;
+                }),
               ),
-              const VerticalDivider(width: 1, color: JourneyPalette.cardBorder),
               Expanded(
-                child: ColoredBox(
-                  color: JourneyPalette.workspaceBg,
-                  child: Padding(
-                    padding: const EdgeInsets.all(AppSpacing.lg),
-                    child: selected == null
-                        ? JourneyArchiveMap(
-                            items: items,
-                            tileProvider: widget.tileProvider,
-                            onSelect: (id) => setState(() => _selectedId = id),
-                          )
-                        : _detail(selected),
-                  ),
+                child: IndexedStack(
+                  index: _mode == MonitoringWorkspaceMode.incidents ? 0 : 1,
+                  children: [
+                    MonitoringIncidentsPanel(
+                      tickets: _tickets,
+                      scope: _ticketScope,
+                      query: _ticketQuery,
+                      searchController: _ticketSearchController,
+                      selectedTicket: _selectedTicket,
+                      currentUserId: _currentUserId,
+                      isAdmin: _isAdmin,
+                      loading: _ticketsLoading,
+                      refreshing: _ticketsRefreshing,
+                      error: _ticketsError,
+                      repository: _ticketRepo,
+                      onScopeChanged: (scope) =>
+                          setState(() => _ticketScope = scope),
+                      onQueryChanged: (q) => setState(() => _ticketQuery = q),
+                      onSelectTicket: (ticket) =>
+                          setState(() => _selectedTicket = ticket),
+                      onRefresh: _loadTickets,
+                      onTicketChanged: _loadTickets,
+                    ),
+                    MonitoringJourneysPanel(
+                      items: _filtered,
+                      allEmpty: _archives.isEmpty,
+                      selectedId: _selectedId,
+                      loading: _loading,
+                      failed: _failed,
+                      days: _days,
+                      range: _range,
+                      searchController: _search,
+                      tileProvider: widget.tileProvider,
+                      onQueryChanged: (_) => setState(() => _selectedId = null),
+                      onDaysChanged: (days) => setState(() {
+                        _days = days;
+                        _range = null;
+                        _selectedId = null;
+                      }),
+                      onDateRange: _chooseDates,
+                      onRefresh: _load,
+                      onSelect: (id) => setState(() => _selectedId = id),
+                      detailBuilder: _detail,
+                    ),
+                  ],
                 ),
               ),
             ],
-          );
-        },
+          ),
+        ),
       ),
-    ),
-  );
+    );
+  }
 }

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:giaohang_design/giaohang_design.dart';
 
+import '../../../../support_reviews/twin/review_hud_theme.dart';
 import '../controllers/business_settings_controller.dart';
 import '../models/settings_section.dart';
 import '../settings_strings.dart';
@@ -25,13 +26,16 @@ class SettingsSectionNavigation extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     if (compact) {
       return InputDecorator(
         decoration: InputDecoration(
           labelText: SettingsStrings.sections,
-          labelStyle: AppTextStyles.bodySmall,
+          labelStyle: AppTextStyles.bodySmall.copyWith(
+            color: isDark ? ReviewHudColors.textSecondary : null,
+          ),
           filled: true,
-          fillColor: AppColors.bgCard,
+          fillColor: isDark ? ReviewHudColors.surfaceSubtle : AppColors.bgCard,
           border: const OutlineInputBorder(borderRadius: AppRadius.md),
           contentPadding: const EdgeInsets.symmetric(
             horizontal: AppSpacing.lg,
@@ -45,9 +49,11 @@ class SettingsSectionNavigation extends StatelessWidget {
             isExpanded: true,
             itemHeight: null,
             style: AppTextStyles.labelMedium.copyWith(
-              color: AppColors.textPrimary,
+              color: isDark ? ReviewHudColors.text : AppColors.textPrimary,
             ),
-            dropdownColor: AppColors.bgCard,
+            dropdownColor: isDark
+                ? ReviewHudColors.surfaceStrong
+                : AppColors.bgCard,
             borderRadius: AppRadius.md,
             onChanged: controller.saving
                 ? null
@@ -80,7 +86,13 @@ class SettingsSectionNavigation extends StatelessWidget {
                     ),
                     child: Row(
                       children: [
-                        Icon(section.icon, size: 20, color: AppColors.primary),
+                        Icon(
+                          section.icon,
+                          size: 20,
+                          color: isDark
+                              ? ReviewHudColors.cyan
+                              : AppColors.primary,
+                        ),
                         const SizedBox(width: AppSpacing.md),
                         Expanded(child: Text(section.label)),
                         if (_changes(section) > 0) ...[
@@ -107,17 +119,23 @@ class SettingsSectionNavigation extends StatelessWidget {
             AppSpacing.lg,
           ),
           child: Text(
-            SettingsStrings.sections,
-            style: AppTextStyles.labelSmall.copyWith(
-              color: AppColors.textSecondary,
+            SettingsStrings.sections.toUpperCase(),
+            style: AppTextStyles.mono.copyWith(
+              fontSize: 10,
+              letterSpacing: 1.2,
+              color: isDark
+                  ? ReviewHudColors.textMuted
+                  : AppColors.textSecondary,
             ),
           ),
         ),
         for (final section in SettingsSection.values) ...[
           if (section == SettingsSection.review)
-            const Padding(
-              padding: EdgeInsets.symmetric(vertical: AppSpacing.sm),
-              child: Divider(color: AppColors.border),
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
+              child: Divider(
+                color: isDark ? ReviewHudColors.borderSubtle : AppColors.border,
+              ),
             ),
           _SectionTile(
             section: section,
@@ -147,89 +165,130 @@ class _SectionTile extends StatelessWidget {
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) => Semantics(
-    selected: selected,
-    button: true,
-    child: Material(
-      color: selected ? AppColors.primary : Colors.transparent,
-      borderRadius: AppRadius.md,
-      child: InkWell(
-        key: ValueKey('settings-section-${section.name}'),
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    return Semantics(
+      selected: selected,
+      button: true,
+      child: Material(
+        color: selected
+            ? (isDark
+                  ? ReviewHudColors.cyan.withValues(alpha: 0.16)
+                  : AppColors.primary)
+            : Colors.transparent,
         borderRadius: AppRadius.md,
-        focusColor: AppColors.info.withValues(alpha: 0.2),
-        onTap: enabled ? onTap : null,
-        child: Container(
-          constraints: const BoxConstraints(minHeight: 56),
-          padding: const EdgeInsets.all(AppSpacing.md),
-          child: Row(
-            children: [
-              Icon(
-                section.icon,
-                size: 20,
-                color: selected
-                    ? AppColors.textOnDark
-                    : AppColors.textSecondary,
-              ),
-              const SizedBox(width: AppSpacing.md),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      section.label,
-                      style: AppTextStyles.labelMedium.copyWith(
-                        color: selected
-                            ? AppColors.textOnDark
-                            : AppColors.textPrimary,
-                      ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          key: ValueKey('settings-section-${section.name}'),
+          borderRadius: AppRadius.md,
+          hoverColor: isDark
+              ? ReviewHudColors.cyan.withValues(alpha: 0.08)
+              : null,
+          focusColor: AppColors.info.withValues(alpha: 0.2),
+          onTap: enabled ? onTap : null,
+          child: Container(
+            constraints: const BoxConstraints(minHeight: 56),
+            padding: const EdgeInsets.all(AppSpacing.md),
+            decoration: isDark
+                ? BoxDecoration(
+                    borderRadius: AppRadius.md,
+                    border: Border.all(
+                      color: selected
+                          ? ReviewHudColors.cyan.withValues(alpha: 0.5)
+                          : Colors.transparent,
                     ),
-                    if (section.group != null) ...[
-                      const SizedBox(height: AppSpacing.xs),
+                  )
+                : null,
+            child: Row(
+              children: [
+                Icon(
+                  section.icon,
+                  size: 20,
+                  color: selected
+                      ? (isDark ? ReviewHudColors.cyan : AppColors.textOnDark)
+                      : (isDark
+                            ? ReviewHudColors.textMuted
+                            : AppColors.textSecondary),
+                ),
+                const SizedBox(width: AppSpacing.md),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
                       Text(
-                        SettingsStrings.parameters(
-                          section.group!.fields.length,
-                        ),
-                        style: AppTextStyles.labelSmall.copyWith(
+                        section.label,
+                        style: AppTextStyles.labelMedium.copyWith(
                           color: selected
-                              ? AppColors.textOnDark
-                              : AppColors.textSecondary,
+                              ? (isDark ? Colors.white : AppColors.textOnDark)
+                              : (isDark
+                                    ? ReviewHudColors.text
+                                    : AppColors.textPrimary),
                         ),
                       ),
+                      if (section.group != null) ...[
+                        const SizedBox(height: AppSpacing.xs),
+                        Text(
+                          SettingsStrings.parameters(
+                            section.group!.fields.length,
+                          ),
+                          style: AppTextStyles.labelSmall.copyWith(
+                            color: selected
+                                ? (isDark
+                                      ? ReviewHudColors.cyan
+                                      : AppColors.textOnDark)
+                                : (isDark
+                                      ? ReviewHudColors.textMuted
+                                      : AppColors.textSecondary),
+                          ),
+                        ),
+                      ],
                     ],
-                  ],
+                  ),
                 ),
-              ),
-              if (count > 0) ...[
-                const SizedBox(width: AppSpacing.sm),
-                _Count(count),
+                if (count > 0) ...[
+                  const SizedBox(width: AppSpacing.sm),
+                  _Count(count),
+                ],
               ],
-            ],
+            ),
           ),
         ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 class _Count extends StatelessWidget {
   const _Count(this.count);
   final int count;
   @override
-  Widget build(BuildContext context) => Semantics(
-    label: SettingsStrings.sectionChanges(count),
-    child: Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.sm,
-        vertical: AppSpacing.xs,
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    return Semantics(
+      label: SettingsStrings.sectionChanges(count),
+      child: Container(
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.sm,
+          vertical: AppSpacing.xs,
+        ),
+        decoration: BoxDecoration(
+          color: isDark
+              ? ReviewHudColors.amber.withValues(alpha: 0.2)
+              : AppColors.accentLight,
+          borderRadius: AppRadius.full,
+          border: isDark
+              ? Border.all(color: ReviewHudColors.amber.withValues(alpha: 0.6))
+              : null,
+        ),
+        child: Text(
+          '$count',
+          style: AppTextStyles.mono.copyWith(
+            fontSize: 10.5,
+            fontWeight: FontWeight.w700,
+            color: isDark ? ReviewHudColors.amber : AppColors.primary,
+          ),
+        ),
       ),
-      decoration: const BoxDecoration(
-        color: AppColors.accentLight,
-        borderRadius: AppRadius.full,
-      ),
-      child: Text(
-        '$count',
-        style: AppTextStyles.labelSmall.copyWith(color: AppColors.primary),
-      ),
-    ),
-  );
+    );
+  }
 }

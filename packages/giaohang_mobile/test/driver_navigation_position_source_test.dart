@@ -13,7 +13,7 @@ void main() {
         email: 'taixe@gmail.com',
         position: raw,
       ),
-      const LatLng(10.84923, 106.747293),
+      const LatLng(10.8905489, 106.7029642),
     );
   });
 

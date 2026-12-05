@@ -71,7 +71,7 @@ class _DashboardBody extends ConsumerWidget {
           (order) => OrderMessageAlertOrder(
             orderId: order.id,
             trackingCode: order.trackingCode,
-            stage: _contactStage(order.status),
+            stage: OrderContactStage.fromStatus(order.status),
           ),
         )
         .toList(growable: false);
@@ -86,6 +86,10 @@ class _DashboardBody extends ConsumerWidget {
             orderId: order.orderId,
             currentUserId: user.id,
             currentRole: OrderContactSenderRole.customer,
+            expectedDriverId: activeOrders
+                .where((active) => active.id == order.orderId)
+                .firstOrNull
+                ?.driverId,
             counterpartName: OrderContactStrings.driverName,
             stage: order.stage,
           ),
@@ -176,9 +180,3 @@ const _activeStatuses = {
 };
 
 const _messageStatuses = {'assigned', 'picking_up', 'delivering'};
-
-OrderContactStage _contactStage(String status) => switch (status) {
-  'assigned' || 'picking_up' => OrderContactStage.pickup,
-  'delivering' => OrderContactStage.delivery,
-  _ => OrderContactStage.general,
-};

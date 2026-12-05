@@ -336,6 +336,10 @@ extension _DriverNavigationLocationActions on _DriverNavigationScreenState {
         _routePoints!.length < 2) {
       return;
     }
+    // A map opened above this screen may have cleared ownership on dispose.
+    // An explicit Start resumes publishing for the visible order.
+    ref.read(driverPriorityOrderIdProvider.notifier).state = _currentOrder.id;
+    _navigationOwner.state = _currentOrder.id;
     _updateUi(() => _simulationRequested = true);
     _persistNavSession();
     _startSimulation();

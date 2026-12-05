@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import '../../../../core/theme/mobile_ui_style.dart';
 import 'package:giaohang_design/giaohang_design.dart';
 
+import '../../order_help_strings.dart';
+
 class SupportChatComposer extends StatelessWidget {
   const SupportChatComposer({
     required this.controller,
@@ -10,7 +12,7 @@ class SupportChatComposer extends StatelessWidget {
     required this.closed,
     required this.onSend,
     this.error,
-    this.onReopen,
+    this.onNewRequest,
     this.unrestricted = false,
     this.onAttach,
     this.attachmentPreview,
@@ -23,7 +25,7 @@ class SupportChatComposer extends StatelessWidget {
   final bool closed;
   final String? error;
   final VoidCallback onSend;
-  final VoidCallback? onReopen;
+  final VoidCallback? onNewRequest;
   final bool unrestricted;
   final VoidCallback? onAttach;
   final Widget? attachmentPreview;
@@ -54,15 +56,15 @@ class SupportChatComposer extends StatelessWidget {
               ),
               const SizedBox(width: AppSpacing.sm),
               Text(
-                'Cuộc trao đổi đã kết thúc',
+                OrderHelpStrings.supportConversationClosed,
                 style: AppTextStyles.labelMedium.copyWith(
                   color: MobileUiStyle.of(context).textSecondary,
                 ),
               ),
-              if (onReopen != null)
+              if (onNewRequest != null)
                 TextButton(
-                  onPressed: sending ? null : onReopen,
-                  child: const Text('Vấn đề chưa được giải quyết'),
+                  onPressed: sending ? null : onNewRequest,
+                  child: const Text(OrderHelpStrings.sendNewSupportRequest),
                 ),
             ],
           ),

@@ -28,7 +28,7 @@ void main() {
         lng: 105.8542,
       );
 
-      expect(resolved, const LatLng(10.84923, 106.747293));
+      expect(resolved, const LatLng(10.8905489, 106.7029642));
       expect(
         DriverLocationMode.demoHcm.rawGpsCoordinateSpace,
         LocationIngestCoordinateSpace.rawGps,

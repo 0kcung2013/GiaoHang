@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:giaohang_design/giaohang_design.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -13,6 +14,7 @@ import '../../../core/theme/mobile_ui_style.dart';
 import '../controllers/support_chat_bubble_controller.dart';
 import '../notification_strings.dart';
 import 'notification_case_link.dart';
+import 'support_chat_bubble_scope.dart';
 
 /// Hiển thị lối tắt tới tin nhắn CSKH chưa đọc và lưu vị trí kéo thả.
 class InAppNotificationHost extends StatefulWidget {
@@ -56,7 +58,10 @@ class _InAppNotificationHostState extends State<InAppNotificationHost> {
   Offset? _liveDragOffset;
 
   bool get _showBubble =>
-      _controller.bubbleEnabled && !_opening && _controller.unreadCount > 0;
+      _controller.bubbleEnabled &&
+      !_opening &&
+      !_controller.hasOpenConversation &&
+      _controller.unreadCount > 0;
 
   @override
   void initState() {
@@ -78,6 +83,14 @@ class _InAppNotificationHostState extends State<InAppNotificationHost> {
 
   void _onControllerChanged() {
     if (!mounted) return;
+    // Conversations can mount or unmount while the navigator is building.
+    if (SchedulerBinding.instance.schedulerPhase ==
+        SchedulerPhase.persistentCallbacks) {
+      WidgetsBinding.instance.addPostFrameCallback(
+        (_) => _onControllerChanged(),
+      );
+      return;
+    }
     setState(() {
       if (_isDragging && !_showBubble) {
         _isDragging = false;
@@ -292,7 +305,10 @@ class _InAppNotificationHostState extends State<InAppNotificationHost> {
         return Stack(
           fit: StackFit.expand,
           children: [
-            widget.child,
+            SupportChatBubbleScope(
+              controller: _controller,
+              child: widget.child,
+            ),
             if (showBubble && canLayout && _isDragging)
               Positioned.fromRect(
                 rect: _hideTargetRect(viewport, padding),

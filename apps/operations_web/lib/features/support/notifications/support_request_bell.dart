@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:giaohang_design/giaohang_design.dart';
 import 'package:go_router/go_router.dart';
 
+import 'support_alert_item.dart';
 import 'support_request_alert_strings.dart';
 import 'support_request_alerts_host.dart';
 import 'support_request_alerts_controller.dart';
@@ -44,7 +45,7 @@ class SupportRequestBell extends StatelessWidget {
     BuildContext context,
     SupportRequestAlertsController controller,
   ) async {
-    final id = await showModalBottomSheet<String>(
+    final selected = await showModalBottomSheet<SupportAlertItem>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
@@ -55,11 +56,20 @@ class SupportRequestBell extends StatelessWidget {
       ),
       builder: (_) => SupportRequestInbox(controller: controller),
     );
-    if (id != null && context.mounted) {
-      controller.markRead(id);
-      context.push(
-        '${controller.adminDecisionsOnly ? '/admin-ticket' : '/support-ticket'}/$id',
-      );
+    if (selected != null && context.mounted) {
+      controller.markAlertRead(selected);
+      if (selected.isRisk) {
+        context.go(
+          Uri(
+            path: '/support-risk',
+            queryParameters: {'risk': selected.id},
+          ).toString(),
+        );
+      } else {
+        context.push(
+          '${controller.adminDecisionsOnly ? '/admin-ticket' : '/support-ticket'}/${selected.id}',
+        );
+      }
     }
   }
 }

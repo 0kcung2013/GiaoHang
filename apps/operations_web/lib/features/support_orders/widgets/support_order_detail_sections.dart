@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:giaohang_design/giaohang_design.dart';
 
+import '../../support_reviews/twin/review_hud_theme.dart';
 import '../data/support_order_repository.dart';
 import '../models/support_order.dart';
 import '../utils/support_order_ui.dart';
@@ -19,6 +20,7 @@ class SupportOrderContactBlock extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final contactName = name?.trim().isNotEmpty == true
         ? name!
         : 'Chưa cập nhật';
@@ -30,7 +32,7 @@ class SupportOrderContactBlock extends StatelessWidget {
           Text(
             title,
             style: AppTextStyles.labelSmall.copyWith(
-              color: AppColors.textMuted,
+              color: isDark ? ReviewHudColors.textMuted : AppColors.textMuted,
             ),
           ),
           Text(
@@ -38,14 +40,16 @@ class SupportOrderContactBlock extends StatelessWidget {
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: AppTextStyles.labelMedium.copyWith(
-              color: AppColors.textPrimary,
+              color: isDark ? ReviewHudColors.text : AppColors.textPrimary,
             ),
           ),
           if (phone?.trim().isNotEmpty == true)
             SelectableText(
               phone!,
               style: AppTextStyles.bodySmall.copyWith(
-                color: AppColors.textSecondary,
+                color: isDark
+                    ? ReviewHudColors.textSecondary
+                    : AppColors.textSecondary,
               ),
             ),
         ],
@@ -62,6 +66,7 @@ class SupportOrderFact extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return SizedBox(
       width: 190,
       child: Column(
@@ -70,13 +75,13 @@ class SupportOrderFact extends StatelessWidget {
           Text(
             label,
             style: AppTextStyles.labelSmall.copyWith(
-              color: AppColors.textMuted,
+              color: isDark ? ReviewHudColors.textMuted : AppColors.textMuted,
             ),
           ),
           Text(
             value?.trim().isNotEmpty == true ? value! : 'Chưa cập nhật',
             style: AppTextStyles.bodyMedium.copyWith(
-              color: AppColors.textPrimary,
+              color: isDark ? ReviewHudColors.text : AppColors.textPrimary,
             ),
           ),
         ],
@@ -135,6 +140,7 @@ class _TimelineItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final color = SupportOrderUi.statusColor(log.status);
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -143,7 +149,11 @@ class _TimelineItem extends StatelessWidget {
           children: [
             Icon(Icons.check_circle_rounded, size: 18, color: color),
             if (!isLast)
-              Container(width: 2, height: 42, color: AppColors.border),
+              Container(
+                width: 2,
+                height: 42,
+                color: isDark ? ReviewHudColors.border : AppColors.border,
+              ),
           ],
         ),
         const SizedBox(width: AppSpacing.sm),
@@ -158,20 +168,26 @@ class _TimelineItem extends StatelessWidget {
                       ? log.displayTitle!
                       : SupportOrderUi.statusLabel(log.status),
                   style: AppTextStyles.labelMedium.copyWith(
-                    color: AppColors.textPrimary,
+                    color: isDark
+                        ? ReviewHudColors.text
+                        : AppColors.textPrimary,
                   ),
                 ),
                 Text(
                   SupportOrderUi.formatDateTime(log.createdAt),
                   style: AppTextStyles.labelSmall.copyWith(
-                    color: AppColors.textMuted,
+                    color: isDark
+                        ? ReviewHudColors.textMuted
+                        : AppColors.textMuted,
                   ),
                 ),
                 if (log.displayDescription?.trim().isNotEmpty == true)
                   Text(
                     log.displayDescription!,
                     style: AppTextStyles.bodySmall.copyWith(
-                      color: AppColors.textSecondary,
+                      color: isDark
+                          ? ReviewHudColors.textSecondary
+                          : AppColors.textSecondary,
                     ),
                   ),
               ],

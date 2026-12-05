@@ -1,9 +1,9 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
-import 'package:giaohang_design/giaohang_design.dart';
 
 import '../../risk_reports/models/risk_journey.dart';
-import '../constants/journey_palette.dart';
+import '../../support/widgets/support_work_theme.dart';
 import '../../support_orders/models/support_order.dart';
 import '../constants/journey_strings.dart';
 import '../data/journey_archive_repository.dart';
@@ -50,179 +50,226 @@ class _JourneyDetailPanelState extends State<JourneyDetailPanel> {
   });
 
   @override
-  Widget build(BuildContext context) => DecoratedBox(
-    decoration: BoxDecoration(
-      color: JourneyPalette.cardBg,
-      borderRadius: AppRadius.lg,
-      border: Border.all(color: JourneyPalette.cardBorder),
-    ),
-    child: ClipRRect(
-      borderRadius: AppRadius.lg,
-      child: FutureBuilder<RiskJourney>(
-        future: _journey,
-        builder: (context, snapshot) {
-          if (snapshot.connectionState != ConnectionState.done) {
-            return const Center(
-              child: CircularProgressIndicator(color: JourneyPalette.accent),
-            );
-          }
-          if (snapshot.hasError) {
-            return JourneyEmptyState(
-              title: JourneyStrings.mapError,
-              onRetry: _reload,
-            );
-          }
-          final all = snapshot.data!;
-          if (all.points.isEmpty) {
-            return JourneyEmptyState(
-              title: JourneyStrings.noPoints,
-              subtitle: all.unavailableChunks > 0
-                  ? JourneyStrings.mapError
-                  : JourneyStrings.noPointsHint,
-              onRetry: _reload,
-            );
-          }
-          final drivers = all.points.map((p) => p.driverId).toSet().toList();
-          final visible = _driverId == null
-              ? all
-              : RiskJourney(
-                  all.points.where((p) => p.driverId == _driverId),
-                  unavailableChunks: all.unavailableChunks,
-                );
-          return LayoutBuilder(
-            builder: (context, constraints) {
-              final mapHeight = constraints.maxHeight.isFinite
-                  ? constraints.maxHeight.clamp(320.0, 1200.0)
-                  : 520.0;
-              final topOverlay = Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 8,
-                ),
-                decoration: BoxDecoration(
-                  color: JourneyPalette.cardBg.withValues(alpha: 0.96),
-                  borderRadius: AppRadius.md,
-                  border: Border.all(color: JourneyPalette.cardBorder),
-                  boxShadow: AppShadow.card,
-                ),
-                child: Wrap(
-                  spacing: 8,
-                  runSpacing: 6,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: [
-                    Text(
-                      widget.item.order.trackingCode,
-                      style: AppTextStyles.mono.copyWith(
-                        fontSize: 12.5,
-                        fontWeight: FontWeight.w700,
-                        color: JourneyPalette.ink,
-                      ),
+  Widget build(BuildContext context) => SupportWorkPanel(
+    child: FutureBuilder<RiskJourney>(
+      future: _journey,
+      builder: (context, snapshot) {
+        if (snapshot.connectionState != ConnectionState.done) {
+          return _JourneyMapSkeleton(trackingCode: widget.item.order.trackingCode);
+        }
+        if (snapshot.hasError) {
+          return JourneyEmptyState(
+            title: JourneyStrings.mapError,
+            onRetry: _reload,
+            isError: true,
+          );
+        }
+        final all = snapshot.data!;
+        if (all.points.isEmpty) {
+          return JourneyEmptyState(
+            title: JourneyStrings.noPoints,
+            subtitle: all.unavailableChunks > 0
+                ? JourneyStrings.mapError
+                : JourneyStrings.noPointsHint,
+            onRetry: _reload,
+            isError: all.unavailableChunks > 0,
+          );
+        }
+        final drivers = all.points.map((p) => p.driverId).toSet().toList();
+        final visible = _driverId == null
+            ? all
+            : RiskJourney(
+                all.points.where((p) => p.driverId == _driverId),
+                unavailableChunks: all.unavailableChunks,
+              );
+        return LayoutBuilder(
+          builder: (context, constraints) {
+            final mapHeight = constraints.maxHeight.isFinite
+                ? constraints.maxHeight
+                : 520.0;
+            final topOverlay = Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+              decoration: BoxDecoration(
+                color: SupportWorkColors.panel.withValues(alpha: 0.94),
+                borderRadius: SupportWorkRadius.controlBorder,
+                border: Border.all(color: SupportWorkColors.borderStrong),
+              ),
+              child: Wrap(
+                spacing: 8,
+                runSpacing: 6,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  Text(
+                    widget.item.order.trackingCode,
+                    style: SupportWorkText.mono(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w700,
+                      color: SupportWorkColors.cyan,
                     ),
-                    JourneyStatus(status: widget.item.order.status),
-                    Text(
-                      JourneyStrings.sampleCount(visible.points.length),
-                      style: AppTextStyles.labelSmall.copyWith(
-                        color: JourneyPalette.inkMuted,
-                        letterSpacing: 0,
-                      ),
+                  ),
+                  JourneyStatus(status: widget.item.order.status),
+                  Text(
+                    JourneyStrings.sampleCount(visible.points.length),
+                    style: SupportWorkText.mono(
+                      fontSize: 11.5,
+                      color: SupportWorkColors.textSecondary,
                     ),
-                    if (drivers.length > 1)
-                      ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: 190),
-                        child: DropdownButtonFormField<String>(
-                          key: ValueKey(
-                            'driver-${widget.item.order.id}/${identityHashCode(all)}/$_driverId',
-                          ),
-                          initialValue: _driverId == null
-                              ? '__all'
-                              : _driverId!.isEmpty
-                              ? '__unknown'
-                              : _driverId,
-                          isExpanded: true,
-                          dropdownColor: JourneyPalette.cardBg,
+                  ),
+                  if (drivers.length > 1)
+                    ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 190),
+                      child: DropdownButtonFormField<String>(
+                        key: ValueKey(
+                          'driver-${widget.item.order.id}/${identityHashCode(all)}/$_driverId',
+                        ),
+                        initialValue: _driverId == null
+                            ? '__all'
+                            : _driverId!.isEmpty
+                            ? '__unknown'
+                            : _driverId,
+                        isExpanded: true,
+                        dropdownColor: SupportWorkColors.panel,
+                        isDense: true,
+                        style: SupportWorkText.sans(
+                          fontSize: 12,
+                          color: SupportWorkColors.text,
+                        ),
+                        decoration: const InputDecoration(
                           isDense: true,
-                          style: AppTextStyles.bodySmall.copyWith(
-                            color: JourneyPalette.ink,
+                          fillColor: SupportWorkColors.bgPage,
+                          contentPadding: EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 6,
                           ),
-                          decoration: const InputDecoration(
-                            isDense: true,
-                            fillColor: JourneyPalette.subtleBg,
-                            contentPadding: EdgeInsets.symmetric(
-                              horizontal: 8,
-                              vertical: 6,
+                          labelText: JourneyStrings.driver,
+                        ),
+                        items: [
+                          DropdownMenuItem(
+                            value: '__all',
+                            child: Text(
+                              JourneyStrings.allDrivers,
+                              style: SupportWorkText.sans(
+                                fontSize: 12,
+                                color: SupportWorkColors.text,
+                              ),
                             ),
-                            labelText: JourneyStrings.driver,
                           ),
-                          items: [
+                          for (final id in drivers)
                             DropdownMenuItem(
-                              value: '__all',
+                              value: id.isEmpty ? '__unknown' : id,
                               child: Text(
-                                JourneyStrings.allDrivers,
-                                style: AppTextStyles.bodySmall.copyWith(
-                                  color: JourneyPalette.ink,
+                                id.isEmpty
+                                    ? JourneyStrings.unknownDriver
+                                    : JourneyStrings.driverId(id),
+                                style: SupportWorkText.sans(
+                                  fontSize: 12,
+                                  color: SupportWorkColors.text,
                                 ),
                               ),
                             ),
-                            for (final id in drivers)
-                              DropdownMenuItem(
-                                value: id.isEmpty ? '__unknown' : id,
-                                child: Text(
-                                  id.isEmpty
-                                      ? JourneyStrings.unknownDriver
-                                      : JourneyStrings.driverId(id),
-                                  style: AppTextStyles.bodySmall.copyWith(
-                                    color: JourneyPalette.ink,
-                                  ),
-                                ),
-                              ),
-                          ],
-                          onChanged: (value) => setState(
-                            () => _driverId = value == '__all'
-                                ? null
-                                : value == '__unknown'
-                                ? ''
-                                : value,
-                          ),
+                        ],
+                        onChanged: (value) => setState(
+                          () => _driverId = value == '__all'
+                              ? null
+                              : value == '__unknown'
+                              ? ''
+                              : value,
                         ),
                       ),
-                    SizedBox(
-                      width: 28,
-                      height: 28,
-                      child: IconButton(
-                        tooltip: JourneyStrings.refresh,
-                        padding: EdgeInsets.zero,
-                        iconSize: 17,
-                        color: JourneyPalette.inkSecondary,
-                        onPressed: _reload,
-                        icon: const Icon(Icons.refresh_rounded),
-                      ),
                     ),
-                  ],
-                ),
-              );
+                  SizedBox(
+                    width: 28,
+                    height: 28,
+                    child: IconButton(
+                      tooltip: JourneyStrings.refresh,
+                      padding: EdgeInsets.zero,
+                      iconSize: 15,
+                      color: SupportWorkColors.cyan,
+                      onPressed: _reload,
+                      icon: const Icon(CupertinoIcons.arrow_2_circlepath),
+                    ),
+                  ),
+                ],
+              ),
+            );
 
-              return JourneyPlayback(
-                key: ValueKey(
-                  '${widget.item.order.id}/${_driverId ?? 'all'}/${identityHashCode(all)}',
+            return JourneyPlayback(
+              key: ValueKey(
+                '${widget.item.order.id}/${_driverId ?? 'all'}/${identityHashCode(all)}',
+              ),
+              order: widget.item.order,
+              journey: visible,
+              tileProvider: widget.tileProvider,
+              mapHeight: mapHeight,
+              topOverlay: topOverlay,
+              eventsBuilder: (selectedTime, onSelectTime) => JourneyEvents(
+                future: _events,
+                selectedTime: selectedTime,
+                onSelectTime: onSelectTime,
+                onRetry: () => setState(() {
+                  _events = widget.repository.fetchEvents(widget.item.order.id);
+                }),
+              ),
+            );
+          },
+        );
+      },
+    ),
+  );
+}
+
+class _JourneyMapSkeleton extends StatelessWidget {
+  const _JourneyMapSkeleton({required this.trackingCode});
+
+  final String trackingCode;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.all(16),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            Text(
+              trackingCode,
+              style: SupportWorkText.mono(
+                fontSize: 13,
+                fontWeight: FontWeight.w700,
+                color: SupportWorkColors.cyan,
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                'Đang tải hành trình GPS…',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: SupportWorkText.sans(
+                  fontSize: 12.5,
+                  color: SupportWorkColors.textSecondary,
                 ),
-                order: widget.item.order,
-                journey: visible,
-                tileProvider: widget.tileProvider,
-                mapHeight: mapHeight,
-                topOverlay: topOverlay,
-                eventsOverlay: JourneyEvents(
-                  future: _events,
-                  onRetry: () => setState(() {
-                    _events = widget.repository.fetchEvents(
-                      widget.item.order.id,
-                    );
-                  }),
-                ),
-              );
-            },
-          );
-        },
-      ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 10),
+        const LinearProgressIndicator(
+          minHeight: 2,
+          color: SupportWorkColors.cyan,
+          backgroundColor: SupportWorkColors.border,
+        ),
+        const SizedBox(height: 12),
+        Expanded(
+          child: Container(
+            decoration: BoxDecoration(
+              color: SupportWorkColors.bgPage,
+              borderRadius: SupportWorkRadius.controlBorder,
+              border: Border.all(color: SupportWorkColors.border),
+            ),
+          ),
+        ),
+      ],
     ),
   );
 }

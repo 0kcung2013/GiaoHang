@@ -3,13 +3,17 @@ part of '../tracking_screen.dart';
 class _TrackedOrderHero extends StatelessWidget {
   const _TrackedOrderHero({
     required this.order,
+    required this.trackingCode,
     required this.isRefreshing,
     required this.onRefresh,
+    this.onRecreate,
   });
 
   final OrderModel order;
+  final String trackingCode;
   final bool isRefreshing;
   final VoidCallback onRefresh;
+  final VoidCallback? onRecreate;
 
   @override
   Widget build(BuildContext context) {
@@ -43,6 +47,8 @@ class _TrackedOrderHero extends StatelessWidget {
                 color: SoftMinimalismColors.muted,
               ),
             )
+          else if (TrackingMapPhase.fromStatus(status).isReturn)
+            Text(_statusDescription(status), style: AppTextStyles.bodySmall)
           else
             OrderEtaPanel(order: order),
           const SizedBox(height: AppSpacing.md),
@@ -50,6 +56,7 @@ class _TrackedOrderHero extends StatelessWidget {
             LayoutBuilder(
               builder: (context, constraints) => _TrackingMap(
                 order: order,
+                trackingCode: trackingCode,
                 height: (constraints.maxWidth / 1.35)
                     .clamp(minimumMapHeight, 380.0)
                     .toDouble(),
@@ -57,6 +64,24 @@ class _TrackedOrderHero extends StatelessWidget {
             )
           else
             _TrackingRouteSummary(order: order),
+          if (onRecreate != null && status == 'cancelled') ...[
+            const SizedBox(height: AppSpacing.lg),
+            FilledButton.icon(
+              key: const Key('tracking-recreate-order-button'),
+              onPressed: onRecreate,
+              icon: const Icon(Icons.replay_rounded, size: 20),
+              label: const Text('Tạo lại đơn này'),
+              style: FilledButton.styleFrom(
+                backgroundColor: SoftMinimalismColors.accent,
+                foregroundColor: SoftMinimalismColors.ink,
+                minimumSize: const Size.fromHeight(48),
+                shape: const RoundedRectangleBorder(
+                  borderRadius: AppRadius.full,
+                ),
+                textStyle: AppTextStyles.labelLarge,
+              ),
+            ),
+          ],
         ],
       ),
     );

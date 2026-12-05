@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:giaohang_design/giaohang_design.dart';
 import '../../support_orders/widgets/support_order_information_components.dart';
+import '../../support_reviews/twin/review_hud_theme.dart';
 import '../constants/transaction_strings.dart';
 import '../models/support_transaction.dart';
 import '../utils/transaction_ui.dart';
@@ -16,6 +17,7 @@ class TransactionFacts extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tx = transaction;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -24,19 +26,29 @@ class TransactionFacts extends StatelessWidget {
             margin: const EdgeInsets.only(bottom: AppSpacing.lg),
             padding: const EdgeInsets.all(AppSpacing.md),
             decoration: BoxDecoration(
-              color: AppColors.warning.withValues(alpha: .1),
+              color: (isDark ? ReviewHudColors.amber : AppColors.warning)
+                  .withValues(alpha: isDark ? 0.16 : 0.10),
               borderRadius: AppRadius.md,
+              border: isDark
+                  ? Border.all(
+                      color: ReviewHudColors.amber.withValues(alpha: 0.45),
+                    )
+                  : null,
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
                   TransactionStrings.expiredPending,
-                  style: AppTextStyles.labelMedium,
+                  style: AppTextStyles.labelMedium.copyWith(
+                    color: isDark ? ReviewHudColors.amber : null,
+                  ),
                 ),
                 Text(
                   TransactionStrings.pendingHint,
-                  style: AppTextStyles.bodySmall,
+                  style: AppTextStyles.bodySmall.copyWith(
+                    color: isDark ? ReviewHudColors.textSecondary : null,
+                  ),
                 ),
               ],
             ),

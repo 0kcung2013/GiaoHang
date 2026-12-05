@@ -23,6 +23,19 @@ class SupabaseSupportOrderRepository implements SupportOrderRepository {
   final SupabaseClient _client;
   final R2MediaClient? _r2Client;
 
+  Future<SupportOrder?> findByTrackingCode(String trackingCode) async {
+    final row = await _client
+        .from('orders')
+        .select(supportOrderSelection)
+        .eq('tracking_code', trackingCode)
+        .maybeSingle();
+    if (row == null) return null;
+    final contacts = await SupabaseSupportOrderContactsLoader(
+      _client,
+    ).fetch([row['id'].toString()]);
+    return SupportOrder.fromJson(contacts.enrichOrder(row));
+  }
+
   @override
   Future<List<SupportOrderProof>> fetchDeliveryProofs(String orderId) async {
     final rows = await _client

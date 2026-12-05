@@ -1,4 +1,4 @@
--- Run after streamline_support_workflow, or together before it is committed.
+-- Run after support_conversation_terminal_status.
 -- Synthetic fixtures only; all writes and notifications are rolled back.
 BEGIN;
 DO $test$
@@ -7,6 +7,7 @@ DECLARE
   staff uuid := gen_random_uuid();
   outsider uuid := gen_random_uuid();
   ticket public.support_tickets%ROWTYPE;
+  follow_up uuid;
 BEGIN
   INSERT INTO public.users(id,email,full_name,role) VALUES
     (requester,requester::text || '@support-test.invalid','Requester','customer'),
@@ -40,6 +41,11 @@ BEGIN
   EXCEPTION WHEN check_violation THEN NULL;
   END;
   ticket := public.transition_support_ticket(ticket.id,'resolved','Investigation completed');
+  BEGIN
+    PERFORM public.transition_support_ticket(ticket.id,'in_progress');
+    RAISE EXCEPTION 'Staff must not reopen a resolved conversation';
+  EXCEPTION WHEN check_violation THEN NULL;
+  END;
   RESET ROLE;
   IF NOT EXISTS (SELECT 1 FROM public.notifications n
       WHERE n.user_id=requester AND n.support_ticket_id=ticket.id) THEN
@@ -56,20 +62,44 @@ BEGIN
   RESET ROLE;
   PERFORM set_config('request.jwt.claim.sub',requester::text,true);
   SET LOCAL ROLE authenticated;
-  ticket := public.reopen_support_ticket(ticket.id,'The issue is still present');
-  IF ticket.status <> 'in_progress' OR ticket.resolved_at IS NOT NULL THEN
-    RAISE EXCEPTION 'Requester reopen did not restore the active case';
+  BEGIN
+    PERFORM public.reopen_support_ticket(ticket.id,'The issue is still present');
+    RAISE EXCEPTION 'Legacy reopen RPC must reject requests from the original requester';
+  EXCEPTION WHEN check_violation THEN NULL;
+  END;
+  IF NOT EXISTS (SELECT 1 FROM public.support_tickets WHERE id=ticket.id AND status='resolved')
+     OR NOT EXISTS (SELECT 1 FROM public.case_messages m
+       WHERE m.ticket_id=ticket.id AND m.body='We are checking your request') THEN
+    RAISE EXCEPTION 'The resolved conversation or its history was lost';
   END IF;
   BEGIN
-    PERFORM public.post_support_ticket_message(ticket.id,'Requester internal note','internal');
-    RAISE EXCEPTION 'Expected requester internal-note rejection';
-  EXCEPTION WHEN insufficient_privilege THEN NULL;
+    PERFORM public.post_support_ticket_message(ticket.id,'New message on closed case','public');
+    RAISE EXCEPTION 'Requester must not post to a resolved conversation';
+  EXCEPTION WHEN check_violation THEN NULL;
   END;
   IF NOT EXISTS (SELECT 1 FROM public.case_messages m
       WHERE m.ticket_id=ticket.id AND m.body='Internal investigation') THEN
     NULL; -- The requester must not see internal notes under RLS.
   ELSE
     RAISE EXCEPTION 'Requester can read internal notes';
+  END IF;
+  INSERT INTO public.support_tickets(requester_id,created_by,subject,message)
+  VALUES(requester,requester,'Separate support request','The issue is still present')
+  RETURNING id INTO follow_up;
+  RESET ROLE;
+
+  PERFORM set_config('request.jwt.claim.sub',staff::text,true);
+  SET LOCAL ROLE authenticated;
+  PERFORM public.accept_support_ticket(follow_up);
+  PERFORM public.post_support_ticket_message(follow_up,'Can you provide more details?','public');
+  PERFORM public.transition_support_ticket(follow_up,'waiting_customer');
+  RESET ROLE;
+
+  PERFORM set_config('request.jwt.claim.sub',requester::text,true);
+  SET LOCAL ROLE authenticated;
+  PERFORM public.post_support_ticket_message(follow_up,'Here are the details','public');
+  IF NOT EXISTS (SELECT 1 FROM public.support_tickets WHERE id=follow_up AND status='in_progress') THEN
+    RAISE EXCEPTION 'Reply did not resume the waiting conversation';
   END IF;
   RESET ROLE;
 END;

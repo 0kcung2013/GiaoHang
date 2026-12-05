@@ -3,11 +3,13 @@ part of '../tracking_screen.dart';
 class _TrackingMap extends ConsumerStatefulWidget {
   const _TrackingMap({
     required this.order,
+    required this.trackingCode,
     this.isFullscreen = false,
     this.height = 260,
   });
 
   final OrderModel order;
+  final String trackingCode;
   final bool isFullscreen;
   final double height;
 
@@ -39,13 +41,40 @@ class _TrackingMapState extends ConsumerState<_TrackingMap>
   bool _pollInFlight = false;
   final _speedProfileCache = DeliveryEtaRouteProfileCache();
   Map<String, dynamic>? _observedEta;
-  DeliveryEtaRouteProfile? get _speedProfile => _speedProfileCache.resolve(
-    widget.order.copyWith(deliveryEtaData: _observedEta),
-  );
+  DeliveryEtaRouteProfile? get _speedProfile => _phase.isReturn
+      ? null
+      : _speedProfileCache.resolve(
+          widget.order.copyWith(deliveryEtaData: _observedEta),
+        );
   final MapController _mapController = MapController();
 
   TrackingMapPhase get _phase =>
       TrackingMapPhase.fromStatus(widget.order.status);
+
+  OrderReturn? _activeReturn(OrderReturn? mission) =>
+      mission?.status == OrderReturnStatus.cancelled ||
+          mission?.orderId != widget.order.id
+      ? null
+      : mission;
+
+  OrderReturn? get _returnMission => _phase.isReturn
+      ? _activeReturn(
+          ref.read(trackingOrderReturnProvider(widget.order.id)).valueOrNull,
+        )
+      : null;
+
+  List<LatLng> _routeWaypoints(LatLng? driver, OrderReturn? mission) =>
+      _phase.routeWaypoints(
+        driver: driver,
+        pickup: LatLng(widget.order.pickupLat, widget.order.pickupLng),
+        delivery: LatLng(widget.order.deliveryLat, widget.order.deliveryLng),
+        returnOrigin: mission == null
+            ? null
+            : LatLng(mission.routeOriginLat, mission.routeOriginLng),
+        returnDestination: mission == null
+            ? null
+            : LatLng(mission.destinationLat, mission.destinationLng),
+      );
 
   @override
   void initState() {
@@ -71,7 +100,8 @@ class _TrackingMapState extends ConsumerState<_TrackingMap>
   @override
   void didUpdateWidget(covariant _TrackingMap oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.order.status != widget.order.status ||
+    if (oldWidget.order.id != widget.order.id ||
+        oldWidget.order.status != widget.order.status ||
         oldWidget.order.driverId != widget.order.driverId ||
         oldWidget.order.pickupLat != widget.order.pickupLat ||
         oldWidget.order.pickupLng != widget.order.pickupLng ||
@@ -80,23 +110,29 @@ class _TrackingMapState extends ConsumerState<_TrackingMap>
         oldWidget.order.deliveryEtaData?['computed_at'] !=
             widget.order.deliveryEtaData?['computed_at']) {
       _observedEta = null;
-      _routeRequests = TrackingRouteRequestGate();
-      _fullRoute = null;
-      _trafficSnapshot = null;
-      _trafficProgress = null;
-      _routeHasDriverOrigin = false;
-      _visibleTrafficSegments = const [];
-      if (!_phase.tracksLiveDriver) {
+      _resetRoute();
+      if (!_phase.tracksLiveDriver ||
+          oldWidget.order.id != widget.order.id ||
+          oldWidget.order.driverId != widget.order.driverId) {
         _driverMotionController.stop();
         _motionStart = null;
         _motionTarget = null;
         _stableDriverPos = null;
         _displayedDriverPos = null;
       }
-      _hasInitialCameraFit = false;
       _syncLocationPolling();
       _loadRoute();
     }
+  }
+
+  void _resetRoute() {
+    _routeRequests = TrackingRouteRequestGate();
+    _fullRoute = null;
+    _trafficSnapshot = null;
+    _trafficProgress = null;
+    _routeHasDriverOrigin = false;
+    _visibleTrafficSegments = const [];
+    _hasInitialCameraFit = false;
   }
 
   void _syncLocationPolling() {
@@ -202,12 +238,6 @@ class _TrackingMapState extends ConsumerState<_TrackingMap>
               )
         : null;
 
-    final pickupPos = LatLng(widget.order.pickupLat, widget.order.pickupLng);
-    final deliveryPos = LatLng(
-      widget.order.deliveryLat,
-      widget.order.deliveryLng,
-    );
-
     final profile = _speedProfile;
     if (profile != null) {
       _acceptRoute(profile.points, current: driverPos, hasDriverOrigin: true);
@@ -215,25 +245,13 @@ class _TrackingMapState extends ConsumerState<_TrackingMap>
       return;
     }
 
-    final List<LatLng> waypoints;
-    if (driverPos == null) {
-      waypoints = phase.routeWaypoints(
-        driver: null,
-        pickup: pickupPos,
-        delivery: deliveryPos,
-      );
-    } else {
-      // Chặng hiện tại: TX → đích (Lấy hoặc Giao) — giống map tài xế
-      waypoints = phase.routeWaypoints(
-        driver: driverPos,
-        pickup: pickupPos,
-        delivery: deliveryPos,
-      );
-    }
+    final waypoints = _routeWaypoints(driverPos, _returnMission);
+    if (waypoints.length < 2) return;
 
     final hash =
         '${widget.order.status}_${waypoints.map((w) => '${w.latitude.toStringAsFixed(3)}_${w.longitude.toStringAsFixed(3)}').join('|')}';
-    final request = _routeRequests.tryStart(
+    final requests = _routeRequests;
+    final request = requests.tryStart(
       hash: hash,
       hasAcceptedRoute: _fullRoute != null,
       now: DateTime.now(),
@@ -245,7 +263,11 @@ class _TrackingMapState extends ConsumerState<_TrackingMap>
       final result = await OsrmService().getRouteWithWaypoints(
         waypoints: waypoints,
       );
-      if (!mounted || !_routeRequests.isCurrent(request)) return;
+      if (!mounted ||
+          !identical(requests, _routeRequests) ||
+          !requests.isCurrent(request)) {
+        return;
+      }
 
       // A route response must not restore the GPS captured at request start.
       final currentDriverPos = phase.tracksLiveDriver
@@ -275,7 +297,7 @@ class _TrackingMapState extends ConsumerState<_TrackingMap>
     } catch (_) {
       // Keep the accepted snapshot while OSRM is temporarily unavailable.
     } finally {
-      _routeRequests.finish(request, accepted: accepted);
+      requests.finish(request, accepted: accepted);
     }
   }
 
@@ -285,7 +307,13 @@ class _TrackingMapState extends ConsumerState<_TrackingMap>
     required bool hasDriverOrigin,
   }) {
     final profile = _speedProfile;
-    final snapshot = profile == null
+    final snapshot = _phase.isReturn
+        ? TrackingTrafficRouteSnapshot(
+            routePoints: route,
+            segments: const [],
+            evaluatedAt: DateTime.now(),
+          )
+        : profile == null
         ? TrackingTrafficRouteSnapshot.build(
             routePoints: route,
             evaluatedAt:
@@ -378,7 +406,27 @@ class _TrackingMapState extends ConsumerState<_TrackingMap>
   @override
   Widget build(BuildContext context) {
     final order = widget.order;
-    if (order.driverId != null) {
+    final phase = _phase;
+    final returnState = phase.isReturn
+        ? ref.watch(trackingOrderReturnProvider(order.id))
+        : null;
+    final mission = _activeReturn(returnState?.valueOrNull);
+    if (phase.isReturn) {
+      ref.listen(trackingOrderReturnProvider(order.id), (previous, next) {
+        final before = _activeReturn(previous?.valueOrNull);
+        final after = _activeReturn(next.valueOrNull);
+        if (before?.id == after?.id &&
+            before?.destinationLat == after?.destinationLat &&
+            before?.destinationLng == after?.destinationLng &&
+            before?.routeOriginLat == after?.routeOriginLat &&
+            before?.routeOriginLng == after?.routeOriginLng) {
+          return;
+        }
+        setState(_resetRoute);
+        unawaited(_loadRoute());
+      });
+    }
+    if (!phase.isReturn && order.driverId != null) {
       final data = ref.watch(orderEtaProvider(order.id)).valueOrNull?.data;
       if (data != null &&
           data['driver_id'] == order.driverId &&
@@ -390,7 +438,6 @@ class _TrackingMapState extends ConsumerState<_TrackingMap>
         });
       }
     }
-    final phase = _phase;
     final driverAsync = phase.tracksLiveDriver
         ? ref.watch(assignedDriverProvider(order.id))
         : const AsyncData<DriverModel?>(null);
@@ -450,6 +497,9 @@ class _TrackingMapState extends ConsumerState<_TrackingMap>
 
     final pickupPoint = LatLng(order.pickupLat, order.pickupLng);
     final deliveryPoint = LatLng(order.deliveryLat, order.deliveryLng);
+    final returnDestination = mission == null
+        ? null
+        : LatLng(mission.destinationLat, mission.destinationLng);
     final midPoint = LatLng(
       (order.pickupLat + order.deliveryLat) / 2,
       (order.pickupLng + order.deliveryLng) / 2,
@@ -467,26 +517,35 @@ class _TrackingMapState extends ConsumerState<_TrackingMap>
     final driverPos = phase.visibleDriverPosition(
       latestDriverPosition: driverPosition,
       delivery: deliveryPoint,
+      returnDestination: returnDestination,
     );
 
     // Chỉ cắt snapshot đã chấm màu; GPS không phân loại lại từng đoạn.
     final map = TrackingMapCanvas(
       mapController: _mapController,
-      initialCenter: driverPos ?? midPoint,
+      initialCenter: driverPos ?? returnDestination ?? midPoint,
       fullRoute: _fullRoute,
       trafficSegments: _visibleTrafficSegments,
       pickupPoint: pickupPoint,
       deliveryPoint: deliveryPoint,
+      isReturn: phase.isReturn,
+      returnDestination: returnDestination,
       driverPosition: driverPos,
       driverPositionListenable: phase.tracksLiveDriver
           ? _displayedDriverPosition
           : null,
       driverBearing: driverBearing,
-      completed: phase == TrackingMapPhase.completed,
+      completed: !phase.tracksLiveDriver,
       isFullscreen: widget.isFullscreen,
       phaseLegend: phase.legend,
-      routeLabel: '${order.pickupAddress} → ${order.deliveryAddress}',
-      onOpenFullscreen: () => _openTrackingFullscreen(context, widget.order),
+      routeLabel: phase.isReturn
+          ? mission?.destinationAddress ??
+                (returnState?.isLoading == true
+                    ? 'Đang tải điểm hoàn hàng…'
+                    : 'Chưa tải được điểm hoàn hàng')
+          : '${order.pickupAddress} → ${order.deliveryAddress}',
+      onOpenFullscreen: () =>
+          _openTrackingFullscreen(context, order, widget.trackingCode),
       onCloseFullscreen: () => Navigator.of(context).pop(),
     );
 

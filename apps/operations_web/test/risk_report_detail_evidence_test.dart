@@ -36,10 +36,10 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(Dialog), findsNothing);
     expect(find.text('Trao đổi với khách hàng'), findsNothing);
-    await tester.ensureVisible(find.text('Trao đổi'));
-    await tester.tap(find.text('Trao đổi'));
-    await tester.pumpAndSettle();
-    expect(find.text('Trao đổi với khách hàng'), findsOneWidget);
+    expect(find.text('Liên hệ các bên'), findsNothing);
+    final conversation = find.text('Trao đổi');
+    await tester.ensureVisible(conversation);
+    expect(conversation.hitTestable(), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -61,6 +61,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
+    await _openReference(tester);
     expect(find.text('Tin nhắn bằng chứng'), findsOneWidget);
     expect(find.text('Tài xế xác nhận đang chờ.'), findsOneWidget);
     expect(find.text('Ảnh và vị trí'), findsOneWidget);
@@ -92,7 +93,6 @@ void main() {
             canReply: true,
             onSendMessage: (_, _) async {},
             events: const [],
-            error: null,
             onHoldBeforePickup: () async {},
             onDecision: (_, _) async {},
             onApproveReturn: (_) async {},
@@ -105,9 +105,13 @@ void main() {
     );
 
     expect(find.text('Nguyễn An · Khách hàng'), findsOneWidget);
+    expect(find.text('0901234567'), findsNothing);
+    expect(find.text('Trao đổi với khách hàng'), findsOneWidget);
+    await _openReference(tester);
     expect(find.text('0901234567'), findsOneWidget);
     expect(find.text('Gọi demo'), findsOneWidget);
-    expect(find.text('Trao đổi với khách hàng'), findsNothing);
+    expect(find.text('Liên hệ các bên'), findsOneWidget);
+    expect(find.text('Trao đổi với khách hàng'), findsOneWidget);
     expect(find.text('Nội bộ'), findsNothing);
     expect(find.text('Thông tin đơn và liên hệ'), findsOneWidget);
     expect(find.text('Lịch sử xử lý'), findsOneWidget);
@@ -236,6 +240,13 @@ void main() {
 
     expect(repository.operations, ['accept']);
   });
+}
+
+Future<void> _openReference(WidgetTester tester) async {
+  final reference = find.text('Thông tin đối chiếu');
+  await tester.ensureVisible(reference);
+  await tester.tap(reference);
+  await tester.pumpAndSettle();
 }
 
 final _report = RiskReport(

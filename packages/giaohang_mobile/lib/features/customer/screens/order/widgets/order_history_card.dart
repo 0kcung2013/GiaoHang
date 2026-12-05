@@ -6,9 +6,15 @@ import '../order_helpers.dart';
 import '../utils/order_history_filter.dart';
 
 class OrderHistoryCard extends StatelessWidget {
-  const OrderHistoryCard({super.key, required this.order, required this.onTap});
+  const OrderHistoryCard({
+    super.key,
+    required this.order,
+    required this.onTap,
+    this.onRecreate,
+  });
   final OrderModel order;
   final VoidCallback onTap;
+  final VoidCallback? onRecreate;
 
   @override
   Widget build(BuildContext context) {
@@ -112,6 +118,34 @@ class OrderHistoryCard extends StatelessWidget {
                     ),
                   ],
                 ),
+                if (onRecreate != null && order.status == 'cancelled') ...[
+                  const SizedBox(height: AppSpacing.md),
+                  const Divider(height: 1, color: AppColors.border),
+                  const SizedBox(height: AppSpacing.sm),
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: OutlinedButton.icon(
+                      key: Key('history-recreate-${order.id}'),
+                      onPressed: onRecreate,
+                      icon: const Icon(Icons.replay_rounded, size: 18),
+                      label: const Text(OrderHubStrings.recreate),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: AppColors.accent,
+                        side: BorderSide(
+                          color: AppColors.accent.withValues(alpha: 0.45),
+                        ),
+                        minimumSize: const Size(48, 44),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: AppSpacing.md,
+                        ),
+                        shape: const RoundedRectangleBorder(
+                          borderRadius: AppRadius.md,
+                        ),
+                        textStyle: AppTextStyles.labelMedium,
+                      ),
+                    ),
+                  ),
+                ],
               ],
             ),
           ),

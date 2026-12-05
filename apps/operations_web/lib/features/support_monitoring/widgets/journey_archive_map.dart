@@ -1,12 +1,13 @@
-import 'journey_map_tiles.dart';
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 
-import '../constants/journey_palette.dart';
+import '../../support/widgets/support_work_theme.dart';
 import '../constants/journey_strings.dart';
 import '../models/archived_journey_order.dart';
 import 'journey_empty_state.dart';
+import 'journey_map_tiles.dart';
 
 class JourneyArchiveMap extends StatelessWidget {
   const JourneyArchiveMap({
@@ -36,46 +37,75 @@ class JourneyArchiveMap extends StatelessWidget {
       markers.add(
         Marker(
           point: LatLng(lat, lng),
+          width: 36,
+          height: 36,
           child: IconButton.filled(
             tooltip: order.trackingCode,
             style: IconButton.styleFrom(
-              backgroundColor: JourneyPalette.accent,
-              foregroundColor: JourneyPalette.workspaceBg,
+              backgroundColor: SupportWorkColors.panel,
+              foregroundColor: SupportWorkColors.cyan,
+              side: const BorderSide(color: SupportWorkColors.cyan, width: 1.5),
               padding: EdgeInsets.zero,
             ),
-            icon: const Icon(Icons.inventory_2_outlined, size: 18),
+            icon: const Icon(CupertinoIcons.cube_box, size: 16),
             onPressed: () => onSelect(order.id),
           ),
         ),
       );
     }
     if (markers.isEmpty) {
-      return const JourneyEmptyState(
-        title: JourneyStrings.choose,
-        subtitle: JourneyStrings.chooseHint,
+      return const SupportWorkPanel(
+        child: JourneyEmptyState(
+          title: JourneyStrings.choose,
+          subtitle: JourneyStrings.chooseHint,
+        ),
       );
     }
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(14),
+    return SupportWorkPanel(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Container(
-            color: JourneyPalette.cardBg,
-            padding: const EdgeInsets.all(16),
-            child: const Text(
-              JourneyStrings.pickupMap,
-              style: TextStyle(
-                color: JourneyPalette.ink,
-                fontSize: 18,
-                fontWeight: FontWeight.w600,
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            decoration: const BoxDecoration(
+              color: SupportWorkColors.panel,
+              border: Border(
+                bottom: BorderSide(color: SupportWorkColors.border),
               ),
+            ),
+            child: Row(
+              children: [
+                const Icon(
+                  CupertinoIcons.map,
+                  size: 16,
+                  color: SupportWorkColors.cyan,
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    JourneyStrings.pickupMap,
+                    style: SupportWorkText.sans(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w700,
+                      color: SupportWorkColors.text,
+                    ),
+                  ),
+                ),
+                Text(
+                  '${markers.length} điểm',
+                  style: SupportWorkText.mono(
+                    fontSize: 12,
+                    color: SupportWorkColors.cyan,
+                  ),
+                ),
+              ],
             ),
           ),
           Expanded(
             child: FlutterMap(
               key: ValueKey(Object.hashAll(markers.map((m) => m.point))),
               options: MapOptions(
+                backgroundColor: SupportWorkColors.bgPage,
                 initialCenter: markers.first.point,
                 initialZoom: 14,
                 initialCameraFit: CameraFit.coordinates(

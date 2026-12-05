@@ -93,6 +93,69 @@ void main() {
     );
   });
 
+  for (final fullscreen in [false, true]) {
+    _testWithMapTiles(
+      'return polyline shrinks with the displayed GPS fullscreen=$fullscreen',
+      (tester) async {
+        const start = LatLng(11.030, 106.620);
+        const corner = LatLng(11.031, 106.620);
+        const halfway = LatLng(11.031, 106.621);
+        const target = LatLng(11.031, 106.622);
+        final position = ValueNotifier<LatLng?>(null);
+        final controller = MapController();
+        addTearDown(() async {
+          await tester.pumpWidget(const SizedBox.shrink());
+          position.dispose();
+          controller.dispose();
+        });
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: TrackingMapCanvas(
+                mapController: controller,
+                initialCenter: start,
+                fullRoute: const [start, corner, target],
+                trafficSegments: const [],
+                pickupPoint: start,
+                deliveryPoint: corner,
+                isReturn: true,
+                returnDestination: target,
+                driverPosition: null,
+                driverPositionListenable: position,
+                driverBearing: null,
+                completed: false,
+                isFullscreen: fullscreen,
+                phaseLegend: 'Return',
+                onOpenFullscreen: () {},
+                onCloseFullscreen: () {},
+              ),
+            ),
+          ),
+        );
+        List<LatLng> visibleRoute() => tester
+            .widget<PolylineLayer>(find.byType(PolylineLayer))
+            .polylines
+            .single
+            .points;
+        expect(visibleRoute(), [start, corner, target]);
+        position.value = halfway;
+        await tester.pump();
+        expect(visibleRoute().first.latitude, closeTo(halfway.latitude, 1e-8));
+        expect(
+          visibleRoute().first.longitude,
+          closeTo(halfway.longitude, 1e-8),
+        );
+        expect(visibleRoute(), isNot(contains(start)));
+        expect(visibleRoute(), isNot(contains(corner)));
+        expect(visibleRoute().last, target);
+        position.value = target;
+        await tester.pump();
+        expect(find.byType(PolylineLayer), findsNothing);
+        expect(tester.takeException(), isNull);
+      },
+    );
+  }
+
   _testWithMapTiles('tracking map opens and closes on a phone viewport', (
     tester,
   ) async {
@@ -145,6 +208,87 @@ void main() {
     expect(find.byTooltip('Xem bản đồ'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+
+  _testWithMapTiles(
+    'open customer map switches from delivery to the approved return destination',
+    (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(390, 844);
+      addTearDown(tester.view.reset);
+      final client = (await tester.runAsync(() async => _createClient()))!;
+      final realtime = _FakeLocationRealtime(client);
+      final status = StateProvider((ref) => 'delivering');
+      final missions = StreamController<OrderReturn?>();
+      final container = _motionContainer(
+        client,
+        realtime,
+        status: status,
+        missions: missions.stream,
+      );
+      addTearDown(() async {
+        await tester.pumpWidget(const SizedBox.shrink());
+        container.dispose();
+        unawaited(missions.close());
+        await tester.runAsync(client.dispose);
+      });
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: const MaterialApp(
+            home: Scaffold(
+              body: TrackingScreen(initialTrackingCode: 'GH-10191'),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Xem bản đồ'));
+      await tester.pumpAndSettle();
+      TrackingMapCanvas canvas() =>
+          tester.widget(find.byType(TrackingMapCanvas));
+      expect(canvas().phaseLegend, 'T → G · đang giao');
+
+      container.read(status.notifier).state = 'returning';
+      await tester.pumpAndSettle();
+      expect(canvas().phaseLegend, 'T → H · đang hoàn hàng');
+      expect(
+        canvas().fullRoute,
+        isNull,
+        reason: 'Wait for the approved destination',
+      );
+
+      const destination = LatLng(11.0404, 106.6108);
+      missions.add(
+        OrderReturn.fromJson({
+          'id': 'mission',
+          'order_id': _order.id,
+          'driver_id': _order.driverId,
+          'status': 'returning',
+          'destination_type': 'processing_center',
+          'destination_address': 'Điểm hoàn do CSKH duyệt',
+          'destination_lat': destination.latitude,
+          'destination_lng': destination.longitude,
+          'route_origin_lat': _start.latitude,
+          'route_origin_lng': _start.longitude,
+        }),
+      );
+      await tester.pumpAndSettle();
+      expect(canvas().returnDestination, destination);
+      expect(canvas().fullRoute!.last, destination);
+      expect(canvas().trafficSegments, isEmpty);
+      realtime.broadcast(_arrived.latitude, _arrived.longitude);
+      await tester.pump();
+      await tester.pumpAndSettle();
+      expect(canvas().driverPosition, _arrived);
+
+      container.read(status.notifier).state = 'returned';
+      await tester.pumpAndSettle();
+      expect(canvas().phaseLegend, 'Đã hoàn hàng');
+      expect(canvas().driverPosition, destination);
+      expect(canvas().driverPositionListenable, isNull);
+      expect(tester.takeException(), isNull);
+    },
+  );
   test(
     'a delayed database write must not rewind an active broadcast',
     () async {
@@ -557,6 +701,8 @@ ProviderContainer _motionContainer(
   _FakeLocationRealtime realtime, {
   DateTime Function()? clock,
   OrderModel? order,
+  StateProvider<String>? status,
+  Stream<OrderReturn?>? missions,
 }) => ProviderContainer(
   overrides: [
     if (clock != null)
@@ -569,8 +715,12 @@ ProviderContainer _motionContainer(
       _DelayedDriverService(client, Completer<DriverModel?>()),
     ),
     orderByTrackingCodeProvider.overrideWith(
-      (ref, code) async => order ?? _order,
+      (ref, code) async => status == null
+          ? order ?? _order
+          : (order ?? _order).copyWith(status: ref.watch(status)),
     ),
+    if (missions != null)
+      trackingOrderReturnProvider.overrideWith((ref, id) => missions),
     assignedDriverProvider.overrideWith((ref, id) async => _driverAtStart),
     trackedOrderRealtimeProvider.overrideWith((ref, request) async {}),
     orderStatusLogsProvider.overrideWith((ref, id) async => const []),

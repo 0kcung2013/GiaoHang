@@ -7,6 +7,7 @@ import 'package:latlong2/latlong.dart';
 
 import '../../../../../core/models/order_model.dart';
 import '../driver_home_strings.dart';
+import '../services/driver_offer_sound.dart';
 import 'driver_incoming_offer_overlay.dart';
 
 typedef _OfferContent = ({OrderModel order, LatLng? position});
@@ -20,19 +21,24 @@ class DriverIncomingOfferHost extends StatefulWidget {
     required this.driverUserId,
     required this.now,
     this.driverPosition,
+    this.soundFactory,
   });
 
   final OrderModel? order;
   final String driverUserId;
   final DateTime Function()? now;
   final LatLng? driverPosition;
+  final DriverOfferSound Function()? soundFactory;
 
   @override
   State<DriverIncomingOfferHost> createState() =>
       _DriverIncomingOfferHostState();
 }
 
-class _DriverIncomingOfferHostState extends State<DriverIncomingOfferHost> {
+class _DriverIncomingOfferHostState extends State<DriverIncomingOfferHost>
+    with WidgetsBindingObserver {
+  late final DriverOfferSound _sound;
+  bool _foreground = true;
   PageRoute<void>? _route;
   ValueNotifier<_OfferContent>? _content;
   String? _offerKey;
@@ -44,7 +50,21 @@ class _DriverIncomingOfferHostState extends State<DriverIncomingOfferHost> {
   @override
   void initState() {
     super.initState();
+    _sound = widget.soundFactory?.call() ?? DriverOfferSound();
+    WidgetsBinding.instance.addObserver(this);
+    final lifecycle = WidgetsBinding.instance.lifecycleState;
+    _foreground = lifecycle == null || lifecycle == AppLifecycleState.resumed;
     _scheduleSync();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    _foreground = state == AppLifecycleState.resumed;
+    if (_foreground) {
+      _scheduleSync();
+    } else {
+      unawaited(_sound.stop());
+    }
   }
 
   @override
@@ -132,10 +152,12 @@ class _DriverIncomingOfferHostState extends State<DriverIncomingOfferHost> {
     final deadline = order.offerExpiresAt!.isBefore(order.assignmentDeadline)
         ? order.offerExpiresAt!
         : order.assignmentDeadline;
+    if (_foreground) unawaited(_sound.start());
     _expiry = Timer(deadline.difference(now()), _syncOffer);
   }
 
   void _closeOffer() {
+    unawaited(_sound.stop());
     _expiry?.cancel();
     final route = _route;
     _route = null;
@@ -146,11 +168,6 @@ class _DriverIncomingOfferHostState extends State<DriverIncomingOfferHost> {
 
   Future<void> _playArrivalFeedback() async {
     try {
-      await SystemSound.play(SystemSoundType.alert);
-    } catch (_) {
-      // Nền tảng không hỗ trợ âm báo vẫn có thể rung.
-    }
-    try {
       await HapticFeedback.heavyImpact();
     } catch (_) {
       // Thiết bị không hỗ trợ rung vẫn hiển thị lời mời.
@@ -159,6 +176,8 @@ class _DriverIncomingOfferHostState extends State<DriverIncomingOfferHost> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    unawaited(_sound.dispose());
     _expiry?.cancel();
     final route = _route;
     // dispose có thể chạy khi Navigator đang khóa trong một frame điều hướng.

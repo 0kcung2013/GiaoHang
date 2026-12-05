@@ -84,4 +84,36 @@ void main() {
     expect(repository.fetchCount, 2);
     await repository.dispose();
   });
+
+  testWidgets('dashboard refresh reloads the profile change queue', (
+    tester,
+  ) async {
+    final repository = FakeAdminDriverProfileChangeRepository(
+      requests: [pendingRequestFixture()],
+    );
+    final mediaResolver = FakeAdminDriverMediaResolver();
+    final revision = ValueNotifier(0);
+    addTearDown(revision.dispose);
+    addTearDown(repository.dispose);
+
+    await tester.pumpWidget(
+      testApp(
+        ValueListenableBuilder(
+          valueListenable: revision,
+          builder: (context, value, _) => AdminDriverProfileChangeQueue(
+            repository: repository,
+            mediaResolver: mediaResolver,
+            refreshRevision: value,
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(repository.fetchCount, 1);
+
+    revision.value++;
+    await tester.pumpAndSettle();
+    expect(repository.fetchCount, 2);
+    expect(find.text('Nguyễn Minh Tài'), findsOneWidget);
+  });
 }

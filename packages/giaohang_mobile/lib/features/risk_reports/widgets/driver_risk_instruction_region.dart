@@ -107,6 +107,25 @@ class _RegionState extends State<DriverRiskInstructionRegion> {
           }
           return const SizedBox.shrink();
         }
+        final isReturnRequired =
+            intervention?.state == RiskInterventionState.returnRequired &&
+            widget.order != null;
+        if (isReturnRequired) {
+          return Padding(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.md,
+              0,
+              AppSpacing.md,
+              AppSpacing.md,
+            ),
+            child: _ReturnMissionRegion(
+              order: widget.order!,
+              onReturnCancelled: _handleReturnCancelled,
+              repository:
+                  widget.orderReturnRepository ?? _createReturnRepository(),
+            ),
+          );
+        }
         final awaitingPrePickupCancellation =
             _beforePickup &&
             intervention?.state == RiskInterventionState.handoffRequired;
@@ -119,23 +138,6 @@ class _RegionState extends State<DriverRiskInstructionRegion> {
                 child: Text(
                   DriverCancellationStrings.supportCancellationWaiting,
                   style: AppTextStyles.bodySmall,
-                ),
-              )
-            else if (intervention?.state ==
-                    RiskInterventionState.returnRequired &&
-                widget.order != null)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  AppSpacing.lg,
-                  0,
-                  AppSpacing.lg,
-                  AppSpacing.sm,
-                ),
-                child: _ReturnMissionRegion(
-                  order: widget.order!,
-                  onReturnCancelled: _handleReturnCancelled,
-                  repository:
-                      widget.orderReturnRepository ?? _createReturnRepository(),
                 ),
               )
             else if (intervention != null &&

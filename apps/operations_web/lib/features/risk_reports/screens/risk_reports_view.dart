@@ -16,12 +16,14 @@ import '../widgets/risk_report_card.dart';
 import '../widgets/risk_report_detail_content.dart';
 import '../widgets/risk_report_header.dart';
 import '../widgets/risk_report_states.dart';
-import '../utils/risk_report_ui.dart';
+import '../widgets/risk_work_hud.dart';
 import '../../support/constants/support_ticket_strings.dart';
+import '../../support/demo/support_sample_button.dart';
 import '../../support/widgets/support_queue_controls.dart';
-import '../../support/widgets/support_case_inbox_parts.dart';
 import '../../support/widgets/support_lookup_rows.dart';
 import '../../support/widgets/support_work_queue.dart';
+import '../../support/widgets/support_work_hud.dart';
+import '../../support_reviews/twin/review_hud_theme.dart';
 
 class RiskReportsView extends StatefulWidget {
   const RiskReportsView({
@@ -29,6 +31,8 @@ class RiskReportsView extends StatefulWidget {
     this.repository,
     this.currentUserId,
     this.initialScope,
+    this.initialReportId,
+    this.showSampleInQueue = false,
     super.key,
   });
 
@@ -36,6 +40,8 @@ class RiskReportsView extends StatefulWidget {
   final RiskReportRepository? repository;
   final String? currentUserId;
   final RiskQueueScope? initialScope;
+  final String? initialReportId;
+  final bool showSampleInQueue;
 
   @override
   State<RiskReportsView> createState() => _RiskReportsViewState();
@@ -48,15 +54,17 @@ class _RiskReportsViewState extends State<RiskReportsView> {
   StreamSubscription<void>? _reportChangesSubscription;
   List<RiskReport> _reports = const [];
   RiskQueueScope _scope = RiskQueueScope.newReports;
+  RiskWorkFilter _workFilter = RiskWorkFilter.all;
   String _query = '';
   bool _loading = true;
   String? _error;
   RiskReport? _selected;
   Future<RiskReport>? _selectedDetails;
+  String? _pendingReportId;
 
-  List<RiskReport> get _filteredReports {
+  List<RiskReport> get _scopedReports {
     final normalizedQuery = _query.trim().toLowerCase();
-    final filtered = _reports.where((report) {
+    return _reports.where((report) {
       if (!_matchesScope(report, _scope)) return false;
       if (normalizedQuery.isEmpty) return true;
       return report.title.toLowerCase().contains(normalizedQuery) ||
@@ -66,9 +74,17 @@ class _RiskReportsViewState extends State<RiskReportsView> {
           (report.reporterName ?? '').toLowerCase().contains(normalizedQuery) ||
           (report.assignedToName ?? '').toLowerCase().contains(normalizedQuery);
     }).toList();
-    filtered.sort((left, right) {
-      return right.updatedAt.compareTo(left.updatedAt);
-    });
+  }
+
+  List<RiskReport> get _filteredReports {
+    final filtered = _scopedReports
+        .where((report) => widget.isAdmin || _workFilter.matches(report))
+        .toList();
+    if (widget.isAdmin) {
+      filtered.sort((left, right) => right.updatedAt.compareTo(left.updatedAt));
+    } else {
+      filtered.sort(compareRiskPriority);
+    }
     return filtered;
   }
 
@@ -102,7 +118,21 @@ class _RiskReportsViewState extends State<RiskReportsView> {
           widget.currentUserId ?? client.auth.currentUser?.id ?? '';
     }
     _subscribeToReportChanges();
+    _pendingReportId = widget.initialReportId?.trim();
     _loadReports();
+  }
+
+  @override
+  void didUpdateWidget(covariant RiskReportsView oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final nextId = widget.initialReportId?.trim();
+    if (nextId != null &&
+        nextId.isNotEmpty &&
+        nextId != oldWidget.initialReportId?.trim() &&
+        nextId != _selected?.id) {
+      _pendingReportId = nextId;
+      _trySelectPendingReport();
+    }
   }
 
   @override
@@ -135,6 +165,7 @@ class _RiskReportsViewState extends State<RiskReportsView> {
           _reports = reports;
           _error = null;
         });
+        _trySelectPendingReport();
       }
     } catch (_) {
       if (showLoading && mounted) {
@@ -313,73 +344,115 @@ class _RiskReportsViewState extends State<RiskReportsView> {
   }
 
   Widget _supportInbox() {
+    final scoped = _scopedReports;
     final items = _filteredReports;
     final selected = _selected;
+    final showSampleRow =
+        widget.showSampleInQueue &&
+        _scope == RiskQueueScope.active &&
+        _workFilter == RiskWorkFilter.all &&
+        _query.trim().isEmpty &&
+        _error == null;
+    final filterCounts = <RiskWorkFilter, int>{
+      for (final item in RiskWorkFilter.values)
+        item: scoped.where(item.matches).length,
+    };
     void close() => setState(() {
       _selected = null;
       _selectedDetails = null;
     });
-    return SupportWorkQueue(
-      onBack: close,
-      backLabel: 'Về danh sách sự cố',
-      toolbar: SupportCaseInboxToolbar(
-        title: SupportTicketStrings.riskQueue,
-        search: TextField(
-          key: const Key('risk-search-field'),
-          controller: _searchController,
-          onChanged: (value) => setState(() => _query = value),
-          decoration: const InputDecoration(
-            hintText: RiskReportStrings.searchHint,
-            prefixIcon: Icon(Icons.search_rounded, size: 20),
+    return Theme(
+      data: reviewHudThemeData(Theme.of(context)),
+      child: ReviewHudBackdrop(
+        child: SupportWorkQueue(
+          darkHud: true,
+          onBack: close,
+          backLabel: 'Về danh sách sự cố',
+          emptyDetail: const SupportWorkHudEmptyDetail(
+            label: RiskReportStrings.selectReport,
           ),
-        ),
-        controls: [
-          SupportCompactFilter<RiskQueueScope>(
-            key: const Key('risk-queue-filter'),
-            optionKeyPrefix: 'risk-queue',
-            tooltip: 'Lọc sự cố',
-            value: _scope,
-            choices: const {
-              RiskQueueScope.active: SupportTicketStrings.pending,
-              RiskQueueScope.mine: SupportTicketStrings.mine,
-              RiskQueueScope.closed: SupportTicketStrings.workFinished,
-            },
-            onSelected: (scope) => setState(() => _scope = scope),
+          toolbar: RiskWorkHudToolbar(
+            sampleAction: showSampleRow
+                ? null
+                : const SupportSampleButton(kind: SupportSampleKind.incident),
+            searchController: _searchController,
+            onSearchChanged: (value) => setState(() => _query = value),
+            scope: _scope,
+            onScopeChanged: (scope) => setState(() => _scope = scope),
+            filter: _workFilter,
+            filterCounts: filterCounts,
+            onFilterChanged: (filter) => setState(() => _workFilter = filter),
+            onRefresh: _loading ? null : _loadReports,
+            onCreate: _createReport,
           ),
-        ],
-        onRefresh: _loading ? null : _loadReports,
-      ),
-      syncStatus: _loading
-          ? const LinearProgressIndicator(minHeight: 2)
-          : const SizedBox.shrink(),
-      queue: _error != null
-          ? SupportLookupState(_error!, onRetry: _loadReports)
-          : items.isEmpty && !_loading
-          ? SupportLookupState(
-              _query.trim().isNotEmpty
-                  ? RiskReportStrings.noResults
-                  : SupportTicketStrings.queueEmpty,
-            )
-          : ListView.builder(
-              key: const PageStorageKey('support-risk-inbox'),
-              itemCount: items.length,
-              itemBuilder: (_, index) {
-                final report = items[index];
-                return SupportCaseInboxRow(
-                  title: report.title,
-                  reference: report.order.trackingCode.isNotEmpty
-                      ? report.order.trackingCode
-                      : report.reporterName ?? '',
-                  status: RiskReportUi.statusLabel(report.status),
-                  selected: selected?.id == report.id,
-                  onOpen: () {
-                    if (_selected?.id != report.id) _selectReport(report);
+          syncStatus: _loading
+              ? const LinearProgressIndicator(
+                  minHeight: 2,
+                  color: ReviewHudColors.cyan,
+                  backgroundColor: ReviewHudColors.surfaceSubtle,
+                )
+              : const SizedBox.shrink(),
+          queue: _error != null
+              ? SupportLookupState(_error!, onRetry: _loadReports)
+              : items.isEmpty && !_loading && !showSampleRow
+              ? SupportLookupState(
+                  _query.trim().isNotEmpty || _workFilter != RiskWorkFilter.all
+                      ? RiskReportStrings.noResults
+                      : SupportTicketStrings.queueEmpty,
+                )
+              : ListView.builder(
+                  key: const PageStorageKey('support-risk-inbox'),
+                  padding: const EdgeInsets.only(bottom: 12),
+                  itemCount: items.length + (showSampleRow ? 1 : 0),
+                  itemBuilder: (_, index) {
+                    if (index == items.length) {
+                      return const SupportSampleRow(
+                        kind: SupportSampleKind.incident,
+                      );
+                    }
+                    final report = items[index];
+                    return RiskWorkQueueRow(
+                      report: report,
+                      selected: selected?.id == report.id,
+                      onOpen: () {
+                        if (_selected?.id != report.id) {
+                          _selectReport(report);
+                        }
+                      },
+                    );
                   },
-                );
-              },
-            ),
-      detail: selected == null ? null : _inboxDetail(selected, close),
+                ),
+          detail: selected == null ? null : _inboxDetail(selected, close),
+        ),
+      ),
     );
+  }
+
+  void _trySelectPendingReport() {
+    final targetId = _pendingReportId;
+    if (targetId == null || targetId.isEmpty || widget.isAdmin) return;
+    final match = _reports.where((item) => item.id == targetId).firstOrNull;
+    if (match != null) {
+      _pendingReportId = null;
+      _selectReport(match);
+      return;
+    }
+    final repository = _repository;
+    if (repository is RiskReportDetailRepository) {
+      _pendingReportId = null;
+      unawaited(
+        (repository as RiskReportDetailRepository)
+            .fetchReport(targetId)
+            .then((report) {
+              if (!mounted) return;
+              setState(() {
+                _selected = report;
+                _selectedDetails = Future.value(report);
+              });
+            })
+            .catchError((_) {}),
+      );
+    }
   }
 
   void _selectReport(RiskReport report) {
@@ -404,7 +477,7 @@ class _RiskReportsViewState extends State<RiskReportsView> {
               isAdmin: false,
               repository: _repository,
               embedded: true,
-              compactWorkspace: true,
+              compactWorkspace: false,
               onClose: close,
               onChanged: () => _loadReports(showLoading: false),
             );
@@ -420,7 +493,10 @@ class _RiskReportsViewState extends State<RiskReportsView> {
                   ),
                 )
               else
-                const LinearProgressIndicator(minHeight: 2),
+                const LinearProgressIndicator(
+                  minHeight: 2,
+                  color: ReviewHudColors.cyan,
+                ),
             ],
           );
         },

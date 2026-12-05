@@ -5,11 +5,13 @@ import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../support_orders/data/support_order_repository.dart';
 import '../../support_orders/dialogs/support_order_detail_dialog.dart';
+import '../../support_reviews/twin/review_hud_theme.dart';
 import '../constants/transaction_strings.dart';
 import '../data/transaction_repository.dart';
 import '../models/support_transaction.dart';
 import '../utils/transaction_ui.dart';
 import '../widgets/transaction_facts.dart';
+import '../widgets/transaction_hud.dart';
 import '../widgets/transaction_status.dart';
 import 'transaction_request_dialog.dart';
 
@@ -20,6 +22,9 @@ class TransactionDetailDialog extends StatefulWidget {
     required this.serverNow,
     this.orderRepository,
     this.asPanel = false,
+    this.embedded = false,
+    this.darkHud = false,
+    this.onClose,
     super.key,
   });
   final SupportTransaction transaction;
@@ -27,6 +32,9 @@ class TransactionDetailDialog extends StatefulWidget {
   final SupportOrderRepository? orderRepository;
   final DateTime serverNow;
   final bool asPanel;
+  final bool embedded;
+  final bool darkHud;
+  final VoidCallback? onClose;
   @override
   State<TransactionDetailDialog> createState() =>
       _TransactionDetailDialogState();
@@ -42,6 +50,15 @@ class _TransactionDetailDialogState extends State<TransactionDetailDialog> {
     _requests = _loadRequests();
   }
 
+  @override
+  void didUpdateWidget(covariant TransactionDetailDialog oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.transaction.key != widget.transaction.key) {
+      _error = null;
+      _requests = _loadRequests();
+    }
+  }
+
   Future<List<TransactionRequest>?> _loadRequests() async {
     try {
       return await widget.repository.fetchRequests(widget.transaction);
@@ -51,6 +68,8 @@ class _TransactionDetailDialogState extends State<TransactionDetailDialog> {
   }
 
   Future<void> _openOrder() async {
+    final isDark =
+        widget.darkHud || Theme.of(context).brightness == Brightness.dark;
     setState(() {
       _busy = true;
       _error = null;
@@ -66,6 +85,8 @@ class _TransactionDetailDialogState extends State<TransactionDetailDialog> {
         repository:
             widget.orderRepository ??
             SupabaseSupportOrderRepository(Supabase.instance.client),
+        asPanel: isDark,
+        darkHud: isDark,
       );
     } catch (_) {
       if (mounted) setState(() => _error = TransactionStrings.orderError);
@@ -97,16 +118,46 @@ class _TransactionDetailDialogState extends State<TransactionDetailDialog> {
     }
   }
 
+  void _close() {
+    if (widget.onClose != null) {
+      widget.onClose!();
+    } else {
+      Navigator.pop(context);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final tx = widget.transaction;
+    final isDark =
+        widget.darkHud || Theme.of(context).brightness == Brightness.dark;
+    final tone = isDark
+        ? transactionStatusHudColor(tx.status)
+        : AppColors.accent;
     final content = Column(
       children: [
-        Padding(
-          padding: const EdgeInsets.all(AppSpacing.lg),
+        Container(
+          color: isDark ? ReviewHudColors.surfaceStrong : null,
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.xl,
+            AppSpacing.md,
+            AppSpacing.md,
+            AppSpacing.md,
+          ),
           child: Row(
             children: [
-              const Icon(Icons.receipt_long_outlined, color: AppColors.accent),
+              Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(
+                  color: tone.withValues(alpha: isDark ? 0.16 : 0.10),
+                  borderRadius: AppRadius.md,
+                  border: isDark
+                      ? Border.all(color: tone.withValues(alpha: 0.45))
+                      : null,
+                ),
+                child: Icon(Icons.receipt_long_outlined, color: tone),
+              ),
               const SizedBox(width: AppSpacing.md),
               Expanded(
                 child: Column(
@@ -114,27 +165,35 @@ class _TransactionDetailDialogState extends State<TransactionDetailDialog> {
                   children: [
                     Text(
                       TransactionStrings.detail,
-                      style: AppTextStyles.headingSmall,
+                      style: AppTextStyles.headingSmall.copyWith(
+                        color: isDark ? ReviewHudColors.text : null,
+                      ),
                     ),
                     Text(
                       TransactionUi.kind(tx),
-                      style: AppTextStyles.bodySmall,
+                      style: AppTextStyles.bodySmall.copyWith(
+                        color: isDark ? ReviewHudColors.textSecondary : null,
+                      ),
                     ),
                   ],
                 ),
               ),
               IconButton(
                 tooltip: TransactionStrings.close,
-                onPressed: () => Navigator.pop(context),
+                onPressed: _close,
+                color: isDark ? ReviewHudColors.textSecondary : null,
                 icon: const Icon(Icons.close_rounded),
               ),
             ],
           ),
         ),
-        const Divider(height: 1, color: AppColors.border),
+        Divider(
+          height: 1,
+          color: isDark ? ReviewHudColors.border : AppColors.border,
+        ),
         Expanded(
           child: SingleChildScrollView(
-            padding: const EdgeInsets.all(AppSpacing.xl2),
+            padding: const EdgeInsets.all(AppSpacing.xl),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -145,14 +204,16 @@ class _TransactionDetailDialogState extends State<TransactionDetailDialog> {
                   children: [
                     Text(
                       TransactionUi.money(tx.amount),
-                      style: AppTextStyles.displayMedium,
+                      style: AppTextStyles.displayMedium.copyWith(
+                        color: isDark ? tone : null,
+                      ),
                     ),
                     TransactionStatus(tx.status),
                   ],
                 ),
-                const SizedBox(height: AppSpacing.xl2),
+                const SizedBox(height: AppSpacing.xl),
                 TransactionFacts(transaction: tx, serverNow: widget.serverNow),
-                const SizedBox(height: AppSpacing.xl2),
+                const SizedBox(height: AppSpacing.xl),
                 Wrap(
                   spacing: AppSpacing.md,
                   runSpacing: AppSpacing.md,
@@ -173,9 +234,11 @@ class _TransactionDetailDialogState extends State<TransactionDetailDialog> {
                   ],
                 ),
                 if (_busy)
-                  const Padding(
-                    padding: EdgeInsets.only(top: AppSpacing.md),
-                    child: LinearProgressIndicator(color: AppColors.accent),
+                  Padding(
+                    padding: const EdgeInsets.only(top: AppSpacing.md),
+                    child: LinearProgressIndicator(
+                      color: isDark ? ReviewHudColors.cyan : AppColors.accent,
+                    ),
                   ),
                 if (_error != null)
                   Padding(
@@ -183,22 +246,24 @@ class _TransactionDetailDialogState extends State<TransactionDetailDialog> {
                     child: Text(
                       _error!,
                       style: AppTextStyles.bodySmall.copyWith(
-                        color: AppColors.error,
+                        color: isDark ? ReviewHudColors.red : AppColors.error,
                       ),
                     ),
                   ),
-                const SizedBox(height: AppSpacing.xl2),
+                const SizedBox(height: AppSpacing.xl),
                 Text(
                   TransactionStrings.requests,
-                  style: AppTextStyles.headingSmall,
+                  style: AppTextStyles.headingSmall.copyWith(
+                    color: isDark ? ReviewHudColors.text : null,
+                  ),
                 ),
                 const SizedBox(height: AppSpacing.sm),
                 FutureBuilder<List<TransactionRequest>?>(
                   future: _requests,
                   builder: (context, snapshot) {
                     if (snapshot.connectionState != ConnectionState.done) {
-                      return const LinearProgressIndicator(
-                        color: AppColors.accent,
+                      return LinearProgressIndicator(
+                        color: isDark ? ReviewHudColors.cyan : AppColors.accent,
                       );
                     }
                     if (snapshot.hasError || snapshot.data == null) {
@@ -214,7 +279,9 @@ class _TransactionDetailDialogState extends State<TransactionDetailDialog> {
                     if (requests.isEmpty) {
                       return Text(
                         TransactionStrings.noRequests,
-                        style: AppTextStyles.bodySmall,
+                        style: AppTextStyles.bodySmall.copyWith(
+                          color: isDark ? ReviewHudColors.textMuted : null,
+                        ),
                       );
                     }
                     return Column(
@@ -222,18 +289,31 @@ class _TransactionDetailDialogState extends State<TransactionDetailDialog> {
                         for (final request in requests)
                           ListTile(
                             contentPadding: EdgeInsets.zero,
-                            leading: const Icon(Icons.forum_outlined),
+                            leading: Icon(
+                              Icons.forum_outlined,
+                              color: isDark ? ReviewHudColors.cyan : null,
+                            ),
                             title: Text(
                               request.subject,
-                              style: AppTextStyles.labelMedium,
+                              style: AppTextStyles.labelMedium.copyWith(
+                                color: isDark ? ReviewHudColors.text : null,
+                              ),
                             ),
                             subtitle: Text(
                               TransactionUi.status(request.status),
+                              style: isDark
+                                  ? AppTextStyles.bodySmall.copyWith(
+                                      color: ReviewHudColors.textSecondary,
+                                    )
+                                  : null,
                             ),
-                            trailing: const Icon(Icons.chevron_right_rounded),
+                            trailing: Icon(
+                              Icons.chevron_right_rounded,
+                              color: isDark ? ReviewHudColors.cyan : null,
+                            ),
                             onTap: () {
                               final router = GoRouter.of(context);
-                              Navigator.pop(context);
+                              if (!widget.embedded) Navigator.pop(context);
                               router.push('/support-ticket/${request.id}');
                             },
                           ),
@@ -247,10 +327,13 @@ class _TransactionDetailDialogState extends State<TransactionDetailDialog> {
         ),
       ],
     );
-    if (widget.asPanel) return SupportLookupPanel(width: 520, child: content);
+    if (widget.embedded) return content;
+    if (widget.asPanel) {
+      return SupportLookupPanel(width: 520, darkHud: isDark, child: content);
+    }
     return Dialog(
       insetPadding: const EdgeInsets.all(AppSpacing.lg),
-      backgroundColor: AppColors.bgCard,
+      backgroundColor: isDark ? ReviewHudColors.bgBase : AppColors.bgCard,
       shape: const RoundedRectangleBorder(borderRadius: AppRadius.xl),
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 860, maxHeight: 800),

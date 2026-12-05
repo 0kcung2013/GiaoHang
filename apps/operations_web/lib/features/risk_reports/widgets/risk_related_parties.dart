@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:giaohang_design/giaohang_design.dart';
 
+import '../../support_reviews/twin/review_hud_theme.dart';
 import '../constants/risk_report_strings.dart';
 import '../models/risk_report.dart';
 import '../../account_controls/widgets/account_context_link.dart';
@@ -12,6 +13,7 @@ class RiskRelatedParties extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final order = report.order;
     RiskContact? contactFor(String? id, RiskContact? contact) {
       if (contact != null || id == null || id != report.reportedBy) {
@@ -25,19 +27,27 @@ class RiskRelatedParties extends StatelessWidget {
       );
     }
 
+    final dividerColor = isDark
+        ? ReviewHudColors.borderSubtle
+        : AppColors.border;
+
     return Container(
       padding: const EdgeInsets.all(AppSpacing.lg),
       decoration: BoxDecoration(
-        color: AppColors.bgCard,
+        color: isDark ? ReviewHudColors.surfaceSubtle : AppColors.bgCard,
         borderRadius: AppRadius.lg,
-        border: Border.all(color: AppColors.border),
+        border: Border.all(
+          color: isDark ? ReviewHudColors.border : AppColors.border,
+        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(
             RiskReportStrings.relatedParties,
-            style: AppTextStyles.labelMedium,
+            style: AppTextStyles.labelMedium.copyWith(
+              color: isDark ? ReviewHudColors.cyan : AppColors.textPrimary,
+            ),
           ),
           const SizedBox(height: AppSpacing.lg),
           _Party(
@@ -51,7 +61,7 @@ class RiskRelatedParties extends StatelessWidget {
               userId: order.customerId!,
               riskReportId: report.id,
             ),
-          const Divider(height: AppSpacing.xl2, color: AppColors.border),
+          Divider(height: AppSpacing.xl2, color: dividerColor),
           _Party(
             label: RiskReportStrings.assignedDriver,
             icon: Icons.local_shipping_rounded,
@@ -67,7 +77,7 @@ class RiskRelatedParties extends StatelessWidget {
               userId: order.driverId!,
               riskReportId: report.id,
             ),
-          const Divider(height: AppSpacing.xl2, color: AppColors.border),
+          Divider(height: AppSpacing.xl2, color: dividerColor),
           _Party(
             label: RiskReportStrings.recipient,
             icon: Icons.location_on_rounded,
@@ -102,6 +112,7 @@ class _Party extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final name = contact?.name?.trim();
     final phone = contact?.phone?.trim();
     final email = contact?.email?.trim();
@@ -111,11 +122,17 @@ class _Party extends StatelessWidget {
         Container(
           width: 36,
           height: 36,
-          decoration: const BoxDecoration(
-            color: AppColors.bgLight,
+          decoration: BoxDecoration(
+            color: isDark
+                ? ReviewHudColors.cyan.withValues(alpha: 0.14)
+                : AppColors.bgLight,
             borderRadius: AppRadius.md,
           ),
-          child: Icon(icon, size: 20, color: AppColors.accent),
+          child: Icon(
+            icon,
+            size: 20,
+            color: isDark ? ReviewHudColors.cyan : AppColors.accent,
+          ),
         ),
         const SizedBox(width: AppSpacing.md),
         Expanded(
@@ -125,13 +142,17 @@ class _Party extends StatelessWidget {
               Text(
                 label,
                 style: AppTextStyles.labelSmall.copyWith(
-                  color: AppColors.textSecondary,
+                  color: isDark
+                      ? ReviewHudColors.textMuted
+                      : AppColors.textSecondary,
                 ),
               ),
               const SizedBox(height: AppSpacing.xs),
               SelectableText(
                 name == null || name.isEmpty ? emptyLabel : name,
-                style: AppTextStyles.labelMedium,
+                style: AppTextStyles.labelMedium.copyWith(
+                  color: isDark ? ReviewHudColors.text : AppColors.textPrimary,
+                ),
               ),
               const SizedBox(height: AppSpacing.xs),
               SelectableText(
@@ -139,17 +160,26 @@ class _Party extends StatelessWidget {
                     ? RiskReportStrings.missingPhone
                     : phone,
                 style: AppTextStyles.bodySmall.copyWith(
-                  color: AppColors.textSecondary,
+                  color: isDark
+                      ? ReviewHudColors.textSecondary
+                      : AppColors.textSecondary,
                 ),
               ),
               if (email != null && email.isNotEmpty)
-                SelectableText(email, style: AppTextStyles.bodySmall),
+                SelectableText(
+                  email,
+                  style: AppTextStyles.bodySmall.copyWith(
+                    color: isDark
+                        ? ReviewHudColors.textSecondary
+                        : AppColors.textPrimary,
+                  ),
+                ),
               if (isReporter) ...[
                 const SizedBox(height: AppSpacing.xs),
                 Text(
                   RiskReportStrings.reporterMarker,
                   style: AppTextStyles.labelSmall.copyWith(
-                    color: AppColors.info,
+                    color: isDark ? ReviewHudColors.cyan : AppColors.info,
                   ),
                 ),
               ],
@@ -158,7 +188,9 @@ class _Party extends StatelessWidget {
                 Text(
                   RiskReportStrings.restrictedProfile,
                   style: AppTextStyles.bodySmall.copyWith(
-                    color: AppColors.textMuted,
+                    color: isDark
+                        ? ReviewHudColors.textMuted
+                        : AppColors.textMuted,
                   ),
                 ),
               ],

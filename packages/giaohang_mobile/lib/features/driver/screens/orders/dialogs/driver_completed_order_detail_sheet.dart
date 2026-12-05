@@ -7,6 +7,9 @@ import '../../../../../core/utils/money_formatter.dart';
 import '../../../../../core/utils/platform_fee_strings.dart';
 import '../../../../../core/utils/order_cargo_utils.dart';
 import '../../../../../core/widgets/order_cargo_info_block.dart';
+import '../../../../order_contact/models/order_contact_message.dart';
+import '../../../../order_contact/order_contact_strings.dart';
+import '../../../../order_contact/widgets/order_contact_chat_sheet.dart';
 import '../../home/utils/driver_home_formatters.dart';
 import '../utils/driver_orders_strings.dart';
 
@@ -77,6 +80,23 @@ class _DriverCompletedOrderDetailSheet extends StatelessWidget {
           ),
           const SizedBox(height: AppSpacing.lg),
           _DetailHeader(order: order),
+          if (order.driverId case final driverId?) ...[
+            const SizedBox(height: AppSpacing.sm),
+            OutlinedButton.icon(
+              key: const Key('driver-completed-order-chat'),
+              onPressed: () => showOrderContactChatSheet(
+                context: context,
+                orderId: order.id,
+                currentUserId: driverId,
+                expectedDriverId: driverId,
+                currentRole: OrderContactSenderRole.driver,
+                counterpartName: OrderContactStrings.senderName,
+                stage: OrderContactStage.general,
+              ),
+              icon: const Icon(Icons.chat_outlined),
+              label: const Text(OrderContactStrings.messageHistory),
+            ),
+          ],
           const SizedBox(height: AppSpacing.lg),
           _DetailSection(
             title: DriverOrdersStrings.routeTitle,

@@ -258,4 +258,147 @@ void main() {
       },
     );
   }
+  testWidgets(
+    'support desktop HUD shows interactive overview charts and inline detail split view',
+    (tester) async {
+      tester.view.physicalSize = const Size(1440, 900);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final repo = FakeAccountRepository()
+        ..rows = [
+          accountFixture,
+          const StaffAccount(
+            id: '00000000-0000-4000-8000-000000000003',
+            name: 'Shop Hoa Tươi Sài Gòn',
+            role: 'customer',
+            customerType: 'business',
+            businessName: 'Hoa Tươi Sài Gòn',
+            disabled: false,
+            activeOrders: 4,
+            phone: '0911222333',
+            email: 'shop@example.invalid',
+          ),
+          disabledAccountFixture,
+        ];
+      await tester.pumpWidget(
+        adminTestApp(AccountControlsScreen(repository: repo)),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('TRUNG TÂM QUẢN LÝ NGƯỜI DÙNG'), findsOneWidget);
+      expect(find.byKey(const Key('account-overview-panel')), findsOneWidget);
+      expect(find.text('TỔNG QUAN DANH BẠ NGƯỜI DÙNG'), findsOneWidget);
+      expect(
+        find.byKey(const Key('account-group-node-individual')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const Key('account-group-node-business')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const Key('account-group-node-unclassified')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const Key('account-group-node-driver')),
+        findsOneWidget,
+      );
+      expect(tester.takeException(), isNull);
+
+      // Tap business group icon node to open group detail panel.
+      await tester.tap(find.byKey(const Key('account-group-node-business')));
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const Key('account-group-detail-panel')),
+        findsOneWidget,
+      );
+      expect(find.text('CHI TIẾT NHÓM · DOANH NGHIỆP / SHOP'), findsOneWidget);
+
+      // Tap server filter inside group detail to query business customers.
+      await tester.tap(find.byKey(const Key('account-group-server-filter')));
+      await tester.pumpAndSettle();
+      expect(repo.customerType, 'business');
+      expect(repo.role, 'customer');
+
+      // Select account in left column to open embedded detail panel.
+      await tester.tap(find.text('Shop Hoa Tươi Sài Gòn'));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('account-overview-panel')), findsNothing);
+      expect(find.text('Hồ sơ khách hàng'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+
+      // Close inline panel to return to overview hub.
+      await tester.tap(find.byTooltip('Đóng'));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('account-overview-panel')), findsOneWidget);
+    },
+  );
+  testWidgets(
+    'support HUD account directory fits narrow 320x568 viewport at 160 percent text',
+    (tester) async {
+      tester.view.physicalSize = const Size(320, 568);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final repo = FakeAccountRepository()
+        ..rows = [accountFixture, disabledAccountFixture];
+      await tester.pumpWidget(
+        adminTestApp(AccountControlsScreen(repository: repo), scale: 1.6),
+      );
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+    },
+  );
+  testWidgets(
+    'admin minimal master-detail user view filters by KPI/role and switches inline inspector',
+    (tester) async {
+      tester.view.physicalSize = const Size(1440, 900);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      const disabledDriver = StaffAccount(
+        id: '00000000-0000-4000-8000-000000000099',
+        name: 'Tài xế bị khóa',
+        role: 'driver',
+        disabled: true,
+        activeOrders: 0,
+        phone: '0988777666',
+        eventId: 'evt-99',
+        reason: 'Vi phạm quy chế',
+      );
+      final repo = FakeAccountRepository()
+        ..rows = [accountFixture, disabledDriver];
+      await tester.pumpWidget(
+        adminTestApp(AccountControlsScreen(isAdmin: true, repository: repo)),
+      );
+      await tester.pumpAndSettle();
+
+      // KPI bar + table + inline inspector visible on desktop
+      expect(find.byKey(const ValueKey('admin-users-kpi-all')), findsOneWidget);
+      expect(find.byKey(const ValueKey('admin-user-inspector')), findsOneWidget);
+      expect(find.byKey(const ValueKey('admin-user-disable')), findsOneWidget);
+
+      // Select disabled account row -> inspector switches to release/adjust buttons
+      await tester.tap(
+        find.byKey(ValueKey('admin-user-row-${disabledDriver.id}')),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('admin-user-release')), findsOneWidget);
+      expect(find.byKey(const ValueKey('admin-user-adjust')), findsOneWidget);
+
+      // Filter by disabled KPI card
+      await tester.tap(find.byKey(const ValueKey('admin-users-kpi-disabled')));
+      await tester.pumpAndSettle();
+      expect(repo.disabledOnly, isTrue);
+
+      // Filter by driver role tab
+      await tester.tap(find.byKey(const ValueKey('admin-users-role-driver')));
+      await tester.pumpAndSettle();
+      expect(repo.role, 'driver');
+      expect(tester.takeException(), isNull);
+    },
+  );
 }

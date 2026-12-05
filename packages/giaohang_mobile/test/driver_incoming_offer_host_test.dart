@@ -1,4 +1,6 @@
 import 'dart:async';
+import 'package:giaohang_mobile/features/driver/screens/home/services/driver_offer_sound.dart';
+import 'support/fake_offer_audio_player.dart';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -78,10 +80,7 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(fixture.observer.offerPushes, 1);
-      expect(
-        feedback.where((call) => call == 'SystemSound.play'),
-        hasLength(1),
-      );
+      expect(fixture.audio.plays, 1);
       expect(
         feedback.where((call) => call == 'HapticFeedback.vibrate'),
         hasLength(1),
@@ -96,10 +95,7 @@ void main() {
       fixture.offer.value = fixture.newOffer();
       await tester.pumpAndSettle();
       expect(fixture.observer.offerPushes, 2);
-      expect(
-        feedback.where((call) => call == 'SystemSound.play'),
-        hasLength(1),
-      );
+      expect(fixture.audio.plays, 2);
       expect(
         feedback.where((call) => call == 'HapticFeedback.vibrate'),
         hasLength(1),
@@ -129,6 +125,7 @@ void main() {
         await tester.pump(const Duration(seconds: 2));
         await tester.pumpAndSettle();
         expect(find.byType(DriverIncomingOfferOverlay), findsNothing);
+        expect(fixture.audio.playing, isFalse);
         expect(find.text('Tab 2'), findsOneWidget);
         expect(fixture.orders.transfers, 0);
         expect(tester.takeException(), isNull);
@@ -161,6 +158,7 @@ void main() {
         findsNothing,
       );
       expect(find.byType(DriverIncomingOfferOverlay), findsNothing);
+      expect(fixture.audio.playing, isFalse);
       expect(find.text('Earlier dialog'), findsOneWidget);
       expect(fixture.orders.transfers, 0);
       expect(tester.takeException(), isNull);
@@ -181,6 +179,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(fixture.orders.transfers, 1);
       expect(find.byType(DriverIncomingOfferOverlay), findsNothing);
+      expect(fixture.audio.playing, isFalse);
       fixture.offer.value = fixture.offer.value!.copyWith(note: 'Stale event');
       await tester.pumpAndSettle();
       expect(fixture.observer.offerPushes, 1);
@@ -210,10 +209,12 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.byType(DriverAcceptedOrderScreen), findsOneWidget);
         expect(find.byType(DriverIncomingOfferOverlay), findsNothing);
+        expect(fixture.audio.playing, isFalse);
         fixture.navigator.currentState!.pop();
         await tester.pumpAndSettle();
         expect(find.text('Tab 2'), findsOneWidget);
         expect(find.byType(DriverIncomingOfferOverlay), findsNothing);
+        expect(fixture.audio.playing, isFalse);
         expect(tester.takeException(), isNull);
       },
     );
@@ -264,7 +265,46 @@ void main() {
           .onPressed,
       isNotNull,
     );
+    expect(fixture.audio.playing, isTrue);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets(
+    'pauses audio in background and resumes only an unexpired offer',
+    (tester) async {
+      final fixture = _Fixture();
+      await fixture.mount(tester);
+      fixture.offer.value = fixture.newOffer();
+      await tester.pumpAndSettle();
+      expect(fixture.audio.playing, isTrue);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+      await tester.pump();
+      expect(fixture.audio.playing, isFalse);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pumpAndSettle();
+      expect(fixture.audio.playing, isTrue);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+      await tester.pump();
+      fixture.clock.current = fixture.clock.current.add(
+        const Duration(seconds: 60),
+      );
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pumpAndSettle();
+      expect(fixture.audio.playing, isFalse);
+      expect(fixture.audio.plays, 2);
+    },
+  );
+
+  testWidgets('logout disposes the looping player', (tester) async {
+    final fixture = _Fixture();
+    await fixture.mount(tester);
+    fixture.offer.value = fixture.newOffer();
+    await tester.pumpAndSettle();
+    expect(fixture.audio.playing, isTrue);
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump();
+    expect(fixture.audio.disposed, isTrue);
+    expect(fixture.audio.playing, isFalse);
   });
 
   testWidgets('expired, other-driver and missing-clock offers never open', (
@@ -284,7 +324,9 @@ void main() {
     fixture.offer.value = fixture.newOffer();
     await tester.pumpAndSettle();
     expect(fixture.observer.offerPushes, 0);
+    expect(fixture.audio.plays, 0);
     expect(find.byType(DriverIncomingOfferOverlay), findsNothing);
+    expect(fixture.audio.playing, isFalse);
     expect(tester.takeException(), isNull);
   });
 }
@@ -298,6 +340,7 @@ class _Fixture {
   final navigator = GlobalKey<NavigatorState>();
   final observer = _Observer();
   final orders = _Orders();
+  final audio = FakeOfferAudioPlayer();
   Future<void>? acceptResult;
   int acceptCalls = 0;
 
@@ -381,6 +424,8 @@ class _Fixture {
                   builder: (_, ready, _) => ValueListenableBuilder<OrderModel?>(
                     valueListenable: offer,
                     builder: (_, order, _) => DriverIncomingOfferHost(
+                      soundFactory: () =>
+                          DriverOfferSound(playerFactory: () => audio),
                       order: order,
                       driverUserId: 'driver-1',
                       now: ready ? clock.now : null,

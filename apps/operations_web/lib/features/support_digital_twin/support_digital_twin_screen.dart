@@ -8,7 +8,7 @@ class SupportDigitalTwinScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => const SupportWorkspaceScaffold(
-    activeSection: SupportWorkspaceSection.monitoring,
-    body: TwinFrame(),
+    activeSection: SupportWorkspaceSection.overview,
+    body: TwinFrame(commandCenter: true),
   );
 }

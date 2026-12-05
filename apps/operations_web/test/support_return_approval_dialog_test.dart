@@ -9,6 +9,7 @@ import 'package:http/testing.dart';
 import 'package:operations_web/features/returns/dialogs/support_return_approval_dialog.dart';
 import 'package:operations_web/features/returns/constants/return_approval_strings.dart';
 import 'package:operations_web/features/returns/services/return_route_quote_service.dart';
+import 'package:operations_web/features/support_reviews/twin/review_hud_theme.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 void main() {
@@ -335,6 +336,64 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+
+  testWidgets('renders high-contrast Dark HUD colors in Support workspace', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: reviewHudThemeData(ThemeData.dark()),
+        home: Scaffold(
+          body: Builder(
+            builder: (context) => TextButton(
+              onPressed: () => showSupportReturnApprovalDialog(
+                context: context,
+                report: _testReport(),
+                quoteService: _QuoteService(() async => _quote),
+              ),
+              child: const Text('Mở duyệt hoàn HUD'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Mở duyệt hoàn HUD'));
+    await tester.pumpAndSettle();
+
+    final dialog = tester.widget<Dialog>(find.byType(Dialog));
+    expect(dialog.backgroundColor, const Color(0xFF061329));
+
+    final titleText = tester.widget<Text>(
+      find.text(ReturnApprovalStrings.title),
+    );
+    expect(titleText.style?.color, ReviewHudColors.text);
+
+    final pickupText = tester.widget<Text>(
+      find.text(ReturnApprovalStrings.pickupDestination),
+    );
+    expect(pickupText.style?.color, ReviewHudColors.cyan);
+
+    final feeTitle = tester.widget<Text>(
+      find.text(ReturnApprovalStrings.returnFee),
+    );
+    expect(feeTitle.style?.color, ReviewHudColors.text);
+
+    await tester.tap(find.text(ReturnApprovalStrings.feeDetails));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(
+      find.byKey(const Key('return-optional-instruction')),
+    );
+    await tester.tap(find.byKey(const Key('return-optional-instruction')));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(
+      find.byKey(const Key('return-driver-instruction')),
+    );
+    expect(
+      find.byKey(const Key('return-driver-instruction')).hitTestable(),
+      findsOneWidget,
+    );
+    expect(tester.takeException(), isNull);
+  });
 }
 
 const _quote = ReturnRouteQuote(

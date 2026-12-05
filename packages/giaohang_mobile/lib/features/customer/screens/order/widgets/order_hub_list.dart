@@ -1,9 +1,11 @@
 import '../utils/order_hub_strings.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:giaohang_design/giaohang_design.dart';
 import '../../../../../core/models/order_model.dart';
 import '../../../../../core/providers/customer_providers.dart';
+import '../../create_order/models/order_recreate_draft.dart';
 import '../order_dialogs.dart';
 import '../utils/order_history_filter.dart';
 import 'order_card.dart';
@@ -79,6 +81,13 @@ class _OrderHubListState extends ConsumerState<OrderHubList> {
       context: context,
       customerId: customerId,
       order: order,
+    );
+  }
+
+  void _recreate(BuildContext context, OrderModel order) {
+    context.push(
+      '/customer/create-order',
+      extra: OrderRecreateDraft.fromCancelledOrder(order),
     );
   }
 
@@ -220,6 +229,13 @@ class _OrderHubListState extends ConsumerState<OrderHubList> {
                                       ? OrderHistoryCard(
                                           order: order,
                                           onTap: () => _open(context, order),
+                                          onRecreate:
+                                              canRecreateCustomerOrder(
+                                                order,
+                                                currentCustomerId: customerId,
+                                              )
+                                              ? () => _recreate(context, order)
+                                              : null,
                                         )
                                       : OrderCard(
                                           order: order,

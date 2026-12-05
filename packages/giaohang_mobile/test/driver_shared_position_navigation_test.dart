@@ -456,9 +456,16 @@ void main() {
       }
     },
   );
-  for (final reroute in [true, false]) {
+  for (final scenario in [
+    (reroute: true, revisit: false),
+    (reroute: false, revisit: false),
+    (reroute: false, revisit: true),
+  ]) {
+    final reroute = scenario.reroute;
     testWidgets(
-      reroute
+      scenario.revisit
+          ? 'Start reclaims navigation after returning from another order map'
+          : reroute
           ? 'Start moves the marker on a reroute past the forecast endpoint'
           : 'Start resumes on the last segment without skipping its endpoint',
       (tester) async {
@@ -545,6 +552,30 @@ void main() {
           await tester.pump();
           await tester.tap(find.byKey(const ValueKey('driver-open-map')));
           await tester.pumpAndSettle();
+          if (scenario.revisit) {
+            final navigator = tester.state<NavigatorState>(
+              find.byType(Navigator).first,
+            );
+            unawaited(
+              navigator.push(
+                MaterialPageRoute<void>(
+                  builder: (_) =>
+                      DriverNavigationScreen(order: task('A', destinationA)),
+                ),
+              ),
+            );
+            await tester.pumpAndSettle();
+            routing.requests.last.result.complete(
+              OsrmRouteResult(
+                points: routing.requests.last.points,
+                distanceMeters: 1000,
+                durationSeconds: 150,
+              ),
+            );
+            await tester.pumpAndSettle();
+            navigator.pop();
+            await tester.pumpAndSettle();
+          }
           await tester.tap(find.text('Start'));
           await tester.pump(Duration(seconds: reroute ? 2 : 18));
           expect(find.text('Stop'), findsOneWidget);

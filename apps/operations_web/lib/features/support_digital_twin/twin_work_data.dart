@@ -22,7 +22,7 @@ class TwinWorkData {
     'failed': failed,
     'tickets': [
       for (final ticket in tickets)
-        if (!ticket.isMonitoring && ticket.needsSupportAttention)
+        if (!ticket.isAutomaticMonitoringNotice && ticket.needsSupportAttention)
           {
             'id': ticket.id,
             'orderId': ticket.orderId,

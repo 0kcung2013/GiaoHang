@@ -1,20 +1,16 @@
 import 'dart:async';
-import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:giaohang_design/giaohang_design.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-import '../../support/widgets/support_ops_style.dart';
 import '../../support/widgets/support_workspace_scaffold.dart';
-import '../../support/widgets/support_queue_controls.dart';
-import '../../support/widgets/support_lookup_rows.dart';
-import '../../support/constants/support_ticket_strings.dart';
+import '../../support_reviews/twin/review_hud_theme.dart';
 import '../data/support_order_repository.dart';
 import '../dialogs/support_order_detail_dialog.dart';
 import '../models/support_order.dart';
-import '../widgets/support_order_card.dart';
-import '../widgets/support_order_filters.dart';
+import '../widgets/support_orders_hud.dart';
+import '../widgets/support_orders_overview.dart';
 
 class SupportOrdersScreen extends StatefulWidget {
   const SupportOrdersScreen({this.repository, super.key});
@@ -31,6 +27,7 @@ class _SupportOrdersScreenState extends State<SupportOrdersScreen> {
   Timer? _searchDebounce;
   List<SupportOrder> _orders = const [];
   SupportOrderScope _scope = SupportOrderScope.all;
+  SupportOrder? _selected;
   bool _loading = true;
   String? _error;
   int _requestId = 0;
@@ -70,6 +67,10 @@ class _SupportOrdersScreenState extends State<SupportOrdersScreen> {
         setState(() {
           _orders = orders;
           _error = null;
+          if (_selected != null) {
+            final match = orders.where((o) => o.id == _selected!.id);
+            _selected = match.isNotEmpty ? match.first : _selected;
+          }
         });
       }
     } catch (_) {
@@ -99,156 +100,173 @@ class _SupportOrdersScreenState extends State<SupportOrdersScreen> {
     _loadOrders(showLoading: false);
   }
 
-  void _openOrder(SupportOrder order) {
+  void _openOrder(SupportOrder order, {required bool splitDesktop}) {
+    if (splitDesktop) {
+      setState(() => _selected = order);
+      return;
+    }
     showSupportOrderDetailDialog(
       context,
       order: order,
       repository: _repository,
       asPanel: true,
+      darkHud: true,
     );
   }
 
   @override
   Widget build(BuildContext context) {
+    final filtered = _filteredOrders;
+    final scopeCounts = <SupportOrderScope, int>{
+      for (final item in SupportOrderScope.values)
+        item: _orders.where((order) => item.includes(order.status)).length,
+    };
+
     return SupportWorkspaceScaffold(
       activeSection: SupportWorkspaceSection.orders,
-      body: LayoutBuilder(
-        builder: (context, constraints) {
-          final horizontalPadding = math.max(
-            AppSpacing.screenH,
-            (constraints.maxWidth - 1200) / 2,
-          );
-          final filtered = _filteredOrders;
-          return RefreshIndicator(
-            onRefresh: _loadOrders,
-            child: CustomScrollView(
-              key: const Key('support-orders-scroll-view'),
-              slivers: [
-                SliverPadding(
-                  padding: EdgeInsets.fromLTRB(
-                    horizontalPadding,
-                    AppSpacing.xl2,
-                    horizontalPadding,
-                    0,
-                  ),
-                  sliver: const SliverToBoxAdapter(
-                    child: _SupportOrdersHeader(),
+      body: Theme(
+        data: reviewHudThemeData(Theme.of(context)),
+        child: SizedBox.expand(
+          child: ReviewHudBackdrop(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                SupportOrdersTopHeader(
+                  totalCount: scopeCounts[SupportOrderScope.all] ?? 0,
+                  activeCount: scopeCounts[SupportOrderScope.active] ?? 0,
+                  completedCount: scopeCounts[SupportOrderScope.completed] ?? 0,
+                  attentionCount: scopeCounts[SupportOrderScope.attention] ?? 0,
+                  onRefresh: _loading ? null : _loadOrders,
+                  onSelectScope: (scope) => setState(() => _scope = scope),
+                ),
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(12, 4, 12, 12),
+                    child: LayoutBuilder(
+                      builder: (context, constraints) {
+                        final splitDesktop = constraints.maxWidth >= 960;
+                        final listPane = ReviewHudPanel(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              SupportOrdersHudToolbar(
+                                searchController: _searchController,
+                                scope: _scope,
+                                scopeCounts: scopeCounts,
+                                onSearchChanged: _search,
+                                onClearSearch: _clearSearch,
+                                onScopeChanged: (scope) =>
+                                    setState(() => _scope = scope),
+                                onRefresh: _loading ? null : _loadOrders,
+                              ),
+                              const Divider(
+                                height: 1,
+                                color: ReviewHudColors.border,
+                              ),
+                              if (_loading)
+                                const LinearProgressIndicator(
+                                  minHeight: 2,
+                                  color: ReviewHudColors.cyan,
+                                  backgroundColor:
+                                      ReviewHudColors.surfaceSubtle,
+                                ),
+                              Expanded(
+                                child: _error != null
+                                    ? _SupportOrdersEmpty(
+                                        icon: Icons.cloud_off_rounded,
+                                        title: _error!,
+                                        subtitle:
+                                            'Kiểm tra kết nối và quyền truy cập rồi thử lại.',
+                                        onRetry: _loadOrders,
+                                      )
+                                    : filtered.isEmpty && !_loading
+                                    ? _SupportOrdersEmpty(
+                                        icon: Icons.search_off_rounded,
+                                        title:
+                                            _searchController.text
+                                                .trim()
+                                                .isNotEmpty
+                                            ? 'Không tìm thấy mã đơn này'
+                                            : 'Không có đơn hàng phù hợp',
+                                        subtitle:
+                                            _searchController.text
+                                                .trim()
+                                                .isNotEmpty
+                                            ? 'Kiểm tra lại mã đơn hoặc xóa tìm kiếm.'
+                                            : 'Thử chọn một nhóm trạng thái khác.',
+                                      )
+                                    : RefreshIndicator(
+                                        onRefresh: _loadOrders,
+                                        child: ListView.builder(
+                                          key: const Key(
+                                            'support-orders-scroll-view',
+                                          ),
+                                          padding: const EdgeInsets.symmetric(
+                                            vertical: 6,
+                                          ),
+                                          itemCount: filtered.length,
+                                          itemBuilder: (_, index) {
+                                            final order = filtered[index];
+                                            return SupportOrderHudRow(
+                                              order: order,
+                                              selected:
+                                                  splitDesktop &&
+                                                  _selected?.id == order.id,
+                                              onTap: () => _openOrder(
+                                                order,
+                                                splitDesktop: splitDesktop,
+                                              ),
+                                            );
+                                          },
+                                        ),
+                                      ),
+                              ),
+                            ],
+                          ),
+                        );
+
+                        if (!splitDesktop) return listPane;
+
+                        return Row(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            SizedBox(
+                              width: (constraints.maxWidth * 0.42).clamp(
+                                380.0,
+                                490.0,
+                              ),
+                              child: listPane,
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: ReviewHudPanel(
+                                child: _selected == null
+                                    ? SupportOrdersOverviewPanel(
+                                        orders: _orders,
+                                        activeScope: _scope,
+                                        onSelectScope: (scope) =>
+                                            setState(() => _scope = scope),
+                                        onOpenOrder: (order) =>
+                                            setState(() => _selected = order),
+                                      )
+                                    : SupportOrderDetailContent(
+                                        key: ValueKey(_selected!.id),
+                                        order: _selected!,
+                                        repository: _repository,
+                                        compactLookup: false,
+                                        onClose: () =>
+                                            setState(() => _selected = null),
+                                      ),
+                              ),
+                            ),
+                          ],
+                        );
+                      },
+                    ),
                   ),
                 ),
-                SliverPadding(
-                  padding: EdgeInsets.fromLTRB(
-                    horizontalPadding,
-                    AppSpacing.xl,
-                    horizontalPadding,
-                    AppSpacing.lg,
-                  ),
-                  sliver: SliverToBoxAdapter(
-                    child: SupportOpsSurface(
-                      child: SupportOrderFilters(
-                        searchController: _searchController,
-                        scope: _scope,
-                        onSearchChanged: _search,
-                        onScopeChanged: (scope) =>
-                            setState(() => _scope = scope),
-                        onClearSearch: _clearSearch,
-                      ),
-                    ),
-                  ),
-                ),
-                if (_loading)
-                  SliverPadding(
-                    padding: EdgeInsets.fromLTRB(
-                      horizontalPadding,
-                      0,
-                      horizontalPadding,
-                      AppSpacing.xl2,
-                    ),
-                    sliver: const SliverToBoxAdapter(
-                      child: _SupportOrdersLoading(),
-                    ),
-                  )
-                else if (_error != null)
-                  SliverFillRemaining(
-                    hasScrollBody: false,
-                    child: _SupportOrdersEmpty(
-                      icon: Icons.cloud_off_rounded,
-                      title: _error!,
-                      subtitle:
-                          'Kiểm tra kết nối và quyền truy cập rồi thử lại.',
-                      onRetry: _loadOrders,
-                    ),
-                  )
-                else if (filtered.isEmpty)
-                  SliverFillRemaining(
-                    hasScrollBody: false,
-                    child: _SupportOrdersEmpty(
-                      icon: Icons.search_off_rounded,
-                      title: _searchController.text.trim().isNotEmpty
-                          ? 'Không tìm thấy mã đơn này'
-                          : 'Không có đơn hàng phù hợp',
-                      subtitle: _searchController.text.trim().isNotEmpty
-                          ? 'Kiểm tra lại mã đơn hoặc xóa tìm kiếm.'
-                          : 'Thử chọn một nhóm trạng thái khác.',
-                    ),
-                  )
-                else ...[
-                  SliverPadding(
-                    padding: EdgeInsets.symmetric(
-                      horizontal: horizontalPadding,
-                    ),
-                    sliver: const SliverToBoxAdapter(
-                      child: SupportLookupHeader(
-                        columns: SupportOrderCard.columns,
-                      ),
-                    ),
-                  ),
-                  SliverPadding(
-                    padding: EdgeInsets.fromLTRB(
-                      horizontalPadding,
-                      0,
-                      horizontalPadding,
-                      AppSpacing.xl3,
-                    ),
-                    sliver: SliverList.builder(
-                      itemCount: filtered.length,
-                      itemBuilder: (_, index) => SupportOrderCard(
-                        order: filtered[index],
-                        onTap: () => _openOrder(filtered[index]),
-                      ),
-                    ),
-                  ),
-                ],
               ],
             ),
-          );
-        },
-      ),
-    );
-  }
-}
-
-class _SupportOrdersHeader extends StatelessWidget {
-  const _SupportOrdersHeader();
-  @override
-  Widget build(BuildContext context) =>
-      const SupportQueueHeading(title: SupportTicketStrings.ordersQueue);
-}
-
-class _SupportOrdersLoading extends StatelessWidget {
-  const _SupportOrdersLoading();
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      children: List.generate(
-        3,
-        (_) => Container(
-          height: 164,
-          margin: const EdgeInsets.only(bottom: AppSpacing.md),
-          decoration: BoxDecoration(
-            color: AppColors.bgCard,
-            borderRadius: AppRadius.lg,
-            border: Border.all(color: AppColors.border),
           ),
         ),
       ),
@@ -278,32 +296,33 @@ class _SupportOrdersEmpty extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             Container(
-              width: 64,
-              height: 64,
-              decoration: const BoxDecoration(
-                color: AppColors.accentLight,
-                borderRadius: AppRadius.lg,
+              width: 56,
+              height: 56,
+              decoration: BoxDecoration(
+                color: const Color(0x1F00E5FF),
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(color: ReviewHudColors.borderStrong),
               ),
-              child: Icon(icon, size: 32, color: AppColors.accent),
+              child: Icon(icon, size: 28, color: ReviewHudColors.cyan),
             ),
-            const SizedBox(height: AppSpacing.lg),
+            const SizedBox(height: AppSpacing.md),
             Text(
               title,
               textAlign: TextAlign.center,
-              style: AppTextStyles.headingMedium.copyWith(
-                color: AppColors.textPrimary,
+              style: AppTextStyles.headingSmall.copyWith(
+                color: ReviewHudColors.text,
               ),
             ),
             const SizedBox(height: AppSpacing.xs),
             Text(
               subtitle,
               textAlign: TextAlign.center,
-              style: AppTextStyles.bodyMedium.copyWith(
-                color: AppColors.textSecondary,
+              style: AppTextStyles.bodySmall.copyWith(
+                color: ReviewHudColors.textSecondary,
               ),
             ),
             if (onRetry != null) ...[
-              const SizedBox(height: AppSpacing.lg),
+              const SizedBox(height: AppSpacing.md),
               OutlinedButton.icon(
                 onPressed: () => onRetry!(),
                 icon: const Icon(Icons.refresh_rounded),

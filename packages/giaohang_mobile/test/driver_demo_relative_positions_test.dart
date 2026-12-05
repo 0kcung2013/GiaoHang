@@ -28,6 +28,10 @@ void main() {
       final second = position('taixe2@gmail.com');
       final third = position('taixe3@gmail.com');
       expect(first, base);
+      expect(second.latitude - base.latitude, closeTo(0.001386, 1e-9));
+      expect(second.longitude - base.longitude, closeTo(0.000391, 1e-9));
+      expect(third.latitude - base.latitude, closeTo(0.002770, 1e-9));
+      expect(third.longitude - base.longitude, closeTo(0.000807, 1e-9));
       expect(const Distance()(first, second), inInclusiveRange(140, 180));
       expect(const Distance()(first, third), inInclusiveRange(300, 340));
       expect(const Distance()(second, third), greaterThan(100));

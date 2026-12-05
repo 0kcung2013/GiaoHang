@@ -4,7 +4,9 @@ import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:latlong2/latlong.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'package:giaohang_design/giaohang_design.dart';
 import 'package:giaohang_domain/giaohang_domain.dart';
@@ -18,16 +20,20 @@ import '../../../../core/providers/location_providers.dart';
 import '../../../../core/services/osrm_service.dart';
 import '../../../../core/theme/mobile_ui_style.dart';
 import '../../../../core/utils/delivery_traffic_route_analyzer.dart';
+import '../../../../core/utils/delivery_map_utils.dart';
 import '../../../delivery_eta/widgets/order_eta_panel.dart';
 import '../../../delivery_eta/order_eta_strings.dart';
 import '../../../../core/widgets/delivery_map_markers.dart';
+import '../../../../core/widgets/delivery_stop_marker.dart';
 import '../../../../core/widgets/delivery_traffic_map_layer.dart';
 import '../../../../core/widgets/order_cargo_info_block.dart';
 import '../../../reviews/widgets/order_review_section.dart';
 import '../../../order_handoff/widgets/customer_pickup_code_card.dart';
+import '../../../returns/data/order_return_repository.dart';
 import '../../widgets/delivery_proof/customer_delivery_proof_section.dart';
 import '../../widgets/customer_map_tiles.dart';
 import '../../widgets/order_assignment_status_card.dart';
+import '../create_order/models/order_recreate_draft.dart';
 import '../order/order_helpers.dart';
 import 'utils/tracking_driver_position.dart';
 import 'utils/tracking_location_motion.dart';
@@ -43,6 +49,19 @@ part 'widgets/tracking_timeline.dart';
 part 'widgets/tracking_states.dart';
 part 'widgets/tracking_map.dart';
 part 'widgets/tracking_map_canvas.dart';
+
+final trackingOrderReturnProvider = StreamProvider.autoDispose
+    .family<OrderReturn?, String>((ref, orderId) {
+      return SupabaseOrderReturnRepository().watchForOrder(orderId);
+    });
+
+final trackingCurrentCustomerIdProvider = Provider<String?>((ref) {
+  try {
+    return Supabase.instance.client.auth.currentUser?.id;
+  } catch (_) {
+    return null;
+  }
+});
 
 class TrackingScreen extends ConsumerStatefulWidget {
   const TrackingScreen({super.key, this.initialTrackingCode});
@@ -188,6 +207,7 @@ class _TrackingLookupResult extends ConsumerWidget {
 
     if (currentOrder != null) {
       return _buildTrackedOrder(
+        context: context,
         ref: ref,
         order: currentOrder,
         isRefreshing: asyncOrder.isRefreshing || asyncOrder.isReloading,
@@ -219,12 +239,18 @@ class _TrackingLookupResult extends ConsumerWidget {
           );
         }
 
-        return _buildTrackedOrder(ref: ref, order: order, isRefreshing: false);
+        return _buildTrackedOrder(
+          context: context,
+          ref: ref,
+          order: order,
+          isRefreshing: false,
+        );
       },
     );
   }
 
   Widget _buildTrackedOrder({
+    required BuildContext context,
     required WidgetRef ref,
     required OrderModel order,
     required bool isRefreshing,
@@ -245,15 +271,30 @@ class _TrackingLookupResult extends ConsumerWidget {
       ref.invalidate(orderStatusLogsProvider(order.id));
       ref.invalidate(assignedDriverProvider(order.id));
       ref.invalidate(orderDeliveryProofsProvider(order.id));
+      if (TrackingMapPhase.fromStatus(order.status).isReturn) {
+        ref.invalidate(trackingOrderReturnProvider(order.id));
+      }
     }
+
+    final currentCustomerId = ref.watch(trackingCurrentCustomerIdProvider);
+    final canRecreate =
+        currentCustomerId != null &&
+        canRecreateCustomerOrder(order, currentCustomerId: currentCustomerId);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         _TrackedOrderHero(
           order: order,
+          trackingCode: trackingCode,
           isRefreshing: isRefreshing,
           onRefresh: refresh,
+          onRecreate: canRecreate
+              ? () => context.push(
+                  '/customer/create-order',
+                  extra: OrderRecreateDraft.fromCancelledOrder(order),
+                )
+              : null,
         ),
         const SizedBox(height: AppSpacing.md),
         if (order.canWaitForDriver) ...[

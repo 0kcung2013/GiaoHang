@@ -1,7 +1,7 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
-import 'package:giaohang_design/giaohang_design.dart';
 
-import '../constants/journey_palette.dart';
+import '../../support/widgets/support_work_theme.dart';
 import '../models/archived_journey_order.dart';
 import 'journey_status.dart';
 
@@ -20,79 +20,115 @@ class JourneyOrderCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final date = item.archive.lastDay;
-    final dateLabel = '${date.day}/${date.month}';
+    final dateLabel =
+        '${date.day.toString().padLeft(2, '0')}/${date.month.toString().padLeft(2, '0')}';
 
     return Semantics(
       selected: selected,
       button: true,
       child: Padding(
-        padding: const EdgeInsets.only(bottom: 8),
+        padding: const EdgeInsets.only(bottom: 6),
         child: Material(
           color: selected
-              ? JourneyPalette.accentSoft
-              : JourneyPalette.workspaceBg,
-          borderRadius: AppRadius.md,
+              ? SupportWorkColors.panelElevated
+              : SupportWorkColors.bgPage.withValues(alpha: 0.45),
+          borderRadius: SupportWorkRadius.controlBorder,
+          clipBehavior: Clip.antiAlias,
           child: InkWell(
             key: ValueKey('journey-order-${item.order.id}'),
-            borderRadius: AppRadius.md,
-            hoverColor: JourneyPalette.cardHover,
+            borderRadius: SupportWorkRadius.controlBorder,
+            hoverColor: SupportWorkColors.panelElevated,
+            focusColor: SupportWorkColors.cyanSoft,
             onTap: onTap,
             child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
               decoration: BoxDecoration(
-                borderRadius: AppRadius.md,
+                borderRadius: SupportWorkRadius.controlBorder,
                 border: Border.all(
                   color: selected
-                      ? JourneyPalette.accentBorder
-                      : JourneyPalette.cardBorder,
-                  width: selected ? 1.2 : 1,
+                      ? SupportWorkColors.cyan
+                      : SupportWorkColors.border,
                 ),
               ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          item.order.trackingCode,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: AppTextStyles.mono.copyWith(
-                            fontSize: 12.5,
-                            fontWeight: FontWeight.w700,
-                            color: JourneyPalette.ink,
-                          ),
+              child: IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    AnimatedContainer(
+                      duration: supportWorkMotion(context, 120),
+                      width: 3,
+                      color: selected
+                          ? SupportWorkColors.cyan
+                          : Colors.transparent,
+                    ),
+                    Expanded(
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(10, 10, 10, 10),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: Text(
+                                    item.order.trackingCode,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: SupportWorkText.mono(
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w700,
+                                      color: selected
+                                          ? SupportWorkColors.cyan
+                                          : SupportWorkColors.text,
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                Text(
+                                  dateLabel,
+                                  style: SupportWorkText.mono(
+                                    fontSize: 11.5,
+                                    color: SupportWorkColors.textMuted,
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 6),
+                            _RouteStop(
+                              icon: CupertinoIcons.cube_box,
+                              address: item.order.pickupAddress,
+                            ),
+                            const SizedBox(height: 2),
+                            _RouteStop(
+                              icon: CupertinoIcons.flag,
+                              address: item.order.deliveryAddress,
+                            ),
+                            const SizedBox(height: 8),
+                            SizedBox(
+                              width: double.infinity,
+                              child: Wrap(
+                                spacing: 8,
+                                runSpacing: 4,
+                                alignment: WrapAlignment.spaceBetween,
+                                crossAxisAlignment: WrapCrossAlignment.center,
+                                children: [
+                                  JourneyStatus(status: item.order.status),
+                                  if (item.archive.chunks > 0)
+                                    Text(
+                                      '${item.archive.chunks} đoạn GPS',
+                                      style: SupportWorkText.mono(
+                                        fontSize: 11,
+                                        color: SupportWorkColors.textSecondary,
+                                      ),
+                                    ),
+                                ],
+                              ),
+                            ),
+                          ],
                         ),
                       ),
-                      const SizedBox(width: 8),
-                      Text(
-                        dateLabel,
-                        style: AppTextStyles.labelSmall.copyWith(
-                          fontSize: 11,
-                          color: JourneyPalette.inkMuted,
-                          letterSpacing: 0,
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 6),
-                  _RouteStop(
-                    icon: Icons.trip_origin,
-                    address: item.order.pickupAddress,
-                    color: JourneyPalette.infoText,
-                  ),
-                  _RouteStop(
-                    icon: Icons.location_on_outlined,
-                    address: item.order.deliveryAddress,
-                    color: JourneyPalette.accent,
-                  ),
-                  const SizedBox(height: 6),
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: JourneyStatus(status: item.order.status),
-                  ),
-                ],
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
@@ -103,19 +139,14 @@ class JourneyOrderCard extends StatelessWidget {
 }
 
 class _RouteStop extends StatelessWidget {
-  const _RouteStop({
-    required this.icon,
-    required this.address,
-    required this.color,
-  });
+  const _RouteStop({required this.icon, required this.address});
   final IconData icon;
   final String address;
-  final Color color;
   @override
   Widget build(BuildContext context) => Row(
     children: [
-      Icon(icon, size: 14, color: color),
-      const SizedBox(width: 7),
+      Icon(icon, size: 12.5, color: SupportWorkColors.cyan),
+      const SizedBox(width: 6),
       Expanded(
         child: Tooltip(
           message: address,
@@ -123,8 +154,9 @@ class _RouteStop extends StatelessWidget {
             address,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: AppTextStyles.bodySmall.copyWith(
-              color: JourneyPalette.inkSecondary,
+            style: SupportWorkText.sans(
+              fontSize: 12,
+              color: SupportWorkColors.textSecondary,
             ),
           ),
         ),

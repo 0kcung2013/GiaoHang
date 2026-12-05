@@ -3,22 +3,30 @@ import 'package:flutter/material.dart';
 import 'package:giaohang_design/giaohang_design.dart';
 import 'package:giaohang_domain/giaohang_domain.dart' show formatCargoWeightKg;
 import '../../../../../core/widgets/cargo_pricing_summary.dart';
+import '../../../../../core/widgets/stored_media_image.dart';
 import '../../../../../core/utils/order_cargo_utils.dart';
 import '../../../../../core/utils/cargo_weight_strings.dart';
 import '../utils/order_form_data.dart';
 import 'confirmation_components.dart';
 import 'delivery_quote_card.dart';
 import 'order_finance_summary.dart';
+import 'order_recreate_banner.dart';
 
 class OrderConfirmationContent extends StatelessWidget {
   const OrderConfirmationContent({
     super.key,
     required this.data,
     this.paymentDetails,
+    this.onEditLocation,
+    this.onEditDetails,
+    this.onEditPayment,
   });
 
   final OrderFormData data;
   final Widget? paymentDetails;
+  final VoidCallback? onEditLocation;
+  final VoidCallback? onEditDetails;
+  final VoidCallback? onEditPayment;
 
   @override
   Widget build(BuildContext context) {
@@ -30,15 +38,19 @@ class OrderConfirmationContent extends StatelessWidget {
         AppSpacing.xl3,
       ),
       children: [
-        _RouteCard(data: data),
+        if (data.isRecreate) ...[
+          OrderRecreateBanner(data: data),
+          const SizedBox(height: AppSpacing.md),
+        ],
+        _RouteCard(data: data, onEdit: onEditLocation),
         const SizedBox(height: AppSpacing.md),
         DeliveryQuoteCard(data: data),
         const SizedBox(height: AppSpacing.xl3),
-        _ContactsCard(data: data),
+        _ContactsCard(data: data, onEdit: onEditDetails),
         const SizedBox(height: AppSpacing.xl3),
-        _CargoCard(data: data),
+        _CargoCard(data: data, onEdit: onEditDetails),
         const SizedBox(height: AppSpacing.xl3),
-        OrderFinanceSummary(data: data),
+        OrderFinanceSummary(data: data, onEdit: onEditPayment),
         if (paymentDetails != null) ...[
           const SizedBox(height: AppSpacing.md),
           paymentDetails!,
@@ -49,18 +61,21 @@ class OrderConfirmationContent extends StatelessWidget {
 }
 
 class _RouteCard extends StatelessWidget {
-  const _RouteCard({required this.data});
+  const _RouteCard({required this.data, this.onEdit});
 
   final OrderFormData data;
+  final VoidCallback? onEdit;
 
   @override
   Widget build(BuildContext context) {
     return ConfirmationCard(
       children: [
-        const ConfirmationCardTitle(
+        ConfirmationCardTitle(
           icon: Icons.alt_route_rounded,
           title: 'Lộ trình giao hàng',
           accentColor: AppColors.info,
+          onEdit: onEdit,
+          editButtonKey: const Key('confirm-edit-location-button'),
         ),
         const SizedBox(height: AppSpacing.lg),
         ConfirmationRouteStep(
@@ -95,18 +110,21 @@ class _RouteCard extends StatelessWidget {
 }
 
 class _ContactsCard extends StatelessWidget {
-  const _ContactsCard({required this.data});
+  const _ContactsCard({required this.data, this.onEdit});
 
   final OrderFormData data;
+  final VoidCallback? onEdit;
 
   @override
   Widget build(BuildContext context) {
     return ConfirmationCard(
       children: [
-        const ConfirmationCardTitle(
+        ConfirmationCardTitle(
           icon: Icons.people_outline_rounded,
           title: 'Liên hệ giao hàng',
           accentColor: SoftMinimalismColors.ink,
+          onEdit: onEdit,
+          editButtonKey: const Key('confirm-edit-contacts-button'),
         ),
         const SizedBox(height: AppSpacing.lg),
         _ContactSummary(
@@ -248,18 +266,26 @@ class _ContactSummary extends StatelessWidget {
 }
 
 class _CargoCard extends StatelessWidget {
-  const _CargoCard({required this.data});
+  const _CargoCard({required this.data, this.onEdit});
 
   final OrderFormData data;
+  final VoidCallback? onEdit;
 
   @override
   Widget build(BuildContext context) {
+    final existingPhotoUrl = data.existingItemImageUrl?.trim();
+    final hasExistingPhoto =
+        data.cargoImage == null &&
+        existingPhotoUrl != null &&
+        existingPhotoUrl.isNotEmpty;
     return ConfirmationCard(
       children: [
-        const ConfirmationCardTitle(
+        ConfirmationCardTitle(
           icon: Icons.inventory_2_outlined,
           title: 'Kiện hàng',
           accentColor: SoftMinimalismColors.accent,
+          onEdit: onEdit,
+          editButtonKey: const Key('confirm-edit-cargo-button'),
         ),
         const SizedBox(height: AppSpacing.lg),
         ConfirmationInfoRow(
@@ -297,6 +323,51 @@ class _CargoCard extends StatelessWidget {
             icon: Icons.image_outlined,
             label: 'Ảnh đính kèm',
             value: data.cargoImage!.name,
+          ),
+        ] else if (hasExistingPhoto) ...[
+          const SizedBox(height: AppSpacing.md),
+          Row(
+            children: [
+              ClipRRect(
+                borderRadius: AppRadius.sm,
+                child: SizedBox(
+                  width: 44,
+                  height: 44,
+                  child: StoredMediaImage(
+                    storedValue: existingPhotoUrl,
+                    fit: BoxFit.cover,
+                    fallback: const ColoredBox(
+                      color: SoftMinimalismColors.tint,
+                      child: Icon(
+                        Icons.image_outlined,
+                        size: 20,
+                        color: SoftMinimalismColors.muted,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: AppSpacing.md),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Ảnh kiện hàng',
+                      style: AppTextStyles.labelSmall.copyWith(
+                        color: SoftMinimalismColors.muted,
+                      ),
+                    ),
+                    Text(
+                      'Dùng lại từ đơn cũ',
+                      style: AppTextStyles.bodyMedium.copyWith(
+                        color: SoftMinimalismColors.ink,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
           ),
         ],
       ],

@@ -6,10 +6,12 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../constants/support_ticket_strings.dart';
 import 'support_ops_style.dart';
 import 'support_workspace_theme.dart';
+import '../notifications/support_request_alerts_host.dart';
 import '../notifications/support_request_bell.dart';
 import '../../support_reviews/support_review_labels.dart';
 import '../../system_announcements/system_announcement_strings.dart';
 import '../../../core/widgets/admin_workspace_scope.dart';
+import '../../returns/constants/support_returns_strings.dart';
 
 abstract final class _NavigationColors {
   static const background = Color(0xFF10232D);
@@ -20,7 +22,9 @@ abstract final class _NavigationColors {
 }
 
 enum SupportWorkspaceSection {
+  overview,
   risks,
+  returns,
   orders,
   tickets,
   reviews,
@@ -40,12 +44,13 @@ class SupportWorkspaceScaffold extends StatelessWidget {
   final Widget body;
 
   @override
-  Widget build(BuildContext context) => Theme(
-    data: supportWorkspaceTheme(context),
-    child: LayoutBuilder(
-      builder: (context, constraints) {
-        if (AdminWorkspaceScope.contains(context)) return body;
-        final desktop = constraints.maxWidth >= 960;
+  Widget build(BuildContext context) {
+    if (AdminWorkspaceScope.contains(context)) return body;
+    return Theme(
+      data: supportWorkspaceTheme(context),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final desktop = constraints.maxWidth >= 960;
         return Scaffold(
           backgroundColor: SupportOpsColors.workspaceBg,
           appBar: desktop
@@ -99,9 +104,11 @@ class SupportWorkspaceScaffold extends StatelessWidget {
                         child: Row(
                           children: [
                             for (final section in const [
+                              SupportWorkspaceSection.overview,
                               SupportWorkspaceSection.tickets,
                               SupportWorkspaceSection.orders,
                               SupportWorkspaceSection.risks,
+                              SupportWorkspaceSection.returns,
                               SupportWorkspaceSection.reviews,
                               SupportWorkspaceSection.monitoring,
                               SupportWorkspaceSection.transactions,
@@ -130,6 +137,7 @@ class SupportWorkspaceScaffold extends StatelessWidget {
       },
     ),
   );
+  }
 }
 
 class _DesktopNavigation extends StatelessWidget {
@@ -169,8 +177,10 @@ class _DesktopNavigation extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     for (final section in const [
+                      SupportWorkspaceSection.overview,
                       SupportWorkspaceSection.tickets,
                       SupportWorkspaceSection.risks,
+                      SupportWorkspaceSection.returns,
                       SupportWorkspaceSection.reviews,
                       SupportWorkspaceSection.monitoring,
                       SupportWorkspaceSection.announcements,
@@ -272,7 +282,9 @@ class _WorkspaceDestination extends StatelessWidget {
   final bool compact;
 
   String get label => switch (section) {
+    SupportWorkspaceSection.overview => SupportTicketStrings.overview,
     SupportWorkspaceSection.risks => SupportTicketStrings.riskQueue,
+    SupportWorkspaceSection.returns => SupportReturnsStrings.title,
     SupportWorkspaceSection.orders => SupportTicketStrings.ordersQueue,
     SupportWorkspaceSection.tickets => SupportTicketStrings.workTitle,
     SupportWorkspaceSection.reviews => reviewTitle,
@@ -282,7 +294,9 @@ class _WorkspaceDestination extends StatelessWidget {
     SupportWorkspaceSection.announcements => SystemAnnouncementStrings.title,
   };
   IconData get icon => switch (section) {
+    SupportWorkspaceSection.overview => Icons.dashboard_outlined,
     SupportWorkspaceSection.risks => Icons.shield_outlined,
+    SupportWorkspaceSection.returns => Icons.assignment_return_outlined,
     SupportWorkspaceSection.orders => Icons.inventory_2_outlined,
     SupportWorkspaceSection.tickets => Icons.inbox_outlined,
     SupportWorkspaceSection.reviews => Icons.star_outline_rounded,
@@ -293,7 +307,9 @@ class _WorkspaceDestination extends StatelessWidget {
     SupportWorkspaceSection.announcements => Icons.campaign_outlined,
   };
   String get route => switch (section) {
+    SupportWorkspaceSection.overview => '/support-overview',
     SupportWorkspaceSection.risks => '/support-risk',
+    SupportWorkspaceSection.returns => '/support-returns',
     SupportWorkspaceSection.orders => '/support-orders',
     SupportWorkspaceSection.tickets => '/support-home',
     SupportWorkspaceSection.reviews => '/support-reviews',
@@ -305,14 +321,26 @@ class _WorkspaceDestination extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final alerts = SupportRequestAlertsScope.maybeOf(context);
+    final badgeCount = section == SupportWorkspaceSection.risks
+        ? (alerts?.unreadRiskCount ?? 0)
+        : 0;
     final textColor = selected
         ? _NavigationColors.accent
         : _NavigationColors.text;
-    final symbol = Icon(
+    final baseSymbol = Icon(
       icon,
       size: 20,
       color: selected ? _NavigationColors.accent : _NavigationColors.text,
     );
+    final symbol = compact && badgeCount > 0
+        ? Badge.count(
+            count: badgeCount,
+            backgroundColor: AppColors.error,
+            textColor: AppColors.textOnDark,
+            child: baseSymbol,
+          )
+        : baseSymbol;
     final text = Text(
       label,
       textAlign: compact ? TextAlign.center : TextAlign.start,
@@ -353,7 +381,26 @@ class _WorkspaceDestination extends StatelessWidget {
                       symbol,
                       const SizedBox(width: 10),
                       Expanded(child: text),
-                      if (selected)
+                      if (badgeCount > 0)
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 6,
+                            vertical: 2,
+                          ),
+                          decoration: BoxDecoration(
+                            color: AppColors.error,
+                            borderRadius: AppRadius.full,
+                          ),
+                          child: Text(
+                            badgeCount > 99 ? '99+' : '$badgeCount',
+                            style: AppTextStyles.labelSmall.copyWith(
+                              color: AppColors.textOnDark,
+                              fontSize: 10.5,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        )
+                      else if (selected)
                         Container(
                           width: 5,
                           height: 5,

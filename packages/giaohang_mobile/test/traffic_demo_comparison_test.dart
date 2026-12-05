@@ -32,7 +32,29 @@ void main() {
   final fixture =
       jsonDecode(File('test/fixtures/utraffic_demo.json').readAsStringSync())
           as Map<String, dynamic>;
-  final at = TrafficDemoScenario.hcmHistoricCongestion.forecastAt;
+  TrafficDemoScenario linhDongScenario(String id, TrafficDemoScenario time) {
+    final endpoints = fixture[id]['endpoints'] as List;
+    return TrafficDemoScenario(
+      id: time.id,
+      title: time.title,
+      subtitle: time.subtitle,
+      pickupAddress: 'Cửa hàng Thiên Anh · 19A Linh Đông',
+      pickup: LatLng(endpoints[1], endpoints[0]),
+      deliveryAddress: 'Co.op Food · 103 Linh Đông',
+      delivery: LatLng(endpoints[3], endpoints[2]),
+      isCongested: time.isCongested,
+    );
+  }
+
+  final peak = linhDongScenario(
+    'congested',
+    TrafficDemoScenario.hcmHistoricCongestion,
+  );
+  final offPeak = linhDongScenario(
+    'clear',
+    TrafficDemoScenario.hcmHistoricClearTraffic,
+  );
+  final at = peak.forecastAt;
   List<LatLng> points(String id) => (fixture[id]['points'] as List)
       .map((p) => LatLng((p[1] as num).toDouble(), (p[0] as num).toDouble()))
       .toList();
@@ -68,9 +90,7 @@ void main() {
     final segments = DeliveryTrafficRouteAnalyzer.analyze(
       routePoints: points(id),
       profile: DeliveryEtaRouteProfile.fromJson(fixture[id]['profile']),
-      quotedAt: id == 'clear'
-          ? TrafficDemoScenario.hcmHistoricClearTraffic.forecastAt
-          : at,
+      quotedAt: id == 'clear' ? offPeak.forecastAt : at,
     );
     final total = segments.fold(0.0, (sum, s) => sum + length(s.points));
     return segments
@@ -120,10 +140,10 @@ void main() {
     },
   );
   test(
-    'selectable scenarios use OSRM-confirmed equal distances at different demo hours',
+    'legacy Linh Dong fixtures use equal OSRM distances at different hours',
     () {
-      const jam = TrafficDemoScenario.hcmHistoricCongestion;
-      const clear = TrafficDemoScenario.hcmHistoricClearTraffic;
+      final jam = peak;
+      final clear = offPeak;
       expect(jam.forecastAt, isNot(clear.forecastAt));
       for (final pair in [('congested', jam), ('clear', clear)]) {
         expect(fixture[pair.$1]['distance'], inInclusiveRange(500, 1000));
@@ -142,8 +162,8 @@ void main() {
   test(
     'whole-route LightGBM makes congestion slower at the same distance and price',
     () {
-      final jam = quote('congested', TrafficDemoScenario.hcmHistoricCongestion);
-      final clear = quote('clear', TrafficDemoScenario.hcmHistoricClearTraffic);
+      final jam = quote('congested', peak);
+      final clear = quote('clear', offPeak);
       expect(
         jam.distanceKm.toStringAsFixed(1),
         clear.distanceKm.toStringAsFixed(1),
@@ -171,10 +191,7 @@ void main() {
   );
 
   test('complete route coverage applies the weighted historical forecast', () {
-    for (final pair in [
-      ('congested', TrafficDemoScenario.hcmHistoricCongestion),
-      ('clear', TrafficDemoScenario.hcmHistoricClearTraffic),
-    ]) {
+    for (final pair in [('congested', peak), ('clear', offPeak)]) {
       final eta = quote(pair.$1, pair.$2).eta;
       expect(eta.usedAiCorrection, isTrue);
       expect(
@@ -199,7 +216,7 @@ void main() {
   test(
     'reuses the map route and forecast time when continuing to the quote',
     () async {
-      const scenario = TrafficDemoScenario.hcmHistoricCongestion;
+      final scenario = peak;
       final expected = quote('congested', scenario);
       final actual =
           await OrderQuoteController(
@@ -258,10 +275,7 @@ void main() {
       (tester) async {
         await tester.binding.setSurfaceSize(config.$1);
         addTearDown(() => tester.binding.setSurfaceSize(null));
-        for (final item in [
-          ('congested', TrafficDemoScenario.hcmHistoricCongestion),
-          ('clear', TrafficDemoScenario.hcmHistoricClearTraffic),
-        ]) {
+        for (final item in [('congested', peak), ('clear', offPeak)]) {
           final data = quote(item.$1, item.$2);
           await _pumpCaptured(
             tester,

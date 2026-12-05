@@ -12,6 +12,9 @@ abstract final class OrderDetailStrings {
   static const noteTitle = 'Ghi chú cho tài xế';
   static const cancelTitle = 'Hủy đơn hàng';
   static const trackAction = 'Theo dõi đơn';
+  static const recreateAction = 'Tạo lại đơn này';
+  static const recreateHint =
+      'Kiểm tra và chỉnh sửa thông tin trước khi đặt đơn mới.';
 
   static const pickup = 'Điểm lấy hàng';
   static const delivery = 'Điểm giao hàng';

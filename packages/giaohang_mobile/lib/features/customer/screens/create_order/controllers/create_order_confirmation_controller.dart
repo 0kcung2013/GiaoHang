@@ -18,10 +18,17 @@ class CreateOrderPreparationException implements Exception {
   String toString() => message;
 }
 
+typedef OrderSenderContactLoader =
+    Future<SenderContactData> Function(WidgetRef ref);
+
 class CreateOrderConfirmationController {
-  const CreateOrderConfirmationController(this.ref);
+  const CreateOrderConfirmationController(
+    this.ref, {
+    OrderSenderContactLoader? senderLoader,
+  }) : _senderLoader = senderLoader ?? loadSenderContact;
 
   final WidgetRef ref;
+  final OrderSenderContactLoader _senderLoader;
 
   Future<OrderFormData> prepare({
     required String pickupAddress,
@@ -45,18 +52,25 @@ class CreateOrderConfirmationController {
     required double itemWeightKg,
     CargoDetails? cargoDetails,
     required XFile? cargoImage,
+    String? existingItemImageUrl,
+    String? sourceTrackingCode,
+    double? previousDeliveryFee,
+    String? preferredPaymentMethod,
     required int codCollectionAmount,
     required int goodsValue,
     required DeliveryFeePayer deliveryFeePayer,
     required DeliveryFeeEstimate quote,
     String? trafficDemoKey,
   }) async {
+    final normalizedExistingImage = existingItemImageUrl?.trim();
+    final hasExistingImage =
+        normalizedExistingImage != null && normalizedExistingImage.isNotEmpty;
     final error = validateOrderDetails(
       recipientName: recipientName,
       recipientPhone: recipientPhone,
       itemName: itemName,
       itemCategory: itemCategory,
-      hasPhoto: cargoImage != null,
+      hasPhoto: cargoImage != null || hasExistingImage,
       itemWeight: itemWeightKg.toString(),
     );
     if (error != null) throw CreateOrderPreparationException(error);
@@ -70,7 +84,7 @@ class CreateOrderConfirmationController {
     }
     late final SenderContactData sender;
     try {
-      sender = await loadSenderContact(ref);
+      sender = await _senderLoader(ref);
     } on SenderContactException catch (error) {
       throw CreateOrderPreparationException(error.message);
     }
@@ -106,8 +120,11 @@ class CreateOrderConfirmationController {
       itemWeightKg: itemWeightKg,
       cargoDetails: quote.feeBreakdown.cargoDetails,
       cargoImage: cargoImage,
+      existingItemImageUrl: hasExistingImage ? normalizedExistingImage : null,
+      sourceTrackingCode: sourceTrackingCode,
+      previousDeliveryFee: previousDeliveryFee,
       paymentMethod: deliveryFeePayer == DeliveryFeePayer.sender
-          ? 'wallet'
+          ? (preferredPaymentMethod == 'vnpay' ? 'vnpay' : 'wallet')
           : 'cash',
       deliveryFeePayer: deliveryFeePayer,
       goodsValue: goodsValue,

@@ -1,6 +1,9 @@
 # Tuyến demo địa điểm thật, phủ AI đầy đủ — 2026-10-12
 
-Demo hiện dùng tuyến **584,6 m**, hiển thị **0,6 km**, trên **Linh Đông**. Hai nút giữ cùng điểm lấy/giao và geometry, chỉ đổi giờ model 18:00/12:00 ngày 16/12/2020. Thay tuyến 600 m Phạm Văn Đồng vì các điểm cắt trên polyline nằm giữa lòng đường và tài xế chỉ cách điểm lấy 30 m.
+> Kết quả bên dưới thuộc tuyến Linh Đông của bản UTraffic ngày 2026-10-12.
+> [Hướng dẫn demo với tuyến GH-10643](../../docs/driver_demo_transfer.md).
+
+Bản demo UTraffic dùng tuyến **584,6 m**, hiển thị **0,6 km**, trên **Linh Đông**. Hai nút giữ cùng điểm lấy/giao và geometry, chỉ đổi giờ model 18:00/12:00 ngày 16/12/2020. Thay tuyến 600 m Phạm Văn Đồng vì các điểm cắt trên polyline nằm giữa lòng đường và tài xế chỉ cách điểm lấy 30 m.
 
 - Điểm lấy **Cửa hàng Thiên Anh · 19A Linh Đông**: (10.8456193, 106.7459414), [ghim địa điểm OSM](https://www.openstreetmap.org/node/4698366796).
 - Điểm giao **Co.op Food · 103 Linh Đông**: (10.850616, 106.747684), tọa độ GeoCoordinates của [listing địa điểm](https://www.foody.vn/ho-chi-minh/co-op-food-linh-dong). Địa chỉ cũng có trong [danh sách cửa hàng của Bộ Công Thương](https://moit.gov.vn/upload/2005517/fck/files/DANH_S__CH_C__C_C___A_H__NG_TI___N_L___I___ANG_HO___T______NG_190721_e7fcf.pdf).

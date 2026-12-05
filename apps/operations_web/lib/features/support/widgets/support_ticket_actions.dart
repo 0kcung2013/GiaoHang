@@ -1,8 +1,12 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:giaohang_design/giaohang_design.dart';
+
+import '../../support_reviews/twin/review_hud_theme.dart';
 import '../constants/support_ticket_strings.dart';
 import '../models/support_ticket.dart';
 import '../models/support_ticket_policy.dart';
+import 'support_work_theme.dart';
 
 class SupportTicketActions extends StatelessWidget {
   const SupportTicketActions({
@@ -31,7 +35,7 @@ class SupportTicketActions extends StatelessWidget {
   final VoidCallback onAccept;
   final VoidCallback onTakeOver;
   final ValueChanged<SupportTicketStatus> onTransition;
-  final VoidCallback onConvert;
+  final VoidCallback? onConvert;
   final bool workQueue;
   final VoidCallback? onRefresh;
   final VoidCallback? onClose;
@@ -51,87 +55,241 @@ class SupportTicketActions extends StatelessWidget {
         ticket.status == SupportTicketStatus.waitingCustomer;
     if (workQueue) {
       final canFinish = assignedToMe && transitions.isNotEmpty;
-      return PopupMenuButton<VoidCallback>(
-        key: const Key('support-work-case-menu'),
-        tooltip: SupportTicketStrings.caseActions,
-        icon: const Icon(Icons.more_horiz_rounded),
-        onSelected: (action) => action(),
-        itemBuilder: (_) => [
-          if (ticket.assignedTo == null && !ticket.status.isClosed)
-            PopupMenuItem(
-              key: const Key('accept-support-ticket'),
-              enabled: !busy,
-              value: onAccept,
-              child: const Text('Nhận xử lý'),
-            ),
-          if (!assignedToMe && ticket.assignedTo != null && isAdmin)
-            PopupMenuItem(
-              key: const Key('takeover-support-ticket'),
-              enabled: !busy,
-              value: onTakeOver,
-              child: const Text('Tiếp quản'),
+      final canAccept = ticket.assignedTo == null && !ticket.status.isClosed;
+      final canConvert =
+          onConvert != null &&
+          assignedToMe &&
+          !ticket.status.isClosed &&
+          ticket.riskReportId == null;
+
+      return Wrap(
+        alignment: WrapAlignment.end,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        spacing: 6,
+        runSpacing: 6,
+        children: [
+          if (canAccept)
+            FilledButton.icon(
+              key: const Key('work-primary-accept'),
+              onPressed: busy ? null : onAccept,
+              style: ButtonStyle(
+                backgroundColor: WidgetStateProperty.all(
+                  SupportWorkColors.cyan,
+                ),
+                foregroundColor: WidgetStateProperty.all(
+                  SupportWorkColors.textOnCyan,
+                ),
+                minimumSize: WidgetStateProperty.all(const Size(0, 34)),
+                padding: WidgetStateProperty.all(
+                  const EdgeInsets.symmetric(horizontal: 12),
+                ),
+                side: supportWorkFocusSide(Colors.transparent),
+                shape: WidgetStateProperty.all(
+                  const RoundedRectangleBorder(
+                    borderRadius: SupportWorkRadius.controlBorder,
+                  ),
+                ),
+                textStyle: WidgetStateProperty.all(
+                  SupportWorkText.sans(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w700,
+                    color: SupportWorkColors.textOnCyan,
+                  ),
+                ),
+              ),
+              icon: const Icon(CupertinoIcons.person_badge_plus, size: 15),
+              label: const Text(SupportTicketStrings.acceptCase),
             ),
           if (canWait || canResume)
-            PopupMenuItem(
+            OutlinedButton.icon(
               key: const Key('support-ticket-wait-action'),
-              enabled: !busy,
-              value: () => onTransition(
-                canWait
-                    ? SupportTicketStatus.waitingCustomer
-                    : SupportTicketStatus.inProgress,
+              onPressed: busy
+                  ? null
+                  : () => onTransition(
+                      canWait
+                          ? SupportTicketStatus.waitingCustomer
+                          : SupportTicketStatus.inProgress,
+                    ),
+              style: ButtonStyle(
+                foregroundColor: WidgetStateProperty.all(
+                  canWait ? SupportWorkColors.warning : SupportWorkColors.cyan,
+                ),
+                backgroundColor: WidgetStateProperty.all(
+                  canWait
+                      ? SupportWorkColors.warningSoft
+                      : SupportWorkColors.cyanSoft,
+                ),
+                side: supportWorkFocusSide(
+                  canWait
+                      ? SupportWorkColors.warningBorder
+                      : SupportWorkColors.cyanBorder,
+                ),
+                minimumSize: WidgetStateProperty.all(const Size(0, 34)),
+                padding: WidgetStateProperty.all(
+                  const EdgeInsets.symmetric(horizontal: 10),
+                ),
+                shape: WidgetStateProperty.all(
+                  const RoundedRectangleBorder(
+                    borderRadius: SupportWorkRadius.controlBorder,
+                  ),
+                ),
+                textStyle: WidgetStateProperty.all(
+                  SupportWorkText.sans(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
               ),
-              child: Text(
+              icon: Icon(
+                canWait ? CupertinoIcons.clock : CupertinoIcons.play_arrow_solid,
+                size: 13.5,
+                color: canWait
+                    ? SupportWorkColors.warning
+                    : SupportWorkColors.cyan,
+              ),
+              label: Text(
                 canWait
                     ? SupportTicketStrings.waitForRequester
                     : SupportTicketStrings.resumeWork,
               ),
             ),
-          if (assignedToMe &&
-              !ticket.status.isClosed &&
-              ticket.riskReportId == null)
-            PopupMenuItem(
-              enabled: !busy,
-              value: onConvert,
-              child: const Text('Chuyển báo cáo sự cố'),
-            ),
-          if (canFinish && !ticket.status.isClosed && completionBlocked)
-            PopupMenuItem(
-              value: onShowContext,
-              child: const Text('Xem việc còn vướng'),
-            ),
           if (canFinish)
-            PopupMenuItem(
-              key: const Key('finish-support-ticket'),
-              enabled: !busy && (ticket.status.isClosed || !completionBlocked),
-              value: () => onTransition(
-                ticket.status.isClosed
-                    ? SupportTicketStatus.inProgress
-                    : SupportTicketStatus.resolved,
+            OutlinedButton.icon(
+              key: const Key('work-primary-finish'),
+              onPressed: busy
+                  ? null
+                  : completionBlocked
+                  ? onShowContext
+                  : () => onTransition(SupportTicketStatus.resolved),
+              style: ButtonStyle(
+                foregroundColor: WidgetStateProperty.all(
+                  completionBlocked
+                      ? SupportWorkColors.warning
+                      : SupportWorkColors.success,
+                ),
+                backgroundColor: WidgetStateProperty.all(
+                  completionBlocked
+                      ? SupportWorkColors.warningSoft
+                      : SupportWorkColors.successSoft,
+                ),
+                side: supportWorkFocusSide(
+                  completionBlocked
+                      ? SupportWorkColors.warningBorder
+                      : SupportWorkColors.successBorder,
+                ),
+                minimumSize: WidgetStateProperty.all(const Size(0, 34)),
+                padding: WidgetStateProperty.all(
+                  const EdgeInsets.symmetric(horizontal: 11),
+                ),
+                shape: WidgetStateProperty.all(
+                  const RoundedRectangleBorder(
+                    borderRadius: SupportWorkRadius.controlBorder,
+                  ),
+                ),
+                textStyle: WidgetStateProperty.all(
+                  SupportWorkText.sans(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
               ),
-              child: Text(ticket.status.isClosed ? 'Mở lại' : 'Kết thúc'),
+              icon: Icon(
+                completionBlocked
+                    ? CupertinoIcons.exclamationmark_circle
+                    : CupertinoIcons.checkmark_circle,
+                size: 15,
+                color: completionBlocked
+                    ? SupportWorkColors.warning
+                    : SupportWorkColors.success,
+              ),
+              label: Text(
+                completionBlocked
+                    ? SupportTicketStrings.viewCompletionBlockers
+                    : SupportTicketStrings.finishCase,
+              ),
             ),
-          const PopupMenuDivider(),
-          PopupMenuItem(
-            enabled: onRefresh != null,
-            value: onRefresh,
-            child: const Text(SupportTicketStrings.refreshCase),
+          PopupMenuButton<VoidCallback>(
+            key: const Key('support-work-case-menu'),
+            tooltip: SupportTicketStrings.caseActions,
+            color: SupportWorkColors.panel,
+            offset: const Offset(0, 36),
+            onSelected: (action) => action(),
+            itemBuilder: (_) => [
+              if (!ticket.status.isClosed &&
+                  !assignedToMe &&
+                  ticket.assignedTo != null &&
+                  isAdmin)
+                PopupMenuItem(
+                  key: const Key('takeover-support-ticket'),
+                  enabled: !busy,
+                  value: onTakeOver,
+                  height: 38,
+                  child: const _MenuItemRow(
+                    icon: CupertinoIcons.person_2,
+                    label: 'Tiếp quản',
+                  ),
+                ),
+              if (canConvert)
+                PopupMenuItem(
+                  enabled: !busy,
+                  value: onConvert,
+                  height: 38,
+                  child: const _MenuItemRow(
+                    icon: CupertinoIcons.shield,
+                    label: SupportTicketStrings.convertToIncident,
+                  ),
+                ),
+              PopupMenuItem(
+                enabled: onRefresh != null,
+                value: onRefresh,
+                height: 38,
+                child: const _MenuItemRow(
+                  icon: CupertinoIcons.arrow_2_circlepath,
+                  label: SupportTicketStrings.refreshCase,
+                ),
+              ),
+              if (onClose != null)
+                PopupMenuItem(
+                  value: onClose,
+                  height: 38,
+                  child: const _MenuItemRow(
+                    icon: CupertinoIcons.xmark,
+                    label: SupportTicketStrings.closeCase,
+                  ),
+                ),
+            ],
+            child: Container(
+              width: 34,
+              height: 34,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: Colors.transparent,
+                borderRadius: SupportWorkRadius.controlBorder,
+                border: Border.all(color: SupportWorkColors.borderStrong),
+              ),
+              child: const Icon(
+                CupertinoIcons.ellipsis,
+                size: 16,
+                color: SupportWorkColors.cyan,
+              ),
+            ),
           ),
-          if (onClose != null)
-            PopupMenuItem(
-              value: onClose,
-              child: const Text(SupportTicketStrings.closeCase),
-            ),
         ],
       );
     }
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Container(
       padding: const EdgeInsets.symmetric(
         horizontal: AppSpacing.xl,
         vertical: AppSpacing.md,
       ),
-      decoration: const BoxDecoration(
-        color: AppColors.bgCard,
-        border: Border(top: BorderSide(color: AppColors.border)),
+      decoration: BoxDecoration(
+        color: isDark ? ReviewHudColors.surfaceStrong : AppColors.bgCard,
+        border: Border(
+          top: BorderSide(
+            color: isDark ? ReviewHudColors.border : AppColors.border,
+          ),
+        ),
       ),
       child: Wrap(
         spacing: AppSpacing.sm,
@@ -144,7 +302,8 @@ class SupportTicketActions extends StatelessWidget {
               icon: const Icon(Icons.pending_actions_rounded),
               label: const Text('Còn việc cần xử lý · Xem thông tin'),
             ),
-          if (assignedToMe &&
+          if (onConvert != null &&
+              assignedToMe &&
               !ticket.status.isClosed &&
               ticket.riskReportId == null)
             TextButton.icon(
@@ -159,7 +318,7 @@ class SupportTicketActions extends StatelessWidget {
               icon: const Icon(Icons.person_add_alt_rounded, size: 18),
               label: const Text('Nhận xử lý'),
             )
-          else if (!assignedToMe && isAdmin)
+          else if (!ticket.status.isClosed && !assignedToMe && isAdmin)
             OutlinedButton.icon(
               key: const Key('takeover-support-ticket'),
               onPressed: busy ? null : onTakeOver,
@@ -170,28 +329,48 @@ class SupportTicketActions extends StatelessWidget {
             Text(
               'Đã có người phụ trách',
               style: AppTextStyles.labelMedium.copyWith(
-                color: AppColors.textMuted,
+                color: isDark ? ReviewHudColors.textMuted : AppColors.textMuted,
               ),
             )
           else if (assignedToMe && transitions.isNotEmpty)
             FilledButton.icon(
               key: const Key('finish-support-ticket'),
-              onPressed: busy || (!ticket.status.isClosed && completionBlocked)
+              onPressed: busy || completionBlocked
                   ? null
-                  : () => onTransition(
-                      ticket.status.isClosed
-                          ? SupportTicketStatus.inProgress
-                          : SupportTicketStatus.resolved,
-                    ),
-              icon: Icon(
-                ticket.status.isClosed
-                    ? Icons.replay_rounded
-                    : Icons.check_circle_outline_rounded,
-              ),
-              label: Text(ticket.status.isClosed ? 'Mở lại' : 'Kết thúc'),
+                  : () => onTransition(SupportTicketStatus.resolved),
+              icon: const Icon(Icons.check_circle_outline_rounded),
+              label: const Text('Kết thúc'),
             ),
         ],
       ),
     );
   }
+}
+
+class _MenuItemRow extends StatelessWidget {
+  const _MenuItemRow({required this.icon, required this.label});
+
+  final IconData icon;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      Icon(icon, size: 15, color: SupportWorkColors.cyan),
+      const SizedBox(width: 9),
+      Flexible(
+        child: Text(
+          label,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: SupportWorkText.sans(
+            fontSize: 13,
+            color: SupportWorkColors.text,
+            fontWeight: FontWeight.w500,
+          ),
+        ),
+      ),
+    ],
+  );
 }

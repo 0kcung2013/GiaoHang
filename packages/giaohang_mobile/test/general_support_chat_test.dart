@@ -6,9 +6,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:giaohang_domain/giaohang_domain.dart';
+import 'package:giaohang_mobile/core/models/notification_model.dart';
 import 'package:giaohang_mobile/core/mobile_app_role.dart';
+import 'package:giaohang_mobile/core/services/notification_service.dart';
 import 'package:giaohang_mobile/features/help_center/help_center_strings.dart';
 import 'package:giaohang_mobile/features/help_center/screens/general_support_chat_screen.dart';
+import 'package:giaohang_mobile/features/notifications/widgets/in_app_notification_host.dart';
 import 'package:giaohang_mobile/features/order_help/data/customer_support_ticket_repository.dart';
 import 'package:giaohang_mobile/features/order_help/widgets/support_chat/support_chat_sheet.dart';
 import 'helpers/utraffic_capture_fonts.dart';
@@ -19,6 +22,86 @@ void main() {
     if (captureDir.isNotEmpty) await prepareUtrafficCaptureFonts();
   });
   for (final role in MobileAppRole.values) {
+    testWidgets('${role.name} hides the bubble during an open support chat', (
+      tester,
+    ) async {
+      final repository = _Repository();
+      addTearDown(repository.close);
+      final notifications = StreamController<NotificationModel>.broadcast();
+      addTearDown(notifications.close);
+      final navigator = GlobalKey<NavigatorState>();
+      final bubble = find.byKey(const Key('support-incoming-message-button'));
+
+      NotificationModel reply(String id) => NotificationModel(
+        id: id,
+        userId: 'participant',
+        title: 'CSKH đã trả lời',
+        body: 'Nội dung phản hồi',
+        type: NotificationTypes.supportTicketMessage,
+        isRead: false,
+        supportTicketId: 'ticket',
+        createdAt: DateTime(2026),
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(
+          navigatorKey: navigator,
+          builder: (context, child) => InAppNotificationHost(
+            navigatorKey: navigator,
+            incomingStream: notifications.stream,
+            initialUnreadMessages: [reply('existing')],
+            child: child!,
+          ),
+          home: const Scaffold(),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(bubble, findsOneWidget);
+
+      unawaited(
+        navigator.currentState!.push<void>(
+          MaterialPageRoute(
+            builder: (_) => GeneralSupportChatScreen(
+              role: role,
+              repository: repository,
+              requesterId: 'participant',
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byType(SupportChatSheet), findsOneWidget);
+      expect(bubble, findsNothing);
+
+      notifications.add(reply('new'));
+      await tester.pumpAndSettle();
+      expect(bubble, findsNothing);
+
+      navigator.currentState!.pop();
+      await tester.pumpAndSettle();
+      expect(bubble, findsOneWidget);
+      expect(find.text('2'), findsOneWidget);
+
+      unawaited(
+        showParticipantSupportChatSheet(
+          navigator.currentState!.overlay!.context,
+          requesterId: 'participant',
+          requesterRole: role.name,
+          orderId: 'order',
+          subject: 'Hỗ trợ giao hàng',
+          priority: SupportTicketPriority.normal,
+          repository: repository,
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byType(SupportChatSheet), findsOneWidget);
+      expect(bubble, findsNothing);
+      navigator.currentState!.pop();
+      await tester.pumpAndSettle();
+      expect(bubble, findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
     testWidgets('${role.name} starts ordinary chat without any order', (
       tester,
     ) async {
@@ -148,14 +231,19 @@ void main() {
   });
 
   testWidgets(
-    'closed general conversation can be reopened without order context',
+    'closed general conversation can be read and starts a separate request',
     (tester) async {
       final repository = _Repository()
         ..tickets = [_ticket('closed', status: SupportTicketStatus.closed)];
       addTearDown(repository.close);
       await _mount(tester, MobileAppRole.customer, repository);
-      await tester.tap(find.text('Vấn đề chưa được giải quyết'));
+      expect(find.text('Cuộc trao đổi đã kết thúc'), findsOneWidget);
+      expect(find.text('Kết luận đã lưu'), findsOneWidget);
+      expect(find.byKey(const Key('support-chat-composer')), findsNothing);
+      expect(find.text('Vấn đề chưa được giải quyết'), findsNothing);
+      await tester.tap(find.text('Gửi yêu cầu mới'));
       await tester.pumpAndSettle();
+      expect(find.text('Kết luận đã lưu'), findsNothing);
       await tester.enterText(
         find.byKey(const Key('support-chat-composer')),
         'Tôi vẫn cần kiểm tra tài khoản.',
@@ -165,8 +253,11 @@ void main() {
       // Stream cancellation may complete in the real zone before reconnecting.
       await tester.runAsync(() => Future<void>.delayed(Duration.zero));
       await tester.pumpAndSettle();
-      expect(repository.reopened, 'closed');
-      expect(repository.created, isEmpty);
+      expect(
+        repository.created.single.message,
+        'Tôi vẫn cần kiểm tra tài khoản.',
+      );
+      expect(repository.postedTicketId, isNull);
     },
   );
 
@@ -262,14 +353,12 @@ class _Repository
     implements
         ParticipantGeneralSupportTicketRepository,
         ParticipantSupportConversationRepository,
-        ParticipantSupportDetailRepository,
-        ParticipantSupportReopenRepository {
+        ParticipantSupportDetailRepository {
   final stream = StreamController<List<CaseMessage>>.broadcast();
   final created = <SupportTicketDraft>[];
   List<SupportTicket> tickets = [];
   bool failLoad = false;
   String? postedTicketId;
-  String? reopened;
 
   Future<void> close() => stream.close();
   @override
@@ -292,7 +381,18 @@ class _Repository
       throw StateError('must not watch orders');
   @override
   Future<List<CaseMessage>> fetchMessages(String ticketId) async {
-    return [];
+    return [
+      if (ticketId == 'closed')
+        CaseMessage(
+          id: 'previous-resolution',
+          caseId: ticketId,
+          senderId: 'staff',
+          senderRole: 'support',
+          visibility: CaseMessageVisibility.public,
+          body: 'Kết luận đã lưu',
+          createdAt: DateTime(2026),
+        ),
+    ];
   }
 
   @override
@@ -305,20 +405,4 @@ class _Repository
   @override
   Stream<List<SupportTicket>> watchTicket(String ticketId) =>
       const Stream.empty();
-  @override
-  Future<SupportTicket> reopen(String ticketId, String reason) async {
-    reopened = ticketId;
-    stream.add([
-      CaseMessage(
-        id: 'reopened-message',
-        caseId: ticketId,
-        senderId: 'participant',
-        senderRole: 'customer',
-        visibility: CaseMessageVisibility.public,
-        body: reason,
-        createdAt: DateTime(2026),
-      ),
-    ]);
-    return _ticket(ticketId);
-  }
 }

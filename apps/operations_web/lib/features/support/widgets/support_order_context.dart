@@ -1,14 +1,21 @@
 import 'dart:async';
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_map/flutter_map.dart';
 import 'package:giaohang_design/giaohang_design.dart';
 import 'package:go_router/go_router.dart';
+import 'package:giaohang_domain/giaohang_domain.dart' show SupportIssue;
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../support_monitoring/widgets/monitoring_mini_gps_map.dart';
 import '../../support_orders/widgets/support_order_information.dart';
 import '../../support_orders/utils/support_order_information_strings.dart';
+import '../../support_reviews/twin/review_hud_theme.dart';
 import '../dialogs/create_support_ticket_dialog.dart';
 import '../data/support_ticket_repository.dart';
 import '../data/support_order_context_repository.dart';
+import 'support_case_order_tools.dart';
+import 'support_work_theme.dart';
 
 /// Shared order context for support tickets and incident investigations.
 /// Conversation links stay scoped to each requester; no shared public thread.
@@ -18,12 +25,18 @@ class SupportOrderContext extends StatefulWidget {
     this.currentTicketId,
     this.subject,
     this.repository,
+    this.showOverviewCard = false,
+    this.showMiniGpsMap = false,
+    this.tileProvider,
     super.key,
   });
   final String orderId;
   final String? currentTicketId;
   final String? subject;
   final SupportOrderContextRepository? repository;
+  final bool showOverviewCard;
+  final bool showMiniGpsMap;
+  final TileProvider? tileProvider;
 
   @override
   State<SupportOrderContext> createState() => _SupportOrderContextState();
@@ -144,78 +157,122 @@ class _SupportOrderContextState extends State<SupportOrderContext> {
           .fetch(widget.orderId);
 
   @override
-  Widget build(BuildContext context) => FutureBuilder<SupportOrderContextData>(
-    future: _data,
-    builder: (context, snapshot) {
-      if (snapshot.hasError) {
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    return FutureBuilder<SupportOrderContextData>(
+      future: _data,
+      builder: (context, snapshot) {
+        if (snapshot.hasError) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                SupportOrderInformationStrings.loadError,
+                style: AppTextStyles.bodySmall.copyWith(
+                  color: isDark ? ReviewHudColors.red : AppColors.error,
+                ),
+              ),
+              _reload(isDark),
+            ],
+          );
+        }
+        final row = snapshot.data;
+        if (row == null) {
+          return LinearProgressIndicator(
+            color: isDark ? ReviewHudColors.cyan : AppColors.accent,
+          );
+        }
+        final order = row.order;
+        final onContactCustomer =
+            order.customerId != null && !_creating && !row.ticketLoadFailed
+            ? () => _contact(row, 'customer')
+            : null;
+        final onContactDriver =
+            order.driverId != null && !_creating && !row.ticketLoadFailed
+            ? () => _contact(row, 'driver')
+            : null;
         return Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(
-              SupportOrderInformationStrings.loadError,
-              style: AppTextStyles.bodySmall.copyWith(color: AppColors.error),
-            ),
-            _reload(),
+            if (widget.showMiniGpsMap) ...[
+              MonitoringMiniGpsMap(
+                order: order,
+                tileProvider: widget.tileProvider,
+              ),
+              const SizedBox(height: 12),
+            ],
+            if (widget.showOverviewCard)
+              SupportCaseOrderTools(
+                order: order,
+                prioritizePayment:
+                    SupportIssue.fromSubject(widget.subject ?? '') ==
+                    SupportIssue.payment,
+                onContactCustomer: onContactCustomer,
+                onContactDriver: onContactDriver,
+              )
+            else
+              SupportOrderInformation(
+                order: order,
+                onContactCustomer: onContactCustomer,
+                onContactDriver: onContactDriver,
+              ),
+            if (row.ticketLoadFailed) ...[
+              const SizedBox(height: AppSpacing.lg),
+              Text(
+                SupportOrderInformationStrings.ticketLoadError,
+                style: AppTextStyles.bodySmall.copyWith(
+                  color: isDark ? ReviewHudColors.red : AppColors.error,
+                ),
+              ),
+            ],
+            Align(alignment: Alignment.centerRight, child: _reload(isDark)),
+            for (final ticket in row.tickets)
+              if (ticket.id != widget.currentTicketId)
+                TextButton.icon(
+                  icon: Icon(
+                    CupertinoIcons.chat_bubble_2,
+                    size: 15,
+                    color: isDark ? SupportWorkColors.cyan : null,
+                  ),
+                  label: Text(
+                    '${switch (ticket.requesterRole) {
+                      'driver' => 'Tài xế',
+                      'customer' => 'Khách hàng',
+                      _ => SupportOrderInformationStrings.unknownRequester,
+                    }}: ${ticket.subject}',
+                  ),
+                  onPressed: () => context.push('/support-ticket/${ticket.id}'),
+                ),
           ],
         );
-      }
-      final row = snapshot.data;
-      if (row == null) {
-        return const LinearProgressIndicator(color: AppColors.accent);
-      }
-      final order = row.order;
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          SupportOrderInformation(
-            order: order,
-            onContactCustomer:
-                order.customerId != null && !_creating && !row.ticketLoadFailed
-                ? () => _contact(row, 'customer')
-                : null,
-            onContactDriver:
-                order.driverId != null && !_creating && !row.ticketLoadFailed
-                ? () => _contact(row, 'driver')
-                : null,
-          ),
-          if (row.ticketLoadFailed) ...[
-            const SizedBox(height: AppSpacing.lg),
-            Text(
-              SupportOrderInformationStrings.ticketLoadError,
-              style: AppTextStyles.bodySmall.copyWith(color: AppColors.error),
-            ),
-          ],
-          Align(alignment: Alignment.centerRight, child: _reload()),
-          for (final ticket in row.tickets)
-            if (ticket.id != widget.currentTicketId)
-              TextButton.icon(
-                icon: const Icon(Icons.forum_outlined),
-                label: Text(
-                  '${switch (ticket.requesterRole) {
-                    'driver' => 'Tài xế',
-                    'customer' => 'Khách hàng',
-                    _ => SupportOrderInformationStrings.unknownRequester,
-                  }}: ${ticket.subject}',
-                ),
-                onPressed: () => context.push('/support-ticket/${ticket.id}'),
-              ),
-        ],
-      );
-    },
-  );
+      },
+    );
+  }
 
-  Widget _reload() => TextButton.icon(
-    onPressed: _creating
-        ? null
-        : () => setState(() {
-            _data = _load();
-          }),
-    style: TextButton.styleFrom(
-      foregroundColor: AppColors.primary,
-      minimumSize: const Size(48, 48),
-      textStyle: AppTextStyles.labelMedium,
+  Widget _reload(bool isDark) => Padding(
+    padding: const EdgeInsets.only(top: 6),
+    child: TextButton.icon(
+      onPressed: _creating
+          ? null
+          : () => setState(() {
+              _data = _load();
+            }),
+      style: TextButton.styleFrom(
+        foregroundColor: isDark ? SupportWorkColors.cyan : AppColors.primary,
+        minimumSize: const Size(0, 32),
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+        textStyle: SupportWorkText.sans(
+          fontSize: 12.5,
+          fontWeight: FontWeight.w600,
+          color: isDark ? SupportWorkColors.cyan : AppColors.primary,
+        ),
+      ),
+      icon: Icon(
+        CupertinoIcons.arrow_2_circlepath,
+        size: 13.5,
+        color: isDark ? SupportWorkColors.cyan : null,
+      ),
+      label: const Text(SupportOrderInformationStrings.reload),
     ),
-    icon: const Icon(Icons.refresh_rounded),
-    label: const Text(SupportOrderInformationStrings.reload),
   );
 }

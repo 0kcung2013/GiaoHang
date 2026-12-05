@@ -80,6 +80,8 @@ class R2MediaClient {
     String? stage,
     bool separatePickupPhoto = false,
     bool separateDeliveryPhoto = false,
+    bool separateReturnPhoto = false,
+    bool separateReturnSignature = false,
   }) async {
     if (bytes.isEmpty) {
       throw const R2MediaException('Không thể tải tệp rỗng lên R2.');
@@ -94,6 +96,8 @@ class R2MediaClient {
       if (stage != null) 'stage': stage,
       if (separatePickupPhoto) 'separatePickupPhoto': true,
       if (separateDeliveryPhoto) 'separateDeliveryPhoto': true,
+      if (separateReturnPhoto) 'separateReturnPhoto': true,
+      if (separateReturnSignature) 'separateReturnSignature': true,
       'size': bytes.length,
     });
     final uploadUrl = ticket['uploadUrl']?.toString();
@@ -118,6 +122,12 @@ class R2MediaClient {
       );
     }
 
+    if ((separateReturnPhoto || separateReturnSignature) &&
+        !objectUri.startsWith(
+          'r2://media/orders/$contextId/delivery-proofs/${separateReturnSignature ? 'return_signature' : 'return'}/photos/',
+        )) {
+      throw const R2MediaException('Chưa thể lưu bộ bằng chứng hoàn hàng.');
+    }
     final response = await _httpClient.put(
       Uri.parse(uploadUrl),
       headers: {'content-type': contentType},

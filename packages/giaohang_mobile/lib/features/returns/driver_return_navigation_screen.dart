@@ -10,18 +10,19 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:giaohang_design/giaohang_design.dart';
 import 'package:giaohang_domain/giaohang_domain.dart';
 import '../../core/location/driver_active_delivery_tracking_policy.dart';
-import '../../core/models/delivery_proof_model.dart';
 import '../../core/models/order_model.dart';
+import '../../core/theme/mobile_ui_style.dart';
 import '../../core/providers/customer_providers.dart';
 import '../../core/providers/driver_nav_session_provider.dart';
 import '../../core/providers/location_providers.dart';
-import '../../core/services/delivery_proof_service.dart';
 import '../../core/services/delivery_proof_watermark_service.dart';
 import '../../core/services/osrm_service.dart';
 import '../../core/utils/delivery_map_utils.dart';
 import '../driver/screens/navigation/models/driver_position_source.dart';
 import '../driver/screens/navigation/utils/driver_navigation_route_logic.dart';
 import 'data/order_return_repository.dart';
+import 'data/return_proof_service.dart';
+import 'package:image_picker/image_picker.dart';
 import 'models/return_map_snapshot.dart';
 import 'models/return_redelivery_result.dart';
 import 'return_map_screen.dart';
@@ -53,7 +54,7 @@ class DriverReturnNavigationScreen extends ConsumerStatefulWidget {
   final OrderModel order;
   final OrderReturn mission;
   final OrderReturnRepository repository;
-  final DeliveryProofService? proofService;
+  final ReturnProofService? proofService;
 
   @override
   ConsumerState<DriverReturnNavigationScreen> createState() =>
@@ -320,32 +321,99 @@ class _DriverReturnNavigationScreenState
 
   @override
   Widget build(BuildContext context) {
-    final isApproved = _mission.status == OrderReturnStatus.approved;
+    final style = MobileUiStyle.of(context);
+    final compactHeight = MediaQuery.sizeOf(context).height < 460;
     return Scaffold(
-      backgroundColor: AppColors.bgLight,
-      appBar: AppBar(
-        backgroundColor: AppColors.bgLight,
-        foregroundColor: AppColors.primary,
-        surfaceTintColor: AppColors.bgLight,
-        leading: IconButton(
-          onPressed: () => Navigator.pop(context),
-          tooltip: ReturnNavigationStrings.back,
-          icon: const Icon(Icons.arrow_back_rounded),
-        ),
-        title: Text(widget.order.trackingCode, style: AppTextStyles.mono),
-      ),
-      body: SafeArea(
-        bottom: false,
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(AppSpacing.lg),
-          child: ReturnOrderDetails(
-            order: widget.order,
-            mission: _mission,
-            showPickup: _showPickup,
-            onSelectPickup: (pickup) => setState(() => _showPickup = pickup),
-            onOpenMap: _openMap,
+      backgroundColor: style.bgLight,
+      body: Column(
+        children: [
+          SafeArea(
+            bottom: false,
+            child: Padding(
+              padding: EdgeInsets.fromLTRB(
+                AppSpacing.screenH,
+                compactHeight ? 4 : AppSpacing.sm,
+                AppSpacing.screenH,
+                compactHeight ? 4 : AppSpacing.xs,
+              ),
+              child: Row(
+                children: [
+                  Material(
+                    color: style.bgCard,
+                    shape: const CircleBorder(),
+                    elevation: 1,
+                    shadowColor: style.primary.withValues(alpha: 0.12),
+                    child: IconButton(
+                      constraints: const BoxConstraints.tightFor(
+                        width: 48,
+                        height: 48,
+                      ),
+                      onPressed: () => Navigator.pop(context),
+                      tooltip: ReturnNavigationStrings.back,
+                      icon: const Icon(Icons.arrow_back_rounded, size: 20),
+                      color: style.primary,
+                    ),
+                  ),
+                  const SizedBox(width: AppSpacing.sm),
+                  Expanded(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (!compactHeight)
+                          Text(
+                            ReturnNavigationStrings.returnScreenTitle,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            textAlign: TextAlign.center,
+                            style: AppTextStyles.labelSmall.copyWith(
+                              color: style.textSecondary,
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: 0.6,
+                            ),
+                          ),
+                        Text(
+                          widget.order.trackingCode,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          textAlign: TextAlign.center,
+                          style: AppTextStyles.headingSmall.copyWith(
+                            color: style.textPrimary,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: AppSpacing.sm),
+                  const SizedBox(width: 48),
+                ],
+              ),
+            ),
           ),
-        ),
+          Expanded(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.screenH,
+                AppSpacing.sm,
+                AppSpacing.screenH,
+                AppSpacing.xl,
+              ),
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 560),
+                  child: ReturnOrderDetails(
+                    order: widget.order,
+                    mission: _mission,
+                    showPickup: _showPickup,
+                    onSelectPickup: (pickup) =>
+                        setState(() => _showPickup = pickup),
+                    onOpenMap: _openMap,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
       ),
       bottomNavigationBar: ReturnBottomPanel(
         mission: _mission,
@@ -356,7 +424,7 @@ class _DriverReturnNavigationScreenState
         handoffDistance: _handoffDistance,
         error: _error,
         onRefresh: _loadJourney,
-        onAction: isApproved ? _startReturn : _completeReturn,
+        onAction: _completeReturn,
         onCancelReturn: _canCancelReturn ? _cancelReturn : null,
       ),
     );

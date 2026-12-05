@@ -6,17 +6,22 @@ import 'package:giaohang_domain/giaohang_domain.dart' show SupportIssue;
 import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../support_reviews/twin/review_hud_theme.dart';
+import '../../support_orders/data/support_order_repository.dart';
 import '../data/support_ticket_repository.dart';
+import '../data/support_order_context_repository.dart';
 import '../data/support_completion_repository.dart';
 import '../models/support_completion_context.dart';
 import '../models/support_ticket.dart';
 import '../widgets/support_ticket_actions.dart';
 import '../widgets/support_ticket_workspace.dart';
 import '../widgets/support_work_case_header.dart';
+import '../widgets/support_work_theme.dart';
 import '../utils/support_ticket_ui.dart';
 import '../widgets/support_live_conversation.dart';
 import '../widgets/support_ticket_chat_sidebar.dart';
 import '../widgets/support_ticket_detail_content.dart';
+import '../widgets/support_work_order_lookup.dart';
 import '../widgets/support_monitoring_overview.dart';
 import '../widgets/support_monitoring_journey_button.dart';
 import '../constants/support_monitoring_strings.dart';
@@ -30,8 +35,11 @@ class SupportTicketDetailDialog extends StatefulWidget {
     required this.isAdmin,
     required this.repository,
     this.completionRepository,
+    this.orderLookup,
     this.embedded = false,
     this.workQueue = false,
+    this.defaultShowContext = false,
+    this.desktopSplitBreakpoint = 760.0,
     this.onChanged,
     this.onClose,
     super.key,
@@ -42,8 +50,11 @@ class SupportTicketDetailDialog extends StatefulWidget {
   final bool isAdmin;
   final SupportTicketRepository repository;
   final SupportCompletionRepository? completionRepository;
+  final SupportWorkOrderSearch? orderLookup;
   final bool embedded;
   final bool workQueue;
+  final bool defaultShowContext;
+  final double desktopSplitBreakpoint;
   final VoidCallback? onChanged;
   final VoidCallback? onClose;
 
@@ -62,10 +73,15 @@ class _SupportTicketDetailDialogState extends State<SupportTicketDetailDialog> {
   StreamSubscription<void>? _ticketSubscription;
   int _revision = 0;
   int _messageRevision = 0;
-  bool _showContext = false;
+  late bool _showDesktopContext = widget.defaultShowContext;
+  bool _showCompactContext = false;
   bool _manualMonitoringHandling = false;
   final _conversationKey = GlobalKey();
   final _contextScrollController = ScrollController();
+  late final _lookupRepository =
+      widget.workQueue && widget.repository is SupabaseSupportTicketRepository
+      ? SupabaseSupportOrderRepository(Supabase.instance.client)
+      : null;
   SupportCompletionContext? _completion;
   bool _checkingCompletion = false;
   String? _completionError;
@@ -298,17 +314,27 @@ class _SupportTicketDetailDialogState extends State<SupportTicketDetailDialog> {
     );
   }
 
-  Future<void> _transition(SupportTicketStatus status) async {
+  Future<void> _transition(
+    SupportTicketStatus status,
+    BuildContext dialogContext,
+  ) async {
+    if (_ticket.status.isClosed) return;
     final repository = widget.repository;
     if (repository is! SupportTicketCommandRepository) return;
     String? resolution;
     if (status.isClosed) {
       if (!await _checkCompletion() || !mounted) {
-        if (mounted) setState(() => _showContext = true);
+        if (mounted) {
+          setState(() {
+            _showDesktopContext = true;
+            _showCompactContext = true;
+          });
+        }
         return;
       }
-      resolution = await showSupportResolutionDialog(context);
-      if (resolution == null || !mounted) return;
+      if (!dialogContext.mounted) return;
+      resolution = await showSupportResolutionDialog(dialogContext);
+      if (resolution == null || !mounted || _ticket.status.isClosed) return;
     }
     await _run(
       () => (repository as SupportTicketCommandRepository).transitionTicket(
@@ -380,11 +406,11 @@ class _SupportTicketDetailDialogState extends State<SupportTicketDetailDialog> {
     ];
   }
 
-  Future<void> _convertToRisk() async {
+  Future<void> _convertToRisk(BuildContext dialogContext) async {
     final repository = widget.repository;
     if (repository is! SupportTicketRiskRepository) return;
     final draft = await showSupportRiskConversionDialog(
-      context,
+      dialogContext,
       initialTitle: widget.ticket.subject,
       initialDescription: CaseMessageContent.decode(widget.ticket.message).text,
       needsComponent: widget.ticket.orderId == null,
@@ -407,12 +433,19 @@ class _SupportTicketDetailDialogState extends State<SupportTicketDetailDialog> {
     final ticket = _ticket;
     final automatic = _automaticMonitoring;
     final claimOnReply = _canClaimOnReply;
-    void showContext(bool value) {
+    final repository = widget.repository;
+    final orderContextRepository = repository is SupportOrderContextRepository
+        ? repository as SupportOrderContextRepository
+        : null;
+    void forceShowContext() {
       FocusScope.of(context).unfocus();
-      setState(() => _showContext = value);
+      setState(() {
+        _showDesktopContext = true;
+        _showCompactContext = true;
+      });
     }
 
-    final actions = SupportTicketActions(
+    Widget buildActions(BuildContext dialogContext) => SupportTicketActions(
       ticket: ticket,
       workQueue: widget.workQueue,
       assignedToMe: _assignedToMe,
@@ -422,15 +455,17 @@ class _SupportTicketDetailDialogState extends State<SupportTicketDetailDialog> {
           _completionError != null ||
           (_completion?.blockers.isNotEmpty ?? false),
       onShowContext: () {
-        showContext(true);
+        forceShowContext();
         if (_contextScrollController.hasClients) {
           _contextScrollController.jumpTo(0);
         }
       },
       onAccept: _accept,
       onTakeOver: _takeOver,
-      onTransition: _transition,
-      onConvert: _convertToRisk,
+      onTransition: (status) => _transition(status, dialogContext),
+      onConvert: widget.repository is SupportTicketRiskRepository
+          ? () => _convertToRisk(dialogContext)
+          : null,
       onRefresh: _busy || _retrying ? null : _retry,
       onClose:
           widget.onClose ??
@@ -443,6 +478,8 @@ class _SupportTicketDetailDialogState extends State<SupportTicketDetailDialog> {
           },
     );
     final screen = MediaQuery.sizeOf(context);
+    final darkHud =
+        widget.workQueue || Theme.of(context).brightness == Brightness.dark;
     final content = ConstrainedBox(
       constraints: BoxConstraints(
         maxWidth: widget.embedded ? double.infinity : 980,
@@ -451,146 +488,209 @@ class _SupportTicketDetailDialogState extends State<SupportTicketDetailDialog> {
             : screen.height - AppSpacing.xl3,
       ),
       child: Material(
-        color: AppColors.bgCard,
+        color: widget.workQueue
+            ? Colors.transparent
+            : darkHud
+            ? ReviewHudColors.bgBase
+            : AppColors.bgCard,
         borderRadius: widget.embedded ? BorderRadius.zero : AppRadius.xl,
         elevation: 0,
         clipBehavior: Clip.antiAlias,
-        child: SupportTicketWorkspace(
-          workQueue: widget.workQueue,
-          header: widget.workQueue
-              ? SupportWorkCaseHeader(
-                  ticket: ticket,
-                  showContext: _showContext,
-                  onToggleContext: () => showContext(!_showContext),
-                  actions: actions,
-                )
-              : SupportTicketDetailHeader(
-                  ticket: ticket,
-                  onRefresh: _busy || _retrying ? null : _retry,
-                  onClose: widget.onClose,
-                ),
-          alerts: [
-            if (_retrying)
-              const LinearProgressIndicator(color: AppColors.accent),
-            if (_error != null) _ErrorBanner(message: _error!),
-            if (_messageError != null) _ErrorBanner(message: _messageError!),
-            if (ticket.isMonitoring && !automatic)
-              SupportMonitoringOverview(
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
+            final splitDesktop =
+                widget.workQueue &&
+                constraints.maxWidth >= widget.desktopSplitBreakpoint * scale;
+            final contextVisible = splitDesktop
+                ? _showDesktopContext
+                : _showCompactContext;
+            void setContextVisible(bool value) {
+              FocusScope.of(context).unfocus();
+              setState(() {
+                if (splitDesktop) {
+                  _showDesktopContext = value;
+                } else {
+                  _showCompactContext = value;
+                }
+              });
+            }
+
+            return SupportTicketWorkspace(
+              workQueue: widget.workQueue,
+              desktopSplitBreakpoint: widget.desktopSplitBreakpoint,
+              header: widget.workQueue
+                  ? SupportWorkCaseHeader(
+                      ticket: ticket,
+                      showContext: contextVisible,
+                      onToggleContext: () => setContextVisible(!contextVisible),
+                      actions: buildActions(context),
+                    )
+                  : SupportTicketDetailHeader(
+                      ticket: ticket,
+                      onRefresh: _busy || _retrying ? null : _retry,
+                      onClose: widget.onClose,
+                    ),
+              alerts: [
+                if (_retrying)
+                  LinearProgressIndicator(
+                    color: darkHud ? ReviewHudColors.cyan : AppColors.accent,
+                  ),
+                if (_error != null) _ErrorBanner(message: _error!),
+                if (_messageError != null)
+                  _ErrorBanner(message: _messageError!),
+                if (ticket.isMonitoring && !automatic)
+                  SupportMonitoringOverview(
+                    ticket: ticket,
+                    automatic: false,
+                    messages: _messages,
+                  ),
+              ],
+              showContext: contextVisible,
+              onContextChanged: setContextVisible,
+              chat: automatic
+                  ? SupportAutomaticMonitoringLog(
+                      ticket: ticket,
+                      messages: _messages,
+                    )
+                  : SupportLiveConversation(
+                      key: _conversationKey,
+                      replyTemplate: SupportIssue.fromSubject(
+                        ticket.subject,
+                      ).replyTemplate(forDriver: ticket.isDriverRequester),
+                      messages: _chatMessages,
+                      currentUserId: widget.currentUserId,
+                      workQueue: widget.workQueue,
+                      claimOnReply: claimOnReply,
+                      busy: widget.workQueue && _busy,
+                      canReply:
+                          claimOnReply ||
+                          (_assignedToMe && !ticket.status.isClosed),
+                      recipientLabel:
+                          '${SupportTicketUi.requesterRoleLabel(ticket.requesterRole)} — ${ticket.requesterName ?? SupportTicketUi.shortId(ticket.requesterId)}',
+                      lockedMessage: ticket.status.isClosed
+                          ? SupportTicketStrings.caseClosed
+                          : widget.workQueue && ticket.assignedTo != null
+                          ? SupportTicketStrings.assigned
+                          : 'Nhận xử lý hồ sơ để bắt đầu phản hồi',
+                      onSend: _sendMessage,
+                    ),
+              contextPanel: SupportTicketChatSidebar(
                 ticket: ticket,
-                automatic: false,
-                messages: _messages,
+                workQueue: widget.workQueue,
+                automaticMonitoring: automatic,
+                scrollController: _contextScrollController,
+                completion: _completion,
+                completionLoading: _checkingCompletion,
+                completionError: _completionError,
+                onCheckCompletion: _completionRepository == null
+                    ? null
+                    : _checkCompletion,
+                showOrderContext:
+                    orderContextRepository != null ||
+                    repository is SupabaseSupportTicketRepository,
+                orderContextRepository: orderContextRepository,
+                orderLookup:
+                    widget.orderLookup ?? _lookupRepository?.findByTrackingCode,
               ),
-          ],
-          showContext: _showContext,
-          onContextChanged: showContext,
-          chat: automatic
-              ? SupportAutomaticMonitoringLog(
-                  ticket: ticket,
-                  messages: _messages,
-                )
-              : SupportLiveConversation(
-                  key: _conversationKey,
-                  replyTemplate: SupportIssue.fromSubject(
-                    ticket.subject,
-                  ).replyTemplate(forDriver: ticket.isDriverRequester),
-                  messages: _chatMessages,
-                  currentUserId: widget.currentUserId,
-                  workQueue: widget.workQueue,
-                  claimOnReply: claimOnReply,
-                  busy: widget.workQueue && _busy,
-                  canReply:
-                      claimOnReply ||
-                      (_assignedToMe && !ticket.status.isClosed),
-                  recipientLabel:
-                      '${SupportTicketUi.requesterRoleLabel(ticket.requesterRole)} — ${ticket.requesterName ?? SupportTicketUi.shortId(ticket.requesterId)}',
-                  lockedMessage: ticket.status.isClosed
-                      ? 'Hồ sơ đã kết thúc. Mở lại để tiếp tục trao đổi.'
-                      : widget.workQueue && ticket.assignedTo != null
-                      ? SupportTicketStrings.assigned
-                      : 'Nhận xử lý hồ sơ để bắt đầu phản hồi',
-                  onSend: _sendMessage,
-                ),
-          contextPanel: SupportTicketChatSidebar(
-            ticket: ticket,
-            workQueue: widget.workQueue,
-            automaticMonitoring: automatic,
-            scrollController: _contextScrollController,
-            completion: _completion,
-            completionLoading: _checkingCompletion,
-            completionError: _completionError,
-            onCheckCompletion: _completionRepository == null
-                ? null
-                : _checkCompletion,
-            showOrderContext:
-                widget.repository is SupabaseSupportTicketRepository,
-          ),
-          actions: automatic
-              ? Padding(
-                  padding: const EdgeInsets.all(AppSpacing.lg),
-                  child: Wrap(
-                    alignment: WrapAlignment.end,
-                    spacing: AppSpacing.sm,
-                    runSpacing: AppSpacing.sm,
-                    children: [
-                      TextButton(
-                        key: const Key('start-monitoring-intervention'),
-                        style: TextButton.styleFrom(
-                          foregroundColor: AppColors.textSecondary,
-                          minimumSize: const Size(48, 52),
-                          textStyle: AppTextStyles.labelMedium,
-                        ),
-                        onPressed: () =>
-                            setState(() => _manualMonitoringHandling = true),
-                        child: const Text(
-                          SupportMonitoringStrings.startHandling,
+              actions: automatic
+                  ? Container(
+                      width: double.infinity,
+                      decoration: BoxDecoration(
+                        color: darkHud
+                            ? ReviewHudColors.surfaceStrong
+                            : AppColors.bgCard,
+                        border: Border(
+                          top: BorderSide(
+                            color: darkHud
+                                ? ReviewHudColors.border
+                                : AppColors.border,
+                          ),
                         ),
                       ),
-                      if (ticket.orderId != null)
-                        SupportMonitoringJourneyButton(ticket: ticket),
-                      if (ticket.orderId != null)
-                        FilledButton.icon(
-                          style: FilledButton.styleFrom(
-                            backgroundColor: AppColors.accent,
-                            foregroundColor: AppColors.textOnAccent,
-                            minimumSize: const Size(48, 52),
-                            textStyle: AppTextStyles.labelLarge,
-                            shape: const RoundedRectangleBorder(
-                              borderRadius: AppRadius.md,
+                      padding: const EdgeInsets.all(AppSpacing.lg),
+                      child: Wrap(
+                        alignment: WrapAlignment.end,
+                        spacing: AppSpacing.sm,
+                        runSpacing: AppSpacing.sm,
+                        children: [
+                          TextButton(
+                            key: const Key('start-monitoring-intervention'),
+                            style: TextButton.styleFrom(
+                              foregroundColor: darkHud
+                                  ? ReviewHudColors.textSecondary
+                                  : AppColors.textSecondary,
+                              minimumSize: const Size(48, 52),
+                              textStyle: AppTextStyles.labelMedium,
+                            ),
+                            onPressed: () => setState(
+                              () => _manualMonitoringHandling = true,
+                            ),
+                            child: const Text(
+                              SupportMonitoringStrings.startHandling,
                             ),
                           ),
-                          onPressed: () {
-                            setState(() => _showContext = true);
-                            WidgetsBinding.instance.addPostFrameCallback((_) {
-                              if (mounted &&
-                                  _contextScrollController.hasClients) {
-                                _contextScrollController.animateTo(
-                                  _contextScrollController
-                                      .position
-                                      .maxScrollExtent,
-                                  duration: AppDuration.normal,
-                                  curve: AppCurve.standard,
-                                );
-                              }
-                            });
-                          },
-                          icon: const Icon(Icons.inventory_2_outlined),
-                          label: const Text(SupportMonitoringStrings.openOrder),
-                        ),
-                    ],
-                  ),
-                )
-              : widget.workQueue
-              ? const SizedBox.shrink()
-              : actions,
+                          if (ticket.orderId != null)
+                            SupportMonitoringJourneyButton(ticket: ticket),
+                          if (ticket.orderId != null)
+                            FilledButton.icon(
+                              style: FilledButton.styleFrom(
+                                backgroundColor: darkHud
+                                    ? ReviewHudColors.cyan
+                                    : AppColors.accent,
+                                foregroundColor: darkHud
+                                    ? const Color(0xFF03101E)
+                                    : AppColors.textOnAccent,
+                                minimumSize: const Size(48, 52),
+                                textStyle: AppTextStyles.labelLarge,
+                                shape: const RoundedRectangleBorder(
+                                  borderRadius: AppRadius.md,
+                                ),
+                              ),
+                              onPressed: () {
+                                forceShowContext();
+                                WidgetsBinding.instance.addPostFrameCallback((
+                                  _,
+                                ) {
+                                  if (mounted &&
+                                      _contextScrollController.hasClients) {
+                                    _contextScrollController.animateTo(
+                                      _contextScrollController
+                                          .position
+                                          .maxScrollExtent,
+                                      duration: AppDuration.normal,
+                                      curve: AppCurve.standard,
+                                    );
+                                  }
+                                });
+                              },
+                              icon: const Icon(Icons.inventory_2_outlined),
+                              label: const Text(
+                                SupportMonitoringStrings.openOrder,
+                              ),
+                            ),
+                        ],
+                      ),
+                    )
+                  : widget.workQueue
+                  ? const SizedBox.shrink()
+                  : buildActions(context),
+            );
+          },
         ),
       ),
     );
-    if (widget.embedded) return content;
-    return Dialog(
-      insetPadding: const EdgeInsets.all(AppSpacing.lg),
-      backgroundColor: Colors.transparent,
-      child: content,
-    );
+    final view = widget.embedded
+        ? content
+        : Dialog(
+            insetPadding: const EdgeInsets.all(AppSpacing.lg),
+            backgroundColor: Colors.transparent,
+            child: content,
+          );
+    final theme = Theme.of(context);
+    return widget.workQueue
+        ? Theme(data: supportWorkThemeData(theme), child: view)
+        : view;
   }
 }
 

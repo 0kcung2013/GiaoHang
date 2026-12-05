@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:giaohang_design/giaohang_design.dart';
 import 'package:giaohang_domain/giaohang_domain.dart';
+
+import '../../../../support_reviews/twin/review_hud_theme.dart';
 import '../settings_strings.dart';
 
 class PricingImpactComparison extends StatelessWidget {
@@ -81,8 +83,10 @@ class PricingImpactComparison extends StatelessWidget {
                   Container(
                     margin: const EdgeInsets.only(bottom: AppSpacing.md),
                     padding: const EdgeInsets.all(AppSpacing.md),
-                    decoration: const BoxDecoration(
-                      color: AppColors.bgLight,
+                    decoration: BoxDecoration(
+                      color: Theme.of(context).brightness == Brightness.dark
+                          ? ReviewHudColors.surfaceSubtle
+                          : AppColors.bgLight,
                       borderRadius: AppRadius.md,
                     ),
                     child: Column(

@@ -364,4 +364,53 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+
+  testWidgets(
+    'Admin Journeys renders telemetry KPIs, paginated list and GPS speed wave',
+    (tester) async {
+      await tester.binding.setSurfaceSize(const Size(1440, 900));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      final repo = WorkspaceRepository();
+      await tester.pumpWidget(
+        MaterialApp(
+          home: SupportMonitoringScreen(
+            admin: true,
+            repository: repo,
+            tileProvider: WorkspaceTiles(),
+            onCases: () {},
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('admin-journeys-kpi-total')), findsOneWidget);
+      expect(find.text('Mật độ hành trình 7 ngày gần nhất'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('admin-journey-order-1')));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Vận tốc GPS (km/h)'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('admin-journeys-kpi-exceptions')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('admin-journey-order-1')), findsNothing);
+      expect(
+        find.byKey(const ValueKey('admin-journey-order-2')),
+        findsOneWidget,
+      );
+      expect(find.text('Mật độ hành trình 7 ngày gần nhất'), findsOneWidget);
+      expect(repo.journeyRequests, ['order-1']);
+
+      await tester.tap(find.byKey(const Key('admin-journeys-kpi-delivered')));
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const ValueKey('admin-journey-order-1')),
+        findsOneWidget,
+      );
+      expect(find.byKey(const ValueKey('admin-journey-order-2')), findsNothing);
+      await tester.binding.setSurfaceSize(const Size(390, 844));
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const Key('admin-journeys-kpi-exceptions')).hitTestable(),
+        findsOneWidget,
+      );
+      expect(tester.takeException(), isNull);
+    },
+  );
 }

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:giaohang_config/giaohang_config.dart';
 import 'package:giaohang_design/giaohang_design.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import '../../../support_reviews/twin/review_hud_theme.dart';
 import '../../widgets/admin_surface.dart';
 import 'controllers/business_settings_controller.dart';
 import 'data/business_settings_repository.dart';
@@ -92,75 +93,97 @@ class BusinessConfigurationScreenState
   }
 
   @override
-  Widget build(BuildContext context) => AnimatedBuilder(
-    animation: _controller,
-    builder: (context, _) => Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        const Padding(
-          padding: EdgeInsets.all(AppSpacing.xl2),
-          child: AdminHeading(
-            title: SettingsStrings.title,
-            subtitle: SettingsStrings.subtitle,
+  Widget build(BuildContext context) => AdminHudPage(
+    child: AnimatedBuilder(
+      animation: _controller,
+      builder: (context, _) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const Padding(
+            padding: EdgeInsets.fromLTRB(
+              AppSpacing.xl,
+              AppSpacing.xl,
+              AppSpacing.xl,
+              AppSpacing.lg,
+            ),
+            child: AdminHeading(
+              title: SettingsStrings.title,
+              subtitle: SettingsStrings.subtitle,
+            ),
           ),
-        ),
-        TabBar(
-          controller: _tabs,
-          labelStyle: AppTextStyles.labelLarge,
-          labelColor: AppColors.primary,
-          indicatorColor: AppColors.primary,
-          tabs: const [
-            Tab(text: SettingsStrings.editTab),
-            Tab(text: SettingsStrings.historyTab),
-          ],
-        ),
-        Expanded(
-          child: _controller.current == null
-              ? Center(
-                  child: _controller.loading
-                      ? const SizedBox(
-                          width: 200,
-                          child: LinearProgressIndicator(
-                            color: AppColors.primary,
-                          ),
-                        )
-                      : Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            const Text(SettingsStrings.loadError),
-                            TextButton(
-                              onPressed: _controller.load,
-                              child: const Text(SettingsStrings.reload),
+          Container(
+            margin: const EdgeInsets.symmetric(horizontal: AppSpacing.xl),
+            decoration: BoxDecoration(
+              color: const Color(0xEB071428),
+              borderRadius: BorderRadius.circular(8),
+              border: Border.all(color: ReviewHudColors.border),
+            ),
+            child: TabBar(
+              controller: _tabs,
+              dividerColor: Colors.transparent,
+              labelStyle: AppTextStyles.labelLarge.copyWith(
+                fontWeight: FontWeight.w700,
+              ),
+              labelColor: ReviewHudColors.cyan,
+              unselectedLabelColor: ReviewHudColors.textSecondary,
+              indicatorColor: ReviewHudColors.cyan,
+              indicatorWeight: 2.5,
+              tabs: const [
+                Tab(text: SettingsStrings.editTab),
+                Tab(text: SettingsStrings.historyTab),
+              ],
+            ),
+          ),
+          Expanded(
+            child: _controller.current == null
+                ? Center(
+                    child: _controller.loading
+                        ? const SizedBox(
+                            width: 200,
+                            child: LinearProgressIndicator(
+                              minHeight: 2,
+                              color: ReviewHudColors.cyan,
+                              backgroundColor: ReviewHudColors.surfaceSubtle,
                             ),
-                          ],
-                        ),
-                )
-              : TabBarView(
-                  controller: _tabs,
-                  children: [
-                    BusinessSettingsForm(
-                      controller: _controller,
-                      onReload: () async {
-                        if (await confirmLeave(
-                          message: SettingsStrings.reloadWarning,
-                        )) {
-                          await _controller.load();
-                        }
-                      },
-                    ),
-                    SettingsHistory(
-                      controller: _controller,
-                      onRestore: (revision) async {
-                        if (await confirmLeave()) {
-                          _controller.restore(revision);
-                          _tabs.animateTo(0);
-                        }
-                      },
-                    ),
-                  ],
-                ),
-        ),
-      ],
+                          )
+                        : Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Text(SettingsStrings.loadError),
+                              TextButton(
+                                onPressed: _controller.load,
+                                child: const Text(SettingsStrings.reload),
+                              ),
+                            ],
+                          ),
+                  )
+                : TabBarView(
+                    controller: _tabs,
+                    children: [
+                      BusinessSettingsForm(
+                        controller: _controller,
+                        onReload: () async {
+                          if (await confirmLeave(
+                            message: SettingsStrings.reloadWarning,
+                          )) {
+                            await _controller.load();
+                          }
+                        },
+                      ),
+                      SettingsHistory(
+                        controller: _controller,
+                        onRestore: (revision) async {
+                          if (await confirmLeave()) {
+                            _controller.restore(revision);
+                            _tabs.animateTo(0);
+                          }
+                        },
+                      ),
+                    ],
+                  ),
+          ),
+        ],
+      ),
     ),
   );
 }

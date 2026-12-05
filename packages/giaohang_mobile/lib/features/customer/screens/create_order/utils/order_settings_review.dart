@@ -11,4 +11,9 @@ bool requiresOrderSettingsReview({
         quotedRevision == null ||
         latestRevision > quotedRevision);
 
-enum OrderConfirmationResult { reviewSettings }
+enum OrderConfirmationResult {
+  reviewSettings,
+  editLocation,
+  editInformation,
+  editPayment,
+}

@@ -62,6 +62,42 @@ void main() {
     expect(find.byKey(const Key('support-order-search')), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets(
+    'desktop overview charts filter order list and return after closing detail',
+    (tester) async {
+      tester.view.physicalSize = const Size(1440, 900);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: SupportOrdersScreen(repository: _FakeSupportOrderRepository()),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('TỔNG QUAN PHÂN BỐ VẬN ĐƠN'), findsOneWidget);
+      expect(find.text('PHỄU CHẶNG GIAO HÀNG'), findsOneWidget);
+      expect(find.text('TÀI CHÍNH & THANH TOÁN'), findsOneWidget);
+
+      await tester.tap(find.byKey(const Key('overview-scope-completed')));
+      await tester.pumpAndSettle();
+      expect(find.text('GH-1001'), findsOneWidget);
+      expect(find.text('GH-2048'), findsNothing);
+
+      await tester.tap(find.text('GH-1001'));
+      await tester.pumpAndSettle();
+      expect(find.text('TỔNG QUAN PHÂN BỐ VẬN ĐƠN'), findsNothing);
+      expect(find.text('Lịch sử trạng thái'), findsOneWidget);
+
+      await tester.tap(find.byTooltip('Đóng'));
+      await tester.pumpAndSettle();
+      expect(find.text('TỔNG QUAN PHÂN BỐ VẬN ĐƠN'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
 }
 
 class _FakeSupportOrderRepository implements SupportOrderRepository {

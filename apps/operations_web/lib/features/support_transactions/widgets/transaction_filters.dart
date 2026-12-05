@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:giaohang_design/giaohang_design.dart';
-import '../../support/widgets/support_lookup_rows.dart';
+
+import '../../support_reviews/twin/review_hud_theme.dart';
 import '../constants/transaction_strings.dart';
 import '../data/transaction_controller.dart';
 import '../models/support_transaction.dart';
 import '../utils/transaction_ui.dart';
+import 'transaction_hud.dart';
 
 class TransactionFilters extends StatefulWidget {
   const TransactionFilters({
@@ -57,74 +59,105 @@ class _TransactionFiltersState extends State<TransactionFilters> {
   @override
   Widget build(BuildContext context) {
     final controller = widget.controller;
-    return Wrap(
-      spacing: AppSpacing.sm,
-      runSpacing: AppSpacing.sm,
-      crossAxisAlignment: WrapCrossAlignment.center,
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        SizedBox(
-          width: 360,
-          child: TextField(
-            key: const Key('transaction-search'),
-            controller: widget.searchController,
-            maxLength: 120,
-            onChanged: controller.changeSearch,
-            decoration: InputDecoration(
-              hintText: TransactionStrings.search,
-              counterText: '',
-              prefixIcon: const Icon(Icons.search_rounded),
-              suffixIcon: widget.searchController.text.isEmpty
-                  ? null
-                  : IconButton(
-                      tooltip: TransactionStrings.clearSearch,
-                      onPressed: () {
-                        widget.searchController.clear();
-                        controller.changeSearch('');
-                      },
-                      icon: const Icon(Icons.close_rounded),
-                    ),
+        TextField(
+          key: const Key('transaction-search'),
+          controller: widget.searchController,
+          maxLength: 120,
+          onChanged: controller.changeSearch,
+          style: isDark
+              ? AppTextStyles.bodySmall.copyWith(color: ReviewHudColors.text)
+              : null,
+          decoration: InputDecoration(
+            isDense: isDark,
+            hintText: TransactionStrings.search,
+            hintStyle: isDark
+                ? AppTextStyles.bodySmall.copyWith(
+                    color: ReviewHudColors.textMuted,
+                  )
+                : null,
+            counterText: '',
+            prefixIcon: Icon(
+              Icons.search_rounded,
+              size: 18,
+              color: isDark ? ReviewHudColors.cyan : null,
             ),
+            suffixIcon: widget.searchController.text.isEmpty
+                ? null
+                : IconButton(
+                    tooltip: TransactionStrings.clearSearch,
+                    onPressed: () {
+                      widget.searchController.clear();
+                      controller.changeSearch('');
+                    },
+                    icon: Icon(
+                      Icons.close_rounded,
+                      size: 17,
+                      color: isDark ? ReviewHudColors.textSecondary : null,
+                    ),
+                  ),
+            filled: isDark,
+            fillColor: isDark ? ReviewHudColors.surfaceSubtle : null,
+            focusColor: isDark ? ReviewHudColors.surfaceSubtle : null,
+            hoverColor: isDark ? const Color(0xFF0A1D3D) : null,
+            contentPadding: isDark
+                ? const EdgeInsets.symmetric(horizontal: 10, vertical: 10)
+                : null,
           ),
         ),
-        SupportCompactFilter<TransactionGroup>(
-          key: const Key('transaction-group-filter'),
-          tooltip: TransactionStrings.groupLabel,
-          value: controller.group,
-          choices: {
-            for (final group in TransactionGroup.values)
-              group: TransactionUi.group(group),
-          },
-          onSelected: controller.changeGroup,
-        ),
-        SupportCompactFilter<String>(
-          tooltip: TransactionStrings.status,
-          value: controller.status,
-          choices: {
-            'all': TransactionStrings.allStatuses,
-            for (final status in [
-              'pending',
-              'completed',
-              'failed',
-              'expired',
-              'refund_required',
-              'refunded',
-              'reversed',
-            ])
-              status: TransactionUi.status(status),
-          },
-          onSelected: controller.changeStatus,
-        ),
-        SupportCompactFilter<String>(
-          tooltip: TransactionStrings.datesLabel,
-          value: _date,
-          choices: const {
-            'all': TransactionStrings.allDates,
-            'today': TransactionStrings.today,
-            '7': TransactionStrings.sevenDays,
-            '30': TransactionStrings.thirtyDays,
-            'custom': TransactionStrings.customDates,
-          },
-          onSelected: _dates,
+        const SizedBox(height: 8),
+        Wrap(
+          spacing: 6,
+          runSpacing: 6,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            TransactionHudMenu<TransactionGroup>(
+              key: const Key('transaction-group-filter'),
+              tooltip: TransactionStrings.groupLabel,
+              icon: Icons.category_outlined,
+              value: controller.group,
+              choices: {
+                for (final group in TransactionGroup.values)
+                  group: TransactionUi.group(group),
+              },
+              onSelected: controller.changeGroup,
+            ),
+            TransactionHudMenu<String>(
+              tooltip: TransactionStrings.status,
+              icon: Icons.flag_outlined,
+              value: controller.status,
+              choices: {
+                'all': TransactionStrings.allStatuses,
+                for (final status in [
+                  'pending',
+                  'completed',
+                  'failed',
+                  'expired',
+                  'refund_required',
+                  'refunded',
+                  'reversed',
+                ])
+                  status: TransactionUi.status(status),
+              },
+              onSelected: controller.changeStatus,
+            ),
+            TransactionHudMenu<String>(
+              tooltip: TransactionStrings.datesLabel,
+              icon: Icons.date_range_outlined,
+              value: _date,
+              choices: const {
+                'all': TransactionStrings.allDates,
+                'today': TransactionStrings.today,
+                '7': TransactionStrings.sevenDays,
+                '30': TransactionStrings.thirtyDays,
+                'custom': TransactionStrings.customDates,
+              },
+              onSelected: _dates,
+            ),
+          ],
         ),
       ],
     );

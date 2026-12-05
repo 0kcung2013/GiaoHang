@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
-import '../../../core/theme/mobile_ui_style.dart';
 import 'package:giaohang_design/giaohang_design.dart';
 
 import '../../../core/services/osrm_service.dart';
+import '../../../core/theme/mobile_ui_style.dart';
 import '../../../core/utils/delivery_map_utils.dart';
 import '../../driver/screens/navigation/models/driver_position_source.dart';
 import '../utils/return_navigation_strings.dart';
@@ -31,6 +31,7 @@ class ReturnNavigationHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final style = MobileUiStyle.of(context);
     final title = isApproved
         ? ReturnNavigationStrings.readyTitle
         : navigationStep?.instruction ?? ReturnNavigationStrings.fallbackTitle;
@@ -72,14 +73,10 @@ class ReturnNavigationHeader extends StatelessWidget {
               width: double.infinity,
               padding: const EdgeInsets.all(AppSpacing.md),
               decoration: BoxDecoration(
-                color: MobileUiStyle.of(
-                  context,
-                ).primary.withValues(alpha: 0.96),
-                borderRadius: MobileUiStyle.of(context).radius.xl,
+                color: style.primary.withValues(alpha: 0.96),
+                borderRadius: BorderRadius.circular(24),
                 border: Border.all(
-                  color: MobileUiStyle.of(
-                    context,
-                  ).textOnDark.withValues(alpha: 0.12),
+                  color: style.textOnDark.withValues(alpha: 0.14),
                 ),
                 boxShadow: AppShadow.elevated,
               ),
@@ -87,18 +84,18 @@ class ReturnNavigationHeader extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Container(
-                    width: 52,
-                    height: 52,
+                    width: 48,
+                    height: 48,
                     decoration: BoxDecoration(
-                      color: MobileUiStyle.of(context).accent,
-                      borderRadius: MobileUiStyle.of(context).radius.lg,
+                      color: style.accent,
+                      borderRadius: BorderRadius.circular(14),
                     ),
                     child: Icon(
                       isApproved
                           ? Icons.alt_route_rounded
                           : _maneuverIcon(navigationStep?.modifier),
-                      color: MobileUiStyle.of(context).textOnAccent,
-                      size: 29,
+                      color: style.textOnAccent,
+                      size: 28,
                     ),
                   ),
                   const SizedBox(width: AppSpacing.md),
@@ -111,7 +108,7 @@ class ReturnNavigationHeader extends StatelessWidget {
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                           style: AppTextStyles.headingSmall.copyWith(
-                            color: MobileUiStyle.of(context).textOnDark,
+                            color: style.textOnDark,
                             fontWeight: FontWeight.w800,
                           ),
                         ),
@@ -124,9 +121,7 @@ class ReturnNavigationHeader extends StatelessWidget {
                             Text(
                               _distanceLabel(distance),
                               style: AppTextStyles.labelMedium.copyWith(
-                                color: MobileUiStyle.of(
-                                  context,
-                                ).textOnDark.withValues(alpha: 0.82),
+                                color: style.textOnDark.withValues(alpha: 0.85),
                               ),
                             ),
                             if (remainingDuration != null)
@@ -135,9 +130,9 @@ class ReturnNavigationHeader extends StatelessWidget {
                                   remainingDuration!,
                                 ),
                                 style: AppTextStyles.labelMedium.copyWith(
-                                  color: MobileUiStyle.of(
-                                    context,
-                                  ).textOnDark.withValues(alpha: 0.82),
+                                  color: style.textOnDark.withValues(
+                                    alpha: 0.85,
+                                  ),
                                 ),
                               ),
                             _GpsSourcePill(label: _sourceLabel),
@@ -189,16 +184,17 @@ class _MapControlButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final style = MobileUiStyle.of(context);
     return Material(
-      color: MobileUiStyle.of(context).bgCard,
-      borderRadius: MobileUiStyle.of(context).radius.full,
+      color: style.bgCard,
+      shape: CircleBorder(side: BorderSide(color: style.border)),
       elevation: 3,
-      shadowColor: MobileUiStyle.of(context).primary.withValues(alpha: 0.2),
+      shadowColor: style.primary.withValues(alpha: 0.18),
       child: IconButton(
         constraints: const BoxConstraints.tightFor(width: 48, height: 48),
         onPressed: onPressed,
         tooltip: tooltip,
-        icon: Icon(icon, color: MobileUiStyle.of(context).primary, size: 22),
+        icon: Icon(icon, color: style.primary, size: 22),
       ),
     );
   }
@@ -209,25 +205,22 @@ class _ReturnStatusPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final style = MobileUiStyle.of(context);
     return Container(
       padding: const EdgeInsets.symmetric(
         horizontal: AppSpacing.md,
         vertical: AppSpacing.sm,
       ),
       decoration: BoxDecoration(
-        color: MobileUiStyle.of(context).bgCard,
-        borderRadius: MobileUiStyle.of(context).radius.full,
-        border: Border.all(color: MobileUiStyle.of(context).border),
+        color: style.bgCard,
+        borderRadius: style.radius.full,
+        border: Border.all(color: style.border),
         boxShadow: AppShadow.card,
       ),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(
-            Icons.keyboard_return_rounded,
-            size: 18,
-            color: MobileUiStyle.of(context).accent,
-          ),
+          Icon(Icons.keyboard_return_rounded, size: 18, color: style.accentInk),
           const SizedBox(width: AppSpacing.xs),
           Flexible(
             child: Text(
@@ -235,7 +228,7 @@ class _ReturnStatusPill extends StatelessWidget {
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: AppTextStyles.labelSmall.copyWith(
-                color: MobileUiStyle.of(context).primary,
+                color: style.primary,
                 fontWeight: FontWeight.w800,
               ),
             ),
@@ -253,23 +246,20 @@ class _GpsSourcePill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final style = MobileUiStyle.of(context);
     return Container(
       padding: const EdgeInsets.symmetric(
         horizontal: AppSpacing.sm,
         vertical: AppSpacing.xs,
       ),
       decoration: BoxDecoration(
-        color: MobileUiStyle.of(context).markerDriver.withValues(alpha: 0.16),
-        borderRadius: MobileUiStyle.of(context).radius.full,
+        color: style.markerDriver.withValues(alpha: 0.18),
+        borderRadius: style.radius.full,
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(
-            Icons.gps_fixed_rounded,
-            size: 14,
-            color: MobileUiStyle.of(context).markerDriver,
-          ),
+          Icon(Icons.gps_fixed_rounded, size: 14, color: style.markerDriver),
           const SizedBox(width: AppSpacing.xs),
           Flexible(
             child: Text(
@@ -277,7 +267,7 @@ class _GpsSourcePill extends StatelessWidget {
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: AppTextStyles.labelSmall.copyWith(
-                color: MobileUiStyle.of(context).textOnDark,
+                color: style.textOnDark,
                 fontWeight: FontWeight.w700,
               ),
             ),

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:giaohang_design/giaohang_design.dart';
 import 'package:giaohang_domain/giaohang_domain.dart';
 
+import '../../support_reviews/twin/review_hud_theme.dart';
 import '../data/support_order_repository.dart';
 import '../dialogs/support_order_proof_dialog.dart';
 import '../models/support_order_proof.dart';
@@ -14,11 +15,13 @@ class SupportOrderProofs extends StatefulWidget {
   const SupportOrderProofs({
     required this.orderId,
     required this.repository,
+    this.includeReturnEvidence = false,
     super.key,
   });
 
   final String orderId;
   final SupportOrderRepository repository;
+  final bool includeReturnEvidence;
 
   @override
   State<SupportOrderProofs> createState() => _SupportOrderProofsState();
@@ -57,88 +60,102 @@ class _SupportOrderProofsState extends State<SupportOrderProofs> {
   }
 
   @override
-  Widget build(BuildContext context) => SupportOrderInfoSection(
-    title: SupportOrderProofStrings.title,
-    icon: Icons.photo_library_outlined,
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Align(
-          alignment: Alignment.centerRight,
-          child: TextButton.icon(
-            onPressed: () => setState(_load),
-            style: TextButton.styleFrom(
-              minimumSize: const Size(48, 48),
-              foregroundColor: AppColors.primary,
-              textStyle: AppTextStyles.labelMedium,
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    return SupportOrderInfoSection(
+      title: SupportOrderProofStrings.title,
+      icon: Icons.photo_library_outlined,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Align(
+            alignment: Alignment.centerRight,
+            child: TextButton.icon(
+              onPressed: () => setState(_load),
+              style: TextButton.styleFrom(
+                minimumSize: const Size(48, 48),
+                foregroundColor: isDark
+                    ? ReviewHudColors.cyan
+                    : AppColors.primary,
+                textStyle: AppTextStyles.labelMedium,
+              ),
+              icon: const Icon(Icons.refresh_rounded, size: 18),
+              label: const Text(SupportOrderProofStrings.refresh),
             ),
-            icon: const Icon(Icons.refresh_rounded, size: 18),
-            label: const Text(SupportOrderProofStrings.refresh),
           ),
-        ),
-        FutureBuilder<List<SupportOrderProof>?>(
-          future: _proofs,
-          builder: (context, snapshot) {
-            if (snapshot.connectionState != ConnectionState.done) {
-              return const Padding(
-                padding: EdgeInsets.all(AppSpacing.xl2),
-                child: Center(
-                  child: CircularProgressIndicator(
-                    color: AppColors.accent,
-                    semanticsLabel: SupportOrderProofStrings.loading,
+          FutureBuilder<List<SupportOrderProof>?>(
+            future: _proofs,
+            builder: (context, snapshot) {
+              if (snapshot.connectionState != ConnectionState.done) {
+                return Padding(
+                  padding: const EdgeInsets.all(AppSpacing.xl2),
+                  child: Center(
+                    child: CircularProgressIndicator(
+                      color: isDark ? ReviewHudColors.cyan : AppColors.accent,
+                      semanticsLabel: SupportOrderProofStrings.loading,
+                    ),
                   ),
-                ),
-              );
-            }
-            if (snapshot.hasError || snapshot.data == null) {
-              return Text(
-                SupportOrderProofStrings.loadError,
-                style: AppTextStyles.bodySmall.copyWith(color: AppColors.error),
-              );
-            }
-            final proofs = {
-              for (final proof in snapshot.data ?? <SupportOrderProof>[])
-                proof.stage: proof,
-            };
-            return LayoutBuilder(
-              builder: (context, constraints) {
-                final wide =
-                    constraints.maxWidth >= 560 &&
-                    MediaQuery.textScalerOf(context).scale(1) < 1.4;
-                final width = wide
-                    ? (constraints.maxWidth - AppSpacing.lg) / 2
-                    : constraints.maxWidth;
-                return Wrap(
-                  spacing: AppSpacing.lg,
-                  runSpacing: AppSpacing.lg,
-                  children: [
-                    for (final stage in [
-                      'pickup',
-                      'delivery',
-                      if (proofs.containsKey('return')) 'return',
-                      for (final stage in proofs.keys)
-                        if ((pickupProofPhotoNumber(stage) ?? 0) > 1 ||
-                            (deliveryProofPhotoNumber(stage) ?? 0) > 1)
-                          stage,
-                    ])
-                      SizedBox(
-                        width: width,
-                        child: _ProofCard(
-                          key: ValueKey('$stage:$_revision'),
-                          stage: stage,
-                          proof: proofs[stage],
-                          repository: widget.repository,
-                        ),
-                      ),
-                  ],
                 );
-              },
-            );
-          },
-        ),
-      ],
-    ),
-  );
+              }
+              if (snapshot.hasError || snapshot.data == null) {
+                return Text(
+                  SupportOrderProofStrings.loadError,
+                  style: AppTextStyles.bodySmall.copyWith(
+                    color: isDark ? ReviewHudColors.red : AppColors.error,
+                  ),
+                );
+              }
+              final proofs = {
+                for (final proof in snapshot.data ?? <SupportOrderProof>[])
+                  proof.stage: proof,
+              };
+              return LayoutBuilder(
+                builder: (context, constraints) {
+                  final wide =
+                      constraints.maxWidth >= 560 &&
+                      MediaQuery.textScalerOf(context).scale(1) < 1.4;
+                  final width = wide
+                      ? (constraints.maxWidth - AppSpacing.lg) / 2
+                      : constraints.maxWidth;
+                  return Wrap(
+                    spacing: AppSpacing.lg,
+                    runSpacing: AppSpacing.lg,
+                    children: [
+                      for (final stage in [
+                        'pickup',
+                        'delivery',
+                        if (widget.includeReturnEvidence ||
+                            proofs.containsKey('return'))
+                          'return',
+                        for (final stage in proofs.keys)
+                          if ((pickupProofPhotoNumber(stage) ?? 0) > 1 ||
+                              (deliveryProofPhotoNumber(stage) ?? 0) > 1 ||
+                              (returnProofPhotoNumber(stage) ?? 0) > 1 ||
+                              stage == returnSignatureStage)
+                            stage,
+                        if (widget.includeReturnEvidence &&
+                            !proofs.containsKey(returnSignatureStage))
+                          returnSignatureStage,
+                      ])
+                        SizedBox(
+                          width: width,
+                          child: _ProofCard(
+                            key: ValueKey('$stage:$_revision'),
+                            stage: stage,
+                            proof: proofs[stage],
+                            repository: widget.repository,
+                          ),
+                        ),
+                    ],
+                  );
+                },
+              );
+            },
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 class _ProofCard extends StatelessWidget {
@@ -155,14 +172,17 @@ class _ProofCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final photo = proof;
     final label = SupportOrderProofStrings.stageLabel(stage);
     return Container(
       padding: const EdgeInsets.all(AppSpacing.md),
       decoration: BoxDecoration(
-        color: AppColors.bgCard,
+        color: isDark ? ReviewHudColors.surfaceSubtle : AppColors.bgCard,
         borderRadius: AppRadius.md,
-        border: Border.all(color: AppColors.border),
+        border: Border.all(
+          color: isDark ? ReviewHudColors.border : AppColors.border,
+        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -176,10 +196,17 @@ class _ProofCard extends StatelessWidget {
                     ? Icons.local_shipping_outlined
                     : Icons.assignment_return_outlined,
                 size: 20,
-                color: AppColors.primary,
+                color: isDark ? ReviewHudColors.cyan : AppColors.primary,
               ),
               const SizedBox(width: AppSpacing.sm),
-              Expanded(child: Text(label, style: AppTextStyles.labelMedium)),
+              Expanded(
+                child: Text(
+                  label,
+                  style: AppTextStyles.labelMedium.copyWith(
+                    color: isDark ? ReviewHudColors.text : null,
+                  ),
+                ),
+              ),
             ],
           ),
           const SizedBox(height: AppSpacing.md),
@@ -189,7 +216,9 @@ class _ProofCard extends StatelessWidget {
               child: Text(
                 SupportOrderProofStrings.notVisible,
                 style: AppTextStyles.bodySmall.copyWith(
-                  color: AppColors.textSecondary,
+                  color: isDark
+                      ? ReviewHudColors.textMuted
+                      : AppColors.textSecondary,
                 ),
               ),
             )
@@ -208,7 +237,9 @@ class _ProofCard extends StatelessWidget {
             const SizedBox(height: AppSpacing.sm),
             Text(
               SupportOrderUi.formatDateTime(photo.capturedAt),
-              style: AppTextStyles.bodySmall,
+              style: AppTextStyles.bodySmall.copyWith(
+                color: isDark ? ReviewHudColors.textSecondary : null,
+              ),
             ),
             const SizedBox(height: AppSpacing.sm),
             OutlinedButton.icon(
@@ -218,10 +249,17 @@ class _ProofCard extends StatelessWidget {
                 repository: repository,
               ),
               style: OutlinedButton.styleFrom(
-                foregroundColor: AppColors.primary,
+                backgroundColor: isDark ? ReviewHudColors.surface : null,
+                foregroundColor: isDark
+                    ? ReviewHudColors.cyan
+                    : AppColors.primary,
                 textStyle: AppTextStyles.labelMedium,
                 minimumSize: const Size(48, 48),
-                side: const BorderSide(color: AppColors.border),
+                side: BorderSide(
+                  color: isDark
+                      ? ReviewHudColors.borderStrong
+                      : AppColors.border,
+                ),
                 shape: const RoundedRectangleBorder(borderRadius: AppRadius.sm),
               ),
               icon: const Icon(Icons.zoom_in_rounded, size: 20),

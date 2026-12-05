@@ -38,3 +38,12 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  assets:
+    - assets/admin/driver_approval/
+    - assets/admin/users/
+    - assets/admin/coupons/
+    - assets/admin/backups/
+    - assets/admin/journeys/
+    - assets/admin/reviews/
+    - assets/admin/incidents/
+    - assets/admin/transactions/

@@ -18,6 +18,8 @@ class SupportOrderInformation extends StatelessWidget {
     this.onContactDriver,
     this.showIdentity = true,
     this.compactLookup = false,
+    this.showOverviewCard = false,
+    this.prioritizePayment = false,
     super.key,
   });
   final RiskOrderSummary order;
@@ -25,40 +27,52 @@ class SupportOrderInformation extends StatelessWidget {
   final VoidCallback? onContactDriver;
   final bool showIdentity;
   final bool compactLookup;
+  final bool showOverviewCard;
+  final bool prioritizePayment;
+
+  Widget _identity() => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      Wrap(
+        spacing: AppSpacing.lg,
+        runSpacing: AppSpacing.sm,
+        children: [
+          SelectableText(order.trackingCode, style: AppTextStyles.mono),
+          Text(
+            SupportOrderUi.statusLabel(order.status),
+            style: AppTextStyles.labelMedium.copyWith(
+              color: SupportOrderUi.statusColor(order.status),
+            ),
+          ),
+          Text(
+            order.hasPickedUp
+                ? SupportOrderInformationStrings.pickedUp
+                : SupportOrderInformationStrings.notPickedUp,
+            style: AppTextStyles.labelMedium,
+          ),
+        ],
+      ),
+      if (order.statusNote?.trim().isNotEmpty == true) ...[
+        const SizedBox(height: AppSpacing.sm),
+        SelectableText(order.statusNote!, style: AppTextStyles.bodySmall),
+      ],
+    ],
+  );
 
   @override
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
       if (showIdentity) ...[
-        Wrap(
-          spacing: AppSpacing.lg,
-          runSpacing: AppSpacing.sm,
-          children: [
-            SelectableText(order.trackingCode, style: AppTextStyles.mono),
-            Text(
-              SupportOrderUi.statusLabel(order.status),
-              style: AppTextStyles.labelMedium.copyWith(
-                color: SupportOrderUi.statusColor(order.status),
-              ),
-            ),
-            Text(
-              order.hasPickedUp
-                  ? SupportOrderInformationStrings.pickedUp
-                  : SupportOrderInformationStrings.notPickedUp,
-              style: AppTextStyles.labelMedium,
-            ),
-          ],
-        ),
-        if (order.statusNote?.trim().isNotEmpty == true) ...[
-          const SizedBox(height: AppSpacing.sm),
-          SelectableText(
-            order.statusNote!,
-            style: AppTextStyles.bodySmall.copyWith(
-              color: AppColors.textSecondary,
-            ),
-          ),
-        ],
+        if (showOverviewCard)
+          SupportOrderInfoSection(
+            title: SupportOrderInformationStrings.orderOverview,
+            icon: Icons.inventory_2_outlined,
+            collapsible: true,
+            child: _identity(),
+          )
+        else
+          _identity(),
         const SizedBox(height: AppSpacing.lg),
       ],
       LayoutBuilder(
@@ -67,14 +81,38 @@ class SupportOrderInformation extends StatelessWidget {
             order: order,
             onContactCustomer: onContactCustomer,
             onContactDriver: onContactDriver,
+            collapsible: showOverviewCard,
           );
-          final cargo = SupportOrderCargoCard(order: order);
+          final cargo = SupportOrderCargoCard(
+            order: order,
+            collapsible: showOverviewCard,
+          );
+          final payment = SupportOrderPaymentCard(
+            order: order,
+            collapsible: showOverviewCard,
+            initiallyExpanded: prioritizePayment,
+          );
+          if (showOverviewCard) {
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: AppSpacing.md,
+              children: [
+                if (prioritizePayment) payment,
+                route,
+                if (!prioritizePayment) payment,
+                SupportOrderTiming(order: order, collapsible: true),
+                cargo,
+                if (order.driverMonitoring != null)
+                  SupportOrderMonitoringCard(order: order, collapsible: true),
+              ],
+            );
+          }
           final financeAndTime = Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              SupportOrderPaymentCard(order: order),
+              payment,
               const SizedBox(height: AppSpacing.lg),
-              _Timing(order: order),
+              SupportOrderTiming(order: order),
               if (order.driverMonitoring != null) ...[
                 const SizedBox(height: AppSpacing.lg),
                 SupportOrderMonitoringCard(order: order),
@@ -134,9 +172,14 @@ class SupportOrderInformation extends StatelessWidget {
   );
 }
 
-class _Timing extends StatelessWidget {
-  const _Timing({required this.order});
+class SupportOrderTiming extends StatelessWidget {
+  const SupportOrderTiming({
+    required this.order,
+    this.collapsible = false,
+    super.key,
+  });
   final RiskOrderSummary order;
+  final bool collapsible;
 
   String? _time(DateTime? value) =>
       value == null ? null : SupportOrderUi.formatDateTime(value);
@@ -145,6 +188,8 @@ class _Timing extends StatelessWidget {
   Widget build(BuildContext context) => SupportOrderInfoSection(
     title: SupportOrderInformationStrings.timing,
     icon: Icons.schedule_rounded,
+    collapsible: collapsible,
+    initiallyExpanded: false,
     child: SupportOrderInfoFacts(
       children: [
         SupportOrderInfoFact(
@@ -171,6 +216,11 @@ class _Timing extends StatelessWidget {
           label: SupportOrderInformationStrings.deadline,
           value: _time(order.estimatedDeliveryAt),
         ),
+        if (order.recipientHoldUntil != null)
+          SupportOrderInfoFact(
+            label: 'Giờ hẹn giao lại',
+            value: _time(order.recipientHoldUntil),
+          ),
         SupportOrderInfoFact(
           label: SupportOrderInformationStrings.actualPickup,
           value:

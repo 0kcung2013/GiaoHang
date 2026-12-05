@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:giaohang_design/giaohang_design.dart';
 
+import '../../support_reviews/twin/review_hud_theme.dart';
 import '../constants/support_monitoring_strings.dart';
 import '../constants/support_ticket_strings.dart';
 import '../models/support_ticket.dart';
@@ -19,80 +20,92 @@ class SupportTicketCard extends StatelessWidget {
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) => LayoutBuilder(
-    builder: (context, constraints) {
-      final wide = SupportTicketColumns.useColumns(
-        context,
-        constraints.maxWidth,
-      );
-      final automatic = ticket.isAutomaticMonitoringNotice;
-      final assignment = automatic
-          ? SupportMonitoringStrings.noAcceptance
-          : ticket.assignedTo == null
-          ? SupportTicketStrings.unassigned
-          : ticket.assignedToName ?? SupportTicketStrings.assigned;
-      final assignee = Text(
-        assignment,
-        style: AppTextStyles.bodySmall.copyWith(color: AppColors.textSecondary),
-      );
-      final updated = Text(
-        SupportTicketUi.dateTimeLabel(ticket.updatedAt),
-        style: AppTextStyles.bodySmall.copyWith(color: AppColors.textSecondary),
-      );
-      return Semantics(
-        button: true,
-        child: Material(
-          color: AppColors.bgCard,
-          shape: const RoundedRectangleBorder(
-            borderRadius: AppRadius.md,
-            side: BorderSide(color: AppColors.border),
-          ),
-          clipBehavior: Clip.antiAlias,
-          child: InkWell(
-            onTap: onTap,
-            hoverColor: AppColors.bgLight,
-            focusColor: AppColors.accentLight,
-            child: Padding(
-              padding: const EdgeInsets.all(AppSpacing.xl),
-              child: wide
-                  ? Stack(
-                      alignment: Alignment.centerRight,
-                      children: [
-                        SupportTicketColumns(
-                          subject: _Subject(ticket: ticket),
-                          status: _TicketStatus(ticket: ticket),
-                          assignee: assignee,
-                          updated: updated,
-                        ),
-                        const _OpenIndicator(),
-                      ],
-                    )
-                  : Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Row(
-                          children: [
-                            Expanded(child: _Subject(ticket: ticket)),
-                            const SizedBox(width: AppSpacing.sm),
-                            const _OpenIndicator(),
-                          ],
-                        ),
-                        const SizedBox(height: AppSpacing.md),
-                        _TicketStatus(ticket: ticket),
-                        const SizedBox(height: AppSpacing.md),
-                        Wrap(
-                          spacing: AppSpacing.lg,
-                          runSpacing: AppSpacing.xs,
-                          children: [assignee, updated],
-                        ),
-                      ],
-                    ),
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final secondaryText = isDark
+        ? ReviewHudColors.textSecondary
+        : AppColors.textSecondary;
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final wide = SupportTicketColumns.useColumns(
+          context,
+          constraints.maxWidth,
+        );
+        final automatic = ticket.isAutomaticMonitoringNotice;
+        final assignment = automatic
+            ? SupportMonitoringStrings.noAcceptance
+            : ticket.assignedTo == null
+            ? SupportTicketStrings.unassigned
+            : ticket.assignedToName ?? SupportTicketStrings.assigned;
+        final assignee = Text(
+          assignment,
+          style: AppTextStyles.bodySmall.copyWith(color: secondaryText),
+        );
+        final updated = Text(
+          SupportTicketUi.dateTimeLabel(ticket.updatedAt),
+          style: AppTextStyles.bodySmall.copyWith(color: secondaryText),
+        );
+        return Semantics(
+          button: true,
+          child: Material(
+            color: isDark ? const Color(0xEB071428) : AppColors.bgCard,
+            shape: RoundedRectangleBorder(
+              borderRadius: AppRadius.md,
+              side: BorderSide(
+                color: isDark ? ReviewHudColors.border : AppColors.border,
+              ),
+            ),
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              onTap: onTap,
+              hoverColor: isDark
+                  ? ReviewHudColors.cyan.withValues(alpha: 0.08)
+                  : AppColors.bgLight,
+              focusColor: isDark
+                  ? ReviewHudColors.cyan.withValues(alpha: 0.14)
+                  : AppColors.accentLight,
+              child: Padding(
+                padding: const EdgeInsets.all(AppSpacing.xl),
+                child: wide
+                    ? Stack(
+                        alignment: Alignment.centerRight,
+                        children: [
+                          SupportTicketColumns(
+                            subject: _Subject(ticket: ticket),
+                            status: _TicketStatus(ticket: ticket),
+                            assignee: assignee,
+                            updated: updated,
+                          ),
+                          const _OpenIndicator(),
+                        ],
+                      )
+                    : Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Row(
+                            children: [
+                              Expanded(child: _Subject(ticket: ticket)),
+                              const SizedBox(width: AppSpacing.sm),
+                              const _OpenIndicator(),
+                            ],
+                          ),
+                          const SizedBox(height: AppSpacing.md),
+                          _TicketStatus(ticket: ticket),
+                          const SizedBox(height: AppSpacing.md),
+                          Wrap(
+                            spacing: AppSpacing.lg,
+                            runSpacing: AppSpacing.xs,
+                            children: [assignee, updated],
+                          ),
+                        ],
+                      ),
+              ),
             ),
           ),
-        ),
-      );
-    },
-  );
+        );
+      },
+    );
+  }
 }
 
 class _Subject extends StatelessWidget {
@@ -101,6 +114,10 @@ class _Subject extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final secondaryText = isDark
+        ? ReviewHudColors.textSecondary
+        : AppColors.textSecondary;
     final automatic = ticket.isAutomaticMonitoringNotice;
     final preview = automatic
         ? SupportMonitoringStrings.automaticSummary
@@ -120,13 +137,15 @@ class _Subject extends StatelessWidget {
           automatic ? SupportMonitoringStrings.reclaimed : ticket.subject,
           maxLines: 2,
           overflow: TextOverflow.ellipsis,
-          style: AppTextStyles.labelLarge,
+          style: AppTextStyles.labelLarge.copyWith(
+            color: isDark ? ReviewHudColors.text : null,
+          ),
         ),
         const SizedBox(height: AppSpacing.xs),
         Text(
           identity,
           style: AppTextStyles.bodySmall.copyWith(
-            color: AppColors.textSecondary,
+            color: isDark ? ReviewHudColors.cyan : secondaryText,
           ),
         ),
         if (preview.trim().isNotEmpty) ...[
@@ -135,9 +154,7 @@ class _Subject extends StatelessWidget {
             preview,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: AppTextStyles.bodySmall.copyWith(
-              color: AppColors.textSecondary,
-            ),
+            style: AppTextStyles.bodySmall.copyWith(color: secondaryText),
           ),
         ],
       ],
@@ -151,9 +168,10 @@ class _TicketStatus extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final automatic = ticket.isAutomaticMonitoringNotice;
     final color = automatic
-        ? AppColors.textSecondary
+        ? (isDark ? ReviewHudColors.slate : AppColors.textSecondary)
         : SupportTicketUi.statusColor(ticket.status);
     return Wrap(
       spacing: AppSpacing.sm,
@@ -166,15 +184,18 @@ class _TicketStatus extends StatelessWidget {
             vertical: AppSpacing.xs,
           ),
           decoration: BoxDecoration(
-            color: color.withValues(alpha: .08),
+            color: color.withValues(alpha: isDark ? 0.18 : 0.08),
             borderRadius: AppRadius.sm,
+            border: isDark
+                ? Border.all(color: color.withValues(alpha: 0.45))
+                : null,
           ),
           child: Text(
             automatic
                 ? SupportMonitoringStrings.automaticStatus
                 : SupportTicketUi.statusLabel(ticket.status),
             style: AppTextStyles.labelSmall.copyWith(
-              color: AppColors.textPrimary,
+              color: isDark ? ReviewHudColors.text : AppColors.textPrimary,
             ),
           ),
         ),
@@ -183,13 +204,13 @@ class _TicketStatus extends StatelessWidget {
           _Attention(
             label: SupportTicketStrings.highPriority,
             icon: Icons.flag_rounded,
-            color: AppColors.error,
+            color: isDark ? ReviewHudColors.red : AppColors.error,
           ),
         if (ticket.needsReply)
           _Attention(
             label: SupportTicketStrings.needsReply,
             icon: Icons.mark_chat_unread_rounded,
-            color: AppColors.accent,
+            color: isDark ? ReviewHudColors.amber : AppColors.accent,
           ),
       ],
     );
@@ -207,30 +228,36 @@ class _Attention extends StatelessWidget {
   final Color color;
 
   @override
-  Widget build(BuildContext context) => Row(
-    mainAxisSize: MainAxisSize.min,
-    children: [
-      Icon(icon, size: 14, color: color),
-      const SizedBox(width: AppSpacing.xs),
-      Flexible(
-        child: Text(
-          label,
-          style: AppTextStyles.labelSmall.copyWith(
-            color: AppColors.textPrimary,
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, size: 14, color: color),
+        const SizedBox(width: AppSpacing.xs),
+        Flexible(
+          child: Text(
+            label,
+            style: AppTextStyles.labelSmall.copyWith(
+              color: isDark ? ReviewHudColors.text : AppColors.textPrimary,
+            ),
           ),
         ),
-      ),
-    ],
-  );
+      ],
+    );
+  }
 }
 
 class _OpenIndicator extends StatelessWidget {
   const _OpenIndicator();
 
   @override
-  Widget build(BuildContext context) => const Icon(
-    Icons.chevron_right_rounded,
-    size: 20,
-    color: AppColors.textSecondary,
-  );
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    return Icon(
+      Icons.chevron_right_rounded,
+      size: 20,
+      color: isDark ? ReviewHudColors.cyan : AppColors.textSecondary,
+    );
+  }
 }

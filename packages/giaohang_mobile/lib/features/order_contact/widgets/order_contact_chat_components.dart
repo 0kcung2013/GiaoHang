@@ -6,12 +6,14 @@ class _ChatHeader extends StatelessWidget {
     required this.connected,
     required this.connectionFailed,
     required this.onClose,
+    this.onReport,
   });
 
   final String counterpartName;
   final bool connected;
   final bool connectionFailed;
   final VoidCallback onClose;
+  final VoidCallback? onReport;
 
   @override
   Widget build(BuildContext context) {
@@ -78,11 +80,13 @@ class _ChatHeader extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(width: AppSpacing.xs),
-                    Text(
-                      status,
-                      style: AppTextStyles.labelSmall.copyWith(
-                        color: MobileUiStyle.of(context).textSecondary,
-                        letterSpacing: 0,
+                    Flexible(
+                      child: Text(
+                        status,
+                        style: AppTextStyles.labelSmall.copyWith(
+                          color: MobileUiStyle.of(context).textSecondary,
+                          letterSpacing: 0,
+                        ),
                       ),
                     ),
                   ],
@@ -90,6 +94,13 @@ class _ChatHeader extends StatelessWidget {
               ],
             ),
           ),
+          if (onReport != null)
+            IconButton(
+              key: const Key('order-chat-report'),
+              onPressed: onReport,
+              tooltip: OrderContactStrings.reportToSupport,
+              icon: const Icon(Icons.flag_outlined),
+            ),
           IconButton(
             onPressed: onClose,
             tooltip: 'Đóng chat',
@@ -188,11 +199,13 @@ class _MessageList extends StatelessWidget {
 
 class _QuickMessages extends StatelessWidget {
   const _QuickMessages({
+    required this.title,
     required this.messages,
     required this.enabled,
     required this.onSend,
   });
 
+  final String title;
   final List<String> messages;
   final bool enabled;
   final ValueChanged<String> onSend;
@@ -218,7 +231,7 @@ class _QuickMessages extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'GỬI NHANH',
+            title,
             style: AppTextStyles.labelSmall.copyWith(
               color: MobileUiStyle.of(context).textSecondary,
               fontWeight: FontWeight.w800,
@@ -370,7 +383,9 @@ class _MessageComposer extends StatelessWidget {
 }
 
 class _ReadOnlyConversationNotice extends StatelessWidget {
-  const _ReadOnlyConversationNotice();
+  const _ReadOnlyConversationNotice({required this.assignmentChanged});
+
+  final bool assignmentChanged;
 
   @override
   Widget build(BuildContext context) {
@@ -396,7 +411,9 @@ class _ReadOnlyConversationNotice extends StatelessWidget {
             const SizedBox(width: AppSpacing.sm),
             Flexible(
               child: Text(
-                'Đơn đã kết thúc · Chat chỉ đọc',
+                assignmentChanged
+                    ? OrderContactStrings.assignmentChanged
+                    : 'Đơn đã kết thúc · Chat chỉ đọc',
                 textAlign: TextAlign.center,
                 style: AppTextStyles.labelMedium.copyWith(
                   color: MobileUiStyle.of(context).textSecondary,

@@ -1,0 +1,52 @@
+name: GiaoHang database backup
+
+on:
+  workflow_dispatch:
+    inputs:
+      job_id:
+        description: Supabase backup job ID
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: giaohang-production-backup
+  cancel-in-progress: false
+
+jobs:
+  archive:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Build backup runner
+        run: docker build --tag giaohang-backup --file tool/backup-worker.Dockerfile tool
+      - name: Create and verify backup on R2
+        env:
+          JOB_ID: ${{ inputs.job_id }}
+          PGHOST: ${{ vars.PGHOST }}
+          PGPORT: "5432"
+          PGDATABASE: postgres
+          PGUSER: ${{ vars.PGUSER }}
+          PGPASSWORD: ${{ secrets.PGPASSWORD }}
+          BACKUP_PROJECT_REF: ${{ vars.BACKUP_PROJECT_REF }}
+          BACKUP_R2_ACCOUNT_ID: ${{ vars.BACKUP_R2_ACCOUNT_ID }}
+          BACKUP_R2_BUCKET: giaohang-db-backups
+          BACKUP_R2_ACCESS_KEY_ID: ${{ secrets.BACKUP_R2_ACCESS_KEY_ID }}
+          BACKUP_R2_SECRET_ACCESS_KEY: ${{ secrets.BACKUP_R2_SECRET_ACCESS_KEY }}
+          BACKUP_AGE_RECIPIENT: ${{ vars.BACKUP_AGE_RECIPIENT }}
+        shell: bash
+        run: |
+          [[ "$JOB_ID" =~ ^[1-9][0-9]{0,18}$ ]] || { echo "::error::Invalid Supabase backup job ID"; exit 1; }
+          for required in PGHOST PGUSER PGPASSWORD BACKUP_PROJECT_REF BACKUP_R2_ACCOUNT_ID BACKUP_R2_ACCESS_KEY_ID BACKUP_R2_SECRET_ACCESS_KEY BACKUP_AGE_RECIPIENT; do
+            [[ -n "${!required}" ]] || { echo "::error::Missing $required"; exit 1; }
+          done
+          docker run --rm \
+            --env PGHOST --env PGPORT --env PGDATABASE --env PGUSER --env PGPASSWORD \
+            --env BACKUP_PROJECT_REF --env BACKUP_R2_ACCOUNT_ID --env BACKUP_R2_BUCKET \
+            --env BACKUP_R2_ACCESS_KEY_ID --env BACKUP_R2_SECRET_ACCESS_KEY --env BACKUP_AGE_RECIPIENT \
+            giaohang-backup --job "$JOB_ID"

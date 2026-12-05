@@ -3,6 +3,7 @@ import 'package:giaohang_design/giaohang_design.dart';
 import 'package:giaohang_domain/giaohang_domain.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../support_reviews/twin/review_hud_theme.dart';
 import '../constants/risk_report_strings.dart';
 import '../dialogs/risk_photo_viewer.dart';
 import '../data/risk_report_repository.dart';
@@ -23,106 +24,237 @@ class RiskAttachmentSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final all = items;
+    final photos =
+        all
+            ?.where(
+              (entry) =>
+                  entry.attachment.evidenceType == RiskEvidenceType.photo,
+            )
+            .toList() ??
+        const <RiskReportAttachmentView>[];
+    final locations =
+        all
+            ?.where(
+              (entry) =>
+                  entry.attachment.evidenceType == RiskEvidenceType.location,
+            )
+            .toList() ??
+        const <RiskReportAttachmentView>[];
+
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(RiskReportStrings.evidenceTitle, style: AppTextStyles.labelMedium),
-        const SizedBox(height: AppSpacing.sm),
-        if (items == null)
-          const _AttachmentLoading()
-        else if (items!.isEmpty)
-          Text(
-            RiskReportStrings.noAttachments,
-            style: AppTextStyles.bodySmall.copyWith(color: AppColors.textMuted),
-          )
-        else
-          Wrap(
-            spacing: AppSpacing.md,
-            runSpacing: AppSpacing.md,
-            children: items!
-                .map(
-                  (item) => _AttachmentCard(
-                    item,
-                    addressResolver: addressResolver,
-                    onOpen: item.signedUrl == null
-                        ? null
-                        : () {
-                            final photos = items!
-                                .where(
-                                  (entry) =>
-                                      entry.attachment.evidenceType ==
-                                          RiskEvidenceType.photo &&
-                                      entry.signedUrl != null,
-                                )
-                                .toList();
-                            final index = photos.indexOf(item);
-                            if (index < 0) return;
-                            showDialog<void>(
-                              context: context,
-                              builder: (_) => RiskPhotoViewer(
-                                urls: photos
-                                    .map((entry) => entry.signedUrl!)
-                                    .toList(),
-                                initialIndex: index,
-                              ),
-                            );
-                          },
+        Wrap(
+          spacing: AppSpacing.sm,
+          runSpacing: AppSpacing.xs,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  Icons.collections_outlined,
+                  size: 16,
+                  color: isDark
+                      ? ReviewHudColors.cyan
+                      : AppColors.textSecondary,
+                ),
+                const SizedBox(width: AppSpacing.xs),
+                Flexible(
+                  child: Text(
+                    RiskReportStrings.evidenceTitle,
+                    style: AppTextStyles.labelMedium.copyWith(
+                      color: isDark
+                          ? ReviewHudColors.text
+                          : AppColors.textPrimary,
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
-                )
-                .toList(),
-          ),
+                ),
+              ],
+            ),
+            if (photos.isNotEmpty)
+              _CountPill(
+                label: '${photos.length} ảnh',
+                color: isDark ? ReviewHudColors.cyan : AppColors.info,
+              ),
+            if (locations.isNotEmpty)
+              _CountPill(
+                label: '${locations.length} vị trí',
+                color: isDark ? ReviewHudColors.emerald : AppColors.success,
+              ),
+          ],
+        ),
+        const SizedBox(height: AppSpacing.md),
+        if (all == null)
+          const _AttachmentLoading()
+        else if (all.isEmpty)
+          Container(
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.md,
+              vertical: AppSpacing.md,
+            ),
+            decoration: BoxDecoration(
+              color: isDark ? ReviewHudColors.surfaceSubtle : AppColors.bgLight,
+              borderRadius: AppRadius.md,
+              border: Border.all(
+                color: isDark ? ReviewHudColors.borderSubtle : AppColors.border,
+              ),
+            ),
+            child: Text(
+              RiskReportStrings.noAttachments,
+              style: AppTextStyles.bodySmall.copyWith(
+                color: isDark ? ReviewHudColors.textMuted : AppColors.textMuted,
+              ),
+            ),
+          )
+        else ...[
+          if (photos.isNotEmpty)
+            Wrap(
+              spacing: AppSpacing.md,
+              runSpacing: AppSpacing.md,
+              children: photos
+                  .map(
+                    (item) => _PhotoCard(
+                      item: item,
+                      onOpen: item.signedUrl == null
+                          ? null
+                          : () {
+                              final viewable = photos
+                                  .where((entry) => entry.signedUrl != null)
+                                  .toList();
+                              final index = viewable.indexOf(item);
+                              if (index < 0) return;
+                              showDialog<void>(
+                                context: context,
+                                builder: (_) => RiskPhotoViewer(
+                                  urls: viewable
+                                      .map((entry) => entry.signedUrl!)
+                                      .toList(),
+                                  initialIndex: index,
+                                ),
+                              );
+                            },
+                    ),
+                  )
+                  .toList(),
+            ),
+          if (photos.isNotEmpty && locations.isNotEmpty)
+            const SizedBox(height: AppSpacing.md),
+          for (var i = 0; i < locations.length; i++) ...[
+            if (i > 0) const SizedBox(height: AppSpacing.sm),
+            _LocationEvidence(
+              attachment: locations[i].attachment,
+              addressResolver: addressResolver,
+            ),
+          ],
+        ],
       ],
     );
   }
 }
 
-class _AttachmentCard extends StatelessWidget {
-  const _AttachmentCard(this.item, {this.addressResolver, this.onOpen});
+class _CountPill extends StatelessWidget {
+  const _CountPill({required this.label, required this.color});
 
-  final VoidCallback? onOpen;
+  final String label;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+    decoration: BoxDecoration(
+      color: color.withValues(alpha: 0.14),
+      borderRadius: AppRadius.full,
+      border: Border.all(color: color.withValues(alpha: 0.35)),
+    ),
+    child: Text(
+      label,
+      style: AppTextStyles.labelSmall.copyWith(
+        fontSize: 10.5,
+        fontWeight: FontWeight.w700,
+        color: color,
+      ),
+    ),
+  );
+}
+
+class _PhotoCard extends StatelessWidget {
+  const _PhotoCard({required this.item, required this.onOpen});
 
   final RiskReportAttachmentView item;
-  final RiskLocationAddressResolver? addressResolver;
+  final VoidCallback? onOpen;
 
   @override
   Widget build(BuildContext context) {
-    final attachment = item.attachment;
-    if (attachment.evidenceType == RiskEvidenceType.location) {
-      return _LocationEvidence(
-        attachment: attachment,
-        addressResolver: addressResolver,
-      );
-    }
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Container(
-      width: 220,
+      width: 172,
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
-        color: AppColors.bgLight,
+        color: isDark ? ReviewHudColors.bgDeep : AppColors.bgLight,
         borderRadius: AppRadius.md,
-        border: Border.all(color: AppColors.border),
+        border: Border.all(
+          color: isDark ? ReviewHudColors.border : AppColors.border,
+        ),
       ),
       child: InkWell(
         onTap: onOpen,
         child: AspectRatio(
           aspectRatio: 4 / 3,
-          child: item.signedUrl == null
-              ? const Center(
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              if (item.signedUrl == null)
+                Center(
                   child: Icon(
                     Icons.broken_image_outlined,
-                    color: AppColors.textMuted,
+                    color: isDark
+                        ? ReviewHudColors.textMuted
+                        : AppColors.textMuted,
                   ),
                 )
-              : Image.network(
+              else
+                Image.network(
                   item.signedUrl!,
                   fit: BoxFit.cover,
                   semanticLabel: 'Ảnh bằng chứng báo cáo sự cố',
-                  errorBuilder: (_, _, _) => const Center(
+                  errorBuilder: (_, _, _) => Center(
                     child: Icon(
                       Icons.broken_image_outlined,
-                      color: AppColors.textMuted,
+                      color: isDark
+                          ? ReviewHudColors.textMuted
+                          : AppColors.textMuted,
                     ),
                   ),
                 ),
+              if (onOpen != null)
+                Positioned(
+                  right: 6,
+                  bottom: 6,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 6,
+                      vertical: 3,
+                    ),
+                    decoration: BoxDecoration(
+                      color: const Color(0xBF030816),
+                      borderRadius: AppRadius.sm,
+                      border: Border.all(
+                        color: ReviewHudColors.cyan.withValues(alpha: 0.45),
+                      ),
+                    ),
+                    child: const Icon(
+                      Icons.zoom_in_rounded,
+                      size: 14,
+                      color: ReviewHudColors.cyan,
+                    ),
+                  ),
+                ),
+            ],
+          ),
         ),
       ),
     );
@@ -156,60 +288,69 @@ class _LocationEvidenceState extends State<_LocationEvidence> {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final latitude = widget.attachment.latitude!;
     final longitude = widget.attachment.longitude!;
     return Container(
-      width: 260,
-      padding: const EdgeInsets.all(AppSpacing.md),
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.md,
+        vertical: AppSpacing.sm,
+      ),
       decoration: BoxDecoration(
-        color: AppColors.bgLight,
+        color: isDark ? ReviewHudColors.surfaceSubtle : AppColors.bgLight,
         borderRadius: AppRadius.md,
-        border: Border.all(color: AppColors.border),
+        border: Border.all(
+          color: isDark ? ReviewHudColors.border : AppColors.border,
+        ),
       ),
       child: Row(
         children: [
-          const Icon(Icons.location_on_outlined, color: AppColors.info),
-          const SizedBox(width: AppSpacing.sm),
+          Container(
+            width: 34,
+            height: 34,
+            decoration: BoxDecoration(
+              color: (isDark ? ReviewHudColors.cyan : AppColors.info)
+                  .withValues(alpha: 0.14),
+              borderRadius: AppRadius.sm,
+            ),
+            child: Icon(
+              Icons.location_on_outlined,
+              size: 18,
+              color: isDark ? ReviewHudColors.cyan : AppColors.info,
+            ),
+          ),
+          const SizedBox(width: AppSpacing.md),
           Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                FutureBuilder<String>(
-                  future: _address,
-                  builder: (context, snapshot) => Text(
-                    snapshot.hasData
-                        ? snapshot.data!
-                        : snapshot.hasError
-                        ? RiskReportStrings.addressUnavailable
-                        : RiskReportStrings.resolvingAddress,
-                    maxLines: 3,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppTextStyles.bodySmall.copyWith(
-                      color: snapshot.hasError
-                          ? AppColors.error
-                          : AppColors.textPrimary,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
+            child: FutureBuilder<String>(
+              future: _address,
+              builder: (context, snapshot) => Text(
+                snapshot.hasData
+                    ? snapshot.data!
+                    : snapshot.hasError
+                    ? RiskReportStrings.addressUnavailable
+                    : RiskReportStrings.resolvingAddress,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: AppTextStyles.bodySmall.copyWith(
+                  color: snapshot.hasError
+                      ? (isDark ? ReviewHudColors.red : AppColors.error)
+                      : (isDark ? ReviewHudColors.text : AppColors.textPrimary),
+                  fontWeight: FontWeight.w600,
                 ),
-                const SizedBox(height: AppSpacing.xs),
-                InkWell(
-                  onTap: () => _openMap(latitude, longitude),
-                  borderRadius: AppRadius.sm,
-                  child: SizedBox(
-                    height: 48,
-                    child: Align(
-                      alignment: Alignment.centerLeft,
-                      child: Text(
-                        RiskReportStrings.openMap,
-                        style: AppTextStyles.labelMedium.copyWith(
-                          color: AppColors.info,
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ],
+              ),
+            ),
+          ),
+          const SizedBox(width: AppSpacing.sm),
+          TextButton.icon(
+            onPressed: () => _openMap(latitude, longitude),
+            icon: const Icon(Icons.open_in_new_rounded, size: 15),
+            label: const Text(RiskReportStrings.openMap),
+            style: TextButton.styleFrom(
+              foregroundColor: isDark ? ReviewHudColors.cyan : AppColors.info,
+              minimumSize: const Size(48, 40),
+              textStyle: AppTextStyles.labelSmall.copyWith(
+                fontWeight: FontWeight.w700,
+              ),
             ),
           ),
         ],
@@ -233,11 +374,12 @@ class _AttachmentLoading extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Container(
-      width: 220,
+      width: 172,
       height: 120,
-      decoration: const BoxDecoration(
-        color: AppColors.border,
+      decoration: BoxDecoration(
+        color: isDark ? ReviewHudColors.surfaceSubtle : AppColors.border,
         borderRadius: AppRadius.md,
       ),
     );
