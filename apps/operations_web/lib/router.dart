@@ -18,6 +18,7 @@ import 'features/support/screens/support_home_screen.dart';
 import 'features/support/screens/support_case_screen.dart';
 import 'features/support/notifications/support_request_alerts_host.dart';
 import 'features/support_orders/screens/support_orders_screen.dart';
+import 'features/goods_recovery/goods_recovery_alerts_host.dart';
 import 'features/returns/screens/support_returns_screen.dart';
 import 'features/support_transactions/screens/support_transactions_screen.dart';
 import 'features/support_monitoring/screens/support_monitoring_screen.dart';
@@ -136,7 +137,7 @@ GoRouter createOperationsRouter() {
         builder: (_, _) => const UnauthorizedScreen(),
       ),
       ShellRoute(
-        builder: (_, _, child) => child,
+        builder: (_, _, child) => GoodsRecoveryAlertsHost(child: child),
         routes: [
           GoRoute(
             path: '/admin-review/:id',
@@ -183,7 +184,9 @@ GoRouter createOperationsRouter() {
         ],
       ),
       ShellRoute(
-        builder: (_, _, child) => SupportRequestAlertsHost(child: child),
+        builder: (_, _, child) => GoodsRecoveryAlertsHost(
+          child: SupportRequestAlertsHost(child: child),
+        ),
         routes: [
           GoRoute(
             path: '/support-ticket/:id',

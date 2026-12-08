@@ -47,17 +47,30 @@ class _DriverAppealSheetState extends State<_DriverAppealSheet> {
       _error = null;
     });
     try {
-      await widget.repository.appeal(
-        id: widget.item['review_id'] as String,
-        reason: _reason.text.trim(),
-        proofs: _proofs.toList(),
-      );
+      if (widget.item['recovery'] == null) {
+        await widget.repository.appeal(
+          id: widget.item['review_id'] as String,
+          reason: _reason.text.trim(),
+          proofs: _proofs.toList(),
+        );
+      } else {
+        await widget.repository.changeRecovery(
+          widget.item,
+          'appeal',
+          reason: _reason.text.trim(),
+          proofs: _proofs.toList(),
+        );
+      }
       if (mounted) Navigator.of(context).pop(true);
     } catch (error) {
       if (mounted) {
         setState(() {
           _sending = false;
-          _error = error.toString().contains('REVIEW_APPEAL_NOT_ALLOWED')
+          final message = error.toString();
+          _error =
+              message.contains('REVIEW_APPEAL_NOT_ALLOWED') ||
+                  message.contains('RECOVERY_NOT_ALLOWED') ||
+                  message.contains('RECOVERY_CHANGED')
               ? 'Hồ sơ vừa thay đổi. Hãy tải lại để xem trạng thái.'
               : 'Chưa gửi được kháng cáo. Vui lòng thử lại.';
         });

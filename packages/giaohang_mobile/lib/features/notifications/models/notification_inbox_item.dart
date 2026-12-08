@@ -56,6 +56,7 @@ List<NotificationInboxItem> buildNotificationInbox(
     final orderId = notification.orderId?.trim();
     final key =
         notification.reviewCaseId != null ||
+            notification.goodsRecoveryId != null ||
             NotificationTypes.isCaseManagement(notification.type)
         ? 'case:${notification.id}'
         : orderId == null || orderId.isEmpty
@@ -104,7 +105,8 @@ bool _isActionRequired(
 }
 
 NotificationVisualKind _visualKindFor(NotificationModel notification) {
-  if (notification.reviewCaseId != null) {
+  if (notification.reviewCaseId != null ||
+      notification.goodsRecoveryId != null) {
     return NotificationVisualKind.caseManagement;
   }
   if (notification.type == NotificationTypes.system) {

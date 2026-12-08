@@ -76,7 +76,7 @@ class NotificationService {
     try {
       final response = await _supabase
           .from(_table)
-          .select('id, order_id, type, review_case_id')
+          .select('id, order_id, type, review_case_id, goods_recovery_id')
           .eq('user_id', userId)
           .eq('is_read', false);
 
@@ -96,7 +96,9 @@ class NotificationService {
       final orderId = row['order_id']?.toString().trim() ?? '';
       final type = row['type']?.toString().trim() ?? '';
       final reviewCaseId = row['review_case_id']?.toString().trim() ?? '';
-      if (reviewCaseId.isNotEmpty || NotificationTypes.isCaseManagement(type)) {
+      if (reviewCaseId.isNotEmpty ||
+          row['goods_recovery_id'] != null ||
+          NotificationTypes.isCaseManagement(type)) {
         threadKeys.add('case:$id');
       } else if (orderId.isEmpty) {
         threadKeys.add('notification:$id');

@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import '../../goods_recovery/goods_recovery_entries.dart';
 import 'package:go_router/go_router.dart';
 import 'package:giaohang_design/giaohang_design.dart';
 import 'package:giaohang_domain/giaohang_domain.dart' show ReturnApprovalDraft;
@@ -472,6 +473,25 @@ class _RiskReportDetailDialogState extends State<RiskReportDetailDialog> {
                         }
                       },
           ),
+          if (!widget.sample &&
+              report.orderId.isNotEmpty &&
+              !report.isSystemIncident &&
+              widget.repository is SupabaseRiskReportRepository)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.xl,
+                AppSpacing.xs,
+                AppSpacing.xl,
+                AppSpacing.xs,
+              ),
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: GoodsRecoveryEntry(
+                  key: ValueKey(report.orderId),
+                  orderId: report.orderId,
+                ),
+              ),
+            ),
           if (_error != null)
             Semantics(
               liveRegion: true,

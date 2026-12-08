@@ -10,6 +10,7 @@ class NotificationModel {
     this.supportTicketId,
     this.riskReportId,
     this.reviewCaseId,
+    this.goodsRecoveryId,
     required this.createdAt,
   });
 
@@ -23,6 +24,7 @@ class NotificationModel {
   final String? supportTicketId;
   final String? riskReportId;
   final String? reviewCaseId;
+  final String? goodsRecoveryId;
   final DateTime createdAt;
 
   factory NotificationModel.fromJson(Map<String, dynamic> json) {
@@ -37,6 +39,7 @@ class NotificationModel {
       supportTicketId: json['support_ticket_id']?.toString(),
       riskReportId: json['risk_report_id']?.toString(),
       reviewCaseId: json['review_case_id']?.toString(),
+      goodsRecoveryId: json['goods_recovery_id']?.toString(),
       createdAt:
           _parseDateTime(json['created_at']) ??
           DateTime.fromMillisecondsSinceEpoch(0),
@@ -55,6 +58,7 @@ class NotificationModel {
       if (supportTicketId != null) 'support_ticket_id': supportTicketId,
       if (riskReportId != null) 'risk_report_id': riskReportId,
       if (reviewCaseId != null) 'review_case_id': reviewCaseId,
+      if (goodsRecoveryId != null) 'goods_recovery_id': goodsRecoveryId,
       'created_at': createdAt.toIso8601String(),
     };
   }

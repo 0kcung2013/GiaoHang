@@ -40,7 +40,7 @@ class SupabaseSupportOrderRepository implements SupportOrderRepository {
   Future<List<SupportOrderProof>> fetchDeliveryProofs(String orderId) async {
     final rows = await _client
         .from('order_delivery_proofs')
-        .select('stage, storage_path, captured_at')
+        .select('id, stage, storage_path, captured_at')
         .eq('order_id', orderId)
         .order('captured_at');
     return rows.map(SupportOrderProof.fromJson).toList();

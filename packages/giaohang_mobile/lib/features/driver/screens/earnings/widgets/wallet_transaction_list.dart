@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 import '../../widgets/driver_ui_tokens.dart';
 import 'package:giaohang_design/giaohang_design.dart';
 import 'package:giaohang_domain/giaohang_domain.dart';
+import 'package:go_router/go_router.dart';
 import '../../../../../core/models/driver_wallet.dart';
 import '../../widgets/driver_stitch_style.dart';
+import '../../../violations/driver_violation_repository.dart';
 import '../utils/driver_finance_strings.dart';
 
 class WalletTransactionList extends StatelessWidget {
@@ -173,6 +175,12 @@ class _TransactionRow extends StatelessWidget {
                   ),
                 ),
               ],
+              if (transaction.metadata['goods_recovery_id']
+                  case final String id)
+                TextButton(
+                  onPressed: () => context.push('$driverViolationsPath/$id'),
+                  child: const Text('Xem hồ sơ'),
+                ),
             ],
           );
           return Padding(

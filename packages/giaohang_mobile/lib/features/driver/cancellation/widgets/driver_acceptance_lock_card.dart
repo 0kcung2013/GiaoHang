@@ -4,6 +4,7 @@ import 'package:giaohang_design/giaohang_design.dart';
 
 import '../driver_cancellation_strings.dart';
 import '../models/driver_cancellation_policy.dart';
+import '../../violations/driver_goods_recovery_summary.dart';
 import 'driver_deadline_countdown.dart';
 
 class DriverAcceptanceLockCard extends StatelessWidget {
@@ -13,12 +14,16 @@ class DriverAcceptanceLockCard extends StatelessWidget {
     required this.onExpired,
     this.now = DateTime.now,
     this.description = DriverCancellationStrings.lockDescription,
+    this.goodsRecoveryUntil,
+    this.operationalLockUntil,
   });
 
   final DateTime lockedUntil;
   final VoidCallback onExpired;
   final DateTime Function() now;
   final String description;
+  final DateTime? goodsRecoveryUntil;
+  final DateTime? operationalLockUntil;
 
   @override
   Widget build(BuildContext context) => Container(
@@ -41,12 +46,35 @@ class DriverAcceptanceLockCard extends StatelessWidget {
           ),
         ),
         const SizedBox(height: AppSpacing.xl),
-        DriverDeadlineCountdown(
-          deadline: lockedUntil,
-          totalDuration: DriverCancellationPolicy.personalLock,
-          onExpired: onExpired,
-          now: now,
-        ),
+        if (goodsRecoveryUntil?.isAfter(now()) ?? false)
+          Column(
+            spacing: AppSpacing.sm,
+            children: [
+              Text(
+                'Mở nhận đơn · ${driverRecoveryTime(lockedUntil.toIso8601String())} (GMT+7)',
+                textAlign: TextAlign.center,
+                style: AppTextStyles.labelLarge.copyWith(
+                  color: DriverColors.textOnDark,
+                ),
+              ),
+              if (operationalLockUntil?.isAfter(now()) ?? false)
+                Text(
+                  'Truy thu · ${driverRecoveryTime(goodsRecoveryUntil!.toIso8601String())}\n'
+                  'Khóa vận hành · ${driverRecoveryTime(operationalLockUntil!.toIso8601String())}',
+                  textAlign: TextAlign.center,
+                  style: AppTextStyles.bodySmall.copyWith(
+                    color: DriverColors.textOnDark,
+                  ),
+                ),
+            ],
+          )
+        else
+          DriverDeadlineCountdown(
+            deadline: lockedUntil,
+            totalDuration: DriverCancellationPolicy.personalLock,
+            onExpired: onExpired,
+            now: now,
+          ),
         const SizedBox(height: AppSpacing.lg),
         Text(
           description,

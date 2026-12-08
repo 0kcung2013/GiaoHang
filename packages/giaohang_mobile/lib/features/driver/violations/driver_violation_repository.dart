@@ -40,6 +40,50 @@ class DriverViolationRepository {
       params: {'p_review': id, 'p_reason': reason, 'p_proofs': proofs},
     );
   }
+
+  Future<void> changeRecovery(
+    ViolationRow row,
+    String action, {
+    String? reason,
+    List<String> proofs = const [],
+  }) async {
+    final recovery = row['recovery'] as Map;
+    await _client.rpc(
+      'change_goods_recovery',
+      params: {
+        'p_order': row['order_id'],
+        'p_version': recovery['version'],
+        'p_action': action,
+        'p_reason': ?reason,
+        'p_proofs': proofs,
+      },
+    );
+  }
+
+  RealtimeChannel? watchRecoveries(void Function() refresh) {
+    final user = _client.auth.currentUser?.id;
+    if (user == null) return null;
+    return _client
+        .channel('driver-violations:$user:${identityHashCode(refresh)}')
+        .onPostgresChanges(
+          event: PostgresChangeEvent.all,
+          schema: 'public',
+          table: 'driver_goods_recoveries',
+          filter: PostgresChangeFilter(
+            type: PostgresChangeFilterType.eq,
+            column: 'driver_id',
+            value: user,
+          ),
+          callback: (_) => refresh(),
+        )
+        .subscribe((status, _) {
+          if (status == RealtimeSubscribeStatus.subscribed) refresh();
+        });
+  }
+
+  Future<void> stopWatching(RealtimeChannel channel) async {
+    await _client.removeChannel(channel);
+  }
 }
 
 List<ViolationRow> violationRows(Object? value) => [
@@ -67,5 +111,6 @@ String violationStatus(ViolationRow row) => switch (row['appeal_state']) {
   'pending' => 'Đang xem xét kháng cáo',
   'upheld' => 'Giữ nguyên vi phạm',
   'revoked' => 'Đã gỡ vi phạm',
+  'withdrawn' || 'reduced' => goodsRecoveryAppealLabel(row['appeal_state'])!,
   _ => row['active'] == true ? 'Đã xác nhận' : 'Đã hết hiệu lực',
 };

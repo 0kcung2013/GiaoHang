@@ -1,13 +1,17 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import '../screens/widgets/driver_ui_tokens.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:giaohang_design/giaohang_design.dart';
 import 'package:giaohang_domain/giaohang_domain.dart';
 import 'package:go_router/go_router.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../order_help/data/customer_support_ticket_repository.dart';
 import '../../order_help/widgets/order_help_progress_sheet.dart';
 import 'driver_appeal_sheet.dart';
+import 'driver_goods_recovery_summary.dart';
 import 'driver_violation_repository.dart';
 
 class DriverViolationsScreen extends StatelessWidget {
@@ -41,7 +45,25 @@ class _DriverViolationsContentState
       _repository.fetch(id: widget.id);
   int _offset = 0;
   bool _openingChat = false;
+  bool _withdrawing = false;
   String? _error;
+  RealtimeChannel? _channel;
+
+  @override
+  void initState() {
+    super.initState();
+    _channel = _repository.watchRecoveries(() {
+      if (mounted) unawaited(_reload());
+    });
+  }
+
+  @override
+  void dispose() {
+    if (_channel case final channel?) {
+      unawaited(_repository.stopWatching(channel));
+    }
+    super.dispose();
+  }
 
   Future<void> _reload() async {
     setState(() {
@@ -58,6 +80,46 @@ class _DriverViolationsContentState
   Future<void> _appeal(ViolationRow row) async {
     final submitted = await showDriverAppeal(context, row, _repository);
     if (mounted && submitted == true) await _reload();
+  }
+
+  Future<void> _withdraw(ViolationRow row) async {
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Rút kháng cáo?'),
+        content: const Text(
+          'Quyết định truy thu tiếp tục có hiệu lực. Hệ thống sẽ áp dụng thời gian khóa còn lại nếu có.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Quay lại'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Rút kháng cáo'),
+          ),
+        ],
+      ),
+    );
+    if (!mounted || confirm != true) return;
+    setState(() {
+      _withdrawing = true;
+      _error = null;
+    });
+    try {
+      await _repository.changeRecovery(row, 'withdraw');
+      if (mounted) await _reload();
+    } catch (_) {
+      if (mounted) {
+        setState(
+          () => _error =
+              'Chưa rút được kháng cáo. Hãy tải lại để kiểm tra trạng thái.',
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _withdrawing = false);
+    }
   }
 
   Future<void> _openChat(String ticketId) async {
@@ -147,7 +209,11 @@ class _DriverViolationsContentState
               'Đơn ${row['tracking_code'] ?? '—'}',
               style: AppTextStyles.labelLarge,
             ),
-            subtitle: Text(violationStatus(row)),
+            subtitle: Text(
+              row['recovery'] == null
+                  ? violationStatus(row)
+                  : 'Truy thu hàng hóa · ${violationStatus(row)}',
+            ),
             trailing: const Icon(Icons.chevron_right_rounded),
             shape: const RoundedRectangleBorder(
               borderRadius: DriverRadius.lg,
@@ -197,6 +263,7 @@ class _DriverViolationsContentState
     final charge = row['wallet_charge'] as int?;
     final withdrawn = row['appeal_state'] == 'revoked';
     final ticket = row['driver_ticket_id'] as String?;
+    final recovery = row['recovery'] as Map?;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -207,6 +274,12 @@ class _DriverViolationsContentState
               style: AppTextStyles.headingLarge,
             ),
             Text(violationStatus(row), style: AppTextStyles.labelLarge),
+            if (recovery != null)
+              Text(
+                goodsRecoveryCategories[recovery['category']] ??
+                    'Truy thu hàng hóa',
+                style: AppTextStyles.labelLarge,
+              ),
             Text(row['reason'] as String? ?? '—'),
             Text(
               '${row['active'] == true ? row['points'] : 0} điểm còn hiệu lực',
@@ -224,9 +297,11 @@ class _DriverViolationsContentState
                     : 'Đã ghi nợ bồi hoàn ${formatVnd(charge)} · Chờ chi trả',
               ),
             if (charge == null &&
+                recovery == null &&
                 (row['loss_amount'] as int? ?? 0) > 0 &&
                 !withdrawn)
               const Text('Giá trị hàng đã được bù theo sổ COD/sự cố.'),
+            if (recovery != null) DriverGoodsRecoverySummary(row: row),
           ],
         ),
         const SizedBox(height: AppSpacing.md),
@@ -252,10 +327,19 @@ class _DriverViolationsContentState
           const SizedBox(height: AppSpacing.md),
           _Surface(
             children: [
-              Text('Kháng cáo', style: AppTextStyles.headingSmall),
-              Text(row['appeal_reason'] as String? ?? '—'),
+              Text(
+                row['appeal_reason'] == null ? 'Kết quả xử lý' : 'Kháng cáo',
+                style: AppTextStyles.headingSmall,
+              ),
+              if (row['appeal_reason'] case final String reason) Text(reason),
               if (row['appeal_result'] != null)
                 Text('Kết quả: ${row['appeal_result']}'),
+              if (recovery != null && row['appeal_state'] == 'pending')
+                OutlinedButton.icon(
+                  onPressed: _withdrawing ? null : () => _withdraw(row),
+                  icon: const Icon(Icons.undo_rounded),
+                  label: const Text('Rút kháng cáo'),
+                ),
               if (ticket != null)
                 OutlinedButton.icon(
                   onPressed: _openingChat ? null : () => _openChat(ticket),

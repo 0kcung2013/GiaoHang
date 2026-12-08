@@ -98,11 +98,11 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
             onRefresh: () => _refresh(user.id),
             onItemTap: (item) {
               unawaited(_markItemAsRead(item, user.id));
+              final violationId =
+                  item.latest.goodsRecoveryId ?? item.latest.reviewCaseId;
               if (widget.audience == NotificationAudience.driver &&
-                  item.latest.reviewCaseId != null) {
-                context.push(
-                  '$driverViolationsPath/${item.latest.reviewCaseId}',
-                );
+                  violationId != null) {
+                context.push('$driverViolationsPath/$violationId');
                 return;
               }
               if (item.latest.supportTicketId != null ||

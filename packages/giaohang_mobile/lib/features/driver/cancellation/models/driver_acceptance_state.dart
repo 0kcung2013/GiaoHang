@@ -6,12 +6,16 @@ class DriverAcceptanceState {
     required this.serverNow,
     this.lockedUntil,
     this.lockReason,
+    this.goodsRecoveryUntil,
+    this.operationalLockUntil,
     this.transfers,
   }) : _elapsed = Stopwatch()..start();
 
   final DateTime serverNow;
   final DateTime? lockedUntil;
   final String? lockReason;
+  final DateTime? goodsRecoveryUntil;
+  final DateTime? operationalLockUntil;
   final DriverOfferTransferState? transfers;
   final Stopwatch _elapsed;
 
@@ -20,7 +24,12 @@ class DriverAcceptanceState {
 
   DateTime? get nextRefreshAt {
     final candidates =
-        [lockedUntil, transfers?.nextExpiryAt]
+        [
+              lockedUntil,
+              goodsRecoveryUntil,
+              operationalLockUntil,
+              transfers?.nextExpiryAt,
+            ]
             .whereType<DateTime>()
             .where((deadline) => deadline.isAfter(now()))
             .toList()
@@ -34,6 +43,10 @@ class DriverAcceptanceState {
       serverNow: serverNow,
       lockedUntil: DateTime.tryParse(json['locked_until']?.toString() ?? ''),
       lockReason: json['lock_reason'] as String?,
+      goodsRecoveryUntil: DateTime.tryParse('${json['goods_recovery_until']}'),
+      operationalLockUntil: DateTime.tryParse(
+        '${json['operational_lock_until']}',
+      ),
       transfers: json['transfer_count'] is num
           ? DriverOfferTransferState.fromJson(json)
           : null,

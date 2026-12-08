@@ -24,6 +24,7 @@ class InAppNotificationHost extends StatefulWidget {
     this.incomingStream,
     this.initialUnreadMessages,
     this.onOpenNotification,
+    this.onOpenGoodsRecovery,
     super.key,
   });
 
@@ -31,6 +32,7 @@ class InAppNotificationHost extends StatefulWidget {
   final GlobalKey<NavigatorState>? navigatorKey;
   final Stream<NotificationModel>? incomingStream;
   final List<NotificationModel>? initialUnreadMessages;
+  final ValueChanged<String>? onOpenGoodsRecovery;
   final Future<bool> Function(
     BuildContext context,
     NotificationModel notification,
@@ -143,9 +145,34 @@ class _InAppNotificationHostState extends State<InAppNotificationHost> {
               Map<String, dynamic>.from(record),
             );
             _controller.handleNotificationEvent(notification);
+            if (payload.eventType == PostgresChangeEvent.insert &&
+                notification.goodsRecoveryId != null &&
+                widget.onOpenGoodsRecovery != null) {
+              _showGoodsRecoveryNotice(notification, userId);
+            }
           },
         )
         .subscribe();
+  }
+
+  void _showGoodsRecoveryNotice(NotificationModel notice, String userId) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || _subscribedUserId != userId) return;
+      final messenger = ScaffoldMessenger.maybeOf(context);
+      messenger?.showSnackBar(
+        SnackBar(
+          behavior: SnackBarBehavior.floating,
+          content: Text(notice.title),
+          action: SnackBarAction(
+            label: 'Xem hồ sơ',
+            onPressed: () {
+              widget.onOpenGoodsRecovery?.call(notice.goodsRecoveryId!);
+            },
+          ),
+        ),
+      );
+    });
+    WidgetsBinding.instance.ensureVisualUpdate();
   }
 
   Future<void> _loadExistingUnread(SupabaseClient client, String userId) async {

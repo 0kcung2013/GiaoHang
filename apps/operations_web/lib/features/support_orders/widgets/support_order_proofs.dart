@@ -16,12 +16,14 @@ class SupportOrderProofs extends StatefulWidget {
     required this.orderId,
     required this.repository,
     this.includeReturnEvidence = false,
+    this.highlightedProofIds = const {},
     super.key,
   });
 
   final String orderId;
   final SupportOrderRepository repository;
   final bool includeReturnEvidence;
+  final Set<String> highlightedProofIds;
 
   @override
   State<SupportOrderProofs> createState() => _SupportOrderProofsState();
@@ -143,6 +145,9 @@ class _SupportOrderProofsState extends State<SupportOrderProofs> {
                             key: ValueKey('$stage:$_revision'),
                             stage: stage,
                             proof: proofs[stage],
+                            highlighted: widget.highlightedProofIds.contains(
+                              proofs[stage]?.id,
+                            ),
                             repository: widget.repository,
                           ),
                         ),
@@ -163,12 +168,14 @@ class _ProofCard extends StatelessWidget {
     required this.stage,
     required this.proof,
     required this.repository,
+    required this.highlighted,
     super.key,
   });
 
   final String stage;
   final SupportOrderProof? proof;
   final SupportOrderRepository repository;
+  final bool highlighted;
 
   @override
   Widget build(BuildContext context) {
@@ -210,6 +217,11 @@ class _ProofCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: AppSpacing.md),
+          if (highlighted)
+            const Padding(
+              padding: EdgeInsets.only(bottom: AppSpacing.sm),
+              child: Text('Tài xế đính kèm khi kháng cáo'),
+            ),
           if (photo == null)
             Padding(
               padding: const EdgeInsets.symmetric(vertical: AppSpacing.xl2),

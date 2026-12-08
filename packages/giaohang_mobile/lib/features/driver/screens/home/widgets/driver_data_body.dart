@@ -79,8 +79,14 @@ class DriverDashboardBody extends ConsumerWidget {
               DriverAcceptanceLockCard(
                 lockedUntil: acceptance.lockedUntil!,
                 now: acceptance.now,
+                goodsRecoveryUntil: acceptance.goodsRecoveryUntil,
+                operationalLockUntil: acceptance.operationalLockUntil,
                 description:
-                    acceptance.lockReason == DriverOfferTransferState.lockReason
+                    acceptance.goodsRecoveryUntil?.isAfter(acceptance.now()) ==
+                        true
+                    ? 'Xem Điểm vi phạm để đọc quyết định và gửi kháng cáo.'
+                    : acceptance.lockReason ==
+                          DriverOfferTransferState.lockReason
                     ? DriverOfferTransferStrings.lockDescription
                     : DriverCancellationStrings.lockDescription,
                 onExpired: () {

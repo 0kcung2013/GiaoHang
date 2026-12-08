@@ -12,6 +12,7 @@ import 'core/location/driver_foreground_location_service.dart';
 import 'core/location/driver_location_mode_store.dart';
 import 'core/providers/location_providers.dart';
 import 'core/router.dart';
+import 'features/driver/violations/driver_violation_repository.dart';
 import 'core/mobile_app_role.dart';
 import 'features/driver/screens/widgets/driver_stitch_theme.dart';
 import 'features/notifications/widgets/in_app_notification_host.dart';
@@ -141,6 +142,9 @@ class _DeliveryAppState extends State<DeliveryApp> {
           context,
           InAppNotificationHost(
             navigatorKey: _router.routerDelegate.navigatorKey,
+            onOpenGoodsRecovery: widget.role == MobileAppRole.driver
+                ? (id) => _router.push('$driverViolationsPath/$id')
+                : null,
             child: child ?? const SizedBox.shrink(),
           ),
         );

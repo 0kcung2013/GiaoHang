@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:giaohang_design/giaohang_design.dart';
+import '../../goods_recovery/goods_recovery_entries.dart';
 
 import '../../support/widgets/support_lookup_panel.dart';
 import '../../support_reviews/twin/review_hud_theme.dart';
@@ -177,6 +178,13 @@ class SupportOrderDetailContent extends StatelessWidget {
                   showIdentity: false,
                   compactLookup: compactLookup,
                 ),
+                if (repository is SupabaseSupportOrderRepository) ...[
+                  const SizedBox(height: AppSpacing.lg),
+                  GoodsRecoveryEntry(
+                    key: ValueKey(order.id),
+                    orderId: order.id,
+                  ),
+                ],
                 const SizedBox(height: AppSpacing.lg),
                 SupportOrderProofs(orderId: order.id, repository: repository),
                 const SizedBox(height: AppSpacing.lg),

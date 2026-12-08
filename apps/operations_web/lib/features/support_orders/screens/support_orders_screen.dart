@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:giaohang_design/giaohang_design.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import '../../goods_recovery/goods_recovery_entries.dart';
 
 import '../../support/widgets/support_workspace_scaffold.dart';
 import '../../support_reviews/twin/review_hud_theme.dart';
@@ -139,6 +140,14 @@ class _SupportOrdersScreenState extends State<SupportOrdersScreen> {
                   onRefresh: _loading ? null : _loadOrders,
                   onSelectScope: (scope) => setState(() => _scope = scope),
                 ),
+                if (widget.repository == null)
+                  const Padding(
+                    padding: EdgeInsets.fromLTRB(12, 0, 12, 8),
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: GoodsRecoveryEntry(),
+                    ),
+                  ),
                 Expanded(
                   child: Padding(
                     padding: const EdgeInsets.fromLTRB(12, 4, 12, 12),

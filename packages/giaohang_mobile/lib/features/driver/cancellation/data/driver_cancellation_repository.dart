@@ -135,6 +135,8 @@ class DriverCancellationRepository {
             state.lockedUntil != last!.lockedUntil ||
             state.isLocked != last!.isLocked ||
             state.lockReason != last!.lockReason ||
+            state.goodsRecoveryUntil != last!.goodsRecoveryUntil ||
+            state.operationalLockUntil != last!.operationalLockUntil ||
             state.transfers?.count != last!.transfers?.count ||
             state.transfers?.nextExpiryAt != last!.transfers?.nextExpiryAt) {
           controller.add(state);
@@ -185,6 +187,17 @@ class DriverCancellationRepository {
                   unawaited(refresh());
                 }
               },
+            )
+            .onPostgresChanges(
+              event: PostgresChangeEvent.all,
+              schema: 'public',
+              table: 'driver_goods_recoveries',
+              filter: PostgresChangeFilter(
+                type: PostgresChangeFilterType.eq,
+                column: 'driver_id',
+                value: userId,
+              ),
+              callback: (_) => unawaited(refresh()),
             )
             .subscribe((status, _) {
               if (status == RealtimeSubscribeStatus.subscribed) {

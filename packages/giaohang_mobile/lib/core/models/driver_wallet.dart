@@ -114,6 +114,8 @@ class DriverWalletTransaction {
       'return_earning' => 'Phí hoàn hàng',
       'review_goods_charge' => 'Ghi nợ bồi hoàn hàng hóa',
       'review_goods_reversal' => 'Hoàn khoản trừ bồi hoàn',
+      'goods_recovery_charge' => 'Truy thu hàng hóa',
+      'goods_recovery_refund' => 'Hoàn tiền truy thu',
       _ => 'Giao dịch ví',
     };
   }
