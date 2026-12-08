@@ -20,6 +20,7 @@ class SupportLiveConversation extends StatefulWidget {
     this.lockedMessage = 'Nhận xử lý hồ sơ để bắt đầu phản hồi',
     this.replyTemplate,
     this.workQueue = false,
+    this.monitoring = false,
     this.claimOnReply = false,
     this.busy = false,
     super.key,
@@ -33,6 +34,7 @@ class SupportLiveConversation extends StatefulWidget {
   final String lockedMessage;
   final String? replyTemplate;
   final bool workQueue;
+  final bool monitoring;
   final bool claimOnReply;
   final bool busy;
 
@@ -161,6 +163,7 @@ class _SupportLiveConversationState extends State<SupportLiveConversation> {
               if (_canCompose)
                 SupportLiveComposer(
                   workQueue: widget.workQueue,
+                  monitoring: widget.monitoring,
                   claimOnReply: widget.claimOnReply,
                   replyTemplate: widget.replyTemplate,
                   recipientLabel: widget.recipientLabel,

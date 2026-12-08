@@ -263,6 +263,23 @@ extension _DriverNavigationDeliveryActions on _DriverNavigationScreenState {
       return;
     }
 
+    final continuingPickupLeg =
+        _currentOrder.status == 'assigned' && nextStatus == 'picking_up';
+    if (continuingPickupLeg) {
+      _updateUi(() {
+        _currentOrder = _currentOrder.copyWith(status: nextStatus);
+        _pickupConfirmed = false;
+      });
+      _restoreArrivalFromDriverFix();
+      _persistNavSession();
+      if (_routePoints == null && !_isRouting) {
+        await _loadRoute();
+      } else if (_canSimulateMovement && !(_simTimer?.isActive ?? false)) {
+        _startSimulation();
+      }
+      return;
+    }
+
     final keepPickupArrival = nextStatus == 'picking_up' && _arrivedAtTarget;
     _simTimer?.cancel();
     _simTimer = null;

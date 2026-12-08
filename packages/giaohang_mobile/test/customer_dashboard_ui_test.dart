@@ -1,6 +1,9 @@
 import 'package:giaohang_mobile/core/models/order_model.dart';
 import 'package:giaohang_domain/giaohang_domain.dart';
 import 'package:giaohang_mobile/features/customer/business/business_repository.dart';
+import 'package:giaohang_mobile/features/customer/business/business_overview_providers.dart';
+import 'package:giaohang_mobile/features/customer/business/models/business_overview.dart';
+import 'package:giaohang_mobile/core/models/customer_wallet.dart';
 import 'package:giaohang_mobile/features/customer/business/business_strings.dart';
 import 'package:giaohang_mobile/features/customer/business/widgets/business_owner_dashboard.dart';
 import 'package:giaohang_mobile/features/customer/screens/dashboard/dashboard_strings.dart';
@@ -210,6 +213,26 @@ void main() {
             businessDashboardOrderCountProvider.overrideWith(
               (ref, _) async => 137,
             ),
+            businessOverviewProvider.overrideWith(
+              (ref, _) async => BusinessOverview.fromRows([
+                {
+                  'created_at': DateTime.now().toUtc().toIso8601String(),
+                  'status': 'cancelled',
+                  'created_by_user_id': 'employee',
+                },
+                {
+                  'created_at': DateTime.now().toUtc().toIso8601String(),
+                  'status': 'delivering',
+                  'created_by_user_id': 'employee',
+                },
+              ], VietnamTime.now()),
+            ),
+            businessWalletSummaryProvider.overrideWith(
+              (ref) async => const CustomerWalletSummary(
+                availableBalance: 50000,
+                totalReceived: 0,
+              ),
+            ),
           ],
           child: const _SectionPreview(
             textScaler: TextScaler.linear(1.6),
@@ -225,9 +248,24 @@ void main() {
       expect(find.text('Cửa hàng'), findsNothing);
       expect(find.textContaining('GH-10220'), findsNothing);
       expect(find.byType(DashboardCreateDeliveryHero), findsNothing);
+      // Tổng quan nổi bật nằm trên hoạt động nhân viên; việc cần xử lý lên trước.
       expect(
-        tester.getTopLeft(find.text(BusinessText.employeeActivity)).dy,
-        lessThan(tester.getTopLeft(find.text(BusinessText.todayOrders)).dy),
+        tester.getTopLeft(find.text(BusinessText.todayOrders)).dy,
+        lessThan(tester.getTopLeft(find.text(BusinessText.attention)).dy),
+      );
+      expect(
+        tester.getTopLeft(find.text(BusinessText.attention)).dy,
+        lessThan(
+          tester.getTopLeft(find.text(BusinessText.employeeActivity)).dy,
+        ),
+      );
+      expect(find.text(BusinessText.cancelledToday(1)), findsOneWidget);
+      expect(find.text(BusinessText.lowWallet), findsOneWidget);
+      expect(
+        find.text(
+          '${BusinessText.ordersToday(2)} · ${BusinessText.ordersMonth(2)}',
+        ),
+        findsOneWidget,
       );
       expect(tester.takeException(), isNull);
     });

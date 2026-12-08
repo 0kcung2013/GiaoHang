@@ -40,6 +40,49 @@ void main() {
       );
     });
   }
+  group('Customer Web business entry', () {
+    String? redirect(
+      String location, {
+      bool owner = true,
+      bool signedIn = true,
+      bool awaitingInvitation = false,
+      bool secondaryTab = false,
+      String? portal = '/business',
+    }) => mobileRouteRedirect(
+      app: MobileAppRole.customer,
+      location: location,
+      signedIn: signedIn,
+      accountRole: 'customer',
+      employeeWaiting: awaitingInvitation,
+      businessOwner: owner,
+      businessHomeRoute: portal,
+      customerHomeSecondaryTab: secondaryTab,
+    );
+
+    test('owner lands in the portal at login and the usual home URL', () {
+      for (final route in ['/', '/login', '/customer-home']) {
+        expect(redirect(route), '/business');
+      }
+      expect(redirect('/business'), isNull);
+      expect(redirect('/business/finance'), isNull);
+      expect(redirect('/customer-home', secondaryTab: true), isNull);
+      expect(redirect('/customer/create-order'), isNull);
+    });
+
+    test('other accounts and native runs keep the Customer home flow', () {
+      expect(redirect('/business/reports', signedIn: false), '/login');
+      expect(redirect('/business', owner: false), '/customer-home');
+      expect(redirect('/business/finance', owner: false), '/customer-home');
+      expect(redirect('/customer-home', owner: false), isNull);
+      expect(
+        redirect('/business', owner: false, awaitingInvitation: true),
+        '/employee-invitations',
+      );
+      expect(redirect('/login', portal: null), '/customer-home');
+      expect(redirect('/customer-home', portal: null), isNull);
+    });
+  });
+
   test('driver must be approved, including restored sessions', () {
     for (final approval in [null, 'pending', 'rejected']) {
       expect(

@@ -1,10 +1,11 @@
 # ETA cố định khi nhận đơn — OSRM và LightGBM
 
-Quy tắc đã được sửa theo yêu cầu cuối: các thành phần ETA chỉ được tính một
-lần cho mỗi lần phân công tài xế. Đến lấy sớm, nhận hàng nhanh, đến giao sớm,
-vị trí mới và giao thông thay đổi không làm tính lại hoặc rút ngắn dự báo.
-Ngoại lệ duy nhất: GPS xác nhận xuất phát trong 5 phút đầu thì trừ đúng
-5 phút chuẩn bị khỏi mốc dự kiến ban đầu, một lần.
+Quy tắc hiện tại: các thành phần ETA chỉ được tính một lần cho mỗi lần phân
+công tài xế. Từ ngày 06/12/2026, bỏ **5 phút chuẩn bị xuất phát** khỏi ETA
+(`preparation_minutes = 0`) để hiển thị sát thời gian thực tế nhất; xuất phát
+sớm không còn trừ 5 phút trên snapshot mới (chỉ ghi `departed_at`). Các quy tắc
+giám sát chưa xuất phát (nhắc phút 5, cảnh báo phút 8, thu hồi phút 10) giữ
+nguyên độc lập.
 
 Trước khi có tài xế, khách hàng chưa thấy số phút hoặc giờ giao dự kiến.
 Khi có tài xế, lần tính hợp lệ đầu tiên lấy vị trí tài xế và hai tuyến OSRM,
@@ -14,7 +15,7 @@ Với mỗi chặng:
 
 `T_chặng = OSRM.distance_meters / 1000 / 25 × 60 × K_LightGBM`
 
-`T_ban_đầu = 5 phút chuẩn bị + T_tài_xế_đến_lấy + 5 phút nhận hàng + T_lấy_đến_giao + 5 phút bàn giao`
+`T_ban_đầu = T_tài_xế_đến_lấy + 5 phút nhận hàng + T_lấy_đến_giao + 5 phút bàn giao`
 
 `Giờ_giao_ban_đầu = giờ nhận đơn trên server + T_ban_đầu`
 
@@ -24,23 +25,22 @@ thời điểm nhận đơn, không chuyển thành “giờ mở màn hình + t
 
 | Sự kiện | Hành vi ETA |
 | --- | --- |
-| Chờ sau khi nhận đơn | Giữ nguyên các giá trị 5/5/5 phút và thời gian hai chặng đã tính. Chỉ số phút còn lại giảm theo thời gian thực. |
-| GPS xác nhận xuất phát trước mốc nhận đơn + 5 phút | Giờ giao dự kiến = giờ giao ban đầu − 5 phút. Các chặng, hệ số LightGBM, nhận hàng 5 phút và bàn giao 5 phút giữ nguyên. |
-| Xuất phát từ phút thứ 5 trở đi | Không trừ 5 phút; mốc dự kiến ban đầu giữ nguyên. |
+| Chờ sau khi nhận đơn | Giữ nguyên 5 phút nhận hàng, 5 phút bàn giao và thời gian hai chặng đã tính (`preparation_minutes = 0`). Chỉ số phút còn lại giảm theo thời gian thực. |
+| GPS xác nhận xuất phát (đơn mới) | Chỉ ghi `departed_at`, không trừ thêm 5 phút khỏi mốc dự kiến ban đầu (vì không còn cộng 5 phút chuẩn bị). Snapshot cũ trước ngày 06/12/2026 có `preparation_minutes = 5` vẫn giữ tương thích trừ 5 phút một lần nếu xuất phát trong 5 phút đầu. |
 | Đến lấy, nhận hàng, đến giao, chờ lấy/giao | Không bỏ thành phần đã hoàn thành, không tính lại tuyến/model, không tự thêm thời gian. |
 | Mở lại app, chuyển màn hình | Đọc lại dự báo đã lưu; không bắt đầu một phép tính mới. |
 | Qua giờ dự kiến nhưng chưa giao xong | Giữ nguyên giờ dự kiến, báo **Đã quá giờ giao dự kiến**. Không tự kéo dài hoặc báo sắp đến. |
 | Đã giao, hủy, chuyển luồng trả hàng | Ngừng hiển thị ETA giao của đơn đang hoạt động. |
 | Phân công lại | Xóa ETA của lần phân công cũ, tạo mốc nhận đơn và phép tính riêng cho lần mới. |
 
-Ví dụ: nhận đơn lúc 17:00, dự báo ban đầu 33 phút → 17:33. GPS xác nhận
-xuất phát lúc 17:02 → trừ đủ 5 phút, mốc mới 17:28; tại 17:02 còn 26 phút.
-Đến lấy sớm lúc 17:06 vẫn giữ 17:28. Mở lại app không trừ thêm 5 phút.
-Nếu lần xác nhận xuất phát là 17:06 thì giữ 17:33.
+Ví dụ: nhận đơn lúc 17:00, di chuyển lấy 2,4 phút + nhận hàng 5 phút + di chuyển
+giao 12 phút + bàn giao 5 phút → tổng 24,4 phút → dự kiến giao 17:24. GPS xác
+nhận xuất phát lúc 17:02 vẫn giữ mốc 17:24 và không trừ thêm 5 phút.
 
-Thời gian nhận hàng và bàn giao đã được điều chỉnh thành 5 phút mỗi phần
-theo yêu cầu bổ sung ngày 10/10/2026. Áp dụng cho lần tính ETA đầu tiên sau
-cập nhật; snapshot đã lưu giữ các giá trị cũ để bảo toàn dự báo tính một lần.
+Thời gian nhận hàng và bàn giao giữ mức 5 phút mỗi phần; thời gian chuẩn bị
+xuất phát đã được bỏ từ 06/12/2026 (`preparation_minutes = 0`). Áp dụng cho lần
+tính ETA đầu tiên sau khi deploy migration và Edge Functions; snapshot đã lưu
+trước rollout giữ nguyên giá trị đã chốt.
 
 Bộ nhận diện xuất phát vẫn yêu cầu các mẫu GPS di chuyển liên tiếp, tổng
 dịch chuyển ít nhất 30 m; loại mẫu cũ, sai số lớn và nhảy GPS. RPC chỉ cho
@@ -111,8 +111,20 @@ trên thiết bị thật. Các test logic/mô hình không thay thế số li�
 của ETA giao hàng thực tế; chưa chạy full suite hoặc giao đơn thật để xác
 nhận toàn bộ luồng.
 
-Lượt điều chỉnh nhận hàng/bàn giao thành 5 phút mỗi phần: 37 kiểm thử Node
-(25 ETA và 12 hạn giao), 17 kiểm thử Flutter trong `order_eta_test.dart` và
-SQL regression ETA đã đạt. Snapshot cũ giữ các thời gian đã chốt; dự báo mới
-dùng 5/5/5 phút cho chuẩn bị/nhận hàng/bàn giao. Không đổi schema hoặc
-Edge cấp hạn giao trong lượt điều chỉnh này.
+Lượt điều chỉnh bỏ thời gian chuẩn bị xuất phát (06/12/2026):
+- Backend ETA (`supabase/functions/_shared/delivery_eta.mjs`): đặt
+  `preparation_minutes = 0`, giữ `pickup_minutes = 5`, `handoff_minutes = 5`;
+  `applyEarlyDeparture` không trừ 5 phút cho snapshot mới.
+- Migration `supabase/migrations/20261206083500_remove_eta_preparation_minutes.sql`:
+  cập nhật `private.apply_fixed_eta_departure` để không trừ 5 phút hoặc ghi lại
+  `preparation_minutes = 5` trên snapshot mới khi nhận GPS xuất phát hoặc khi
+  `commit_order_delivery_eta` chạy với `departed_at = NULL`; giữ tương thích
+  ngược cho snapshot cũ còn `preparation_minutes = 5`.
+- Cần áp dụng migration lên Supabase và deploy lại hai Edge Functions dùng
+  chung `_shared/delivery_eta.mjs`: `accept-driver-order` và
+  `refresh-order-eta`. Không đổi biến môi trường, secrets, RLS hay lịch cron
+  giám sát phân công.
+- Khôi phục an toàn: nếu cần hoàn tác, đặt lại `preparation_minutes: 5` trong
+  `delivery_eta.mjs`, deploy lại 2 Edge Functions (hàm SQL
+  `apply_fixed_eta_departure` tự đọc `preparation_minutes` từ snapshot nên tự
+  tương thích cả 0 và 5 phút).

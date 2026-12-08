@@ -12,26 +12,36 @@ class SupportRequestAlertsController extends ChangeNotifier {
   SupportRequestAlertsController(
     this.repository, {
     SupportRiskAlertsRepository? riskRepository,
+    SupportSectionCountsRepository? sectionCountsRepository,
     this.adminDecisionsOnly = false,
   }) : riskRepository =
            riskRepository ??
            (repository is SupportRiskAlertsRepository
                ? repository as SupportRiskAlertsRepository
+               : null),
+       sectionCountsRepository =
+           sectionCountsRepository ??
+           (repository is SupportSectionCountsRepository
+               ? repository as SupportSectionCountsRepository
                : null) {
     reconnect();
   }
 
   final SupportRequestAlertsRepository repository;
   final SupportRiskAlertsRepository? riskRepository;
+  final SupportSectionCountsRepository? sectionCountsRepository;
   final bool adminDecisionsOnly;
   StreamSubscription<List<SupportTicket>>? _subscription;
   StreamSubscription<List<RiskReport>>? _riskSubscription;
+  StreamSubscription<SupportSectionCounts>? _sectionCountsSubscription;
   final _knownTickets = <String>{};
   final _knownRisks = <String>{};
   final _read = <String>{};
   List<SupportTicket> _requests = const [];
   List<RiskReport> _riskReports = const [];
   List<SupportAlertItem> _alerts = const [];
+  int _pendingReturnCount = 0;
+  int _pendingReviewCount = 0;
   Timer? _toastTimer;
   bool _ticketsInitialized = false;
   bool _risksInitialized = false;
@@ -56,6 +66,16 @@ class SupportRequestAlertsController extends ChangeNotifier {
       _alerts.where((item) => !_isAlertRead(item)).length;
   int get unreadRiskCount =>
       _alerts.where((item) => item.isRisk && !_isAlertRead(item)).length;
+  int get unreadMonitoringCount => _alerts
+      .where((item) => !item.isRisk && item.isMonitoring && !_isAlertRead(item))
+      .length;
+  int get unreadWorkTicketCount => _alerts
+      .where(
+        (item) => !item.isRisk && !item.isMonitoring && !_isAlertRead(item),
+      )
+      .length;
+  int get pendingReturnCount => _pendingReturnCount;
+  int get pendingReviewCount => _pendingReviewCount;
 
   bool isUnread(String idOrKey) => !_read.contains(idOrKey) &&
       !_read.contains('ticket:$idOrKey') &&
@@ -70,6 +90,7 @@ class SupportRequestAlertsController extends ChangeNotifier {
     final generation = ++_generation;
     unawaited(_subscription?.cancel());
     unawaited(_riskSubscription?.cancel());
+    unawaited(_sectionCountsSubscription?.cancel());
     _ticketsLoading = true;
     _ticketsFailed = false;
     _risksLoading = _watchRisks;
@@ -173,6 +194,20 @@ class SupportRequestAlertsController extends ChangeNotifier {
       );
     }
 
+    if (!adminDecisionsOnly && sectionCountsRepository != null) {
+      _sectionCountsSubscription = sectionCountsRepository!
+          .watchSectionCounts()
+          .listen((counts) {
+            if (_disposed || generation != _generation) return;
+            if (_pendingReturnCount != counts.pendingReturns ||
+                _pendingReviewCount != counts.pendingReviews) {
+              _pendingReturnCount = counts.pendingReturns;
+              _pendingReviewCount = counts.pendingReviews;
+              notifyListeners();
+            }
+          }, onError: (_) {});
+    }
+
     if (!_disposed) notifyListeners();
   }
 
@@ -242,6 +277,7 @@ class SupportRequestAlertsController extends ChangeNotifier {
     _toastTimer?.cancel();
     unawaited(_subscription?.cancel());
     unawaited(_riskSubscription?.cancel());
+    unawaited(_sectionCountsSubscription?.cancel());
     super.dispose();
   }
 }

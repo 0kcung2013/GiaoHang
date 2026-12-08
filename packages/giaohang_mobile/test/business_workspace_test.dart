@@ -28,6 +28,12 @@ class _Repository extends BusinessRepository {
   @override
   Future<BusinessWorkspace> workspace() async => value;
   @override
+  Future<List<Map<String, dynamic>>> recentOrders({
+    required String ownerId,
+    required DateTime start,
+    int limit = 1000,
+  }) async => const [];
+  @override
   Future<void> membership(String action, {String? email, String? id}) async {
     calls.add('$action:${email ?? id}');
     value = BusinessWorkspace(

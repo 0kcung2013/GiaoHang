@@ -98,6 +98,45 @@ void main() {
     },
   );
 
+  test(
+    'owner exports reconcile wallet and VNPAY without counting COD',
+    () async {
+      final json = reportFixture().toJson();
+      json['movements'] = [
+        for (final (index, (kind, amount)) in [
+          ('vnpay_payment', -15450),
+          ('delivery_fee_refund', 15450),
+          ('delivery_fee_payment', -15450),
+          ('delivery_fee_refund', 450),
+          ('delivery_credit', 200000),
+        ].indexed)
+          {
+            'id': 'entry-$index',
+            'kind': kind,
+            'amount': amount,
+            'event_at': '2026-11-06T04:00:00Z',
+          },
+      ];
+      final report = BusinessReport.fromJson(json);
+      final file = ZipDecoder()
+          .decodeBytes(businessReportExcel(report, portalLayout: true))
+          .findFile('xl/worksheets/sheet1.xml')!;
+      final sheet = XmlDocument.parse(utf8.decode(file.content));
+      final totals = {
+        for (final row in sheet.findAllElements('row'))
+          row.findAllElements('t').first.innerText: row
+              .findAllElements('v')
+              .firstOrNull
+              ?.innerText,
+      };
+      expect(totals['Đã thanh toán'], '30900');
+      expect(totals['Đã hoàn vào ví'], '15900');
+      expect(totals['Đã chi sau hoàn'], '15000');
+      final pdf = await businessReportPdf(report, portalLayout: true);
+      expect(ascii.decode(pdf.take(5).toList()), '%PDF-');
+    },
+  );
+
   for (final viewport in [
     (const Size(320, 568), 1.6),
     (const Size(390, 844), 1.0),

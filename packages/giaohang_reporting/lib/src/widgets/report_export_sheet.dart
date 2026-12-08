@@ -8,8 +8,9 @@ import 'report_surface.dart';
 
 Future<BusinessReportFormat?> showReportExportSheet(
   BuildContext context,
-  BusinessReport report,
-) => showModalBottomSheet<BusinessReportFormat>(
+  BusinessReport report, {
+  Color? controlColor,
+}) => showModalBottomSheet<BusinessReportFormat>(
   context: context,
   isScrollControlled: true,
   backgroundColor: AppColors.bgCard,
@@ -68,7 +69,10 @@ Future<BusinessReportFormat?> showReportExportSheet(
               padding: EdgeInsets.zero,
               child: ListTile(
                 contentPadding: const EdgeInsets.all(AppSpacing.md),
-                leading: Icon(option.$4, color: AppColors.primary),
+                leading: Icon(
+                  option.$4,
+                  color: controlColor ?? AppColors.primary,
+                ),
                 title: Text(option.$2, style: AppTextStyles.labelLarge),
                 subtitle: Text(
                   option.$3,
@@ -87,7 +91,7 @@ Future<BusinessReportFormat?> showReportExportSheet(
             childrenPadding: const EdgeInsets.only(bottom: AppSpacing.lg),
             shape: const Border(),
             collapsedShape: const Border(),
-            iconColor: AppColors.primary,
+            iconColor: controlColor ?? AppColors.primary,
             title: Text(
               BusinessReportStrings.statementProfile,
               style: AppTextStyles.labelMedium,

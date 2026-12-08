@@ -2,6 +2,7 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 
 import '../../support/widgets/support_work_theme.dart';
+import 'monitoring_iso_radar_banner.dart';
 
 enum MonitoringWorkspaceMode { incidents, journeys }
 
@@ -46,6 +47,7 @@ class MonitoringHudHeader extends StatelessWidget {
       final cards = [
         _MonitoringKpiTile(
           key: const Key('monitoring-kpi-intervention'),
+          icon: CupertinoIcons.exclamationmark_shield_fill,
           label: 'Cần can thiệp',
           value: loadingIncidents ? null : '$interventionCount',
           danger: interventionCount > 0,
@@ -55,6 +57,7 @@ class MonitoringHudHeader extends StatelessWidget {
         ),
         _MonitoringKpiTile(
           key: const Key('monitoring-kpi-tracking'),
+          icon: CupertinoIcons.eye_fill,
           label: 'Đang theo dõi',
           value: loadingIncidents ? null : '$trackingCount',
           selected: activeKpi == 'tracking',
@@ -63,6 +66,7 @@ class MonitoringHudHeader extends StatelessWidget {
         ),
         _MonitoringKpiTile(
           key: const Key('monitoring-kpi-automatic'),
+          icon: CupertinoIcons.arrow_2_circlepath_circle_fill,
           label: 'Thu hồi tự động',
           value: loadingIncidents ? null : '$automaticCount',
           selected: activeKpi == 'automatic',
@@ -71,6 +75,7 @@ class MonitoringHudHeader extends StatelessWidget {
         ),
         _MonitoringKpiTile(
           key: const Key('monitoring-kpi-archives'),
+          icon: CupertinoIcons.map_pin_ellipse,
           label: 'Hành trình GPS 14 ngày',
           value: loadingArchives ? null : '$archiveCount',
           selected: activeKpi == 'archives',
@@ -123,11 +128,23 @@ class MonitoringHudHeader extends StatelessWidget {
         );
       }
 
+      final showBanner = !veryShort && constraints.maxWidth >= 720;
+
       return Padding(
         padding: EdgeInsets.fromLTRB(10, veryShort ? 6 : 10, 10, 0),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            if (showBanner) ...[
+              MonitoringIsoRadarBanner(
+                mode: mode,
+                interventionCount: interventionCount,
+                trackingCount: trackingCount,
+                automaticCount: automaticCount,
+                archiveCount: archiveCount,
+              ),
+              const SizedBox(height: 10),
+            ],
             kpiBar,
             SizedBox(height: veryShort ? 6 : 10),
             Align(
@@ -146,6 +163,7 @@ class MonitoringHudHeader extends StatelessWidget {
 
 class _MonitoringKpiTile extends StatefulWidget {
   const _MonitoringKpiTile({
+    required this.icon,
     required this.label,
     required this.value,
     this.danger = false,
@@ -155,6 +173,7 @@ class _MonitoringKpiTile extends StatefulWidget {
     super.key,
   });
 
+  final IconData icon;
   final String label;
   final String? value;
   final bool danger;
@@ -193,73 +212,118 @@ class _MonitoringKpiTileState extends State<_MonitoringKpiTile> {
           )
         : SupportWorkColors.panel;
 
-    return CustomPaint(
-      foregroundPainter: _SmallHudCornerPainter(color: tone),
-      child: Material(
-        color: bgColor,
+    return Container(
+      decoration: BoxDecoration(
         borderRadius: SupportWorkRadius.controlBorder,
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: widget.onTap,
-          onHover: (v) => setState(() => _hovered = v),
-          onFocusChange: (v) => setState(() => _focused = v),
-          hoverColor: SupportWorkColors.panelElevated,
-          focusColor: SupportWorkColors.cyanSoft,
-          child: Container(
-            constraints: BoxConstraints(minHeight: widget.compact ? 54 : 66),
-            padding: EdgeInsets.symmetric(
-              horizontal: widget.compact ? 10 : 12,
-              vertical: widget.compact ? 6 : 8,
+        boxShadow: [
+          // Đế khối 3D isometric tạo độ nổi cho thẻ KPI.
+          BoxShadow(
+            color: (widget.danger
+                    ? SupportWorkColors.error
+                    : widget.selected
+                    ? SupportWorkColors.cyan
+                    : const Color(0xFF020712))
+                .withValues(alpha: widget.danger || widget.selected ? 0.28 : 0.72),
+            offset: const Offset(0, 3),
+            blurRadius: 0,
+          ),
+          if (widget.danger || widget.selected)
+            BoxShadow(
+              color: tone.withValues(alpha: 0.16),
+              blurRadius: 12,
+              offset: const Offset(0, 4),
             ),
-            decoration: BoxDecoration(
-              borderRadius: SupportWorkRadius.controlBorder,
-              border: Border.all(
-                color: borderColor,
-                width: _focused ? 2 : 1,
+        ],
+      ),
+      child: CustomPaint(
+        foregroundPainter: _SmallHudCornerPainter(color: tone),
+        child: Material(
+          color: bgColor,
+          borderRadius: SupportWorkRadius.controlBorder,
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: widget.onTap,
+            onHover: (v) => setState(() => _hovered = v),
+            onFocusChange: (v) => setState(() => _focused = v),
+            hoverColor: SupportWorkColors.panelElevated,
+            focusColor: SupportWorkColors.cyanSoft,
+            child: Container(
+              constraints: BoxConstraints(minHeight: widget.compact ? 54 : 66),
+              padding: EdgeInsets.symmetric(
+                horizontal: widget.compact ? 10 : 12,
+                vertical: widget.compact ? 6 : 8,
               ),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisAlignment: MainAxisAlignment.center,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  widget.label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: SupportWorkText.sans(
-                    fontSize: widget.compact ? 11.5 : 12,
-                    fontWeight: FontWeight.w500,
-                    color: SupportWorkColors.textSecondary,
-                    height: 1.2,
-                  ),
-                ),
-                const SizedBox(height: 3),
-                if (widget.value == null)
-                  Container(
-                    width: 44,
-                    height: 20,
-                    decoration: BoxDecoration(
-                      color: SupportWorkColors.panelElevated,
-                      borderRadius: BorderRadius.circular(4),
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [
+                    Color.alphaBlend(
+                      tone.withValues(
+                        alpha: widget.selected ? 0.12 : 0.05,
+                      ),
+                      bgColor,
                     ),
-                  )
-                else
-                  FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: Alignment.centerLeft,
-                    child: Text(
-                      widget.value!,
-                      maxLines: 1,
-                      style: SupportWorkText.mono(
-                        fontSize: widget.compact ? 20 : 24,
-                        fontWeight: FontWeight.w700,
-                        color: tone,
-                        height: 1.05,
+                    bgColor,
+                  ],
+                ),
+                borderRadius: SupportWorkRadius.controlBorder,
+                border: Border.all(
+                  color: borderColor,
+                  width: _focused ? 2 : 1,
+                ),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisAlignment: MainAxisAlignment.center,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Row(
+                    children: [
+                      Icon(widget.icon, size: 12.5, color: tone),
+                      const SizedBox(width: 5),
+                      Expanded(
+                        child: Text(
+                          widget.label,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: SupportWorkText.sans(
+                            fontSize: widget.compact ? 11.5 : 12,
+                            fontWeight: FontWeight.w600,
+                            color: SupportWorkColors.textSecondary,
+                            height: 1.2,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 3),
+                  if (widget.value == null)
+                    Container(
+                      width: 44,
+                      height: 20,
+                      decoration: BoxDecoration(
+                        color: SupportWorkColors.panelElevated,
+                        borderRadius: BorderRadius.circular(4),
+                      ),
+                    )
+                  else
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        widget.value!,
+                        maxLines: 1,
+                        style: SupportWorkText.mono(
+                          fontSize: widget.compact ? 20 : 24,
+                          fontWeight: FontWeight.w700,
+                          color: tone,
+                          height: 1.05,
+                        ),
                       ),
                     ),
-                  ),
-              ],
+                ],
+              ),
             ),
           ),
         ),

@@ -41,6 +41,7 @@ class SupportHomeScreen extends StatefulWidget {
     this.workQueue = false,
     this.digitalTwin = false,
     this.showSampleInQueue = false,
+    this.initialTicketId,
     this.onClearWaitingAdminFilter,
     super.key,
   });
@@ -53,6 +54,7 @@ class SupportHomeScreen extends StatefulWidget {
   final bool workQueue;
   final bool digitalTwin;
   final bool showSampleInQueue;
+  final String? initialTicketId;
   final VoidCallback? onClearWaitingAdminFilter;
 
   @override
@@ -71,6 +73,7 @@ class _SupportHomeScreenState extends State<SupportHomeScreen>
   DateTime? _lastSync;
   bool _streamFailed = false;
   SupportTicket? _selectedTicket;
+  String? _appliedInitialTicketId;
   bool _showOverview = false;
   bool _acceptingNext = false;
   SupportWorkFilter _workFilter = SupportWorkFilter.all;
@@ -93,7 +96,7 @@ class _SupportHomeScreenState extends State<SupportHomeScreen>
         : widget.monitoring
         ? ticket.isMonitoring
         : widget.workQueue
-        ? !ticket.isAutomaticMonitoringNotice
+        ? !ticket.isMonitoring
         : _category.includes(ticket),
   );
 
@@ -180,6 +183,27 @@ class _SupportHomeScreenState extends State<SupportHomeScreen>
       _query = '';
       _searchController.clear();
     }
+    if (oldWidget.initialTicketId != widget.initialTicketId &&
+        widget.initialTicketId != null &&
+        widget.initialTicketId!.isNotEmpty) {
+      _appliedInitialTicketId = null;
+      _applyInitialTicketSelection();
+    }
+  }
+
+  void _applyInitialTicketSelection() {
+    final targetId = widget.initialTicketId;
+    if (!widget.workQueue ||
+        targetId == null ||
+        targetId.isEmpty ||
+        _appliedInitialTicketId == targetId) {
+      return;
+    }
+    final match = _sectionTickets.where((t) => t.id == targetId).firstOrNull;
+    if (match == null) return;
+    _appliedInitialTicketId = targetId;
+    _selectedTicket = match;
+    _showOverview = false;
   }
 
   Future<void> _loadRole(SupabaseClient client) async {
@@ -272,6 +296,7 @@ class _SupportHomeScreenState extends State<SupportHomeScreen>
           _hasLoaded = true;
           _lastSync = DateTime.now();
           _error = null;
+          _applyInitialTicketSelection();
         });
       }
     } catch (_) {
@@ -523,7 +548,7 @@ class _SupportHomeScreenState extends State<SupportHomeScreen>
             overview: _showOverview,
             onBackToQueue: () => setState(() => _showOverview = false),
             data: TwinWorkData(
-              tickets: _tickets,
+              tickets: _sectionTickets.toList(),
               syncedAt: _lastSync,
               failed: _streamFailed || _error != null,
             ),

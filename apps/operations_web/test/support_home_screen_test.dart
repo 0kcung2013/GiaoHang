@@ -309,6 +309,30 @@ void main() {
     expect(find.text('Không liên lạc được khách'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('workQueue excludes all monitoring tickets', (tester) async {
+    tester.view.physicalSize = const Size(1280, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: SupportHomeScreen(
+          repository: _MixedRepository(),
+          currentUserId: 'support-1',
+          workQueue: true,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Giám sát: thu hồi phân công'), findsNothing);
+    expect(find.text('Giám sát: cần xác minh hành trình'), findsNothing);
+    expect(find.text('Không liên lạc được khách'), findsOneWidget);
+    expect(find.text('Kiểm tra thanh toán COD'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
 }
 
 class _FakeSupportTicketRepository implements SupportTicketRepository {

@@ -307,6 +307,29 @@ void main() {
     expect(fixture.audio.playing, isFalse);
   });
 
+  testWidgets(
+    'preloads sound on mount and starts ringing immediately on offer arrival without spurious stop',
+    (tester) async {
+      final fixture = _Fixture();
+      await fixture.mount(tester);
+      expect(fixture.audio.prepares, 1);
+      expect(fixture.audio.plays, 0);
+      expect(fixture.audio.stops, 0);
+
+      fixture.offer.value = fixture.newOffer();
+      await tester.pump();
+      expect(fixture.audio.playing, isTrue);
+      expect(fixture.audio.plays, 1);
+      expect(fixture.audio.prepares, 1);
+      expect(fixture.audio.stops, 0);
+
+      await tester.pumpAndSettle();
+      expect(fixture.audio.plays, 1);
+      expect(fixture.audio.stops, 0);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
   testWidgets('expired, other-driver and missing-clock offers never open', (
     tester,
   ) async {

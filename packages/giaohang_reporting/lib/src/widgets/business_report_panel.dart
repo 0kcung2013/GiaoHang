@@ -18,12 +18,36 @@ class BusinessReportPanel extends StatefulWidget {
     this.repository,
     this.today,
     this.staffView = false,
+    this.portalLayout = false,
     this.showGuide = true,
+    this.filterBuilder,
+    this.initialPeriod,
+    this.summaryBuilder,
+    this.pickDateRange,
+    this.controlColor,
   });
   final String customerId;
   final BusinessReportRepository? repository;
   final DateTime? today;
-  final bool staffView, showGuide;
+  final bool staffView, showGuide, portalLayout;
+  final DateTimeRange? initialPeriod;
+  final Color? controlColor;
+  final Future<DateTimeRange?> Function(
+    BuildContext, {
+    required DateTimeRange range,
+    required DateTime firstDate,
+    required DateTime lastDate,
+    required DateTime currentDate,
+  })?
+  pickDateRange;
+  final Widget Function(
+    BuildContext,
+    BusinessReport,
+    ValueChanged<BusinessReport?>,
+  )?
+  filterBuilder;
+  final Widget Function(BuildContext, BusinessReport, BusinessReportRepository)?
+  summaryBuilder;
   @override
   State<BusinessReportPanel> createState() => _BusinessReportPanelState();
 }
@@ -33,9 +57,18 @@ class _BusinessReportPanelState extends State<BusinessReportPanel> {
       widget.repository ??
       SupabaseBusinessReportRepository(Supabase.instance.client);
   late final _today = widget.today ?? VietnamTime.now();
-  late DateTime _start = DateTime(_today.year, _today.month);
-  late DateTime _end = DateTime(_today.year, _today.month + 1);
+  late DateTime _start =
+      widget.initialPeriod?.start ?? DateTime(_today.year, _today.month);
+  late DateTime _end = widget.initialPeriod == null
+      ? DateTime(_today.year, _today.month + 1)
+      : DateTime(
+          widget.initialPeriod!.end.year,
+          widget.initialPeriod!.end.month,
+          widget.initialPeriod!.end.day + 1,
+        );
   BusinessReport? _report;
+  BusinessReport? _filtered;
+  BusinessReport? get _visibleReport => _filtered ?? _report;
   String? _error;
   bool _loading = true, _exporting = false;
   int _generation = 0;
@@ -57,6 +90,7 @@ class _BusinessReportPanelState extends State<BusinessReportPanel> {
       _loading = true;
       _error = null;
       _report = null;
+      _filtered = null;
     });
     try {
       final report = await _repository.fetch(widget.customerId, _start, _end);
@@ -82,26 +116,38 @@ class _BusinessReportPanelState extends State<BusinessReportPanel> {
   }
 
   Future<void> _pick() async {
-    final selected = await showDateRangePicker(
-      context: context,
-      firstDate: DateTime(2020),
-      lastDate: DateTime(_today.year + 1, 1, 1),
-      initialDateRange: DateTimeRange(
-        start: _start,
-        end: _end.subtract(const Duration(days: 1)),
-      ),
-      helpText: BusinessReportStrings.period,
-      cancelText: BusinessReportStrings.cancel,
-      saveText: BusinessReportStrings.choose,
-      builder: (context, child) => Theme(
-        data: Theme.of(context).copyWith(
-          colorScheme: Theme.of(
-            context,
-          ).colorScheme.copyWith(primary: AppColors.accent),
-        ),
-        child: child!,
-      ),
+    final range = DateTimeRange(
+      start: _start,
+      end: DateTime(_end.year, _end.month, _end.day - 1),
     );
+    final firstDate = DateTime(2020);
+    final lastDate = DateTime(_today.year + 1, 1, 1);
+    final picker = widget.pickDateRange;
+    final selected = await (picker == null
+        ? showDateRangePicker(
+            context: context,
+            firstDate: firstDate,
+            lastDate: lastDate,
+            initialDateRange: range,
+            helpText: BusinessReportStrings.period,
+            cancelText: BusinessReportStrings.cancel,
+            saveText: BusinessReportStrings.choose,
+            builder: (context, child) => Theme(
+              data: Theme.of(context).copyWith(
+                colorScheme: Theme.of(
+                  context,
+                ).colorScheme.copyWith(primary: AppColors.accent),
+              ),
+              child: child!,
+            ),
+          )
+        : picker(
+            context,
+            range: range,
+            firstDate: firstDate,
+            lastDate: lastDate,
+            currentDate: _today,
+          ));
     if (!mounted || selected == null) return;
     final end = DateTime(
       selected.end.year,
@@ -129,22 +175,34 @@ class _BusinessReportPanelState extends State<BusinessReportPanel> {
   }
 
   Future<void> _chooseExport() async {
-    final report = _report;
+    final report = _visibleReport;
     if (report == null || _exporting || _loading) return;
-    final format = await showReportExportSheet(context, report);
+    final format = await showReportExportSheet(
+      context,
+      report,
+      controlColor: widget.controlColor,
+    );
     // A refresh or account change while the sheet is open invalidates its snapshot.
-    if (!mounted || format == null || !identical(report, _report)) return;
-    await _export(format);
+    if (!mounted || format == null || !identical(report, _visibleReport))
+      return;
+    await _export(format, report);
   }
 
-  Future<void> _export(BusinessReportFormat format) async {
-    final report = _report;
-    if (report == null || _exporting) return;
+  Future<void> _export(
+    BusinessReportFormat format,
+    BusinessReport report,
+  ) async {
+    if (_exporting) return;
     final box = context.findRenderObject()! as RenderBox;
     final origin = box.localToGlobal(Offset.zero) & box.size;
     setState(() => _exporting = true);
     try {
-      await shareBusinessReport(report, format, origin);
+      await shareBusinessReport(
+        report,
+        format,
+        origin,
+        portalLayout: widget.portalLayout,
+      );
     } catch (_) {
       if (mounted)
         ScaffoldMessenger.of(context).showSnackBar(
@@ -158,7 +216,7 @@ class _BusinessReportPanelState extends State<BusinessReportPanel> {
   @override
   Widget build(BuildContext context) => RefreshIndicator(
     onRefresh: _exporting ? () async {} : _load,
-    color: AppColors.accent,
+    color: widget.controlColor ?? AppColors.accent,
     child: ListView(
       physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.all(AppSpacing.screenH),
@@ -179,6 +237,7 @@ class _BusinessReportPanelState extends State<BusinessReportPanel> {
               : () => _shift(1),
           onRefresh: _load,
           showGuide: widget.showGuide,
+          controlColor: widget.controlColor,
         ),
         const SizedBox(height: AppSpacing.md),
         if (_loading)
@@ -209,15 +268,36 @@ class _BusinessReportPanelState extends State<BusinessReportPanel> {
               ],
             ),
           )
-        else if (_report != null)
+        else if (_report case final report?) ...[
+          if (widget.summaryBuilder case final summary?)
+            Padding(
+              padding: const EdgeInsets.only(bottom: AppSpacing.lg),
+              child: summary(context, report, _repository),
+            ),
+          if (!widget.portalLayout && widget.filterBuilder != null)
+            _buildFilters(context, report),
           BusinessReportContent(
-            key: ValueKey(_report!.generatedAt),
-            report: _report!,
+            key: ValueKey(report.generatedAt),
+            report: _visibleReport!,
             exporting: _exporting,
             onExport: _exporting ? null : _chooseExport,
             staffView: widget.staffView,
+            portalLayout: widget.portalLayout,
+            filters: widget.portalLayout && widget.filterBuilder != null
+                ? _buildFilters(context, report)
+                : null,
+            filtered: _filtered != null,
+            controlColor: widget.controlColor,
           ),
+        ],
       ],
     ),
+  );
+
+  Widget _buildFilters(BuildContext context, BusinessReport report) => Padding(
+    padding: const EdgeInsets.only(bottom: AppSpacing.lg),
+    child: widget.filterBuilder!(context, report, (value) {
+      if (identical(report, _report)) setState(() => _filtered = value);
+    }),
   );
 }

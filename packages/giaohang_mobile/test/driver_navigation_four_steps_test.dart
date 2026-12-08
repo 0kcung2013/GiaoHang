@@ -225,7 +225,7 @@ void main() {
               await tester.tap(find.byIcon(Icons.arrow_back_rounded));
               await tester.pump();
               view().onConfirmPickupArrival!();
-              await tester.pumpAndSettle();
+              await tester.pump(const Duration(milliseconds: 500));
               expect(view().order.status, 'picking_up');
               expect(
                 events,
@@ -237,7 +237,13 @@ void main() {
                     .join('\n'),
               );
               expect(view().order.pickupArrivedAt, now);
-              expect(view().driverLatitude, arrivedLatitude);
+              expect(view().simulationRunning, isTrue);
+              expect(view().routeCompleted, isFalse);
+              expect(view().driverLatitude, greaterThan(arrivedLatitude!));
+              await tester.pump(const Duration(seconds: 15));
+              expect(view().driverLatitude, closeTo(10.773, 1e-6));
+              expect(view().driverLongitude, closeTo(106.703, 1e-6));
+              expect(view().routeCompleted, isTrue);
               expect(view().simulationRunning, isFalse);
               expect(find.text('Đã lấy hàng'), findsOneWidget);
               view().onPrimaryAction!();
@@ -284,17 +290,28 @@ void main() {
               expect(view().simulationRunning, isFalse);
               expect(find.text('Gạt để bắt đầu giao'), findsNothing);
               await tester.pump(const Duration(seconds: 2));
-              expect(view().driverLatitude, arrivedLatitude);
+              expect(view().driverLatitude, closeTo(10.773, 1e-6));
               expect(
                 container.read(driverNavSessionsProvider)['order']?.status,
                 'delivering',
               );
               expect(view().onStartSimulation, isNotNull);
               view().onStartSimulation!();
-              await tester.pump(const Duration(seconds: 90));
+              await tester.pump(const Duration(seconds: 50));
+              expect(view().arrivedAtTarget, isTrue);
+              expect(view().routeCompleted, isFalse);
+              expect(view().simulationRunning, isTrue);
+              final deliveryArrivedLat = view().driverLatitude!;
+              await view().onPrepareDeliveryArrival!();
+              await tester.pump(const Duration(milliseconds: 500));
+              expect(view().simulationRunning, isTrue);
+              expect(view().driverLatitude, greaterThan(deliveryArrivedLat));
+              await tester.pump(const Duration(seconds: 15));
+              expect(view().driverLatitude, closeTo(10.776, 1e-6));
+              expect(view().driverLongitude, closeTo(106.701, 1e-6));
               expect(view().arrivedAtTarget, isTrue);
               expect(view().routeCompleted, isTrue);
-              await view().onPrepareDeliveryArrival!();
+              expect(view().simulationRunning, isFalse);
               view().onPrimaryAction!();
               await tester.pumpAndSettle();
               final deliveryConfirmation = DriverDeliveryConfirmationResult(
@@ -357,6 +374,108 @@ void main() {
       );
     }
   }
+
+  testWidgets(
+    'parent order update from assigned to picking_up keeps pickup simulation moving to target',
+    (tester) async {
+      final now = DateTime.now().toUtc();
+      final events = <String>[];
+      final orders = _Orders(events, false);
+      final sessions = DriverNavSessionsNotifier();
+      await sessions.hydrate();
+      final container = ProviderContainer(
+        overrides: [
+          customerOrderServiceProvider.overrideWithValue(orders),
+          driverNavSessionsProvider.overrideWith((ref) => sessions),
+          driverNavigationRoutingProvider.overrideWith((ref) => _Routing()),
+          driverNavigationTilesProvider.overrideWith(
+            (ref) => ReturnMapTestTiles(),
+          ),
+          driverPhysicalPositionProvider.overrideWith(
+            (ref) => const LatLng(10.771, 106.703),
+          ),
+          driverLocationModeProvider.overrideWith(
+            (ref) => DriverLocationMode.demoHcm,
+          ),
+          driverByUserIdProvider.overrideWith((ref, id) async => null),
+          currentPositionProvider.overrideWith((ref) async => null),
+          realtimeServiceProvider.overrideWithValue(_Location()),
+          locationIngestServiceProvider.overrideWithValue(_Location()),
+          driverCancellationRepositoryProvider.overrideWithValue(
+            DriverCancellationRepository(
+              invoke: (name, params) async => {
+                'pickup_arrived_at': now.toIso8601String(),
+              },
+            ),
+          ),
+        ],
+      );
+      addTearDown(() async {
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pump(const Duration(milliseconds: 1));
+        container.dispose();
+      });
+      final initialOrder = OrderModel(
+        id: 'order-live',
+        customerId: 'customer',
+        driverId: 'driver',
+        status: 'assigned',
+        pickupAddress: 'Điểm lấy',
+        pickupLat: 10.773,
+        pickupLng: 106.703,
+        deliveryAddress: 'Điểm giao',
+        deliveryLat: 10.776,
+        deliveryLng: 106.701,
+        createdAt: now,
+        updatedAt: now,
+        trackingCode: 'GH-LIVE',
+        deliveryFee: 30000,
+        serviceType: 'standard',
+        paymentMethod: 'cash',
+      );
+      Widget buildScreen(OrderModel order) => UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp(home: DriverNavigationScreen(order: order)),
+      );
+      DriverNavigationView view() => tester.widget<DriverNavigationView>(
+        find.byType(DriverNavigationView),
+      );
+      await tester.pumpWidget(buildScreen(initialOrder));
+      for (
+        var tick = 0;
+        tick < 20 && view().onStartSimulation == null;
+        tick++
+      ) {
+        await tester.pump(const Duration(milliseconds: 10));
+      }
+      view().onStartSimulation!();
+      await tester.pump(const Duration(seconds: 20));
+      expect(view().arrivedAtTarget, isTrue);
+      expect(view().routeCompleted, isFalse);
+      expect(view().simulationRunning, isTrue);
+      final beforeConfirmLat = view().driverLatitude!;
+
+      view().onConfirmPickupArrival!();
+      await tester.pump(const Duration(milliseconds: 250));
+      await tester.pumpWidget(
+        buildScreen(initialOrder.copyWith(status: 'picking_up')),
+      );
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(view().order.status, 'picking_up');
+      expect(view().order.pickupArrivedAt, now);
+      expect(view().simulationRunning, isTrue);
+      expect(view().driverLatitude, greaterThan(beforeConfirmLat));
+
+      await tester.pump(const Duration(seconds: 15));
+      expect(view().driverLatitude, closeTo(10.773, 1e-6));
+      expect(view().driverLongitude, closeTo(106.703, 1e-6));
+      expect(view().routeCompleted, isTrue);
+      expect(view().simulationRunning, isFalse);
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump(const Duration(milliseconds: 1));
+      expect(tester.takeException(), isNull);
+    },
+  );
 }
 
 Map<String, dynamic> _leg(LatLng start, LatLng end) {

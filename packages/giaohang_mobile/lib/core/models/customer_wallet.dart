@@ -56,6 +56,7 @@ class CustomerWalletTransaction {
     'delivery_fee_payment' =>
       paymentState == 'reserved' ? 'Phí giao đang giữ' : 'Thanh toán phí giao',
     'delivery_fee_refund' => 'Hoàn phí giao hàng',
+    'payos_topup' => 'Nạp ví qua payOS',
     _ => 'Giao dịch COD',
   };
 }

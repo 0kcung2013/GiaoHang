@@ -25,7 +25,7 @@ class UnauthorizedScreen extends StatelessWidget {
                 style: AppTextStyles.headingMedium,
               ),
               const SizedBox(height: AppSpacing.sm),
-              const Text('Khu vực này chỉ dành cho Support và Admin.'),
+              const Text('Tài khoản này không có quyền vào khu vực đã chọn.'),
               const SizedBox(height: AppSpacing.xl),
               FilledButton.tonal(
                 onPressed: () => Supabase.instance.client.auth.signOut(),

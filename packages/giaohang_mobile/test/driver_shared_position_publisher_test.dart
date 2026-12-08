@@ -225,6 +225,65 @@ void main() {
     },
   );
   test(
+    'forced sync still runs monotonically when a newer tick arrives during network wait',
+    () async {
+      final wire = _Wire();
+      final firstNetwork = Completer<void>();
+      wire.gate = firstNetwork;
+      final c = _container(wire);
+      final keep = [
+        c.listen(driverPhysicalPositionProvider, (_, _) {}),
+        c.listen(driverArrivalFixProvider, (_, _) {}),
+      ];
+      await c.read(driverOrdersProvider('driver').future);
+      c.read(driverLocationModeProvider.notifier).state =
+          DriverLocationMode.demoCurrentPosition;
+      final publisher = c.read(driverPositionPublisherProvider);
+      final t0 = DateTime.now();
+      DriverArrivalFix simFix(LatLng p, DateTime t) => DriverArrivalFix(
+        position: p,
+        capturedAt: t,
+        accuracy: 0,
+        mode: DriverLocationMode.demoCurrentPosition,
+        simulated: true,
+      );
+      final first = publisher.publish(
+        driverUserId: 'driver',
+        orderId: 'A',
+        fix: simFix(const LatLng(10.7895, 106.71), t0),
+      );
+      await Future<void>.delayed(Duration.zero);
+      final forced = publisher.publish(
+        driverUserId: 'driver',
+        orderId: 'A',
+        force: true,
+        fix: simFix(
+          const LatLng(10.7896, 106.71),
+          t0.add(const Duration(milliseconds: 100)),
+        ),
+      );
+      final nextTick = publisher.publish(
+        driverUserId: 'driver',
+        orderId: 'A',
+        fix: simFix(
+          const LatLng(10.7898, 106.71),
+          t0.add(const Duration(milliseconds: 250)),
+        ),
+      );
+      firstNetwork.complete();
+      await Future.wait([first, forced, nextTick]);
+      expect(wire.forcedIngests, contains(const LatLng(10.7898, 106.71)));
+      expect(
+        wire.broadcasts.every((r) => r.$2 == const LatLng(10.7898, 106.71)),
+        isTrue,
+      );
+      for (final sub in keep) {
+        sub.close();
+      }
+      c.dispose();
+    },
+  );
+  test(
     'a stopped demo for B cannot publish over the chosen redelivery A',
     () async {
       final wire = _Wire();
@@ -316,6 +375,7 @@ class _Gps extends LocationService {
 
 class _Wire implements LocationIngestService, RealtimeService {
   final ingests = <(String?, LatLng)>[];
+  final forcedIngests = <LatLng>[];
   final broadcasts = <(String, LatLng, DateTime?)>[];
   Completer<void>? gate;
   @override
@@ -335,7 +395,9 @@ class _Wire implements LocationIngestService, RealtimeService {
     LocationIngestCoordinateSpace coordinateSpace =
         LocationIngestCoordinateSpace.rawGps,
   }) async {
-    ingests.add((orderId, LatLng(lat, lng)));
+    final point = LatLng(lat, lng);
+    ingests.add((orderId, point));
+    if (force) forcedIngests.add(point);
     if (ingests.length == 1 && gate != null) await gate!.future;
   }
 

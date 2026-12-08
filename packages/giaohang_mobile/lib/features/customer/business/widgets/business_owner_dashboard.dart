@@ -6,11 +6,17 @@ import 'package:go_router/go_router.dart';
 
 import '../../screens/dashboard/dashboard_strings.dart';
 import '../business_activity_screen.dart';
+import '../business_overview_providers.dart';
 import '../business_repository.dart';
 import '../business_strings.dart';
 import '../business_workspace_screen.dart';
+import '../models/business_overview.dart';
+import 'business_attention_card.dart';
+import 'business_employee_widgets.dart';
+import 'business_overview_hero.dart';
 import 'business_ui.dart';
-import 'business_today_orders_card.dart';
+import 'business_week_chart.dart';
+import 'business_workspace_links.dart';
 
 final businessDashboardOrderCountProvider = FutureProvider.autoDispose
     .family<int, ({String ownerId, DateTime day})>((ref, query) {
@@ -54,18 +60,33 @@ class _BusinessOverview extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final query = (
-      ownerId: workspace.ownerId!,
-      day: VietnamTime.dateOnly(VietnamTime.now()),
-    );
+    final ownerId = workspace.ownerId!;
+    final today = businessToday();
+    final query = (ownerId: ownerId, day: today);
     final count = ref.watch(businessDashboardOrderCountProvider(query));
-    final employees = workspace.members
-        .where((member) => member.status == 'active' && member.memberId != null)
-        .take(3)
-        .toList();
+    final overview = ref.watch(businessOverviewProvider(ownerId));
+    final wallet = ref.watch(businessWalletSummaryProvider);
+    final stats = overview.valueOrNull;
+    final employees =
+        workspace.members
+            .where(
+              (member) => member.status == 'active' && member.memberId != null,
+            )
+            .toList()
+          ..sort(
+            (a, b) => (stats?.byCreator[b.memberId]?.month ?? 0).compareTo(
+              stats?.byCreator[a.memberId]?.month ?? 0,
+            ),
+          );
+    final pendingInvites = workspace.members
+        .where((member) => member.status == 'pending')
+        .length;
 
-    void refresh() =>
-        ref.invalidate(businessDashboardOrderCountProvider(query));
+    void refresh() {
+      ref.invalidate(businessDashboardOrderCountProvider(query));
+      ref.invalidate(businessOverviewProvider(ownerId));
+      ref.invalidate(businessWalletSummaryProvider);
+    }
 
     Future<void> open(Widget screen) async {
       await Navigator.of(
@@ -87,9 +108,47 @@ class _BusinessOverview extends ConsumerWidget {
       ),
     );
 
+    final lowWallet =
+        (wallet.valueOrNull?.availableBalance ??
+            BusinessOverview.lowWalletThreshold) <
+        BusinessOverview.lowWalletThreshold;
+    final attention = [
+      if (pendingInvites > 0)
+        BusinessAttentionItem(
+          icon: Icons.mark_email_unread_outlined,
+          message: BusinessText.pendingInvitations(pendingInvites),
+          onTap: () => open(const BusinessWorkspaceScreen()),
+        ),
+      if ((stats?.cancelledToday ?? 0) > 0)
+        BusinessAttentionItem(
+          icon: Icons.cancel_outlined,
+          message: BusinessText.cancelledToday(stats!.cancelledToday),
+          onTap: () => openOrders(todayOnly: true),
+        ),
+      if (lowWallet)
+        BusinessAttentionItem(
+          icon: Icons.account_balance_wallet_outlined,
+          message: BusinessText.lowWallet,
+          onTap: () => open(businessWalletScreen()),
+        ),
+    ];
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        BusinessOverviewHero(
+          todayCount: count,
+          overview: overview,
+          wallet: wallet,
+          onOpenToday: () => openOrders(todayOnly: true),
+          onRefresh: refresh,
+          onOpenWallet: () => open(businessWalletScreen()),
+        ),
+        if (attention.isNotEmpty) ...[
+          const SizedBox(height: AppSpacing.xl2),
+          BusinessAttentionCard(items: attention),
+        ],
+        const SizedBox(height: AppSpacing.xl2),
         Text(BusinessText.employeeActivity, style: AppTextStyles.headingMedium),
         const SizedBox(height: AppSpacing.md),
         BusinessSurface(
@@ -101,10 +160,15 @@ class _BusinessOverview extends ConsumerWidget {
                   message: BusinessText.noActiveEmployees,
                   icon: Icons.group_outlined,
                 ),
-              for (final employee in employees) ...[
-                BusinessNavigationTile(
-                  title: employee.email,
-                  icon: Icons.person_outline_rounded,
+              for (final employee in employees.take(3)) ...[
+                BusinessEmployeeTile(
+                  email: employee.email,
+                  today: stats == null
+                      ? null
+                      : stats.byCreator[employee.memberId]?.today ?? 0,
+                  month: stats == null
+                      ? null
+                      : stats.byCreator[employee.memberId]?.month ?? 0,
                   onTap: () => openOrders(actorId: employee.memberId),
                 ),
                 const Divider(height: 1, color: AppColors.border),
@@ -112,42 +176,26 @@ class _BusinessOverview extends ConsumerWidget {
               BusinessNavigationTile(
                 title: BusinessText.manageEmployees,
                 icon: Icons.group_outlined,
+                art: BusinessRoomArt.people,
+                subtitle: BusinessText.activeCount(employees.length),
                 onTap: () => open(const BusinessWorkspaceScreen()),
               ),
             ],
           ),
         ),
         const SizedBox(height: AppSpacing.xl2),
-        BusinessTodayOrdersCard(
-          count: count,
-          onOpen: () => openOrders(todayOnly: true),
-          onRefresh: refresh,
-        ),
-        const SizedBox(height: AppSpacing.lg),
-        BusinessSurface(
-          child: Column(
-            children: [
-              BusinessNavigationTile(
-                title: BusinessText.orders,
-                icon: Icons.inventory_2_outlined,
-                onTap: openOrders,
-              ),
-              const Divider(height: 1, color: AppColors.border),
-              BusinessNavigationTile(
-                title: BusinessText.transactions,
-                icon: Icons.account_balance_wallet_outlined,
-                onTap: () => open(
-                  BusinessActivityScreen(
-                    workspace: workspace,
-                    kind: 'transactions',
-                    title: BusinessText.transactions,
-                    todayOnly: true,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
+        if (stats != null) ...[
+          BusinessWeekChart(week: stats.week, today: today),
+          if (stats.truncated)
+            const BusinessOverviewNotice(message: BusinessText.truncatedNotice),
+          const SizedBox(height: AppSpacing.xl2),
+        ] else if (overview.hasError) ...[
+          const BusinessOverviewNotice(message: BusinessText.loadError),
+          const SizedBox(height: AppSpacing.xl2),
+        ],
+        Text(BusinessText.shortcuts, style: AppTextStyles.headingMedium),
+        const SizedBox(height: AppSpacing.md),
+        BusinessWorkspaceLinks(workspace: workspace, onOpen: open),
         const SizedBox(height: AppSpacing.xl2),
         FilledButton.icon(
           onPressed: () async {

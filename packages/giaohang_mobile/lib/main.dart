@@ -16,7 +16,10 @@ import 'core/mobile_app_role.dart';
 import 'features/driver/screens/widgets/driver_stitch_theme.dart';
 import 'features/notifications/widgets/in_app_notification_host.dart';
 
-Future<void> runMobileApp(MobileAppRole role) async {
+Future<void> runMobileApp(
+  MobileAppRole role, {
+  CustomerBusinessPortal Function(SupabaseClient)? buildBusinessPortal,
+}) async {
   WidgetsFlutterBinding.ensureInitialized();
   // `flutter_foreground_task` dùng dart:isolate nên không chạy được trên Web.
   // Chỉ Android/iOS mới cần foreground location service.
@@ -49,6 +52,9 @@ Future<void> runMobileApp(MobileAppRole role) async {
   final user = Supabase.instance.client.auth.currentUser;
   final initialLocation = user == null ? '/login' : '/';
   final driverLocationMode = await DriverLocationModeStore().load();
+  final customerBusinessPortal = kIsWeb && role == MobileAppRole.customer
+      ? buildBusinessPortal?.call(Supabase.instance.client)
+      : null;
 
   runApp(
     ProviderScope(
@@ -61,8 +67,11 @@ Future<void> runMobileApp(MobileAppRole role) async {
           enabled: kIsWeb,
           defaultDevice: Devices.android.samsungGalaxyS20,
           backgroundColor: AppColors.border,
-          builder: (_) =>
-              DeliveryApp(initialLocation: initialLocation, role: role),
+          builder: (_) => DeliveryApp(
+            initialLocation: initialLocation,
+            role: role,
+            customerBusinessPortal: customerBusinessPortal,
+          ),
         ),
       ),
     ),
@@ -76,12 +85,14 @@ class DeliveryApp extends StatefulWidget {
   final String initialLocation;
   final DeliveryRouterFactory? routerFactory;
   final MobileAppRole role;
+  final CustomerBusinessPortal? customerBusinessPortal;
 
   const DeliveryApp({
     super.key,
     required this.initialLocation,
     this.routerFactory,
     this.role = MobileAppRole.customer,
+    this.customerBusinessPortal,
   });
 
   @override
@@ -99,6 +110,7 @@ class _DeliveryAppState extends State<DeliveryApp> {
         createRouter(
           initialLocation: widget.initialLocation,
           role: widget.role,
+          customerBusinessPortal: widget.customerBusinessPortal,
         );
   }
 

@@ -6,7 +6,10 @@ import '../business_report_strings.dart';
 import '../utils/report_format.dart';
 import 'business_report_export.dart';
 
-Future<Uint8List> businessReportPdf(BusinessReport report) async {
+Future<Uint8List> businessReportPdf(
+  BusinessReport report, {
+  bool portalLayout = false,
+}) async {
   final fonts = await Future.wait([
     rootBundle.load(
       'packages/giaohang_reporting/assets/fonts/Roboto-Regular.ttf',
@@ -74,9 +77,17 @@ Future<Uint8List> businessReportPdf(BusinessReport report) async {
         for (final metric in [
           (BusinessReportStrings.deliveredCod, report.deliveredCod),
           (BusinessReportStrings.codCredits, report.walletCodCredits),
-          (BusinessReportStrings.senderCharges, report.senderCharges),
+          (
+            portalLayout
+                ? BusinessReportStrings.netShippingExpense
+                : BusinessReportStrings.senderCharges,
+            report.senderCharges,
+          ),
           (BusinessReportStrings.recipientCharges, report.recipientCharges),
-          (BusinessReportStrings.refunds, report.walletRefunds),
+          if (portalLayout)
+            ...reportPaymentTotals(report)
+          else
+            (BusinessReportStrings.refunds, report.walletRefunds),
         ])
           pw.Text(
             '${metric.$1}: ${metric.$2} VND',
@@ -84,7 +95,9 @@ Future<Uint8List> businessReportPdf(BusinessReport report) async {
           ),
         pw.SizedBox(height: 10),
         pw.Text(
-          BusinessReportStrings.dateBasis,
+          portalLayout
+              ? BusinessReportStrings.reconciliationBasis
+              : BusinessReportStrings.dateBasis,
           style: const pw.TextStyle(fontSize: 9),
         ),
         pw.Text(

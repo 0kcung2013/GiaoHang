@@ -54,6 +54,10 @@ Future<void> prepareUtrafficCaptureFonts() async {
           });
         }
         if (bytes.containsKey(key)) return bytes[key];
+        final bundled = File('build/unit_test_assets/$key');
+        if (bundled.existsSync()) {
+          return ByteData.sublistView(await bundled.readAsBytes());
+        }
         const mobilePrefix = 'packages/giaohang_mobile/';
         final file = File(
           key.startsWith(mobilePrefix)

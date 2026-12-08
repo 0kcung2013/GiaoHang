@@ -7,6 +7,7 @@ import '../screens/account/providers/customer_account_providers.dart';
 import 'business_repository.dart';
 import 'business_strings.dart';
 import 'widgets/business_members.dart';
+import 'widgets/business_ui.dart';
 
 class EmployeeInvitationScreen extends ConsumerStatefulWidget {
   const EmployeeInvitationScreen({super.key});
@@ -90,11 +91,21 @@ class _EmployeeInvitationScreenState
                   physics: const AlwaysScrollableScrollPhysics(),
                   padding: const EdgeInsets.all(AppSpacing.screenH),
                   children: [
-                    const SizedBox(height: AppSpacing.xl3),
-                    const Icon(
-                      Icons.mark_email_unread_outlined,
-                      size: 56,
-                      color: AppColors.accent,
+                    const SizedBox(height: AppSpacing.xl2),
+                    Center(
+                      child: Container(
+                        width: 72,
+                        height: 72,
+                        decoration: const BoxDecoration(
+                          color: AppColors.accentLight,
+                          shape: BoxShape.circle,
+                        ),
+                        child: const Icon(
+                          Icons.mark_email_unread_outlined,
+                          size: 36,
+                          color: AppColors.accent,
+                        ),
+                      ),
                     ),
                     const SizedBox(height: AppSpacing.xl),
                     Text(
@@ -107,7 +118,9 @@ class _EmployeeInvitationScreenState
                     const SizedBox(height: AppSpacing.sm),
                     Text(
                       BusinessText.waitingHint,
-                      style: AppTextStyles.bodyMedium,
+                      style: AppTextStyles.bodyMedium.copyWith(
+                        color: AppColors.textSecondary,
+                      ),
                       textAlign: TextAlign.center,
                     ),
                     if (profile.valueOrNull != null)
@@ -115,18 +128,40 @@ class _EmployeeInvitationScreenState
                         padding: const EdgeInsets.symmetric(
                           vertical: AppSpacing.lg,
                         ),
-                        child: SelectableText(
-                          profile.valueOrNull!.email,
-                          style: AppTextStyles.labelMedium,
-                          textAlign: TextAlign.center,
+                        child: BusinessSurface(
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: AppSpacing.lg,
+                              vertical: AppSpacing.md,
+                            ),
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                const Icon(
+                                  Icons.alternate_email_rounded,
+                                  size: 18,
+                                  color: AppColors.textSecondary,
+                                ),
+                                const SizedBox(width: AppSpacing.sm),
+                                Flexible(
+                                  child: SelectableText(
+                                    profile.valueOrNull!.email,
+                                    style: AppTextStyles.labelMedium,
+                                    textAlign: TextAlign.center,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
                         ),
                       ),
                     const SizedBox(height: AppSpacing.xl),
                     workspace.when(
-                      loading: () => const LinearProgressIndicator(
-                        color: AppColors.accent,
+                      loading: () => const BusinessLoading(),
+                      error: (_, _) => BusinessStatePanel(
+                        message: BusinessText.loadError,
+                        onRetry: () => run(reload),
                       ),
-                      error: (_, _) => const Text(BusinessText.loadError),
                       data: (value) => BusinessMembers(
                         workspace: value,
                         busy: busy,

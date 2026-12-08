@@ -66,4 +66,43 @@ abstract final class BusinessText {
   static const revokeHint =
       'Nhân viên sẽ không thể tạo đơn mới bằng ví doanh nghiệp. Đơn và giao dịch đã phát sinh vẫn được lưu để đối chứng.';
   static const invalidEmail = 'Nhập email hợp lệ';
+
+  // Tổng quan chủ doanh nghiệp
+  static const overview = 'Tổng quan';
+  static const monthOrders = 'Tháng này';
+  static const inProgress = 'Đang xử lý';
+  static const walletShort = 'Ví chính';
+  static const unavailable = '—';
+  static const last7Days = '7 ngày gần nhất';
+  static const last7DaysHint = 'Số đơn doanh nghiệp tạo mỗi ngày';
+  static const attention = 'Cần xử lý';
+  static const shortcuts = 'Lối tắt';
+  static const lowWallet = 'Số dư ví chính thấp, cần nạp thêm để tạo đơn';
+  static const truncatedNotice =
+      'Số liệu dựa trên 1.000 đơn gần nhất, có thể chưa đủ tháng này.';
+  static const viewOrders = 'Xem đơn';
+  static const tapToView = 'Chạm để xem';
+  static String pendingInvitations(int count) =>
+      '$count lời mời đang chờ nhân viên chấp nhận';
+  static String cancelledToday(int count) => '$count đơn bị hủy hôm nay';
+  static String ordersToday(int count) => '$count đơn hôm nay';
+  static String ordersMonth(int count) => '$count đơn tháng này';
+  static String chartSemantics(String values) =>
+      'Số đơn 7 ngày gần nhất: $values';
+
+  // Quản lý nhân viên
+  static const searchEmployees = 'Tìm nhân viên theo email';
+  static const activeSection = 'Đang hoạt động';
+  static const pendingSection = 'Lời mời đang chờ';
+  static const noSearchResult = 'Không có nhân viên phù hợp';
+  static String activeCount(int count) => '$count đang hoạt động';
+  static String pendingCount(int count) => '$count chờ chấp nhận';
+
+  // Danh sách đơn / dòng tiền
+  static const searchTracking = 'Tìm theo mã vận đơn';
+  static const statusAll = 'Tất cả';
+  static const statusDone = 'Đã giao';
+  static const statusCancelled = 'Đã hủy';
+  static const filterLoadedHint = 'Lọc trong các đơn đã tải';
+  static const noMatch = 'Không có đơn phù hợp bộ lọc';
 }

@@ -111,26 +111,29 @@ Future<void> showBusinessRecord(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    for (final field in fields.entries)
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: AppSpacing.md),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              field.key,
-                              style: AppTextStyles.bodySmall.copyWith(
-                                color: AppColors.textSecondary,
-                              ),
-                            ),
-                            const SizedBox(height: AppSpacing.xs),
-                            SelectableText(
-                              field.value,
-                              style: AppTextStyles.labelMedium,
-                            ),
-                          ],
+                    for (final (index, field) in fields.entries.indexed) ...[
+                      if (index > 0)
+                        const Divider(
+                          height: AppSpacing.xl,
+                          color: AppColors.border,
                         ),
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            field.key,
+                            style: AppTextStyles.bodySmall.copyWith(
+                              color: AppColors.textSecondary,
+                            ),
+                          ),
+                          const SizedBox(height: AppSpacing.xs),
+                          SelectableText(
+                            field.value,
+                            style: AppTextStyles.labelMedium,
+                          ),
+                        ],
                       ),
+                    ],
                   ],
                 ),
               ),

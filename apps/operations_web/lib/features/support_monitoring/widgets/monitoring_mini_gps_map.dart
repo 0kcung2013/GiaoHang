@@ -15,12 +15,14 @@ class MonitoringMiniGpsMap extends StatelessWidget {
     required this.order,
     this.tileProvider,
     this.now,
+    this.onOpenJourneyReplay,
     super.key,
   });
 
   final RiskOrderSummary order;
   final TileProvider? tileProvider;
   final DateTime? now;
+  final VoidCallback? onOpenJourneyReplay;
 
   static const _gpsLossThreshold = Duration(minutes: 10);
 
@@ -143,44 +145,78 @@ class MonitoringMiniGpsMap extends StatelessWidget {
               color: SupportWorkColors.panel,
               border: Border(top: BorderSide(color: SupportWorkColors.border)),
             ),
-            child: Row(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Icon(
-                  CupertinoIcons.location_north,
-                  size: 13.5,
-                  color: gpsOverdue
-                      ? SupportWorkColors.error
-                      : SupportWorkColors.cyan,
-                ),
-                const SizedBox(width: 6),
-                Text(
-                  'GPS cuối',
-                  style: SupportWorkText.sans(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                    color: SupportWorkColors.textSecondary,
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    lastGpsAt == null
-                        ? 'Chưa có mẫu GPS'
-                        : '${SupportOrderUi.formatDateTime(lastGpsAt.toLocal())}${elapsed != null && elapsed.inMinutes >= 1 ? ' · ${_shortAgo(elapsed)}' : ''}',
-                    textAlign: TextAlign.right,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: SupportWorkText.mono(
-                      fontSize: 11.5,
-                      fontWeight: FontWeight.w600,
+                Row(
+                  children: [
+                    Icon(
+                      CupertinoIcons.location_north,
+                      size: 13.5,
                       color: gpsOverdue
                           ? SupportWorkColors.error
-                          : lastGpsAt == null
-                          ? SupportWorkColors.textMuted
-                          : SupportWorkColors.text,
+                          : SupportWorkColors.cyan,
                     ),
-                  ),
+                    const SizedBox(width: 6),
+                    Text(
+                      'GPS cuối',
+                      style: SupportWorkText.sans(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: SupportWorkColors.textSecondary,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        lastGpsAt == null
+                            ? 'Chưa có mẫu GPS'
+                            : '${SupportOrderUi.formatDateTime(lastGpsAt.toLocal())}${elapsed != null && elapsed.inMinutes >= 1 ? ' · ${_shortAgo(elapsed)}' : ''}',
+                        textAlign: TextAlign.right,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: SupportWorkText.mono(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w600,
+                          color: gpsOverdue
+                              ? SupportWorkColors.error
+                              : lastGpsAt == null
+                              ? SupportWorkColors.textMuted
+                              : SupportWorkColors.text,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
+                if (onOpenJourneyReplay != null) ...[
+                  const SizedBox(height: 8),
+                  OutlinedButton.icon(
+                    key: const Key('monitoring-open-journey-replay'),
+                    onPressed: onOpenJourneyReplay,
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: SupportWorkColors.cyan,
+                      backgroundColor: SupportWorkColors.cyanSoft,
+                      side: const BorderSide(color: SupportWorkColors.cyanBorder),
+                      minimumSize: const Size(double.infinity, 32),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 4,
+                      ),
+                      shape: const RoundedRectangleBorder(
+                        borderRadius: SupportWorkRadius.controlBorder,
+                      ),
+                      textStyle: SupportWorkText.sans(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    icon: const Icon(
+                      CupertinoIcons.play_circle_fill,
+                      size: 14,
+                    ),
+                    label: const Text('Phát lại hành trình GPS 14 ngày'),
+                  ),
+                ],
               ],
             ),
           ),

@@ -153,6 +153,41 @@ class SupportTicketActions extends StatelessWidget {
                     : SupportTicketStrings.resumeWork,
               ),
             ),
+          if (ticket.isMonitoring && canConvert)
+            OutlinedButton.icon(
+              key: const Key('work-monitoring-convert-risk'),
+              onPressed: busy ? null : onConvert,
+              style: ButtonStyle(
+                foregroundColor: WidgetStateProperty.all(
+                  SupportWorkColors.error,
+                ),
+                backgroundColor: WidgetStateProperty.all(
+                  SupportWorkColors.errorSoft,
+                ),
+                side: supportWorkFocusSide(SupportWorkColors.errorBorder),
+                minimumSize: WidgetStateProperty.all(const Size(0, 34)),
+                padding: WidgetStateProperty.all(
+                  const EdgeInsets.symmetric(horizontal: 10),
+                ),
+                shape: WidgetStateProperty.all(
+                  const RoundedRectangleBorder(
+                    borderRadius: SupportWorkRadius.controlBorder,
+                  ),
+                ),
+                textStyle: WidgetStateProperty.all(
+                  SupportWorkText.sans(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+              icon: const Icon(
+                CupertinoIcons.exclamationmark_shield,
+                size: 14,
+                color: SupportWorkColors.error,
+              ),
+              label: const Text('Chuyển sự cố'),
+            ),
           if (canFinish)
             OutlinedButton.icon(
               key: const Key('work-primary-finish'),

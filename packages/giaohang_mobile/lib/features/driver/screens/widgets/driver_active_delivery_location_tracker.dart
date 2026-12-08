@@ -284,6 +284,7 @@ class _DriverActiveDeliveryLocationTrackerState
           driverProfileId: request.driverProfileId,
           orderId: request.order.id,
           speedKmh: speedKmh,
+          force: reachedEnd,
           fix: DriverArrivalFix(
             position: position,
             capturedAt: DateTime.now(),

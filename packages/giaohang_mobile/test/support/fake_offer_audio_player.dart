@@ -2,7 +2,9 @@ import 'dart:async';
 import 'package:audioplayers/audioplayers.dart';
 
 class FakeOfferAudioPlayer implements AudioPlayer {
+  int prepares = 0;
   int plays = 0;
+  int stops = 0;
   bool playing = false;
   bool disposed = false;
   @override
@@ -22,6 +24,19 @@ class FakeOfferAudioPlayer implements AudioPlayer {
   }
 
   @override
+  Future<void> setSource(Source source, {String? mimeType}) async {
+    this.source = source;
+    prepares++;
+  }
+
+  @override
+  Future<void> resume() async {
+    if (failPlayback) throw StateError('Audio unavailable');
+    plays++;
+    playing = true;
+  }
+
+  @override
   Future<void> play(
     Source source, {
     double? volume,
@@ -30,14 +45,15 @@ class FakeOfferAudioPlayer implements AudioPlayer {
     Duration? position,
     PlayerMode? mode,
   }) async {
-    if (failPlayback) throw StateError('Audio unavailable');
-    this.source = source;
-    plays++;
-    playing = true;
+    await setSource(source);
+    await resume();
   }
 
   @override
-  Future<void> stop() async => playing = false;
+  Future<void> stop() async {
+    stops++;
+    playing = false;
+  }
 
   @override
   Future<void> dispose() async {

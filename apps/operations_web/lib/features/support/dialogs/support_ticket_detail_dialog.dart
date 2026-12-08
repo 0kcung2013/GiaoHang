@@ -40,6 +40,8 @@ class SupportTicketDetailDialog extends StatefulWidget {
     this.workQueue = false,
     this.defaultShowContext = false,
     this.desktopSplitBreakpoint = 760.0,
+    this.onOpenJourneyReplay,
+    this.onSelectLinkedTicket,
     this.onChanged,
     this.onClose,
     super.key,
@@ -55,6 +57,8 @@ class SupportTicketDetailDialog extends StatefulWidget {
   final bool workQueue;
   final bool defaultShowContext;
   final double desktopSplitBreakpoint;
+  final ValueChanged<String>? onOpenJourneyReplay;
+  final ValueChanged<String>? onSelectLinkedTicket;
   final VoidCallback? onChanged;
   final VoidCallback? onClose;
 
@@ -561,6 +565,7 @@ class _SupportTicketDetailDialogState extends State<SupportTicketDetailDialog> {
                       messages: _chatMessages,
                       currentUserId: widget.currentUserId,
                       workQueue: widget.workQueue,
+                      monitoring: ticket.isMonitoring,
                       claimOnReply: claimOnReply,
                       busy: widget.workQueue && _busy,
                       canReply:
@@ -586,6 +591,18 @@ class _SupportTicketDetailDialogState extends State<SupportTicketDetailDialog> {
                 onCheckCompletion: _completionRepository == null
                     ? null
                     : _checkCompletion,
+                onOrderChanged: (_) => unawaited(_checkCompletion()),
+                onOpenJourneyReplay: widget.onOpenJourneyReplay,
+                onSelectLinkedTicket: widget.onSelectLinkedTicket,
+                canConvertToRisk:
+                    widget.repository is SupportTicketRiskRepository &&
+                    _assignedToMe &&
+                    !ticket.status.isClosed &&
+                    ticket.riskReportId == null,
+                onConvertToRisk:
+                    widget.repository is SupportTicketRiskRepository
+                    ? () => _convertToRisk(context)
+                    : null,
                 showOrderContext:
                     orderContextRepository != null ||
                     repository is SupabaseSupportTicketRepository,

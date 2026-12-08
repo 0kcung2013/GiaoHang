@@ -15,19 +15,36 @@ void main() {
     expect(wav.lengthInBytes, 44 + 44100 * 2 * 3);
   });
   test(
-    'loops the bundled sound once per active offer and stops cleanly',
+    'warmUp preloads once and loops via resume across offers without redundant stops',
     () async {
       final player = FakeOfferAudioPlayer();
       final sound = DriverOfferSound(playerFactory: () => player);
-      await sound.start();
-      await sound.start();
-      expect(player.plays, 1);
+      await sound.warmUp();
+      expect(player.prepares, 1);
+      expect(player.plays, 0);
+      expect(player.playing, isFalse);
       expect(player.releaseMode, ReleaseMode.loop);
       expect((player.source as AssetSource).path, DriverOfferSound.assetName);
+
+      // Stopping while idle must not enqueue redundant native stop calls.
       await sound.stop();
-      expect(player.playing, isFalse);
+      expect(player.stops, 0);
+
       await sound.start();
+      await sound.start();
+      expect(player.prepares, 1);
+      expect(player.plays, 1);
+      expect(player.playing, isTrue);
+
+      await sound.stop();
+      expect(player.stops, 1);
+      expect(player.playing, isFalse);
+
+      await sound.start();
+      expect(player.prepares, 1);
       expect(player.plays, 2);
+      expect(player.playing, isTrue);
+
       await sound.dispose();
       await sound.start();
       expect(player.disposed, isTrue);

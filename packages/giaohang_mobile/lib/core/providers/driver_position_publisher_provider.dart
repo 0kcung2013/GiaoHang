@@ -143,23 +143,25 @@ class DriverPositionPublisher {
           o.id,
     };
     final send = _pending.then((_) async {
-      if (ref
-              .read(driverArrivalFixProvider)
-              ?.capturedAt
-              .isAfter(fix.capturedAt) ??
-          false) {
+      final latest = ref.read(driverArrivalFixProvider);
+      final superseded = latest?.capturedAt.isAfter(fix.capturedAt) ?? false;
+      if (!force && superseded) {
         return;
       }
+      final outgoing =
+          force && superseded && latest != null && latest.mode == mode
+          ? latest
+          : fix;
       await ref
           .read(locationIngestServiceProvider)
           .ingest(
             driverProfileId: driverProfileId,
             driverUserId: driverUserId,
             orderId: primaryId,
-            lat: fix.position.latitude,
-            lng: fix.position.longitude,
-            accuracy: fix.accuracy,
-            capturedAt: fix.capturedAt,
+            lat: outgoing.position.latitude,
+            lng: outgoing.position.longitude,
+            accuracy: outgoing.accuracy,
+            capturedAt: outgoing.capturedAt,
             speed: speedKmh == null ? null : speedKmh / 3.6,
             prioritySync: true,
             force: force,
@@ -168,7 +170,7 @@ class DriverPositionPublisher {
       if (ref
               .read(driverArrivalFixProvider)
               ?.capturedAt
-              .isAfter(fix.capturedAt) ??
+              .isAfter(outgoing.capturedAt) ??
           false) {
         return;
       }
@@ -177,10 +179,10 @@ class DriverPositionPublisher {
         for (final id in recipients)
           realtime.broadcastDriverLocation(
             orderId: id,
-            lat: fix.position.latitude,
-            lng: fix.position.longitude,
+            lat: outgoing.position.latitude,
+            lng: outgoing.position.longitude,
             speedKmh: speedKmh,
-            sampledAt: fix.capturedAt,
+            sampledAt: outgoing.capturedAt,
           ),
       ]);
     });

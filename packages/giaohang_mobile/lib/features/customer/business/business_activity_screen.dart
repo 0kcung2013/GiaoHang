@@ -36,6 +36,20 @@ class _BusinessActivityScreenState
   bool busy = true, more = false;
   String? error;
   int request = 0;
+  BusinessOrderStatusFilter statusFilter = BusinessOrderStatusFilter.all;
+  String trackingQuery = '';
+
+  List<Map<String, dynamic>> get visibleRows => widget.kind != 'orders'
+      ? rows
+      : rows
+            .where(
+              (row) => businessOrderMatches(
+                row,
+                status: statusFilter,
+                query: trackingQuery,
+              ),
+            )
+            .toList();
   @override
   void initState() {
     super.initState();
@@ -112,108 +126,142 @@ class _BusinessActivityScreenState
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    backgroundColor: AppColors.bgLight,
-    appBar: businessAppBar(widget.title),
-    body: Center(
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 720),
-        child: RefreshIndicator(
-          onRefresh: () => load(),
-          child: CustomScrollView(
-            physics: const AlwaysScrollableScrollPhysics(),
-            slivers: [
-              SliverPadding(
-                padding: const EdgeInsets.all(AppSpacing.screenH),
-                sliver: SliverList.list(
-                  children: [
-                    BusinessActivityFilters(
-                      workspace: widget.workspace,
-                      range: range,
-                      actor: actor,
-                      busy: busy,
-                      onChooseRange: chooseRange,
-                      onActorChanged: (value) {
-                        actor = value;
-                        load();
-                      },
-                      onRangeChanged: (value) {
-                        range = value;
-                        load();
-                      },
-                    ),
-                    const SizedBox(height: AppSpacing.xl2),
-                    Wrap(
-                      alignment: WrapAlignment.spaceBetween,
-                      spacing: AppSpacing.sm,
-                      runSpacing: AppSpacing.xs,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      children: [
-                        Text(
-                          widget.kind == 'orders'
-                              ? BusinessText.orderList
-                              : widget.kind == 'transactions'
-                              ? BusinessText.transactionList
-                              : BusinessText.audit,
-                          style: AppTextStyles.headingSmall,
+  Widget build(BuildContext context) {
+    final shown = visibleRows;
+    final filtering =
+        widget.kind == 'orders' &&
+        (statusFilter != BusinessOrderStatusFilter.all ||
+            trackingQuery.isNotEmpty);
+    return Scaffold(
+      backgroundColor: AppColors.bgLight,
+      appBar: businessAppBar(widget.title),
+      body: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 720),
+          child: RefreshIndicator(
+            onRefresh: () => load(),
+            child: CustomScrollView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              slivers: [
+                SliverPadding(
+                  padding: const EdgeInsets.all(AppSpacing.screenH),
+                  sliver: SliverList.list(
+                    children: [
+                      BusinessActivityFilters(
+                        workspace: widget.workspace,
+                        range: range,
+                        actor: actor,
+                        busy: busy,
+                        onChooseRange: chooseRange,
+                        onActorChanged: (value) {
+                          actor = value;
+                          load();
+                        },
+                        onRangeChanged: (value) {
+                          range = value;
+                          load();
+                        },
+                      ),
+                      if (widget.kind == 'orders') ...[
+                        const SizedBox(height: AppSpacing.md),
+                        BusinessOrderQuickFilters(
+                          status: statusFilter,
+                          onStatusChanged: (value) =>
+                              setState(() => statusFilter = value),
+                          onQueryChanged: (value) =>
+                              setState(() => trackingQuery = value),
                         ),
-                        if (!busy && error == null)
+                      ],
+                      const SizedBox(height: AppSpacing.xl2),
+                      Wrap(
+                        alignment: WrapAlignment.spaceBetween,
+                        spacing: AppSpacing.sm,
+                        runSpacing: AppSpacing.xs,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
                           Text(
                             widget.kind == 'orders'
-                                ? BusinessText.ordersLoaded(rows.length, more)
-                                : BusinessText.recordsLoaded(rows.length, more),
-                            style: AppTextStyles.bodySmall.copyWith(
-                              color: AppColors.textSecondary,
-                            ),
+                                ? BusinessText.orderList
+                                : widget.kind == 'transactions'
+                                ? BusinessText.transactionList
+                                : BusinessText.audit,
+                            style: AppTextStyles.headingSmall,
                           ),
-                      ],
-                    ),
-                    if (busy) const BusinessLoading(),
-                    if (error != null)
-                      BusinessStatePanel(
-                        message: error!,
-                        onRetry: () => load(append: rows.isNotEmpty),
+                          if (!busy && error == null)
+                            Text(
+                              widget.kind == 'orders'
+                                  ? BusinessText.ordersLoaded(
+                                      shown.length,
+                                      more,
+                                    )
+                                  : BusinessText.recordsLoaded(
+                                      rows.length,
+                                      more,
+                                    ),
+                              style: AppTextStyles.bodySmall.copyWith(
+                                color: AppColors.textSecondary,
+                              ),
+                            ),
+                        ],
                       ),
-                    if (!busy && error == null && rows.isEmpty)
-                      const BusinessStatePanel(message: BusinessText.empty),
-                  ],
-                ),
-              ),
-              SliverPadding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: AppSpacing.screenH,
-                ),
-                sliver: SliverList.builder(
-                  itemCount: rows.length,
-                  itemBuilder: (context, index) => BusinessActivityTile(
-                    row: rows[index],
-                    kind: widget.kind,
-                    onTap: () =>
-                        showBusinessRecord(context, widget.kind, rows[index]),
+                      if (busy) const BusinessLoading(),
+                      if (error != null)
+                        BusinessStatePanel(
+                          message: error!,
+                          onRetry: () => load(append: rows.isNotEmpty),
+                        ),
+                      if (!busy && error == null && rows.isEmpty)
+                        const BusinessStatePanel(message: BusinessText.empty)
+                      else if (!busy &&
+                          error == null &&
+                          filtering &&
+                          shown.isEmpty)
+                        const BusinessStatePanel(
+                          message: BusinessText.noMatch,
+                          icon: Icons.search_off_rounded,
+                        ),
+                    ],
                   ),
                 ),
-              ),
-              SliverToBoxAdapter(
-                child: SafeArea(
-                  top: false,
-                  minimum: const EdgeInsets.all(AppSpacing.screenH),
-                  child: more && error == null
-                      ? OutlinedButton(
-                          style: OutlinedButton.styleFrom(
-                            foregroundColor: AppColors.primary,
-                            minimumSize: const Size(48, 48),
-                            textStyle: AppTextStyles.labelMedium,
-                          ),
-                          onPressed: busy ? null : () => load(append: true),
-                          child: const Text(BusinessText.more),
-                        )
-                      : const SizedBox.shrink(),
+                SliverPadding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.screenH,
+                  ),
+                  sliver: SliverList.builder(
+                    itemCount: shown.length,
+                    itemBuilder: (context, index) => BusinessActivityTile(
+                      row: shown[index],
+                      kind: widget.kind,
+                      onTap: () => showBusinessRecord(
+                        context,
+                        widget.kind,
+                        shown[index],
+                      ),
+                    ),
+                  ),
                 ),
-              ),
-            ],
+                SliverToBoxAdapter(
+                  child: SafeArea(
+                    top: false,
+                    minimum: const EdgeInsets.all(AppSpacing.screenH),
+                    child: more && error == null
+                        ? OutlinedButton(
+                            style: OutlinedButton.styleFrom(
+                              foregroundColor: AppColors.primary,
+                              minimumSize: const Size(48, 48),
+                              textStyle: AppTextStyles.labelMedium,
+                            ),
+                            onPressed: busy ? null : () => load(append: true),
+                            child: const Text(BusinessText.more),
+                          )
+                        : const SizedBox.shrink(),
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),
-    ),
-  );
+    );
+  }
 }

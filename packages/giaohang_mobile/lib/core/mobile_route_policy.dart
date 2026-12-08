@@ -9,6 +9,9 @@ String? mobileRouteRedirect({
   String? driverApproval,
   bool customerClassified = true,
   bool employeeWaiting = false,
+  String? businessHomeRoute,
+  bool businessOwner = false,
+  bool customerHomeSecondaryTab = false,
 }) {
   final public = location == '/login' || location == '/register';
   if (!signedIn) return public ? null : '/login';
@@ -39,6 +42,16 @@ String? mobileRouteRedirect({
   if (app == MobileAppRole.driver && driverApproval != 'approved') {
     return location == '/driver-pending' ? null : '/driver-pending';
   }
+  var home = app.homeRoute;
+  if (app == MobileAppRole.customer && businessHomeRoute != null) {
+    if (businessOwner) {
+      home = businessHomeRoute;
+      if (location == app.homeRoute && !customerHomeSecondaryTab) return home;
+    } else if (location == businessHomeRoute ||
+        location.startsWith('$businessHomeRoute/')) {
+      return home;
+    }
+  }
   if (location == '/' ||
       public ||
       location == '/unsupported-role' ||
@@ -46,7 +59,7 @@ String? mobileRouteRedirect({
       location == '/operations-required' ||
       (app == MobileAppRole.customer && location.startsWith('/driver-')) ||
       (app == MobileAppRole.driver && location.startsWith('/customer'))) {
-    return app.homeRoute;
+    return home;
   }
   return null;
 }

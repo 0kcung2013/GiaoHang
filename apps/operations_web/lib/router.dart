@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:giaohang_business/giaohang_business.dart';
 import 'package:giaohang_config/giaohang_config.dart';
 import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -46,29 +47,42 @@ class _OperationsAuthNotifier extends ChangeNotifier {
   }
 }
 
-Future<String?> _currentRole() async {
+Future<({String? role, String? customerType})> _currentAccess() async {
   final client = Supabase.instance.client;
   final user = client.auth.currentUser;
-  if (user == null) return null;
+  if (user == null) return (role: null, customerType: null);
   final row = await client
       .from('users')
-      .select('role')
+      .select('role,customer_type')
       .eq('id', user.id)
-      .single();
-  return row['role']?.toString();
+      .maybeSingle();
+  return (
+    role: row?['role']?.toString(),
+    customerType: row?['customer_type']?.toString(),
+  );
 }
 
 GoRouter createOperationsRouter() {
+  final client = Supabase.instance.client;
   final authNotifier = _OperationsAuthNotifier();
   return GoRouter(
     initialLocation: '/',
     refreshListenable: authNotifier,
     redirect: (_, state) async {
-      final user = Supabase.instance.client.auth.currentUser;
+      final user = client.auth.currentUser;
       final location = state.matchedLocation;
       if (user == null) return location == '/login' ? null : '/login';
 
-      final role = await _currentRole();
+      final access = await _currentAccess();
+      final role = access.role;
+      final businessRedirect = businessPortalRedirect(
+        path: location,
+        role: role,
+        customerType: access.customerType,
+      );
+      if (businessRedirect != null || isBusinessLocation(location)) {
+        return businessRedirect;
+      }
       if (role != 'admin' && role != 'support') {
         return location == '/unauthorized' ? null : '/unauthorized';
       }
@@ -116,6 +130,7 @@ GoRouter createOperationsRouter() {
     routes: [
       GoRoute(path: '/', builder: (_, _) => const SizedBox.shrink()),
       GoRoute(path: '/login', builder: (_, _) => const OperationsLoginScreen()),
+      supabaseBusinessRoutes(client),
       GoRoute(
         path: '/unauthorized',
         builder: (_, _) => const UnauthorizedScreen(),
@@ -207,10 +222,11 @@ GoRouter createOperationsRouter() {
           ),
           GoRoute(
             path: '/support-home',
-            builder: (_, _) => SupportHomeScreen(
+            builder: (_, state) => SupportHomeScreen(
               workQueue: true,
               digitalTwin: true,
               showSampleInQueue: showSamplesInLocalQueue,
+              initialTicketId: state.uri.queryParameters['ticket'],
             ),
           ),
           GoRoute(
@@ -218,10 +234,14 @@ GoRouter createOperationsRouter() {
             builder: (_, state) {
               final query = state.uri.queryParameters;
               final orderId = query['order'];
+              final ticketId = query['ticket'];
               final openJourneys =
-                  query['view'] == 'archives' || (orderId?.isNotEmpty ?? false);
+                  (ticketId?.isNotEmpty != true) &&
+                  (query['view'] == 'archives' ||
+                      (orderId?.isNotEmpty ?? false));
               return SupportMonitoringScreen(
                 initialOrderId: orderId,
+                initialTicketId: ticketId,
                 initialMode: openJourneys
                     ? MonitoringWorkspaceMode.journeys
                     : MonitoringWorkspaceMode.incidents,

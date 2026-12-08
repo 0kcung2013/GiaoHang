@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:giaohang_design/giaohang_design.dart';
 import 'package:giaohang_domain/giaohang_domain.dart';
+import 'package:giaohang_mobile/core/models/customer_wallet.dart';
 import 'package:giaohang_mobile/features/customer/business/business_activity_screen.dart';
 import 'package:giaohang_mobile/features/customer/business/business_repository.dart';
 import 'package:giaohang_mobile/features/customer/business/business_strings.dart';
@@ -48,6 +49,15 @@ class _Repository extends BusinessRepository {
 
   @override
   Future<BusinessWorkspace> workspace() async => _workspace;
+  @override
+  Future<CustomerWalletSummary> walletSummary() async =>
+      const CustomerWalletSummary(availableBalance: 500000, totalReceived: 0);
+  @override
+  Future<List<Map<String, dynamic>>> recentOrders({
+    required String ownerId,
+    required DateTime start,
+    int limit = 1000,
+  }) async => const [];
   @override
   Future<int> orderCount({
     required String ownerId,
@@ -126,6 +136,9 @@ void main() {
     );
     expect(find.text('Dat123'), findsNothing);
     expect(find.text('137'), findsOneWidget);
+    expect(find.text(BusinessText.monthOrders), findsOneWidget);
+    expect(find.text(BusinessText.last7Days), findsOneWidget);
+    expect(find.text(BusinessText.shortcuts), findsOneWidget);
     expect(find.textContaining('GH-20001'), findsNothing);
     expect(repository.queries, isEmpty);
     await _capture(tester, boundary, 'business_home_390');
@@ -173,9 +186,16 @@ void main() {
         if (viewport.$1.width == 390) {
           await _capture(tester, boundary, 'business_${kind}_390');
         }
+        final pageScroll = find
+            .descendant(
+              of: find.byType(CustomScrollView),
+              matching: find.byType(Scrollable),
+            )
+            .first;
         await tester.scrollUntilVisible(
           find.text('GH-20001').hitTestable(),
           160,
+          scrollable: pageScroll,
         );
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);
@@ -192,6 +212,7 @@ void main() {
         await tester.scrollUntilVisible(
           find.text(BusinessText.more).hitTestable(),
           160,
+          scrollable: pageScroll,
         );
         await tester.tap(find.text(BusinessText.more));
         await tester.pumpAndSettle();
@@ -199,6 +220,7 @@ void main() {
         await tester.scrollUntilVisible(
           find.text('GH-20002').hitTestable(),
           160,
+          scrollable: pageScroll,
         );
         expect(tester.takeException(), isNull);
       });

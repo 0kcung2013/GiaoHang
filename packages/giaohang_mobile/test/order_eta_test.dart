@@ -35,7 +35,8 @@ void main() {
       });
   OrderEta eta({
     String? issue,
-    double minutes = 29.4,
+    double minutes = 24.4,
+    double preparationMinutes = 0,
     bool preparationRemoved = false,
     bool synthetic = false,
   }) => OrderEta(
@@ -55,7 +56,7 @@ void main() {
             ),
           )
           .toIso8601String(),
-      'preparation_minutes': preparationRemoved ? 0 : 5,
+      'preparation_minutes': preparationRemoved ? 0 : preparationMinutes,
       'preparation_removed_minutes': preparationRemoved ? 5 : 0,
       'pickup_minutes': 5,
       'handoff_minutes': 5,
@@ -249,7 +250,7 @@ void main() {
     await pumpPanel(tester, order(status: 'pending', driver: null));
     expect(find.text(OrderEtaStrings.waiting), findsOneWidget);
     expect(find.text('16:00'), findsNothing);
-    expect(find.text('17:29'), findsNothing);
+    expect(find.text('17:24'), findsNothing);
     await tester.pumpWidget(const SizedBox.shrink());
   });
   testWidgets('the same server ETA stays visible in driver details and map', (
@@ -279,10 +280,10 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.text('17:29').hitTestable(), findsOneWidget);
+    expect(find.text('17:24').hitTestable(), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('driver-open-map')));
     await tester.pumpAndSettle();
-    expect(find.text('17:29').hitTestable(), findsOneWidget);
+    expect(find.text('17:24').hitTestable(), findsOneWidget);
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox.shrink());
   });
@@ -302,11 +303,12 @@ void main() {
           scale: config.$2,
           value: eta(synthetic: true),
         );
-        expect(find.text('17:29'), findsOneWidget);
-        expect(find.text(OrderEtaStrings.remaining(30)), findsOneWidget);
+        expect(find.text('17:24'), findsOneWidget);
+        expect(find.text(OrderEtaStrings.remaining(25)), findsOneWidget);
         await tester.tap(find.text(OrderEtaStrings.details));
         await tester.pumpAndSettle();
-        expect(find.text(OrderEtaStrings.prepare), findsOneWidget);
+        expect(find.text(OrderEtaStrings.prepare), findsNothing);
+        expect(find.text(OrderEtaStrings.preparationRemoved), findsNothing);
         expect(find.text(OrderEtaStrings.approach), findsOneWidget);
         expect(find.text(OrderEtaStrings.averageSpeedLabel), findsNothing);
         expect(find.text(OrderEtaStrings.simulated), findsNothing);
@@ -323,7 +325,7 @@ void main() {
     tester,
   ) async {
     await pumpPanel(tester, order(), value: eta(issue: 'ETA_ROAD_UNAVAILABLE'));
-    expect(find.text('17:29'), findsOneWidget);
+    expect(find.text('17:24'), findsOneWidget);
     expect(find.text(OrderEtaStrings.stale), findsOneWidget);
     await tester.pumpWidget(const SizedBox.shrink());
   });
@@ -342,30 +344,31 @@ void main() {
   });
   testWidgets('estimate from a previous assignment is hidden', (tester) async {
     await pumpPanel(tester, order(driver: 'driver-2'), value: eta());
-    expect(find.text('17:29'), findsNothing);
+    expect(find.text('17:24'), findsNothing);
     expect(find.text(OrderEtaStrings.calculating), findsOneWidget);
     await tester.pumpWidget(const SizedBox.shrink());
   });
   testWidgets(
-    'pickup and delivery keep the same forecast and initial details',
+    'pickup and delivery keep the same forecast and initial details without preparation',
     (tester) async {
       for (final status in ['assigned', 'picking_up', 'delivering']) {
         await pumpPanel(tester, order(status: status), value: eta());
-        expect(find.text('17:29'), findsOneWidget);
+        expect(find.text('17:24'), findsOneWidget);
         await tester.tap(find.text(OrderEtaStrings.details));
         await tester.pumpAndSettle();
         expect(find.text(OrderEtaStrings.initialEstimate), findsNothing);
-        expect(find.text(OrderEtaStrings.prepare), findsOneWidget);
+        expect(find.text(OrderEtaStrings.prepare), findsNothing);
+        expect(find.text(OrderEtaStrings.preparationRemoved), findsNothing);
         expect(find.text(OrderEtaStrings.approach), findsOneWidget);
         expect(find.text(OrderEtaStrings.pickupHandling), findsOneWidget);
         expect(find.text(OrderEtaStrings.deliveryHandling), findsOneWidget);
-        expect(find.text(OrderEtaStrings.minutes(5)), findsNWidgets(3));
+        expect(find.text(OrderEtaStrings.minutes(5)), findsNWidgets(2));
         await tester.pumpWidget(const SizedBox.shrink());
       }
     },
   );
   testWidgets(
-    'early departure removes only five minutes and preserves travel and handling',
+    'legacy pre-rollout snapshot with early departure still renders consistently',
     (tester) async {
       await tester.binding.setSurfaceSize(const Size(320, 600));
       addTearDown(() => tester.binding.setSurfaceSize(null));

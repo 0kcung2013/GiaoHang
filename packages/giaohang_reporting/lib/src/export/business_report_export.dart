@@ -1,13 +1,17 @@
 import 'dart:typed_data';
 import 'package:giaohang_domain/giaohang_domain.dart';
 import '../business_report_strings.dart';
+import '../utils/report_cash_flow.dart';
 import '../utils/report_format.dart';
 import 'xlsx_writer.dart';
 
 enum BusinessReportFormat { excel, pdf }
 
 /// The workbook stores untrusted names/codes as inline text, never formulas.
-Uint8List businessReportExcel(BusinessReport report) {
+Uint8List businessReportExcel(
+  BusinessReport report, {
+  bool portalLayout = false,
+}) {
   final rows = <List<Object>>[
     [BusinessReportStrings.statementTitle],
     [BusinessReportStrings.scope],
@@ -23,10 +27,20 @@ Uint8List businessReportExcel(BusinessReport report) {
     [BusinessReportStrings.currency],
     [BusinessReportStrings.deliveredCod, report.deliveredCod],
     [BusinessReportStrings.codCredits, report.walletCodCredits],
-    [BusinessReportStrings.senderCharges, report.senderCharges],
+    [
+      portalLayout
+          ? BusinessReportStrings.netShippingExpense
+          : BusinessReportStrings.senderCharges,
+      report.senderCharges,
+    ],
     [BusinessReportStrings.recipientCharges, report.recipientCharges],
-    [BusinessReportStrings.refunds, report.walletRefunds],
-    [BusinessReportStrings.dateBasis],
+    if (portalLayout) ...[
+      ...reportPaymentTotals(report).map((item) => [item.$1, item.$2]),
+      [BusinessReportStrings.reconciliationBasis],
+    ] else ...[
+      [BusinessReportStrings.refunds, report.walletRefunds],
+      [BusinessReportStrings.dateBasis],
+    ],
     [BusinessReportStrings.costBasis],
     [BusinessReportStrings.codBasis],
   ];
@@ -35,6 +49,15 @@ Uint8List businessReportExcel(BusinessReport report) {
     'Giao nhan': [orderHeaders, ...report.orders.map(orderExportRow)],
     'Dong tien': [movementHeaders, ...report.movements.map(movementExportRow)],
   });
+}
+
+List<(String, int)> reportPaymentTotals(BusinessReport report) {
+  final cashFlow = ReportCashFlow(report.movements);
+  return [
+    (BusinessReportStrings.paidDeliveryFees, cashFlow.paid),
+    (BusinessReportStrings.refundedDeliveryFees, cashFlow.refunded),
+    (BusinessReportStrings.netDeliveryPayments, cashFlow.netPaid),
+  ];
 }
 
 const orderHeaders = [

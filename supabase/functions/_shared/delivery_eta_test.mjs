@@ -20,20 +20,22 @@ test('pending/confirmed/terminal orders have no ETA, even with an old deadline',
   }
   assert.equal(etaPhase({...order,driver_id:null},null),null);
 });
-test('initial ETA uses actual two road legs at 25 km/h plus 5+5+5 minutes',async()=>{
+test('initial ETA uses actual two road legs at 25 km/h plus 5+5 minutes without preparation',async()=>{
   const eta=await calculateEta(base);
-  near(eta.remaining_minutes,29.4);
+  near(eta.remaining_minutes,24.4);
+  near(eta.preparation_minutes,0);
+  near(eta.preparation_removed_minutes,0);
   near(eta.approach.travel_minutes,2.4);
   near(eta.delivery.travel_minutes,12);
   assert.equal(eta.reference_speed_kmh,25);
-  assert.equal(eta.predicted_at,new Date(now+29.4*60000).toISOString());
+  assert.equal(eta.predicted_at,new Date(now+24.4*60000).toISOString());
 });
-test('traffic corrects travel separately and never multiplies handling or preparation',async()=>{
+test('traffic corrects travel separately and never multiplies handling',async()=>{
   let n=0;
   const eta=await calculateEta({...base,predict:r=>r.distance_meters/1000/25*60*(++n===1?1.5:1.2)});
-  near(eta.remaining_minutes,33);
+  near(eta.remaining_minutes,28);
   near(eta.approach.baseline_minutes,2.4);
-  near(eta.preparation_minutes,5);
+  near(eta.preparation_minutes,0);
   near(eta.pickup_minutes,5);
   near(eta.handoff_minutes,5);
 });
@@ -41,32 +43,48 @@ test('initial timestamp stays anchored to acceptance even when the first request
   const earlier=new Date(now-2*60000).toISOString();
   const a=await calculateEta({...base,assignedAt:earlier});
   const b=await calculateEta({...base,assignedAt:earlier});
-  near(a.preparation_minutes,5);
-  assert.equal(a.predicted_at,new Date(now-2*60000+29.4*60000).toISOString());
+  near(a.preparation_minutes,0);
+  assert.equal(a.predicted_at,new Date(now-2*60000+24.4*60000).toISOString());
   assert.equal(a.predicted_at,b.predicted_at);
   const expired=await calculateEta({...base,assignedAt:new Date(now-6*60000).toISOString()});
-  assert.equal(expired.preparation_minutes,5);
-  assert.equal(expired.predicted_at,new Date(now-6*60000+29.4*60000).toISOString());
+  assert.equal(expired.preparation_minutes,0);
+  assert.equal(expired.predicted_at,new Date(now-6*60000+24.4*60000).toISOString());
 });
-test('early departure subtracts exactly five minutes from the initial timestamp once',async()=>{
+test('departure on new snapshots records departed_at without subtracting preparation',async()=>{
   const initial=await calculateEta(base);
   const departure=new Date(now+2*60000).toISOString();
   const eta=applyEarlyDeparture(initial,departure);
+  assert.equal(eta.departed_at,departure);
   assert.equal(eta.preparation_minutes,0);
-  assert.equal(eta.preparation_removed_minutes,5);
+  assert.equal(eta.preparation_removed_minutes,0);
   near(eta.remaining_minutes,24.4);
-  assert.equal(Date.parse(initial.predicted_at)-Date.parse(eta.predicted_at),5*60000);
+  assert.equal(eta.predicted_at,initial.predicted_at);
   assert.equal(eta.computed_at,initial.computed_at);
   assert.deepEqual(eta.approach,initial.approach);
   assert.deepEqual(eta.delivery,initial.delivery);
   assert.deepEqual(applyEarlyDeparture(eta,departure),eta);
 });
-test('departure before the first commit applies the same five-minute exception',async()=>{
+test('legacy pre-rollout snapshot with 5-minute preparation still subtracts it once on early departure',async()=>{
+  const initial=await calculateEta(base);
+  const legacy={...initial,preparation_minutes:5,preparation_removed_minutes:0,
+    initial_total_minutes:29.4,remaining_minutes:29.4,
+    initial_predicted_at:new Date(now+29.4*60000).toISOString(),
+    predicted_at:new Date(now+29.4*60000).toISOString()};
+  const departure=new Date(now+2*60000).toISOString();
+  const eta=applyEarlyDeparture(legacy,departure);
+  assert.equal(eta.preparation_minutes,0);
+  assert.equal(eta.preparation_removed_minutes,5);
+  near(eta.remaining_minutes,24.4);
+  assert.equal(Date.parse(legacy.predicted_at)-Date.parse(eta.predicted_at),5*60000);
+  assert.deepEqual(applyEarlyDeparture(eta,departure),eta);
+});
+test('departure before the first commit does not shorten ETA when preparation is zero',async()=>{
   const eta=await calculateEta({...base,departedAt:new Date(now-5000).toISOString()});
-  // A timestamp before acceptance cannot prove early departure for this assignment.
-  assert.equal(eta.preparation_minutes,5);
+  assert.equal(eta.preparation_minutes,0);
+  near(eta.remaining_minutes,24.4);
   const early=await calculateEta({...base,departedAt:new Date(now+5000).toISOString()});
   assert.equal(early.preparation_minutes,0);
+  assert.equal(early.preparation_removed_minutes,0);
   near(early.remaining_minutes,24.4);
 });
 test('departure at or after the five-minute boundary does not shorten ETA',async()=>{
@@ -74,14 +92,14 @@ test('departure at or after the five-minute boundary does not shorten ETA',async
   for (const minutes of [5,6,20]) {
     const eta=applyEarlyDeparture(initial,new Date(now+minutes*60000).toISOString());
     assert.equal(eta.predicted_at,initial.predicted_at);
-    assert.equal(eta.preparation_minutes,5);
+    assert.equal(eta.preparation_minutes,0);
     assert.equal(eta.preparation_removed_minutes,0);
   }
 });
 test('driver proximity changes the approach leg, without a fabricated 2 km',async()=>{
   const eta=await calculateEta({...base,getRoute:async(from,to)=>route(to[0]===order.pickup_lng?100:5000)});
   near(eta.approach.baseline_minutes,0.24);
-  near(eta.remaining_minutes,27.24);
+  near(eta.remaining_minutes,22.24);
 });
 test('both legs share assignment traffic time without ETA-dependent resampling',async()=>{
   const times=[];
@@ -176,7 +194,7 @@ test('OSRM time is retained for comparison and does not alter the 25 km/h baseli
 });
 test('missing AI coverage falls back to 25 km/h without a second peak heuristic',async()=>{
   const eta=await calculateEta({...base,predict:()=>null});
-  near(eta.remaining_minutes,29.4);
+  near(eta.remaining_minutes,24.4);
   assert.equal(eta.approach.used_ai,false);
   assert.equal(eta.delivery.multiplier,1);
 });
@@ -204,9 +222,9 @@ test('valid OSRM route uses longitude-latitude and full geometry',async()=>{
 test('invalid or throwing speed inference uses the fixed fallback',async()=>{
   for(const value of [null,NaN,Infinity,-5,0]) {
     const eta=await calculateEta({...base,predict:()=>value});
-    near(eta.remaining_minutes,29.4);
+    near(eta.remaining_minutes,24.4);
     assert.equal(eta.delivery.used_ai,false);
   }
   const eta=await calculateEta({...base,predict:()=>{throw Error('unavailable');}});
-  near(eta.remaining_minutes,29.4);
+  near(eta.remaining_minutes,24.4);
 });

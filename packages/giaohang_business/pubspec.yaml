@@ -1,0 +1,32 @@
+name: giaohang_business
+description: Shared business owner portal for the GiaoHang web applications.
+publish_to: none
+resolution: workspace
+
+environment:
+  sdk: ^3.9.0
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  flutter_map: ^7.0.2
+  giaohang_design:
+    path: ../giaohang_design
+  giaohang_domain:
+    path: ../giaohang_domain
+  giaohang_reporting:
+    path: ../giaohang_reporting
+  giaohang_storage:
+    path: ../giaohang_storage
+  go_router: ^14.0.0
+  latlong2: ^0.9.1
+  supabase_flutter: ^2.0.0
+  url_launcher: ^6.3.1
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/business/business_campus_route.webp
+    - assets/business/business_metric_icons.webp

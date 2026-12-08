@@ -7,11 +7,14 @@ import '../../support/widgets/support_workspace_scaffold.dart';
 import '../../support_orders/data/support_order_repository.dart';
 import '../../support_reviews/twin/review_hud_theme.dart';
 import '../constants/transaction_strings.dart';
+import '../data/platform_fee_report_repository.dart';
 import '../data/transaction_controller.dart';
 import '../data/transaction_repository.dart';
 import '../dialogs/transaction_detail_dialog.dart';
 import '../models/support_transaction.dart';
+import '../widgets/admin_platform_fee_report.dart';
 import '../widgets/admin_transactions_analytics_view.dart';
+import '../widgets/admin_transactions_tabs.dart';
 import '../widgets/transaction_filters.dart';
 import '../widgets/transaction_hud.dart';
 import '../widgets/transaction_overview_panel.dart';
@@ -21,11 +24,13 @@ class SupportTransactionsScreen extends StatefulWidget {
     this.admin = false,
     this.repository,
     this.orderRepository,
+    this.platformFeeLoader,
     super.key,
   });
   final bool admin;
   final TransactionRepository? repository;
   final SupportOrderRepository? orderRepository;
+  final PlatformFeeReportLoader? platformFeeLoader;
   @override
   State<SupportTransactionsScreen> createState() =>
       _SupportTransactionsScreenState();
@@ -88,13 +93,19 @@ class _SupportTransactionsScreenState extends State<SupportTransactionsScreen> {
             builder: (context, _) {
               if (widget.admin) {
                 return RepaintBoundary(
-                  child: AdminTransactionsAnalyticsView(
-                    controller: _controller,
-                    searchController: _search,
-                    onOpenTransaction: (tx) => _openTransaction(
-                      context,
-                      tx,
-                      splitDesktop: false,
+                  child: AdminTransactionsTabs(
+                    transactions: AdminTransactionsAnalyticsView(
+                      controller: _controller,
+                      searchController: _search,
+                      onOpenTransaction: (tx) =>
+                          _openTransaction(context, tx, splitDesktop: false),
+                    ),
+                    buildFeeReport: (_) => AdminPlatformFeeReport(
+                      load:
+                          widget.platformFeeLoader ??
+                          PlatformFeeReportRepository(
+                            Supabase.instance.client,
+                          ).load,
                     ),
                   ),
                 );

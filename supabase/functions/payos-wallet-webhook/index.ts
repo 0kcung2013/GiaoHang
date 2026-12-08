@@ -4,7 +4,7 @@ import { json, payosRequest, requiredEnv, walletAdmin } from "../_shared/payos_w
 Deno.serve(async (request) => {
   if (request.method === "GET") {
     return new Response(
-      "Hãy quay lại mục Ví trong GiaoHang. Số dư sẽ cập nhật sau khi hệ thống xác nhận tiền về.",
+      "Hãy quay lại Ví tài xế hoặc Phòng tài chính của doanh nghiệp trong GiaoHang. Số dư sẽ cập nhật sau khi hệ thống xác nhận tiền về.",
       { headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" } },
     );
   }
@@ -22,10 +22,20 @@ Deno.serve(async (request) => {
       return json({ received: true }); // Includes payOS's signed registration sample.
     }
     const admin = walletAdmin();
-    const { data: topup, error: lookupError } = await admin.from("driver_wallet_transactions")
+    const { data: driverTopup, error: lookupError } = await admin.from("driver_wallet_transactions")
       .select("amount,status,metadata").eq("provider", "payos")
       .eq("provider_txn_ref", String(orderCode)).maybeSingle();
     if (lookupError) throw new Error("TOPUP_LOOKUP_FAILED");
+    let topup = driverTopup;
+    let complete = "complete_payos_driver_wallet_topup";
+    if (!topup) {
+      const { data, error } = await admin.from("customer_wallet_transactions")
+        .select("amount,status,metadata").eq("transaction_type", "payos_topup")
+        .eq("idempotency_key", "payos-business-topup:" + orderCode).maybeSingle();
+      if (error) throw new Error("TOPUP_LOOKUP_FAILED");
+      topup = data;
+      complete = "complete_payos_business_wallet_topup";
+    }
     if (!topup || topup.status === "completed") return json({ received: true });
     const linkId = topup.metadata?.payos_payment_link_id;
     if (!linkId) return json({ error: "TOPUP_LINK_NOT_READY" }, 503);
@@ -43,7 +53,7 @@ Deno.serve(async (request) => {
       }
       return json({ received: true });
     }
-    const { error } = await admin.rpc("complete_payos_driver_wallet_topup", {
+    const { error } = await admin.rpc(complete, {
       p_order_code: orderCode, p_link_id: linkId, p_amount: amount,
     });
     if (error) throw new Error("TOPUP_COMPLETION_FAILED");

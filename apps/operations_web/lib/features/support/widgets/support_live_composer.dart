@@ -19,6 +19,7 @@ class SupportLiveComposer extends StatelessWidget {
     this.recipientLabel = 'người yêu cầu',
     this.replyTemplate,
     this.workQueue = false,
+    this.monitoring = false,
     this.claimOnReply = false,
     super.key,
   });
@@ -30,6 +31,7 @@ class SupportLiveComposer extends StatelessWidget {
   final String recipientLabel;
   final String? replyTemplate;
   final bool workQueue;
+  final bool monitoring;
   final bool claimOnReply;
   final ValueChanged<CaseMessageVisibility> onVisibilityChanged;
   final VoidCallback onSend;
@@ -54,6 +56,27 @@ class SupportLiveComposer extends StatelessWidget {
           'CSKH đang đối soát khoản thu hộ COD và chứng từ giao nhận của đơn hàng, sẽ phản hồi chi tiết cho bạn ngay.',
     ),
   ];
+
+  static const _monitoringQuickReplies = <({String label, String body})>[
+    (
+      label: 'Yêu cầu bật GPS',
+      body:
+          'CSKH ghi nhận tín hiệu GPS của bạn bị gián đoạn. Bạn vui lòng bật lại định vị (GPS) trên ứng dụng và phản hồi tình trạng đơn hàng ngay nhé.',
+    ),
+    (
+      label: 'Xác minh hàng hóa',
+      body:
+          'CSKH đang xác minh tình trạng kiện hàng và vị trí giao nhận hiện tại. Bạn vui lòng cho biết vị trí hiện tại và thời gian dự kiến giao nhé.',
+    ),
+    (
+      label: 'Cập nhật khách hàng',
+      body:
+          'CSKH đã liên hệ tài xế và đang giám sát trực tiếp hành trình đơn hàng của bạn, sẽ cập nhật ngay khi có tiến triển mới.',
+    ),
+  ];
+
+  List<({String label, String body})> get _activeQuickReplies =>
+      monitoring ? _monitoringQuickReplies : _inlineQuickReplies;
 
   @override
   Widget build(BuildContext context) {
@@ -141,32 +164,33 @@ class SupportLiveComposer extends StatelessWidget {
     );
   }
 
-  Widget _quickReplyStrip() => SingleChildScrollView(
-    scrollDirection: Axis.horizontal,
-    child: Row(
-      children: [
-        for (var i = 0; i < _inlineQuickReplies.length; i++) ...[
-          if (i > 0) const SizedBox(width: 6),
-          ActionChip(
-            onPressed: sending
-                ? null
-                : () => _fillTemplate(_inlineQuickReplies[i].body),
-            materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-            visualDensity: const VisualDensity(horizontal: -2, vertical: -3),
-            backgroundColor: SupportWorkColors.panelElevated,
-            side: const BorderSide(color: SupportWorkColors.border),
-            shape: const StadiumBorder(),
-            labelStyle: SupportWorkText.sans(
-              fontSize: 11.5,
-              fontWeight: FontWeight.w500,
-              color: SupportWorkColors.textSecondary,
+  Widget _quickReplyStrip() {
+    final replies = _activeQuickReplies;
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: Row(
+        children: [
+          for (var i = 0; i < replies.length; i++) ...[
+            if (i > 0) const SizedBox(width: 6),
+            ActionChip(
+              onPressed: sending ? null : () => _fillTemplate(replies[i].body),
+              materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              visualDensity: const VisualDensity(horizontal: -2, vertical: -3),
+              backgroundColor: SupportWorkColors.panelElevated,
+              side: const BorderSide(color: SupportWorkColors.border),
+              shape: const StadiumBorder(),
+              labelStyle: SupportWorkText.sans(
+                fontSize: 11.5,
+                fontWeight: FontWeight.w500,
+                color: SupportWorkColors.textSecondary,
+              ),
+              label: Text(replies[i].label),
             ),
-            label: Text(_inlineQuickReplies[i].label),
-          ),
+          ],
         ],
-      ],
-    ),
-  );
+      ),
+    );
+  }
 
   Widget _workReplyMenu() => PopupMenuButton<String>(
     key: const Key('support-reply-template-menu'),

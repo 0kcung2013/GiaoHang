@@ -54,6 +54,8 @@ class _DriverIncomingOfferHostState extends State<DriverIncomingOfferHost>
     WidgetsBinding.instance.addObserver(this);
     final lifecycle = WidgetsBinding.instance.lifecycleState;
     _foreground = lifecycle == null || lifecycle == AppLifecycleState.resumed;
+    unawaited(_sound.warmUp());
+    _syncAudioImmediately();
     _scheduleSync();
   }
 
@@ -61,6 +63,7 @@ class _DriverIncomingOfferHostState extends State<DriverIncomingOfferHost>
   void didChangeAppLifecycleState(AppLifecycleState state) {
     _foreground = state == AppLifecycleState.resumed;
     if (_foreground) {
+      _syncAudioImmediately();
       _scheduleSync();
     } else {
       unawaited(_sound.stop());
@@ -70,7 +73,34 @@ class _DriverIncomingOfferHostState extends State<DriverIncomingOfferHost>
   @override
   void didUpdateWidget(covariant DriverIncomingOfferHost oldWidget) {
     super.didUpdateWidget(oldWidget);
+    _syncAudioImmediately();
     _scheduleSync();
+  }
+
+  String? _activeOfferKey() {
+    final order = widget.order;
+    final now = widget.now;
+    if (order == null ||
+        now == null ||
+        !order.isOfferedToDriverAt(widget.driverUserId, now())) {
+      return null;
+    }
+    final key = '${widget.driverUserId}/${order.id}/${order.offerExpiresAt}';
+    if (key == _resolvedOfferKey) return null;
+    return key;
+  }
+
+  void _syncAudioImmediately() {
+    final key = _activeOfferKey();
+    if (key == null) {
+      if (_offerKey != null) {
+        unawaited(_sound.stop());
+      }
+      return;
+    }
+    if (_foreground) {
+      unawaited(_sound.start());
+    }
   }
 
   void _scheduleSync() {
@@ -87,16 +117,14 @@ class _DriverIncomingOfferHostState extends State<DriverIncomingOfferHost>
     _expiry?.cancel();
     final order = widget.order;
     final now = widget.now;
-    if (order == null ||
-        now == null ||
-        !order.isOfferedToDriverAt(widget.driverUserId, now())) {
+    final key = _activeOfferKey();
+    if (order == null || now == null || key == null) {
       _closeOffer();
       return;
     }
-    final key = '${widget.driverUserId}/${order.id}/${order.offerExpiresAt}';
-    if (key == _resolvedOfferKey) return;
+    if (_foreground) unawaited(_sound.start());
     if (_offerKey != key) {
-      _closeOffer();
+      _removeOfferRoute();
       final content = ValueNotifier<_OfferContent>((
         order: order,
         position: widget.driverPosition,
@@ -152,18 +180,21 @@ class _DriverIncomingOfferHostState extends State<DriverIncomingOfferHost>
     final deadline = order.offerExpiresAt!.isBefore(order.assignmentDeadline)
         ? order.offerExpiresAt!
         : order.assignmentDeadline;
-    if (_foreground) unawaited(_sound.start());
     _expiry = Timer(deadline.difference(now()), _syncOffer);
   }
 
-  void _closeOffer() {
-    unawaited(_sound.stop());
+  void _removeOfferRoute() {
     _expiry?.cancel();
     final route = _route;
     _route = null;
     _content = null;
     _offerKey = null;
     if (route?.isActive == true) route!.navigator?.removeRoute(route);
+  }
+
+  void _closeOffer() {
+    unawaited(_sound.stop());
+    _removeOfferRoute();
   }
 
   Future<void> _playArrivalFeedback() async {

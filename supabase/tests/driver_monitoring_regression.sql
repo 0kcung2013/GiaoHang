@@ -235,9 +235,11 @@ BEGIN
     v_order:=pg_temp.monitor_order(v_customer,v_driver,v_minutes);
     UPDATE public.orders SET delivery_eta=jsonb_build_object('driver_id',v_driver,
       'assigned_at',clock_timestamp()-make_interval(mins=>v_minutes),
-      'calculation_mode','assignment_once_v1','initial_remaining_minutes',40,
+      'calculation_mode','assignment_once_v1','initial_total_minutes',40,
+      'initial_remaining_minutes',40,
       'initial_predicted_at',clock_timestamp()+interval '40 minutes',
       'remaining_minutes',40,'predicted_at',clock_timestamp()+interval '40 minutes',
+      'preparation_minutes',0,'preparation_removed_minutes',0,
       'pickup_service_minutes',5,'delivery_service_minutes',5) WHERE id=v_order;
     PERFORM set_config('request.jwt.claims',jsonb_build_object('sub',v_driver,'role','authenticated')::text,true);
     v_now:=clock_timestamp();
@@ -251,12 +253,14 @@ BEGIN
     PERFORM set_config('request.jwt.claims',jsonb_build_object('sub',v_driver,'role','authenticated')::text,true);
     PERFORM public.record_driver_monitoring_position(v_order,10.7712,106.7,5,v_now+interval '1 second');
     SELECT delivery_eta INTO v_eta FROM public.orders WHERE id=v_order;
-    IF (v_eta->>'remaining_minutes')::numeric<>(CASE WHEN v_minutes=4 THEN 35 ELSE 40 END)
+    IF (v_eta->>'remaining_minutes')::numeric<>40
+      OR (v_eta->>'preparation_minutes')::numeric<>0
+      OR (v_eta->>'preparation_removed_minutes')::numeric<>0
       OR (v_eta->>'initial_remaining_minutes')::numeric<>40
       OR (v_eta->>'pickup_service_minutes')::numeric<>5
       OR (v_eta->>'delivery_service_minutes')::numeric<>5
       OR (SELECT driver_monitoring->>'departed_at' FROM public.orders WHERE id=v_order) IS NULL THEN
-      RAISE EXCEPTION 'Fixed ETA changed components or early preparation exception failed'; END IF;
+      RAISE EXCEPTION 'Fixed ETA changed components or altered preparation-free forecast on departure'; END IF;
     PERFORM public.record_driver_monitoring_position(v_order,10.7712,106.7,5,v_now+interval '2 seconds');
     IF (SELECT delivery_eta->>'remaining_minutes' FROM public.orders WHERE id=v_order)<>v_eta->>'remaining_minutes' THEN
       RAISE EXCEPTION 'GPS changed fixed ETA a second time'; END IF;

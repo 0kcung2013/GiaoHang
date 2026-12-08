@@ -6,6 +6,106 @@ import '../business_strings.dart';
 import '../utils/business_activity_formatters.dart';
 import 'business_ui.dart';
 
+/// Bộ lọc nhanh theo trạng thái đơn và mã vận đơn. Chỉ lọc trong các bản ghi
+/// đã tải, không thêm truy vấn.
+enum BusinessOrderStatusFilter { all, active, done, cancelled }
+
+bool businessOrderMatches(
+  Map<String, dynamic> row, {
+  required BusinessOrderStatusFilter status,
+  required String query,
+}) {
+  final value = '${row['status']}';
+  final statusOk = switch (status) {
+    BusinessOrderStatusFilter.all => true,
+    BusinessOrderStatusFilter.active => const {
+      'pending',
+      'confirmed',
+      'assigned',
+      'picking_up',
+      'delivering',
+    }.contains(value),
+    BusinessOrderStatusFilter.done => value == 'delivered',
+    BusinessOrderStatusFilter.cancelled => value == 'cancelled',
+  };
+  return statusOk &&
+      (query.isEmpty ||
+          '${row['tracking_code'] ?? ''}'.toLowerCase().contains(query));
+}
+
+class BusinessOrderQuickFilters extends StatelessWidget {
+  const BusinessOrderQuickFilters({
+    super.key,
+    required this.status,
+    required this.onStatusChanged,
+    required this.onQueryChanged,
+  });
+  final BusinessOrderStatusFilter status;
+  final ValueChanged<BusinessOrderStatusFilter> onStatusChanged;
+  final ValueChanged<String> onQueryChanged;
+
+  static const _labels = {
+    BusinessOrderStatusFilter.all: BusinessText.statusAll,
+    BusinessOrderStatusFilter.active: BusinessText.inProgress,
+    BusinessOrderStatusFilter.done: BusinessText.statusDone,
+    BusinessOrderStatusFilter.cancelled: BusinessText.statusCancelled,
+  };
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      TextField(
+        onChanged: (value) => onQueryChanged(value.trim().toLowerCase()),
+        textInputAction: TextInputAction.search,
+        style: AppTextStyles.bodyMedium,
+        decoration: InputDecoration(
+          hintText: BusinessText.searchTracking,
+          hintStyle: AppTextStyles.bodyMedium.copyWith(
+            color: AppColors.textMuted,
+          ),
+          prefixIcon: const Icon(Icons.search_rounded),
+          filled: true,
+          fillColor: AppColors.bgCard,
+          contentPadding: const EdgeInsets.all(AppSpacing.md),
+          enabledBorder: const OutlineInputBorder(
+            borderRadius: AppRadius.md,
+            borderSide: BorderSide(color: AppColors.border),
+          ),
+          focusedBorder: const OutlineInputBorder(
+            borderRadius: AppRadius.md,
+            borderSide: BorderSide(color: AppColors.borderFocus),
+          ),
+        ),
+      ),
+      const SizedBox(height: AppSpacing.sm),
+      Wrap(
+        spacing: AppSpacing.sm,
+        runSpacing: AppSpacing.sm,
+        children: [
+          for (final entry in _labels.entries)
+            ChoiceChip(
+              label: Text(entry.value),
+              selected: status == entry.key,
+              onSelected: (_) => onStatusChanged(entry.key),
+              showCheckmark: false,
+              selectedColor: AppColors.primary,
+              backgroundColor: AppColors.bgCard,
+              labelStyle: AppTextStyles.bodySmall.copyWith(
+                color: status == entry.key
+                    ? AppColors.textOnDark
+                    : AppColors.textSecondary,
+              ),
+              side: const BorderSide(color: AppColors.border),
+              shape: const RoundedRectangleBorder(borderRadius: AppRadius.sm),
+              materialTapTargetSize: MaterialTapTargetSize.padded,
+            ),
+        ],
+      ),
+    ],
+  );
+}
+
 class BusinessActivityFilters extends StatelessWidget {
   const BusinessActivityFilters({
     super.key,

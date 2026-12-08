@@ -480,6 +480,117 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+
+  testWidgets(
+    'sidebar shows numeric badges per section and bell opens monitoring route',
+    (tester) async {
+      tester.view.physicalSize = const Size(1280, 900);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      final ticketRepo = _AlertsRepository();
+      final riskRepo = _RiskAlertsRepository();
+      final countsRepo = _SectionCountsRepository();
+      final controller = SupportRequestAlertsController(
+        ticketRepo,
+        riskRepository: riskRepo,
+        sectionCountsRepository: countsRepo,
+      );
+      final router = GoRouter(
+        initialLocation: '/support-home',
+        routes: [
+          ShellRoute(
+            builder: (_, _, child) => SupportRequestAlertsScope(
+              controller: controller,
+              child: child,
+            ),
+            routes: [
+              GoRoute(
+                path: '/support-home',
+                builder: (_, _) => const SupportWorkspaceScaffold(
+                  activeSection: SupportWorkspaceSection.tickets,
+                  body: Text('Work page'),
+                ),
+              ),
+              GoRoute(
+                path: '/support-monitoring',
+                builder: (_, state) => Scaffold(
+                  body: Text(
+                    'Monitoring ${state.uri.queryParameters['ticket']}',
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
+      );
+      addTearDown(() async {
+        await tester.pumpWidget(const SizedBox());
+        router.dispose();
+        controller.dispose();
+        await ticketRepo.close();
+        await riskRepo.close();
+        await countsRepo.close();
+      });
+
+      await tester.pumpWidget(MaterialApp.router(routerConfig: router));
+      ticketRepo.emit([
+        _ticket('work-1'),
+        _ticket('work-2'),
+        _ticket('mon-99', monitoring: true),
+      ]);
+      riskRepo.emit([_riskReport('risk-1')]);
+      countsRepo.emit((pendingReturns: 3, pendingReviews: 4));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.descendant(
+          of: find.byKey(const ValueKey('nav-badge-tickets')),
+          matching: find.text('2'),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: find.byKey(const ValueKey('nav-badge-monitoring')),
+          matching: find.text('1'),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: find.byKey(const ValueKey('nav-badge-risks')),
+          matching: find.text('1'),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: find.byKey(const ValueKey('nav-badge-returns')),
+          matching: find.text('3'),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: find.byKey(const ValueKey('nav-badge-reviews')),
+          matching: find.text('4'),
+        ),
+        findsOneWidget,
+      );
+
+      await tester.tap(find.byKey(const Key('support-request-bell-button')));
+      await tester.pumpAndSettle();
+      expect(find.text('Giám sát: thu hồi phân công'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+
+      await tester.tap(find.text('Giám sát: thu hồi phân công'));
+      await tester.pumpAndSettle();
+      expect(find.text('Monitoring mon-99'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
 }
 
 RiskReport _riskReport(String id, {String? assignedTo}) => RiskReport(
@@ -544,4 +655,12 @@ class _RiskAlertsRepository implements SupportRiskAlertsRepository {
     watches++;
     return stream.stream;
   }
+}
+
+class _SectionCountsRepository implements SupportSectionCountsRepository {
+  final stream = StreamController<SupportSectionCounts>.broadcast();
+  void emit(SupportSectionCounts counts) => stream.add(counts);
+  Future<void> close() => stream.close();
+  @override
+  Stream<SupportSectionCounts> watchSectionCounts() => stream.stream;
 }

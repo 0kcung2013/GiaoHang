@@ -30,6 +30,8 @@ class MonitoringIncidentsPanel extends StatefulWidget {
     required this.onSelectTicket,
     required this.onRefresh,
     required this.onTicketChanged,
+    this.onOpenJourneyReplay,
+    this.onSelectLinkedTicket,
     super.key,
   });
 
@@ -49,6 +51,8 @@ class MonitoringIncidentsPanel extends StatefulWidget {
   final ValueChanged<SupportTicket?> onSelectTicket;
   final VoidCallback onRefresh;
   final VoidCallback onTicketChanged;
+  final ValueChanged<String>? onOpenJourneyReplay;
+  final ValueChanged<String>? onSelectLinkedTicket;
 
   @override
   State<MonitoringIncidentsPanel> createState() =>
@@ -148,15 +152,17 @@ class _MonitoringIncidentsPanelState extends State<MonitoringIncidentsPanel> {
               embedded: true,
               workQueue: true,
               defaultShowContext: true,
-              desktopSplitBreakpoint: 940.0,
+              desktopSplitBreakpoint: 760.0,
+              onOpenJourneyReplay: widget.onOpenJourneyReplay,
+              onSelectLinkedTicket: widget.onSelectLinkedTicket,
               onChanged: widget.onTicketChanged,
               onClose: () => widget.onSelectTicket(null),
             )
           : SupportWorkPanel(
               child: const SupportWorkEmptyDetail(
-                title: 'Chọn hồ sơ giám sát để đối soát',
+                title: 'Chọn hồ sơ giám sát để liên hệ & đối soát',
                 subtitle:
-                    'Xem lý do cảnh báo, hội thoại tài xế/khách và vị trí GPS gần nhất ngay tại đây.',
+                    'Xem ngay SĐT tài xế/khách/người nhận, bản đồ GPS cuối, quy trình xử lý 4 bước và hội thoại trực tiếp.',
               ),
             );
 

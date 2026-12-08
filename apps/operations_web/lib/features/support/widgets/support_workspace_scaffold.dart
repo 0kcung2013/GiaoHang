@@ -322,9 +322,21 @@ class _WorkspaceDestination extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final alerts = SupportRequestAlertsScope.maybeOf(context);
-    final badgeCount = section == SupportWorkspaceSection.risks
-        ? (alerts?.unreadRiskCount ?? 0)
-        : 0;
+    final badgeCount = switch (section) {
+      SupportWorkspaceSection.tickets => alerts?.unreadWorkTicketCount ?? 0,
+      SupportWorkspaceSection.risks => alerts?.unreadRiskCount ?? 0,
+      SupportWorkspaceSection.monitoring => alerts?.unreadMonitoringCount ?? 0,
+      SupportWorkspaceSection.returns => alerts?.pendingReturnCount ?? 0,
+      SupportWorkspaceSection.reviews => alerts?.pendingReviewCount ?? 0,
+      _ => 0,
+    };
+    final badgeColor = switch (section) {
+      SupportWorkspaceSection.risks ||
+      SupportWorkspaceSection.monitoring => AppColors.error,
+      SupportWorkspaceSection.returns ||
+      SupportWorkspaceSection.reviews => const Color(0xFFD97706),
+      _ => const Color(0xFF0EA5E9),
+    };
     final textColor = selected
         ? _NavigationColors.accent
         : _NavigationColors.text;
@@ -336,7 +348,7 @@ class _WorkspaceDestination extends StatelessWidget {
     final symbol = compact && badgeCount > 0
         ? Badge.count(
             count: badgeCount,
-            backgroundColor: AppColors.error,
+            backgroundColor: badgeColor,
             textColor: AppColors.textOnDark,
             child: baseSymbol,
           )
@@ -352,7 +364,7 @@ class _WorkspaceDestination extends StatelessWidget {
     return Semantics(
       button: true,
       selected: selected,
-      label: label,
+      label: badgeCount > 0 ? '$label ($badgeCount)' : label,
       child: Material(
         color: selected ? _NavigationColors.selected : Colors.transparent,
         borderRadius: AppRadius.md,
@@ -383,12 +395,15 @@ class _WorkspaceDestination extends StatelessWidget {
                       Expanded(child: text),
                       if (badgeCount > 0)
                         Container(
+                          key: ValueKey('nav-badge-${section.name}'),
+                          constraints: const BoxConstraints(minWidth: 22),
+                          alignment: Alignment.center,
                           padding: const EdgeInsets.symmetric(
                             horizontal: 6,
                             vertical: 2,
                           ),
                           decoration: BoxDecoration(
-                            color: AppColors.error,
+                            color: badgeColor,
                             borderRadius: AppRadius.full,
                           ),
                           child: Text(
@@ -397,6 +412,9 @@ class _WorkspaceDestination extends StatelessWidget {
                               color: AppColors.textOnDark,
                               fontSize: 10.5,
                               fontWeight: FontWeight.w700,
+                              fontFeatures: const [
+                                FontFeature.tabularFigures(),
+                              ],
                             ),
                           ),
                         )

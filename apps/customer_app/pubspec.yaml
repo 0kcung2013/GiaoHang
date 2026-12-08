@@ -8,6 +8,8 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  giaohang_business:
+    path: ../../packages/giaohang_business
   giaohang_mobile:
     path: ../../packages/giaohang_mobile
 dev_dependencies:

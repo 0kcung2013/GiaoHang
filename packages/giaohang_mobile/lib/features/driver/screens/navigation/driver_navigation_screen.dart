@@ -295,6 +295,37 @@ class _DriverNavigationScreenState
       );
     }
     if (oldWidget.order.status != widget.order.status) {
+      final continuingPickupLeg =
+          oldWidget.order.status == 'assigned' &&
+          widget.order.status == 'picking_up' &&
+          widget.order.actualPickedUpAt == null;
+      final alreadyOnStatus = _currentOrder.status == widget.order.status;
+      if (continuingPickupLeg || alreadyOnStatus) {
+        final confirmedPickup =
+            widget.order.status == 'picking_up' &&
+            widget.order.actualPickedUpAt != null;
+        if (confirmedPickup) {
+          _simulationRequested = false;
+          _simTimer?.cancel();
+          _simTimer = null;
+        }
+        _currentOrder = widget.order.copyWith(
+          estimatedDeliveryAt:
+              _currentOrder.estimatedDeliveryAt ??
+              widget.order.estimatedDeliveryAt,
+          pickupArrivedAt:
+              widget.order.pickupArrivedAt ?? _currentOrder.pickupArrivedAt,
+        );
+        _pickupConfirmed = confirmedPickup;
+        _restoreArrivalFromDriverFix();
+        if (_routePoints == null && !_isRouting) {
+          _lastRouteStatus = null;
+          unawaited(_loadRoute());
+        } else if (_canSimulateMovement && !(_simTimer?.isActive ?? false)) {
+          _startSimulation();
+        }
+        return;
+      }
       _simulationRequested = false;
       _simTimer?.cancel();
       _currentOrder = widget.order.copyWith(

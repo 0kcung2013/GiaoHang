@@ -3,14 +3,14 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:operations_web/features/auth/operations_login_screen.dart';
 
 void main() {
-  testWidgets('operations login is limited to Support and Admin', (
+  testWidgets('shared sign-in welcomes users with a GiaoHang account', (
     tester,
   ) async {
     await tester.pumpWidget(const MaterialApp(home: OperationsLoginScreen()));
 
     expect(find.text('Chào mừng trở lại'), findsOneWidget);
     expect(
-      find.text('Đăng nhập Trung tâm vận hành dành cho Admin và CSKH.'),
+      find.text('Đăng nhập bằng tài khoản GiaoHang của bạn.'),
       findsOneWidget,
     );
     expect(find.text('Tài khoản hoặc email'), findsOneWidget);

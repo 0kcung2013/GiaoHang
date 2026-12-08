@@ -5,12 +5,14 @@ class BusinessMembership {
     required this.status,
     this.memberId,
     this.businessName,
+    this.memberName,
   });
   final String id;
   final String email;
   final String status;
   final String? memberId;
   final String? businessName;
+  final String? memberName;
   factory BusinessMembership.fromJson(Map<String, dynamic> json) =>
       BusinessMembership(
         id: json['id'] as String,
@@ -18,6 +20,7 @@ class BusinessMembership {
         status: json['status'] as String,
         memberId: json['member_id'] as String?,
         businessName: json['business_name'] as String?,
+        memberName: json['member_name'] as String?,
       );
   Map<String, dynamic> toJson() => {
     'id': id,
@@ -25,6 +28,7 @@ class BusinessMembership {
     'status': status,
     'member_id': memberId,
     'business_name': businessName,
+    if (memberName != null) 'member_name': memberName,
   };
 }
 

@@ -4,7 +4,7 @@ import { buildRouteSpeedProfile, demoForecastOrigin } from './delivery_eta_speed
 import { routeJunctions } from './delivery_eta_sim_junction_speeds.mjs';
 
 export const ETA_MODE = 'assignment_once_v1';
-export const ETA_POLICY = Object.freeze({ speed_kmh:25, preparation_minutes:5,
+export const ETA_POLICY = Object.freeze({ speed_kmh:25, preparation_minutes:0,
   pickup_minutes:5, handoff_minutes:5, gps_max_age_ms:180000 });
 export const activeEtaStatuses = ['assigned','picking_up','delivering'];
 export function etaPhase(order) {
@@ -18,15 +18,29 @@ export function fixedEtaForOrder(order) {
     && Number.isFinite(Date.parse(eta.computed_at))
     && Number.isFinite(Date.parse(eta.initial_predicted_at)) ? eta : null;
 }
-// Only this exception may change the accepted forecast. Always derive from
-// the original timestamp, so retries can never subtract another five minutes.
+// New snapshots have preparation_minutes = 0, so departure only records
+// departed_at and never shortens predicted_at. Legacy pre-rollout snapshots
+// that included preparation_minutes > 0 retain their one-time adjustment.
 export function applyEarlyDeparture(eta, departedAt) {
   if (!departedAt) return eta;
+  const initialPrep = Math.max(
+    0,
+    (Number(eta.preparation_minutes) || 0) +
+      (Number(eta.preparation_removed_minutes) || 0),
+  );
+  if (initialPrep === 0) {
+    return {
+      ...eta,
+      departed_at: departedAt,
+      preparation_removed_minutes: 0,
+      preparation_minutes: 0,
+    };
+  }
   const assigned = Date.parse(eta.assigned_at), departed = Date.parse(departedAt);
-  const saved = departed >= assigned && departed < assigned + ETA_POLICY.preparation_minutes*60000
-    ? ETA_POLICY.preparation_minutes : 0;
+  const saved = departed >= assigned && departed < assigned + initialPrep*60000
+    ? initialPrep : 0;
   return {...eta,departed_at:departedAt,preparation_removed_minutes:saved,
-    preparation_minutes:ETA_POLICY.preparation_minutes-saved,
+    preparation_minutes:initialPrep-saved,
     remaining_minutes:eta.initial_total_minutes-saved,
     predicted_at:new Date(Date.parse(eta.initial_predicted_at)-saved*60000).toISOString()};
 }

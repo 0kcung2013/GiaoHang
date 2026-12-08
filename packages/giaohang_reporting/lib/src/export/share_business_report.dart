@@ -10,11 +10,12 @@ import '../utils/report_format.dart';
 Future<void> shareBusinessReport(
   BusinessReport report,
   BusinessReportFormat format,
-  Rect origin,
-) async {
+  Rect origin, {
+  bool portalLayout = false,
+}) async {
   final Uint8List bytes = format == BusinessReportFormat.excel
-      ? businessReportExcel(report)
-      : await businessReportPdf(report);
+      ? businessReportExcel(report, portalLayout: portalLayout)
+      : await businessReportPdf(report, portalLayout: portalLayout);
   final extension = format == BusinessReportFormat.excel ? 'xlsx' : 'pdf';
   final calendarStart = reportDay(
     VietnamTime.toWallClock(report.start),

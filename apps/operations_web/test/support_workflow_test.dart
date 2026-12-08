@@ -284,7 +284,7 @@ void main() {
   );
 
   testWidgets(
-    'work queue surfaces direct actions, quick replies, and human monitoring cases',
+    'work queue surfaces direct actions and quick replies while excluding monitoring cases',
     (tester) async {
       tester.view.physicalSize = const Size(1440, 900);
       tester.view.devicePixelRatio = 1;
@@ -304,12 +304,13 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      // Hồ sơ giám sát cần người xử lý xuất hiện; thông báo giám sát tự động bị ẩn.
-      expect(find.text('Giám sát: mất GPS khi đang giữ hàng'), findsOneWidget);
+      // Toàn bộ hồ sơ giám sát được tách riêng sang tab Giám sát, không hiển thị ở Công việc.
+      expect(find.text('Giám sát: mất GPS khi đang giữ hàng'), findsNothing);
       expect(find.text('Giám sát: thu hồi phân công'), findsNothing);
+      expect(find.text('Khách hỏi tiến độ giao hàng'), findsOneWidget);
 
-      // Mở hồ sơ, bấm chip phản hồi nhanh và nút Nhận xử lý trực tiếp trên header.
-      await tester.tap(find.text('Giám sát: mất GPS khi đang giữ hàng'));
+      // Mở hồ sơ Công việc, bấm mẫu phản hồi nhanh và nút Nhận xử lý trực tiếp trên header.
+      await tester.tap(find.text('Khách hỏi tiến độ giao hàng'));
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('work-primary-accept')), findsOneWidget);
       expect(find.text('Liên hệ tài xế'), findsNothing);
@@ -821,12 +822,12 @@ class _QueueRepository extends _Repository
 class _MonitoringMixRepository extends _Repository {
   _MonitoringMixRepository() {
     ticket = SupportTicket.fromJson({
-      'id': 'monitor-human',
-      'order_id': 'order-1',
-      'tracking_code': 'GH-9001',
-      'requester_id': 'customer-1',
-      'subject': 'Giám sát: mất GPS khi đang giữ hàng',
-      'message': 'Cần CSKH xác minh tài xế đang giữ hàng.',
+      'id': 'work-order-1',
+      'order_id': 'order-0',
+      'tracking_code': 'GH-9000',
+      'requester_id': 'customer-0',
+      'subject': 'Khách hỏi tiến độ giao hàng',
+      'message': 'Đơn của tôi đang ở đâu?',
       'status': 'open',
       'priority': 'high',
       'response_due_at': DateTime(2020).toIso8601String(),
@@ -834,6 +835,20 @@ class _MonitoringMixRepository extends _Repository {
       'updated_at': DateTime(2026, 11, 20).toIso8601String(),
     });
   }
+
+  final _monitorHuman = SupportTicket.fromJson({
+    'id': 'monitor-human',
+    'order_id': 'order-1',
+    'tracking_code': 'GH-9001',
+    'requester_id': 'customer-1',
+    'subject': 'Giám sát: mất GPS khi đang giữ hàng',
+    'message': 'Cần CSKH xác minh tài xế đang giữ hàng.',
+    'status': 'open',
+    'priority': 'high',
+    'response_due_at': DateTime(2020).toIso8601String(),
+    'created_at': DateTime(2026, 11, 20).toIso8601String(),
+    'updated_at': DateTime(2026, 11, 20).toIso8601String(),
+  });
 
   final _autoNotice = SupportTicket.fromJson({
     'id': 'monitor-auto',
@@ -858,6 +873,6 @@ class _MonitoringMixRepository extends _Repository {
   @override
   Future<List<SupportTicket>> fetchTickets() async {
     queueReads++;
-    return [ticket, _autoNotice];
+    return [ticket, _monitorHuman, _autoNotice];
   }
 }

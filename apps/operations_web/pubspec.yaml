@@ -1,5 +1,5 @@
 name: operations_web
-description: Web vận hành dành cho Support và Admin.
+description: Web GiaoHang cho chủ doanh nghiệp, CSKH và Admin.
 publish_to: none
 version: 1.0.0+1
 resolution: workspace
@@ -19,6 +19,8 @@ dependencies:
   latlong2: ^0.9.1
   web: ^1.1.1
   uuid: 4.5.3
+  giaohang_business:
+    path: ../../packages/giaohang_business
   giaohang_config:
     path: ../../packages/giaohang_config
   giaohang_design:

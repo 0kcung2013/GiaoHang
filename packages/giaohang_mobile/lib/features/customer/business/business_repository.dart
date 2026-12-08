@@ -1,6 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:giaohang_domain/giaohang_domain.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import '../../../core/models/customer_wallet.dart';
+import '../../../core/services/customer_wallet_service.dart';
 import '../screens/account/providers/customer_account_providers.dart';
 
 final businessRepositoryProvider = Provider(
@@ -29,6 +31,28 @@ class BusinessRepository {
       .eq('business_owner_id', ownerId)
       .gte('created_at', start.toUtc().toIso8601String())
       .lt('created_at', end.toUtc().toIso8601String());
+
+  /// Các đơn doanh nghiệp từ [start], chỉ gồm cột cần cho số liệu tổng quan.
+  Future<List<Map<String, dynamic>>> recentOrders({
+    required String ownerId,
+    required DateTime start,
+    int limit = 1000,
+  }) async {
+    final rows = await client
+        .from('orders')
+        .select('created_at,status,created_by_user_id')
+        .eq('business_owner_id', ownerId)
+        .gte('created_at', start.toUtc().toIso8601String())
+        .order('created_at', ascending: false)
+        .limit(limit);
+    return (rows as List)
+        .map((row) => Map<String, dynamic>.from(row as Map))
+        .toList();
+  }
+
+  Future<CustomerWalletSummary> walletSummary() =>
+      CustomerWalletService(client: client).getSummary();
+
   Future<void> chooseEmployee(bool enabled) async {
     await client.rpc(
       'choose_business_employee',

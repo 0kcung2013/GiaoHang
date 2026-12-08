@@ -60,7 +60,7 @@ class OperationsLoginContent extends StatelessWidget {
                     ),
                     const SizedBox(height: AppSpacing.sm),
                     Text(
-                      'Đăng nhập Trung tâm vận hành dành cho Admin và CSKH.',
+                      'Đăng nhập bằng tài khoản GiaoHang của bạn.',
                       style: AppTextStyles.bodyMedium.copyWith(
                         color: AppColors.textSecondary,
                       ),
@@ -165,7 +165,7 @@ class OperationsLoginContent extends StatelessWidget {
                         const SizedBox(width: AppSpacing.sm),
                         Flexible(
                           child: Text(
-                            'Khu vực nội bộ · Kết nối được bảo mật',
+                            'Kết nối được bảo mật',
                             style: AppTextStyles.bodySmall.copyWith(
                               color: AppColors.textMuted,
                             ),

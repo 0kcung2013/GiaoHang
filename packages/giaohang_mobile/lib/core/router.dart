@@ -74,9 +74,12 @@ Future<String?> _fetchDriverApproval(SupabaseClient supabase) async {
   }
 }
 
+typedef CustomerBusinessPortal = ({String homePath, ShellRoute routes});
+
 GoRouter createRouter({
   required String initialLocation,
   MobileAppRole role = MobileAppRole.customer,
+  CustomerBusinessPortal? customerBusinessPortal,
 }) {
   final authNotifier = _AuthStateNotifier();
   authNotifier.start(role);
@@ -93,6 +96,14 @@ GoRouter createRouter({
       String? approval;
       var customerClassified = true;
       var employeeWaiting = false;
+      var businessOwner = false;
+      final customerHomeSecondaryTab =
+          location == '/customer-home' &&
+          const [
+            'orders',
+            'tracking',
+            'account',
+          ].contains(state.uri.queryParameters['tab']);
       if (user != null) {
         final result = await supabase
             .from('users')
@@ -103,23 +114,19 @@ GoRouter createRouter({
             .maybeSingle();
         accountRole = result?['role'] as String?;
         if (role == MobileAppRole.customer && accountRole == 'customer') {
-          customerClassified =
-              result != null &&
-              UserModel.fromJson(result).hasCustomerClassification;
-          if (result?['business_employee_mode'] == true) {
+          final profile = UserModel.fromJson(result!);
+          customerClassified = profile.hasCustomerClassification;
+          businessOwner =
+              customerClassified &&
+              profile.customerType == 'business' &&
+              !profile.businessEmployeeMode;
+          if (profile.businessEmployeeMode) {
             final workspace = await supabase.rpc('get_business_workspace');
             employeeWaiting =
                 workspace is! Map || workspace['owner_id'] == null;
           }
           // Existing customers can still access active orders and support.
-          if (location == '/customer-home' &&
-              const [
-                'orders',
-                'tracking',
-                'account',
-              ].contains(state.uri.queryParameters['tab'])) {
-            customerClassified = true;
-          }
+          if (customerHomeSecondaryTab) customerClassified = true;
         }
         if (role == MobileAppRole.driver &&
             role.accepts(accountRole) &&
@@ -135,9 +142,14 @@ GoRouter createRouter({
         driverApproval: approval,
         customerClassified: customerClassified,
         employeeWaiting: employeeWaiting,
+        businessHomeRoute: customerBusinessPortal?.homePath,
+        businessOwner: businessOwner,
+        customerHomeSecondaryTab: customerHomeSecondaryTab,
       );
     },
     routes: [
+      if (role == MobileAppRole.customer && customerBusinessPortal != null)
+        customerBusinessPortal.routes,
       if (role == MobileAppRole.customer)
         GoRoute(
           path: '/employee-invitations',

@@ -110,6 +110,38 @@ Các snapshot tiền bị chặn sửa, kể cả client có quyền đọc/cậ
 settlement ở schema `private`, đã thu hồi quyền gọi trực tiếp. RPC thanh toán
 provider chỉ dành cho service role; client không quyết định phí hay trạng thái paid.
 
+### Báo cáo Admin
+
+Mở **Admin → Giao dịch → Phí sàn**. Kỳ mặc định gồm hôm nay và sáu ngày trước,
+tính theo giờ Việt Nam. Báo cáo dùng ngày phát sinh giao dịch. Bấm vào chỉ số
+để lọc danh sách và mở một dòng để xem mã đơn, nguồn và mã giao dịch.
+
+| Chỉ số | Cách tính |
+| --- | --- |
+| Phí từ khách | Phần phí trong bút toán trả cước bằng ví, phiên VNPAY đã thanh toán có đơn hoặc khoản tài xế nộp phí thu hộ. Phiên VNPAY đã hoàn vẫn giữ sự kiện thu ban đầu. |
+| Phí từ tài xế | Bút toán nộp phí khi trả cước bằng tiền mặt hoặc phần khấu trừ trong bút toán ghi có thu nhập khi giao/hoàn hàng. |
+| Phí đã hoàn | Phần phí sàn trong khoản hoàn cước, ghi vào ngày hoàn. Phiên VNPAY hoàn nhưng chưa tạo đơn nằm ngoài báo cáo. |
+| Phí ròng ghi nhận | Phí khách cộng phí tài xế, trừ phí hoàn. Chỉ số này bao gồm phí đã ghi nợ ví tài xế. |
+| Còn phải thu (ước tính) | Phần còn thiếu tại thời điểm xem, tính cho phí phát sinh trong kỳ. Do ví dùng chung cho nhiều bút toán, báo cáo ước tính bằng cách dùng các khoản giảm số dư âm để bù nợ theo thứ tự phát sinh. Khoản bù phát sinh sau kỳ vẫn được xét. Báo cáo không tạo phân bổ thanh toán trong sổ ví. |
+
+Phạm vi là các đơn có snapshot `platform_fee_version=1`. Tổng hợp theo các bút
+toán hoàn tất, snapshot tiền trên đơn và phiên thanh toán, loại trừ COD, tiền
+làm tin và phí hoàn hàng. Đây là báo cáo nghiệp vụ trong hệ thống. Đối soát
+thực nhận từ VNPAY vẫn dùng dữ liệu của nhà cung cấp.
+
+Áp dụng migration `20261208065059_admin_platform_fee_report.sql` sau các
+migration ví và đơn hàng hiện có, rồi phát hành Operations Web. Migration thêm
+RPC chỉ đọc và chỉ mục trên các bảng hiện có. RPC yêu cầu vai trò `admin`
+trong `public.users`. Không cần dependency, biến môi trường hay secret mới.
+
+Kiểm tra tập trung bằng `flutter test test/admin_platform_fee_report_test.dart`
+từ `apps/operations_web`. Khi kiểm tra trên môi trường triển khai, chọn một kỳ
+có đơn trả bằng ví, VNPAY và tiền mặt, so với giao dịch nguồn. Kiểm tra một
+khoản hoàn ở kỳ khác kỳ thu và xác nhận tài khoản CSKH không gọi được RPC.
+Nếu báo cáo lỗi tải, kiểm tra migration đã có trên đúng backend và tài khoản
+đang đăng nhập có role Admin. Có thể khôi phục bản Operations Web trước đó
+trong khi giữ RPC và chỉ mục, vì migration không thay đổi dữ liệu ví hoặc đơn.
+
 ## 4. Setup và thứ tự triển khai
 
 ### Điều kiện có sẵn

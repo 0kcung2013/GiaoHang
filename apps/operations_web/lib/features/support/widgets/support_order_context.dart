@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import 'package:giaohang_domain/giaohang_domain.dart' show SupportIssue;
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../support_monitoring/widgets/monitoring_contact_hub_card.dart';
 import '../../support_monitoring/widgets/monitoring_mini_gps_map.dart';
 import '../../support_orders/widgets/support_order_information.dart';
 import '../../support_orders/utils/support_order_information_strings.dart';
@@ -14,6 +15,7 @@ import '../../support_reviews/twin/review_hud_theme.dart';
 import '../dialogs/create_support_ticket_dialog.dart';
 import '../data/support_ticket_repository.dart';
 import '../data/support_order_context_repository.dart';
+import '../models/support_ticket.dart';
 import 'support_case_order_tools.dart';
 import 'support_work_theme.dart';
 
@@ -22,21 +24,31 @@ import 'support_work_theme.dart';
 class SupportOrderContext extends StatefulWidget {
   const SupportOrderContext({
     required this.orderId,
+    this.ticket,
     this.currentTicketId,
     this.subject,
     this.repository,
     this.showOverviewCard = false,
     this.showMiniGpsMap = false,
+    this.showContactHub = false,
     this.tileProvider,
+    this.onOrderChanged,
+    this.onOpenJourneyReplay,
+    this.onSelectLinkedTicket,
     super.key,
   });
   final String orderId;
+  final SupportTicket? ticket;
   final String? currentTicketId;
   final String? subject;
   final SupportOrderContextRepository? repository;
   final bool showOverviewCard;
   final bool showMiniGpsMap;
+  final bool showContactHub;
   final TileProvider? tileProvider;
+  final ValueChanged<String>? onOrderChanged;
+  final ValueChanged<String>? onOpenJourneyReplay;
+  final ValueChanged<String>? onSelectLinkedTicket;
 
   @override
   State<SupportOrderContext> createState() => _SupportOrderContextState();
@@ -45,6 +57,7 @@ class SupportOrderContext extends StatefulWidget {
 class _SupportOrderContextState extends State<SupportOrderContext> {
   late Future<SupportOrderContextData> _data = _load();
   bool _creating = false;
+  String? _lastOrderStatus;
   StreamSubscription<void>? _changes;
   Timer? _refreshTimer;
   Timer? _pollTimer;
@@ -113,7 +126,11 @@ class _SupportOrderContextState extends State<SupportOrderContext> {
           ticket.subject == widget.subject &&
           !ticket.isClosed) {
         if (ticket.id != widget.currentTicketId) {
-          await context.push('/support-ticket/${ticket.id}');
+          if (widget.onSelectLinkedTicket != null) {
+            widget.onSelectLinkedTicket!(ticket.id);
+          } else {
+            await context.push('/support-ticket/${ticket.id}');
+          }
         }
         return;
       }
@@ -151,10 +168,20 @@ class _SupportOrderContextState extends State<SupportOrderContext> {
     }
   }
 
-  Future<SupportOrderContextData> _load() async =>
-      (widget.repository ??
-              SupabaseSupportOrderContextRepository(Supabase.instance.client))
-          .fetch(widget.orderId);
+  Future<SupportOrderContextData> _load() async {
+    final result =
+        await (widget.repository ??
+                SupabaseSupportOrderContextRepository(Supabase.instance.client))
+            .fetch(widget.orderId);
+    final nextStatus = result.order.status;
+    if (_lastOrderStatus != null && _lastOrderStatus != nextStatus) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) widget.onOrderChanged?.call(nextStatus);
+      });
+    }
+    _lastOrderStatus = nextStatus;
+    return result;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -198,6 +225,27 @@ class _SupportOrderContextState extends State<SupportOrderContext> {
               MonitoringMiniGpsMap(
                 order: order,
                 tileProvider: widget.tileProvider,
+                onOpenJourneyReplay: widget.onOpenJourneyReplay == null
+                    ? null
+                    : () => widget.onOpenJourneyReplay!(order.id),
+              ),
+              const SizedBox(height: 12),
+            ],
+            if (widget.showContactHub) ...[
+              MonitoringContactHubCard(
+                order: order,
+                ticket: widget.ticket,
+                onContactDriver: onContactDriver,
+                onContactCustomer: onContactCustomer,
+                linkedTickets: row.tickets,
+                currentTicketId: widget.currentTicketId,
+                onSelectLinkedTicket: (ticketId) {
+                  if (widget.onSelectLinkedTicket != null) {
+                    widget.onSelectLinkedTicket!(ticketId);
+                  } else {
+                    context.push('/support-ticket/$ticketId');
+                  }
+                },
               ),
               const SizedBox(height: 12),
             ],
@@ -226,23 +274,30 @@ class _SupportOrderContextState extends State<SupportOrderContext> {
               ),
             ],
             Align(alignment: Alignment.centerRight, child: _reload(isDark)),
-            for (final ticket in row.tickets)
-              if (ticket.id != widget.currentTicketId)
-                TextButton.icon(
-                  icon: Icon(
-                    CupertinoIcons.chat_bubble_2,
-                    size: 15,
-                    color: isDark ? SupportWorkColors.cyan : null,
+            if (!widget.showContactHub)
+              for (final ticket in row.tickets)
+                if (ticket.id != widget.currentTicketId)
+                  TextButton.icon(
+                    icon: Icon(
+                      CupertinoIcons.chat_bubble_2,
+                      size: 15,
+                      color: isDark ? SupportWorkColors.cyan : null,
+                    ),
+                    label: Text(
+                      '${switch (ticket.requesterRole) {
+                        'driver' => 'Tài xế',
+                        'customer' => 'Khách hàng',
+                        _ => SupportOrderInformationStrings.unknownRequester,
+                      }}: ${ticket.subject}',
+                    ),
+                    onPressed: () {
+                      if (widget.onSelectLinkedTicket != null) {
+                        widget.onSelectLinkedTicket!(ticket.id);
+                      } else {
+                        context.push('/support-ticket/${ticket.id}');
+                      }
+                    },
                   ),
-                  label: Text(
-                    '${switch (ticket.requesterRole) {
-                      'driver' => 'Tài xế',
-                      'customer' => 'Khách hàng',
-                      _ => SupportOrderInformationStrings.unknownRequester,
-                    }}: ${ticket.subject}',
-                  ),
-                  onPressed: () => context.push('/support-ticket/${ticket.id}'),
-                ),
           ],
         );
       },

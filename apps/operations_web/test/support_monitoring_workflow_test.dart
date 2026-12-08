@@ -6,6 +6,7 @@ import 'package:http/testing.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:operations_web/features/support/data/support_ticket_repository.dart';
 import 'package:operations_web/features/support/dialogs/support_ticket_detail_dialog.dart';
+import 'package:operations_web/features/support/models/support_completion_context.dart';
 import 'package:operations_web/features/support/models/support_queue_scope.dart';
 import 'package:operations_web/features/support/models/support_ticket.dart';
 import 'package:operations_web/features/support/screens/support_home_screen.dart';
@@ -260,6 +261,28 @@ void main() {
       },
     );
   }
+
+  test(
+    'terminal delivered and returned orders clear stale risk/return blockers',
+    () {
+      for (final status in ['delivered', 'returned']) {
+        final context = SupportCompletionContext.fromRows(
+          orderStatus: status,
+          risk: const {'id': 'risk-1', 'status': 'investigating'},
+          interventions: const [
+            {'risk_report_id': 'risk-1', 'state': 'return_required'},
+          ],
+        );
+        expect(context.orderStatus, status);
+        expect(context.blockers, isEmpty, reason: 'status=$status');
+      }
+      final active = SupportCompletionContext.fromRows(
+        orderStatus: 'delivering',
+        risk: const {'id': 'risk-1', 'status': 'investigating'},
+      );
+      expect(active.blockers, hasLength(1));
+    },
+  );
 }
 
 class MonitoringRepository

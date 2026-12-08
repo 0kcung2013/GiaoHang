@@ -16,9 +16,11 @@ class ReportPeriodToolbar extends StatelessWidget {
     this.onNext,
     required this.onRefresh,
     this.showGuide = true,
+    this.controlColor,
   });
   final DateTime start, end;
   final bool loading, exporting, showGuide;
+  final Color? controlColor;
   final VoidCallback onPick, onRefresh;
   final VoidCallback? onPrevious, onNext;
 
@@ -36,7 +38,11 @@ class ReportPeriodToolbar extends StatelessWidget {
         Expanded(
           child: TextButton(
             style: TextButton.styleFrom(
-              foregroundColor: AppColors.primary,
+              foregroundColor: controlColor ?? AppColors.primary,
+              backgroundColor: controlColor?.withValues(alpha: .07),
+              side: controlColor == null
+                  ? null
+                  : BorderSide(color: controlColor!.withValues(alpha: .18)),
               minimumSize: const Size(48, 48),
               padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs),
               shape: const RoundedRectangleBorder(borderRadius: AppRadius.sm),
@@ -45,6 +51,10 @@ class ReportPeriodToolbar extends StatelessWidget {
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
+                if (controlColor != null) ...[
+                  const Icon(Icons.calendar_today_outlined, size: 16),
+                  const SizedBox(width: AppSpacing.sm),
+                ],
                 Flexible(
                   child: Text(
                     fullMonth
@@ -87,7 +97,7 @@ class ReportPeriodToolbar extends StatelessWidget {
       data: IconButtonThemeData(
         style: IconButton.styleFrom(
           minimumSize: const Size(48, 48),
-          foregroundColor: AppColors.primary,
+          foregroundColor: controlColor ?? AppColors.primary,
         ),
       ),
       child: LayoutBuilder(

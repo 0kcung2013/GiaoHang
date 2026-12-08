@@ -34,6 +34,7 @@ class SupportMonitoringScreen extends StatefulWidget {
     this.tileProvider,
     this.onCases,
     this.initialOrderId,
+    this.initialTicketId,
     this.initialMode,
     super.key,
   });
@@ -46,6 +47,7 @@ class SupportMonitoringScreen extends StatefulWidget {
   final TileProvider? tileProvider;
   final VoidCallback? onCases;
   final String? initialOrderId;
+  final String? initialTicketId;
   final MonitoringWorkspaceMode? initialMode;
 
   @override
@@ -84,6 +86,7 @@ class _SupportMonitoringScreenState extends State<SupportMonitoringScreen> {
   SupportQueueScope _ticketScope = SupportQueueScope.active;
   String _ticketQuery = '';
   SupportTicket? _selectedTicket;
+  String? _appliedInitialTicketId;
   bool _ticketsLoading = false;
   bool _ticketsRefreshing = false;
   bool _ticketsLoaded = false;
@@ -107,6 +110,9 @@ class _SupportMonitoringScreenState extends State<SupportMonitoringScreen> {
 
   MonitoringWorkspaceMode _resolveInitialMode() {
     if (widget.initialMode != null) return widget.initialMode!;
+    if (widget.initialTicketId != null && widget.initialTicketId!.isNotEmpty) {
+      return MonitoringWorkspaceMode.incidents;
+    }
     if (widget.initialOrderId != null && widget.initialOrderId!.isNotEmpty) {
       return MonitoringWorkspaceMode.journeys;
     }
@@ -171,12 +177,27 @@ class _SupportMonitoringScreenState extends State<SupportMonitoringScreen> {
       if (!mounted || version != _ticketsVersion) return;
       final monitoringOnly = fetched.where((t) => t.isMonitoring).toList();
       final selectedId = _selectedTicket?.id;
-      final updatedSelected = selectedId == null
+      var updatedSelected = selectedId == null
           ? null
           : monitoringOnly.where((t) => t.id == selectedId).firstOrNull;
+      var nextScope = _ticketScope;
+      final requestedId = widget.initialTicketId;
+      if (requestedId != null &&
+          requestedId.isNotEmpty &&
+          _appliedInitialTicketId != requestedId) {
+        final match = monitoringOnly
+            .where((t) => t.id == requestedId)
+            .firstOrNull;
+        if (match != null) {
+          _appliedInitialTicketId = requestedId;
+          updatedSelected = match;
+          nextScope = _scopeForTicket(match);
+        }
+      }
       setState(() {
         _tickets = monitoringOnly;
         _selectedTicket = updatedSelected;
+        _ticketScope = nextScope;
         _ticketsLoaded = true;
         _ticketsError = null;
       });
@@ -203,10 +224,57 @@ class _SupportMonitoringScreenState extends State<SupportMonitoringScreen> {
         _mode = MonitoringWorkspaceMode.journeys;
       }
     }
+    if (oldWidget.initialTicketId != widget.initialTicketId &&
+        widget.initialTicketId != null &&
+        widget.initialTicketId!.isNotEmpty) {
+      _appliedInitialTicketId = null;
+      _mode = MonitoringWorkspaceMode.incidents;
+      final match = _tickets
+          .where((t) => t.id == widget.initialTicketId)
+          .firstOrNull;
+      if (match != null) {
+        _appliedInitialTicketId = widget.initialTicketId;
+        _selectedTicket = match;
+        _ticketScope = _scopeForTicket(match);
+      }
+    }
     if (oldWidget.initialMode != widget.initialMode &&
         widget.initialMode != null) {
       _mode = widget.initialMode!;
     }
+  }
+
+  SupportQueueScope _scopeForTicket(SupportTicket ticket) {
+    if (ticket.status.isClosed) return SupportQueueScope.finished;
+    if (ticket.isAutomaticMonitoringNotice) return SupportQueueScope.automatic;
+    return SupportQueueScope.active;
+  }
+
+  void _openJourneyReplay(String orderId) {
+    final hasArchive = _archives.any((item) => item.order.id == orderId);
+    setState(() {
+      _mode = MonitoringWorkspaceMode.journeys;
+      _days = 14;
+      _range = null;
+      _search.text = hasArchive ? '' : orderId;
+      _selectedId = orderId;
+    });
+    if (!hasArchive) {
+      unawaited(_load());
+    }
+  }
+
+  void _selectLinkedTicket(String ticketId) {
+    final match = _tickets.where((t) => t.id == ticketId).firstOrNull;
+    if (match != null) {
+      setState(() {
+        _mode = MonitoringWorkspaceMode.incidents;
+        _selectedTicket = match;
+        _ticketScope = _scopeForTicket(match);
+      });
+      return;
+    }
+    context.push('/support-ticket/$ticketId');
   }
 
   void _openInitialOrder() {
@@ -417,6 +485,8 @@ class _SupportMonitoringScreenState extends State<SupportMonitoringScreen> {
                           setState(() => _selectedTicket = ticket),
                       onRefresh: _loadTickets,
                       onTicketChanged: _loadTickets,
+                      onOpenJourneyReplay: _openJourneyReplay,
+                      onSelectLinkedTicket: _selectLinkedTicket,
                     ),
                     MonitoringJourneysPanel(
                       items: _filtered,

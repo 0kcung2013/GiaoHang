@@ -1,6 +1,10 @@
 abstract final class BusinessReportStrings {
+  static const exportFiltered = 'Tải kết quả lọc';
+  static const filteredTotals = 'Tổng theo bộ lọc';
+  static const noMatchingDetails = 'Không tìm thấy bản ghi phù hợp.';
   static const title = 'Bảng kê';
   static const statementTitle = 'Bảng kê đối soát';
+  static const statementDetails = 'Chi tiết bảng kê';
   static const export = 'Tải bảng kê';
   static const exporting = 'Đang tạo file…';
   static const excel = 'Excel (.xlsx)';
@@ -22,7 +26,20 @@ abstract final class BusinessReportStrings {
   static const nextMonth = 'Tháng sau';
   static const empty = 'Chưa có dữ liệu trong kỳ này';
   static const orders = 'Đơn hàng';
+  static const statementOrderCount = 'Đơn trong bảng kê';
   static const movements = 'Giao dịch tiền';
+  static const shippingExpense = 'Chi phí gửi hàng';
+  static const netShippingExpense = 'Chi phí gửi hàng sau hoàn';
+  static const paidDeliveryFees = 'Đã thanh toán';
+  static const refundedDeliveryFees = 'Đã hoàn vào ví';
+  static const netDeliveryPayments = 'Đã chi sau hoàn';
+  static const paymentDates = 'Giao dịch trong khoảng ngày đã chọn';
+  static const paymentEntries = 'Xem các bút toán';
+  static const reconciliationBasis =
+      'Chi phí ghi theo ngày đơn hoàn tất. Tiền thanh toán và hoàn phí ghi theo ngày giao dịch.';
+  static const originalPlatformFee = 'Phí nền tảng ban đầu';
+  static const collectedCod = 'Tiền thu hộ';
+  static const collectedCodWithAcronym = 'Tiền thu hộ (COD)';
   static const deliveredCod = 'COD đơn giao thành công';
   static const codCredits = 'COD ghi có vào ví trong kỳ';
   static const senderCharges = 'Chi phí người gửi chịu';
@@ -65,6 +82,7 @@ abstract final class BusinessReportStrings {
   static const more = 'Xem thêm';
   static const code = 'Mã đơn';
   static const date = 'Ngày (UTC+7)';
+  static const recordedDate = 'Ngày ghi nhận';
   static const status = 'Trạng thái';
   static const cod = 'COD';
   static const deliveryFee = 'Cước gốc';
@@ -75,8 +93,10 @@ abstract final class BusinessReportStrings {
   static const amount = 'Số tiền';
   static const state = 'Trạng thái thanh toán';
   static const sender = 'Người gửi';
+  static const sendingParty = 'Bên gửi';
   static const recipient = 'Người nhận';
   static const feePayer = 'Bên chịu cước';
+  static const deliveryFeePayer = 'Bên thanh toán phí giao';
   static String orderStatus(String value) => switch (value) {
     'delivered' => 'Đã giao',
     'returned' => 'Đã hoàn hàng',
@@ -91,6 +111,7 @@ abstract final class BusinessReportStrings {
     'adjustment_debit' => 'Điều chỉnh giảm',
     'delivery_fee_payment' => 'Thanh toán/giữ phí từ ví',
     'delivery_fee_refund' => 'Hoàn phí vào ví',
+    'payos_topup' => 'Nạp ví qua payOS',
     'vnpay_payment' => 'Thanh toán qua VNPAY',
     _ => value,
   };

@@ -4,6 +4,7 @@ import 'package:giaohang_design/giaohang_design.dart';
 import 'package:giaohang_domain/giaohang_domain.dart' show SupportIssue;
 import 'package:go_router/go_router.dart';
 
+import '../../support_monitoring/widgets/monitoring_playbook_card.dart';
 import '../../support_orders/widgets/support_order_information_components.dart';
 import '../../support_reviews/twin/review_hud_theme.dart';
 import '../constants/support_monitoring_strings.dart';
@@ -28,6 +29,11 @@ class SupportTicketChatSidebar extends StatelessWidget {
     this.completionLoading = false,
     this.completionError,
     this.onCheckCompletion,
+    this.onOrderChanged,
+    this.onOpenJourneyReplay,
+    this.onSelectLinkedTicket,
+    this.canConvertToRisk = false,
+    this.onConvertToRisk,
     this.scrollController,
     this.automaticMonitoring,
     this.workQueue = false,
@@ -42,6 +48,11 @@ class SupportTicketChatSidebar extends StatelessWidget {
   final bool completionLoading;
   final String? completionError;
   final VoidCallback? onCheckCompletion;
+  final ValueChanged<String>? onOrderChanged;
+  final ValueChanged<String>? onOpenJourneyReplay;
+  final ValueChanged<String>? onSelectLinkedTicket;
+  final bool canConvertToRisk;
+  final VoidCallback? onConvertToRisk;
   final ScrollController? scrollController;
   final bool? automaticMonitoring;
   final bool workQueue;
@@ -65,11 +76,16 @@ class SupportTicketChatSidebar extends StatelessWidget {
     final orderContext = showOrderContext && orderId != null
         ? SupportOrderContext(
             orderId: orderId,
+            ticket: ticket,
             currentTicketId: ticket.id,
             subject: ticket.subject,
             repository: orderContextRepository,
             showOverviewCard: workQueue,
             showMiniGpsMap: workQueue && ticket.isMonitoring,
+            showContactHub: workQueue && ticket.isMonitoring,
+            onOrderChanged: onOrderChanged,
+            onOpenJourneyReplay: onOpenJourneyReplay,
+            onSelectLinkedTicket: onSelectLinkedTicket,
           )
         : null;
     final orderDetails = orderContext != null
@@ -281,15 +297,19 @@ class SupportTicketChatSidebar extends StatelessWidget {
           children: [
             Row(
               children: [
-                const Icon(
-                  CupertinoIcons.doc_text_search,
+                Icon(
+                  ticket.isMonitoring
+                      ? CupertinoIcons.antenna_radiowaves_left_right
+                      : CupertinoIcons.doc_text_search,
                   size: 16,
                   color: SupportWorkColors.cyan,
                 ),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    SupportTicketStrings.caseLookup,
+                    ticket.isMonitoring
+                        ? 'Giám sát, liên hệ & đối soát'
+                        : SupportTicketStrings.caseLookup,
                     style: SupportWorkText.sans(
                       fontSize: 14,
                       fontWeight: FontWeight.w700,
@@ -303,7 +323,7 @@ class SupportTicketChatSidebar extends StatelessWidget {
             const SizedBox(height: 12),
             KeyedSubtree(
               key: ValueKey('support-work-order-${ticket.id}'),
-              child: search == null
+              child: search == null || ticket.isMonitoring
                   ? linkedOrder
                   : SupportWorkOrderLookup(
                       search: search,
@@ -313,6 +333,15 @@ class SupportTicketChatSidebar extends StatelessWidget {
                           SupportIssue.payment,
                     ),
             ),
+            if (ticket.isMonitoring) ...[
+              const SizedBox(height: 12),
+              MonitoringPlaybookCard(
+                ticket: ticket,
+                onOpenJourneyReplay: onOpenJourneyReplay,
+                canConvertToRisk: canConvertToRisk,
+                onConvertToRisk: onConvertToRisk,
+              ),
+            ],
             const SizedBox(height: 16),
             Padding(
               padding: const EdgeInsets.only(left: 2, bottom: 8),

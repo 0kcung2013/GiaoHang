@@ -26,12 +26,14 @@ class SupportRequestAlertsHost extends StatefulWidget {
     required this.child,
     this.repository,
     this.riskRepository,
+    this.sectionCountsRepository,
     this.adminDecisionsOnly = false,
     super.key,
   });
   final Widget child;
   final SupportRequestAlertsRepository? repository;
   final SupportRiskAlertsRepository? riskRepository;
+  final SupportSectionCountsRepository? sectionCountsRepository;
   final bool adminDecisionsOnly;
 
   @override
@@ -47,6 +49,11 @@ class _SupportRequestAlertsHostState extends State<SupportRequestAlertsHost> {
         widget.riskRepository ??
         (widget.repository == null && !widget.adminDecisionsOnly
             ? SupabaseSupportRiskAlertsRepository(Supabase.instance.client)
+            : null),
+    sectionCountsRepository:
+        widget.sectionCountsRepository ??
+        (widget.repository == null && !widget.adminDecisionsOnly
+            ? SupabaseSupportSectionCountsRepository(Supabase.instance.client)
             : null),
     adminDecisionsOnly: widget.adminDecisionsOnly,
   );
@@ -91,6 +98,14 @@ class _SupportRequestAlertsHostState extends State<SupportRequestAlertsHost> {
                                 Uri(
                                   path: '/support-risk',
                                   queryParameters: {'risk': latest.id},
+                                ).toString(),
+                              );
+                            } else if (latest.isMonitoring &&
+                                !widget.adminDecisionsOnly) {
+                              context.go(
+                                Uri(
+                                  path: '/support-monitoring',
+                                  queryParameters: {'ticket': latest.id},
                                 ).toString(),
                               );
                             } else {

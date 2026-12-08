@@ -282,7 +282,13 @@ class _SupportWorkToolbarState extends State<SupportWorkToolbar> {
               ),
               if (widget.onFilter != null)
                 SupportWorkFilterMenu<SupportWorkFilter>(
-                  items: SupportWorkFilter.values,
+                  items: const [
+                    SupportWorkFilter.all,
+                    SupportWorkFilter.overdue,
+                    SupportWorkFilter.unassigned,
+                    SupportWorkFilter.order,
+                    SupportWorkFilter.general,
+                  ],
                   selected: widget.filter,
                   onSelected: widget.onFilter!,
                   labelFor: (item) => item.label,

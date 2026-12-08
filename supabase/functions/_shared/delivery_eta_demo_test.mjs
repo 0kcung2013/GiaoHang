@@ -44,7 +44,8 @@ test('saved section speeds exactly reconstruct the travel contribution to ETA',a
         assert.equal(s.used_ai,true);
       }
     }
-    assert.ok(Math.abs(eta.initial_total_minutes-(15+eta.approach.travel_minutes+eta.delivery.travel_minutes))<1e-8);
+    assert.equal(eta.preparation_minutes,0);
+    assert.ok(Math.abs(eta.initial_total_minutes-(10+eta.approach.travel_minutes+eta.delivery.travel_minutes))<1e-8);
   }
 });
 test('early departure and refresh preserve the entire saved speed profile',async()=>{

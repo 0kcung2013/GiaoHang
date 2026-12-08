@@ -305,6 +305,7 @@ extension _DriverNavigationLocationActions on _DriverNavigationScreenState {
         _onDriverMoved(
           step.position,
           source: DriverPositionSource.simulation,
+          forceSync: step.reachedEnd,
         ).catchError((Object error) {
           debugPrint('[SIM] Location sync pending: $error');
         }),

@@ -48,12 +48,14 @@ class BusinessNavigationTile extends StatelessWidget {
     required this.onTap,
     this.subtitle,
     this.trailing,
+    this.art,
   });
   final String title;
   final IconData icon;
   final VoidCallback? onTap;
   final String? subtitle;
   final Widget? trailing;
+  final BusinessRoomArt? art;
 
   @override
   Widget build(BuildContext context) => InkWell(
@@ -69,7 +71,9 @@ class BusinessNavigationTile extends StatelessWidget {
               color: AppColors.bgLight,
               borderRadius: AppRadius.md,
             ),
-            child: Icon(icon, color: AppColors.primary, size: 22),
+            child: art != null
+                ? BusinessRoomIllustration(room: art!, size: 42)
+                : Icon(icon, color: AppColors.primary, size: 22),
           ),
           const SizedBox(width: AppSpacing.md),
           Expanded(
