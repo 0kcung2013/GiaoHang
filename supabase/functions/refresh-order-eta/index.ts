@@ -1,5 +1,5 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.49.1';
-import { calculateEta, etaPhase, fixedEtaForOrder } from '../_shared/delivery_eta.mjs';
+import { calculateEta, etaPhase, fixedEtaForOrder, predictWarehousePickup } from '../_shared/delivery_eta.mjs';
 
 const headers = {'Access-Control-Allow-Origin':'*',
   'Access-Control-Allow-Headers':'authorization, x-client-info, apikey, content-type',
@@ -46,7 +46,8 @@ Deno.serve(async req => {
     const now=Date.now();
     try {
       const estimate=await calculateEta({order,driver,assignedAt,departedAt:snapshot?.departed_at,
-        now});
+        now,getPickupPrediction:(candidate: typeof order, arrival: string) =>
+          predictWarehousePickup(admin,candidate,arrival)});
       const {data:committed,error:commitError}=await admin.rpc('commit_order_delivery_eta',{
         p_order_id:order.id,p_driver_id:order.driver_id,p_status:order.status,
         p_pickup_arrived_at:order.pickup_arrived_at,p_actual_picked_up_at:order.actual_picked_up_at,

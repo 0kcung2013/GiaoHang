@@ -6,6 +6,17 @@ import { routeJunctions } from './delivery_eta_sim_junction_speeds.mjs';
 export const ETA_MODE = 'assignment_once_v1';
 export const ETA_POLICY = Object.freeze({ speed_kmh:25, preparation_minutes:0,
   pickup_minutes:5, handoff_minutes:5, gps_max_age_ms:180000 });
+
+export async function predictWarehousePickup(client, order, expectedArrival) {
+  const { data, error } = await client.rpc('predict_warehouse_pickup_minutes', {
+    p_lat: order.pickup_lat,
+    p_lng: order.pickup_lng,
+    p_expected_arrival: expectedArrival,
+  }).abortSignal(AbortSignal.timeout(1500));
+  if (error) throw new Error('WAREHOUSE_PICKUP_PREDICTION_UNAVAILABLE');
+  return data?.[0] ?? null;
+}
+
 export const activeEtaStatuses = ['assigned','picking_up','delivering'];
 export function etaPhase(order) {
   if (!order.driver_id || !activeEtaStatuses.includes(order.status)) return null;
@@ -63,7 +74,7 @@ export async function roadRoute(from, to, fetcher = fetch) {
 }
 
 export async function calculateEta({order,driver,assignedAt,departedAt,now=Date.now(),
-  getRoute=roadRoute,predict=routeTravelMinutes}) {
+  getRoute=roadRoute,predict=routeTravelMinutes,getPickupPrediction}) {
   const phase = etaPhase(order);
   if (!phase) return null;
   const existing = fixedEtaForOrder(order);
@@ -72,8 +83,7 @@ export async function calculateEta({order,driver,assignedAt,departedAt,now=Date.
   if (!Number.isFinite(accepted)) throw new Error('ETA_ASSIGNMENT_TIME_MISSING');
   if (!freshGps(driver,now)) throw new Error('ETA_LOCATION_STALE');
   const at = new Date(now).toISOString();
-  const prep = ETA_POLICY.preparation_minutes, pickup = ETA_POLICY.pickup_minutes,
-    handoff = ETA_POLICY.handoff_minutes;
+  const prep = ETA_POLICY.preparation_minutes, handoff = ETA_POLICY.handoff_minutes;
   const origin=[driver.current_lng,driver.current_lat], pick=[order.pickup_lng,order.pickup_lat],
     drop=[order.delivery_lng,order.delivery_lat];
   const leg = (route, time) => {
@@ -95,6 +105,18 @@ export async function calculateEta({order,driver,assignedAt,departedAt,now=Date.
   // Both legs use the same frozen traffic snapshot, regardless of their ETA.
   const approach=leg(await getRoute(origin,pick),forecastOrigin);
   const delivery=leg(await getRoute(pick,drop),forecastOrigin);
+  let pickupPrediction;
+  if (getPickupPrediction) {
+    try {
+      const expectedArrival = new Date(accepted + (prep + approach.travel_minutes) * 60000);
+      pickupPrediction = await getPickupPrediction(order, expectedArrival.toISOString());
+    } catch {
+      console.warn('[OrderETA] Warehouse pickup prediction unavailable; using default.');
+    }
+  }
+  const learnedMinutes = pickupPrediction?.pickup_minutes;
+  const learnedPickup = Number.isInteger(learnedMinutes) && learnedMinutes >= 1 && learnedMinutes <= 60;
+  const pickup = learnedPickup ? learnedMinutes : ETA_POLICY.pickup_minutes;
   const total=prep+pickup+handoff+approach.travel_minutes+delivery.travel_minutes;
   const predictedAt=new Date(accepted+total*60000).toISOString();
   const estimate = {version:10,calculation_mode:ETA_MODE,driver_id:order.driver_id,
@@ -103,6 +125,11 @@ export async function calculateEta({order,driver,assignedAt,departedAt,now=Date.
     initial_predicted_at:predictedAt,predicted_at:predictedAt,
     initial_total_minutes:total,remaining_minutes:total,preparation_removed_minutes:0,
     preparation_minutes:prep,pickup_minutes:pickup,handoff_minutes:handoff,
+    ...(learnedPickup ? {
+      pickup_duration_source: 'warehouse_pickup_regression_v1',
+      pickup_sample_source: pickupPrediction.sample_source,
+      pickup_sample_count: pickupPrediction.sample_count,
+    } : {}),
     approach,delivery,model_version:modelVersion,reference_speed_kmh:ETA_POLICY.speed_kmh,
     traffic_demo_key:order.traffic_demo_key??null,ai_clock_at:new Date(forecastOrigin).toISOString(),
     uses_realtime_traffic:false,dataset_source:'OpenStreetMap road attributes + LightGBM trained on synthetic segment speeds',is_synthetic:approach.is_synthetic===true||delivery.is_synthetic===true,

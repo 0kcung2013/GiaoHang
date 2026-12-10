@@ -21,6 +21,7 @@ class AdminIsometricOption {
     this.selected,
     this.badge,
     this.badgeLabel,
+    this.assetFolder,
     this.key,
     this.trailingIcon = Icons.chevron_right_rounded,
   });
@@ -33,6 +34,7 @@ class AdminIsometricOption {
   final bool? selected;
   final String? badge;
   final String? badgeLabel;
+  final String? assetFolder;
   final Key? key;
   final IconData trailingIcon;
 }
@@ -246,7 +248,7 @@ class _IsometricTileState extends State<_IsometricTile> {
                                     duration: duration,
                                     curve: Curves.easeOutCubic,
                                     child: Image.asset(
-                                      'assets/admin/${widget.assetFolder}/${option.asset}.webp',
+                                      'assets/admin/${option.assetFolder ?? widget.assetFolder}/${option.asset}.webp',
                                       height: widget.artSize,
                                       width: widget.artSize,
                                       excludeFromSemantics: true,

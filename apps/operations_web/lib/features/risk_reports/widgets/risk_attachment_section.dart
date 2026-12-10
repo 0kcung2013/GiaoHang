@@ -3,7 +3,7 @@ import 'package:giaohang_design/giaohang_design.dart';
 import 'package:giaohang_domain/giaohang_domain.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-import '../../support_reviews/twin/review_hud_theme.dart';
+import '../../support/widgets/support_work_theme.dart';
 import '../constants/risk_report_strings.dart';
 import '../dialogs/risk_photo_viewer.dart';
 import '../data/risk_report_repository.dart';
@@ -24,7 +24,7 @@ class RiskAttachmentSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final isDark = isSupportWorkSurface(context);
     final all = items;
     final photos =
         all
@@ -58,7 +58,7 @@ class RiskAttachmentSection extends StatelessWidget {
                   Icons.collections_outlined,
                   size: 16,
                   color: isDark
-                      ? ReviewHudColors.cyan
+                      ? SupportWorkColors.textSecondary
                       : AppColors.textSecondary,
                 ),
                 const SizedBox(width: AppSpacing.xs),
@@ -67,7 +67,7 @@ class RiskAttachmentSection extends StatelessWidget {
                     RiskReportStrings.evidenceTitle,
                     style: AppTextStyles.labelMedium.copyWith(
                       color: isDark
-                          ? ReviewHudColors.text
+                          ? SupportWorkColors.text
                           : AppColors.textPrimary,
                       fontWeight: FontWeight.w700,
                     ),
@@ -78,12 +78,12 @@ class RiskAttachmentSection extends StatelessWidget {
             if (photos.isNotEmpty)
               _CountPill(
                 label: '${photos.length} ảnh',
-                color: isDark ? ReviewHudColors.cyan : AppColors.info,
+                color: isDark ? SupportWorkColors.cyan : AppColors.info,
               ),
             if (locations.isNotEmpty)
               _CountPill(
                 label: '${locations.length} vị trí',
-                color: isDark ? ReviewHudColors.emerald : AppColors.success,
+                color: isDark ? SupportWorkColors.success : AppColors.success,
               ),
           ],
         ),
@@ -97,16 +97,18 @@ class RiskAttachmentSection extends StatelessWidget {
               vertical: AppSpacing.md,
             ),
             decoration: BoxDecoration(
-              color: isDark ? ReviewHudColors.surfaceSubtle : AppColors.bgLight,
+              color: isDark ? SupportWorkColors.bgPage : AppColors.bgLight,
               borderRadius: AppRadius.md,
               border: Border.all(
-                color: isDark ? ReviewHudColors.borderSubtle : AppColors.border,
+                color: isDark ? SupportWorkColors.border : AppColors.border,
               ),
             ),
             child: Text(
               RiskReportStrings.noAttachments,
               style: AppTextStyles.bodySmall.copyWith(
-                color: isDark ? ReviewHudColors.textMuted : AppColors.textMuted,
+                color: isDark
+                    ? SupportWorkColors.textMuted
+                    : AppColors.textMuted,
               ),
             ),
           )
@@ -164,17 +166,16 @@ class _CountPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
     decoration: BoxDecoration(
       color: color.withValues(alpha: 0.14),
       borderRadius: AppRadius.full,
-      border: Border.all(color: color.withValues(alpha: 0.35)),
     ),
     child: Text(
       label,
       style: AppTextStyles.labelSmall.copyWith(
-        fontSize: 10.5,
-        fontWeight: FontWeight.w700,
+        fontSize: 11,
+        fontWeight: FontWeight.w600,
         color: color,
       ),
     ),
@@ -189,15 +190,15 @@ class _PhotoCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final isDark = isSupportWorkSurface(context);
     return Container(
       width: 172,
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
-        color: isDark ? ReviewHudColors.bgDeep : AppColors.bgLight,
+        color: isDark ? SupportWorkColors.bgPage : AppColors.bgLight,
         borderRadius: AppRadius.md,
         border: Border.all(
-          color: isDark ? ReviewHudColors.border : AppColors.border,
+          color: isDark ? SupportWorkColors.border : AppColors.border,
         ),
       ),
       child: InkWell(
@@ -212,7 +213,7 @@ class _PhotoCard extends StatelessWidget {
                   child: Icon(
                     Icons.broken_image_outlined,
                     color: isDark
-                        ? ReviewHudColors.textMuted
+                        ? SupportWorkColors.textMuted
                         : AppColors.textMuted,
                   ),
                 )
@@ -225,7 +226,7 @@ class _PhotoCard extends StatelessWidget {
                     child: Icon(
                       Icons.broken_image_outlined,
                       color: isDark
-                          ? ReviewHudColors.textMuted
+                          ? SupportWorkColors.textMuted
                           : AppColors.textMuted,
                     ),
                   ),
@@ -240,16 +241,16 @@ class _PhotoCard extends StatelessWidget {
                       vertical: 3,
                     ),
                     decoration: BoxDecoration(
-                      color: const Color(0xBF030816),
+                      color: const Color(0xCC0A101D),
                       borderRadius: AppRadius.sm,
                       border: Border.all(
-                        color: ReviewHudColors.cyan.withValues(alpha: 0.45),
+                        color: SupportWorkColors.borderStrong,
                       ),
                     ),
                     child: const Icon(
                       Icons.zoom_in_rounded,
                       size: 14,
-                      color: ReviewHudColors.cyan,
+                      color: SupportWorkColors.text,
                     ),
                   ),
                 ),
@@ -288,7 +289,7 @@ class _LocationEvidenceState extends State<_LocationEvidence> {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final isDark = isSupportWorkSurface(context);
     final latitude = widget.attachment.latitude!;
     final longitude = widget.attachment.longitude!;
     return Container(
@@ -297,10 +298,10 @@ class _LocationEvidenceState extends State<_LocationEvidence> {
         vertical: AppSpacing.sm,
       ),
       decoration: BoxDecoration(
-        color: isDark ? ReviewHudColors.surfaceSubtle : AppColors.bgLight,
+        color: isDark ? SupportWorkColors.bgPage : AppColors.bgLight,
         borderRadius: AppRadius.md,
         border: Border.all(
-          color: isDark ? ReviewHudColors.border : AppColors.border,
+          color: isDark ? SupportWorkColors.border : AppColors.border,
         ),
       ),
       child: Row(
@@ -309,14 +310,15 @@ class _LocationEvidenceState extends State<_LocationEvidence> {
             width: 34,
             height: 34,
             decoration: BoxDecoration(
-              color: (isDark ? ReviewHudColors.cyan : AppColors.info)
-                  .withValues(alpha: 0.14),
+              color: isDark
+                  ? SupportWorkColors.panelElevated
+                  : AppColors.info.withValues(alpha: 0.14),
               borderRadius: AppRadius.sm,
             ),
             child: Icon(
               Icons.location_on_outlined,
               size: 18,
-              color: isDark ? ReviewHudColors.cyan : AppColors.info,
+              color: isDark ? SupportWorkColors.textSecondary : AppColors.info,
             ),
           ),
           const SizedBox(width: AppSpacing.md),
@@ -333,8 +335,10 @@ class _LocationEvidenceState extends State<_LocationEvidence> {
                 overflow: TextOverflow.ellipsis,
                 style: AppTextStyles.bodySmall.copyWith(
                   color: snapshot.hasError
-                      ? (isDark ? ReviewHudColors.red : AppColors.error)
-                      : (isDark ? ReviewHudColors.text : AppColors.textPrimary),
+                      ? (isDark ? SupportWorkColors.error : AppColors.error)
+                      : (isDark
+                            ? SupportWorkColors.text
+                            : AppColors.textPrimary),
                   fontWeight: FontWeight.w600,
                 ),
               ),
@@ -346,10 +350,10 @@ class _LocationEvidenceState extends State<_LocationEvidence> {
             icon: const Icon(Icons.open_in_new_rounded, size: 15),
             label: const Text(RiskReportStrings.openMap),
             style: TextButton.styleFrom(
-              foregroundColor: isDark ? ReviewHudColors.cyan : AppColors.info,
+              foregroundColor: isDark ? SupportWorkColors.cyan : AppColors.info,
               minimumSize: const Size(48, 40),
               textStyle: AppTextStyles.labelSmall.copyWith(
-                fontWeight: FontWeight.w700,
+                fontWeight: FontWeight.w600,
               ),
             ),
           ),
@@ -374,12 +378,12 @@ class _AttachmentLoading extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final isDark = isSupportWorkSurface(context);
     return Container(
       width: 172,
       height: 120,
       decoration: BoxDecoration(
-        color: isDark ? ReviewHudColors.surfaceSubtle : AppColors.border,
+        color: isDark ? SupportWorkColors.bgPage : AppColors.border,
         borderRadius: AppRadius.md,
       ),
     );

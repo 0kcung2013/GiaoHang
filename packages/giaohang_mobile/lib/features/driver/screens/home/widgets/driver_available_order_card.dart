@@ -57,7 +57,7 @@ class DriverAvailableOrderCard extends StatelessWidget {
                   borderRadius: DriverRadius.xl,
                 )
               : null,
-          child: DriverOfferEarning(amount: order.driverNetEarning),
+          child: DriverOfferEarning(amount: order.offeredDriverIncome),
         ),
         const Divider(height: AppSpacing.xl3, color: DriverColors.border),
         if (soft) ...[

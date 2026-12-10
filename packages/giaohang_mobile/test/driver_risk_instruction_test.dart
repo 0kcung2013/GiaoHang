@@ -265,19 +265,20 @@ RiskIntervention _intervention(RiskInterventionState state) => RiskIntervention(
 );
 
 class _FakeInterventionRepository implements RiskInterventionRepository {
-  final _controller = StreamController<RiskIntervention?>();
+  final _controller = StreamController<List<RiskIntervention>>();
 
-  void emit(RiskIntervention? intervention) => _controller.add(intervention);
+  void emit(RiskIntervention? intervention) => _controller.add([?intervention]);
   Future<void> dispose() => _controller.close();
 
   @override
   Future<void> confirmCustodyResolved(String reportId, {String? note}) async {}
 
   @override
-  Future<RiskIntervention?> fetchForOrder(String orderId) async => null;
+  Future<List<RiskIntervention>> fetchForOrder(String orderId) async => [];
 
   @override
-  Stream<RiskIntervention?> watchForOrder(String orderId) => _controller.stream;
+  Stream<List<RiskIntervention>> watchForOrder(String orderId) =>
+      _controller.stream;
 }
 
 class _FakeOrderReturnRepository implements OrderReturnRepository {

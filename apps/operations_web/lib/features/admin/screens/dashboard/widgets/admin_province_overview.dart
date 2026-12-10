@@ -6,11 +6,17 @@ import '../../../constants/admin_twin_strings.dart';
 import '../../../models/admin_section.dart';
 import '../../../models/admin_twin_snapshot.dart';
 import '../../../models/vietnam_province_models.dart';
-import '../../../utils/admin_formatters.dart';
-import '../../../widgets/twin/admin_twin_panel.dart';
+import '../../../widgets/twin/hud/admin_hud_center_chart.dart';
 import '../../../widgets/twin/hud/admin_hud_left_panels.dart';
 import '../../../widgets/twin/map/vietnam_3d_map_panel.dart';
+import 'province_cockpit_left_panels.dart';
+import 'province_cockpit_right_panels.dart';
 
+/// Buồng lái Tổng quan Cấp Tỉnh Đa Biểu đồ (v2):
+/// - Đỉnh: Dải 6 chỉ số tổng quan tỉnh (ProvinceExecutiveKpiStrip)
+/// - Trái: Phễu trạng thái 5 nhóm · Sóng kép 24h · Top 5 nhóm hàng hóa
+/// - Giữa: Bản đồ 3D Địa giới Độc lập (ẩn 33 tỉnh khác) · Cột + Đường xu hướng khung giờ
+/// - Phải: Vòng Donut cơ cấu 3 tab · Radar chất lượng 5 trục & cụm nóng · Đồng hồ SLA & cảnh báo
 class AdminProvinceOverview extends StatelessWidget {
   const AdminProvinceOverview({
     super.key,
@@ -28,117 +34,132 @@ class AdminProvinceOverview extends StatelessWidget {
   final ValueChanged<AdminSection> onNavigate;
 
   @override
-  Widget build(BuildContext context) => LayoutBuilder(
-    builder: (context, constraints) {
-      final wide =
-          constraints.maxWidth >= 860 &&
-          MediaQuery.textScalerOf(context).scale(1) <= 1.3;
-      final map = Vietnam3DMapPanel(
-        snapshot: snapshot,
-        statsByCode: provinces,
-        selectedProvinceCode: stats.geo.code,
-        onSelectProvince: onSelectProvince,
-        onNavigate: onNavigate,
-        isolateProvince: true,
-        height: wide ? 465 : 360,
-      );
-      final figures = Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: AppSpacing.md,
-        children: [
-          _ProvinceOrderBreakdown(stats: stats),
-          AdminDualWaveChartPanel(snapshot: snapshot, selectedProvince: stats),
-          Text(
-            AdminTwinStrings.provinceDataScope,
-            style: AppTextStyles.bodySmall.copyWith(
-              color: ReviewHudColors.textSecondary,
-            ),
-          ),
-        ],
-      );
-      if (!wide) {
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          spacing: AppSpacing.md,
-          children: [map, figures],
-        );
-      }
-      return Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        spacing: AppSpacing.md,
-        children: [
-          Expanded(flex: 7, child: map),
-          Expanded(flex: 4, child: figures),
-        ],
-      );
-    },
-  );
-}
-
-class _ProvinceOrderBreakdown extends StatelessWidget {
-  const _ProvinceOrderBreakdown({required this.stats});
-
-  final VietnamProvinceStats stats;
-
-  @override
   Widget build(BuildContext context) {
-    final states = [
-      ('waiting_pickup', stats.waitingOrders, ReviewHudColors.amber),
-      ('in_progress', stats.inProgressOrders, ReviewHudColors.cyan),
-      ('delivered', stats.deliveredOrders, ReviewHudColors.emerald),
-      ('cancelled_returned', stats.cancelledOrders, ReviewHudColors.violet),
-    ];
-    return AdminTwinPanel(
-      title: AdminTwinStrings.statusTitle,
-      icon: Icons.bar_chart_rounded,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: 9,
-        children: [
-          for (final (key, count, color) in states)
-            Row(
-              spacing: AppSpacing.sm,
+    final largeText = MediaQuery.textScalerOf(context).scale(1) > 1.3;
+
+    final leftColumn = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 12,
+      children: [
+        ProvinceLifecycleFunnelPanel(stats: stats, onNavigate: onNavigate),
+        AdminDualWaveChartPanel(snapshot: snapshot, selectedProvince: stats),
+        ProvinceCargoBreakdownPanel(stats: stats, onNavigate: onNavigate),
+      ],
+    );
+
+    final rightColumn = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 12,
+      children: [
+        ProvinceStructureDonutPanel(stats: stats),
+        ProvinceQualityRadarPanel(snapshot: snapshot, stats: stats),
+        ProvinceGaugesAndAlertsPanel(
+          snapshot: snapshot,
+          stats: stats,
+          onNavigate: onNavigate,
+        ),
+      ],
+    );
+
+    return TweenAnimationBuilder<double>(
+      key: ValueKey('province-cockpit-${stats.geo.code}'),
+      tween: Tween(begin: 0.0, end: 1.0),
+      duration: const Duration(milliseconds: 360),
+      curve: Curves.easeOutCubic,
+      builder: (context, t, child) => Opacity(
+        opacity: t.clamp(0.0, 1.0),
+        child: Transform.translate(
+          offset: Offset(0, (1.0 - t) * 10.0),
+          child: child,
+        ),
+      ),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final w = constraints.maxWidth;
+
+          Widget buildMap(double height) => Vietnam3DMapPanel(
+            snapshot: snapshot,
+            statsByCode: provinces,
+            selectedProvinceCode: stats.geo.code,
+            onSelectProvince: onSelectProvince,
+            onNavigate: onNavigate,
+            isolateProvince: true,
+            height: height,
+          );
+
+          final comboChart = AdminComboBarLinePanel(
+            snapshot: snapshot,
+            selectedProvince: stats,
+          );
+
+          Widget cockpitBody;
+          if (w >= 1060 && !largeText) {
+            final mapHeight = (w * 0.34).clamp(430.0, 530.0);
+            cockpitBody = Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: 12,
               children: [
+                Expanded(flex: 27, child: leftColumn),
                 Expanded(
-                  flex: 4,
-                  child: Text(
-                    AdminTwinStrings.statusLabels[key]!,
-                    style: AppTextStyles.bodySmall,
+                  flex: 45,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    spacing: 12,
+                    children: [buildMap(mapHeight), comboChart],
                   ),
                 ),
-                Expanded(
-                  flex: 5,
-                  child: ExcludeSemantics(
-                    child: LinearProgressIndicator(
-                      minHeight: 6,
-                      value: stats.orderCount == 0
-                          ? 0
-                          : count / stats.orderCount,
-                      borderRadius: AppRadius.full,
-                      color: color,
-                      backgroundColor: ReviewHudColors.border,
-                    ),
-                  ),
-                ),
-                Expanded(
-                  flex: 2,
-                  child: Text(
-                    formatAdminCount(count),
-                    textAlign: TextAlign.end,
-                    style: AppTextStyles.mono.copyWith(
-                      color: ReviewHudColors.text,
-                    ),
-                  ),
+                Expanded(flex: 28, child: rightColumn),
+              ],
+            );
+          } else if (w >= 720 && !largeText) {
+            cockpitBody = Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: 12,
+              children: [
+                buildMap(440),
+                comboChart,
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  spacing: 12,
+                  children: [
+                    Expanded(child: leftColumn),
+                    Expanded(child: rightColumn),
+                  ],
                 ),
               ],
-            ),
-          Text(
-            '${AdminTwinStrings.mapOrdersLate} · ${formatAdminCount(stats.lateOrders)}',
-            style: AppTextStyles.bodySmall.copyWith(
-              color: ReviewHudColors.amber,
-            ),
-          ),
-        ],
+            );
+          } else {
+            cockpitBody = Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: 12,
+              children: [
+                buildMap(360),
+                comboChart,
+                leftColumn,
+                rightColumn,
+              ],
+            );
+          }
+
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: AppSpacing.md,
+            children: [
+              ProvinceExecutiveKpiStrip(
+                snapshot: snapshot,
+                stats: stats,
+                onNavigate: onNavigate,
+              ),
+              cockpitBody,
+              Text(
+                AdminTwinStrings.provinceDataScope,
+                style: AppTextStyles.bodySmall.copyWith(
+                  color: ReviewHudColors.textSecondary,
+                ),
+              ),
+            ],
+          );
+        },
       ),
     );
   }

@@ -79,6 +79,7 @@ class _DriverIncomingOfferOverlayState
     final openAccepted = prepareDriverAcceptedOrderNavigation(
       context,
       widget.order.id,
+      driverUserId: driverUserId,
       rootNavigator: true,
     );
     setState(() => _isAccepting = true);

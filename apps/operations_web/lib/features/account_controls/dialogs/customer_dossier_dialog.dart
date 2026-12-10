@@ -4,6 +4,7 @@ import 'package:giaohang_reporting/giaohang_reporting.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../support/widgets/support_lookup_panel.dart';
+import '../../support/widgets/support_work_theme.dart';
 import '../../support_orders/data/support_order_repository.dart';
 import '../../support_reviews/twin/review_hud_theme.dart';
 import '../../support_transactions/data/transaction_repository.dart';
@@ -91,17 +92,19 @@ class _CustomerDossierDialogState extends State<CustomerDossierDialog> {
   }
 
   Widget _body(CustomerDossierTab tab, bool isDark) {
-    final textPrimary = isDark ? ReviewHudColors.text : AppColors.textPrimary;
+    final textPrimary = isDark ? ReviewHudColors.text : SupportWorkColors.text;
     final textSecondary = isDark
         ? ReviewHudColors.textSecondary
-        : AppColors.textSecondary;
+        : SupportWorkColors.textSecondary;
     return switch (tab) {
       CustomerDossierTab.overview => ListView(
         padding: const EdgeInsets.all(AppSpacing.xl),
         children: [
           Text(
             CustomerDossierStrings.accountHint,
-            style: AppTextStyles.bodySmall.copyWith(color: textSecondary),
+            style: isDark
+                ? AppTextStyles.bodySmall.copyWith(color: textSecondary)
+                : SupportWorkText.sans(fontSize: 12.5, color: textSecondary),
           ),
           const SizedBox(height: AppSpacing.lg),
           for (final fact in [
@@ -120,40 +123,55 @@ class _CustomerDossierDialogState extends State<CustomerDossierDialog> {
             ],
           ])
             Padding(
-              padding: EdgeInsets.only(
-                bottom: isDark ? AppSpacing.sm : AppSpacing.lg,
-              ),
+              padding: const EdgeInsets.only(bottom: AppSpacing.sm),
               child: Container(
-                padding: isDark
-                    ? const EdgeInsets.symmetric(horizontal: 12, vertical: 9)
-                    : EdgeInsets.zero,
-                decoration: isDark
-                    ? BoxDecoration(
-                        color: ReviewHudColors.surfaceSubtle.withValues(
-                          alpha: 0.85,
-                        ),
-                        borderRadius: BorderRadius.circular(5),
-                        border: Border.all(color: ReviewHudColors.border),
-                      )
-                    : null,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 10,
+                ),
+                decoration: BoxDecoration(
+                  color: isDark
+                      ? ReviewHudColors.surfaceSubtle.withValues(alpha: 0.85)
+                      : SupportWorkColors.bgPage,
+                  borderRadius: isDark
+                      ? BorderRadius.circular(5)
+                      : SupportWorkRadius.controlBorder,
+                  border: Border.all(
+                    color: isDark
+                        ? ReviewHudColors.border
+                        : SupportWorkColors.border,
+                  ),
+                ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
                       fact.$1,
-                      style: AppTextStyles.labelMedium.copyWith(
-                        color: isDark ? ReviewHudColors.cyan : textPrimary,
-                        fontSize: isDark ? 11.5 : null,
-                      ),
+                      style: isDark
+                          ? AppTextStyles.labelMedium.copyWith(
+                              color: ReviewHudColors.cyan,
+                              fontSize: 11.5,
+                            )
+                          : SupportWorkText.sans(
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w600,
+                              color: SupportWorkColors.textMuted,
+                            ),
                     ),
                     const SizedBox(height: AppSpacing.xs),
                     SelectableText(
                       fact.$2?.isNotEmpty == true
                           ? fact.$2!
                           : CustomerDossierStrings.missing,
-                      style: AppTextStyles.bodyMedium.copyWith(
-                        color: textPrimary,
-                      ),
+                      style: isDark
+                          ? AppTextStyles.bodyMedium.copyWith(
+                              color: textPrimary,
+                            )
+                          : SupportWorkText.sans(
+                              fontSize: 13.5,
+                              fontWeight: FontWeight.w500,
+                              color: textPrimary,
+                            ),
                     ),
                   ],
                 ),
@@ -161,14 +179,20 @@ class _CustomerDossierDialogState extends State<CustomerDossierDialog> {
             ),
           const SizedBox(height: AppSpacing.sm),
           Container(
-            padding: isDark ? const EdgeInsets.all(12) : EdgeInsets.zero,
-            decoration: isDark
-                ? BoxDecoration(
-                    color: ReviewHudColors.surfaceSubtle.withValues(alpha: 0.9),
-                    borderRadius: BorderRadius.circular(6),
-                    border: Border.all(color: ReviewHudColors.border),
-                  )
-                : null,
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: isDark
+                  ? ReviewHudColors.surfaceSubtle.withValues(alpha: 0.9)
+                  : SupportWorkColors.bgPage,
+              borderRadius: isDark
+                  ? BorderRadius.circular(6)
+                  : SupportWorkRadius.controlBorder,
+              border: Border.all(
+                color: isDark
+                    ? ReviewHudColors.border
+                    : SupportWorkColors.border,
+              ),
+            ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -177,17 +201,28 @@ class _CustomerDossierDialogState extends State<CustomerDossierDialog> {
                   const SizedBox(height: AppSpacing.md),
                   Text(
                     AccountStrings.selfDeclared,
-                    style: AppTextStyles.bodySmall.copyWith(
-                      color: textSecondary,
-                    ),
+                    style: isDark
+                        ? AppTextStyles.bodySmall.copyWith(color: textSecondary)
+                        : SupportWorkText.sans(
+                            fontSize: 12.5,
+                            color: textSecondary,
+                          ),
                   ),
                 ],
                 const SizedBox(height: AppSpacing.md),
                 Text(
                   AccountStrings.activeOrders(widget.account.activeOrders),
-                  style: AppTextStyles.labelMedium.copyWith(
-                    color: isDark ? ReviewHudColors.amber : textPrimary,
-                  ),
+                  style: isDark
+                      ? AppTextStyles.labelMedium.copyWith(
+                          color: ReviewHudColors.amber,
+                        )
+                      : SupportWorkText.sans(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                          color: widget.account.activeOrders > 0
+                              ? SupportWorkColors.warning
+                              : SupportWorkColors.textSecondary,
+                        ),
                 ),
               ],
             ),
@@ -221,9 +256,12 @@ class _CustomerDossierDialogState extends State<CustomerDossierDialog> {
   Widget build(BuildContext context) {
     final isDark =
         widget.darkHud || Theme.of(context).brightness == Brightness.dark;
-    final textPrimary = isDark ? ReviewHudColors.text : AppColors.textPrimary;
-    final dividerColor = isDark ? ReviewHudColors.border : AppColors.border;
+    final textPrimary = isDark ? ReviewHudColors.text : SupportWorkColors.text;
+    final dividerColor = isDark
+        ? ReviewHudColors.border
+        : SupportWorkColors.border;
     final roleColor = accountRoleHudColor(widget.account.role);
+    final roleLight = accountRoleLightPalette(widget.account.role);
 
     _visited.putIfAbsent(_tab, () => _body(_tab, isDark));
     final tabs = _visited.keys.toList();
@@ -238,30 +276,42 @@ class _CustomerDossierDialogState extends State<CustomerDossierDialog> {
           ),
           child: Row(
             children: [
-              if (isDark) ...[
-                Container(
-                  width: 34,
-                  height: 34,
-                  decoration: BoxDecoration(
-                    color: roleColor.withValues(alpha: 0.14),
-                    borderRadius: BorderRadius.circular(6),
-                    border: Border.all(color: roleColor.withValues(alpha: 0.5)),
-                  ),
-                  child: Icon(
-                    accountRoleIcon(widget.account),
-                    size: 18,
-                    color: roleColor,
+              Container(
+                width: 34,
+                height: 34,
+                decoration: BoxDecoration(
+                  color: isDark
+                      ? roleColor.withValues(alpha: 0.14)
+                      : roleLight.bg,
+                  borderRadius: isDark
+                      ? BorderRadius.circular(6)
+                      : SupportWorkRadius.controlBorder,
+                  border: Border.all(
+                    color: isDark
+                        ? roleColor.withValues(alpha: 0.5)
+                        : roleLight.border,
                   ),
                 ),
-                const SizedBox(width: 10),
-              ],
+                child: Icon(
+                  accountRoleIcon(widget.account),
+                  size: 18,
+                  color: isDark ? roleColor : roleLight.fg,
+                ),
+              ),
+              const SizedBox(width: 10),
               Expanded(
                 child: Text(
                   CustomerDossierStrings.title,
-                  style: AppTextStyles.headingMedium.copyWith(
-                    color: textPrimary,
-                    fontSize: isDark ? 16 : null,
-                  ),
+                  style: isDark
+                      ? AppTextStyles.headingMedium.copyWith(
+                          color: textPrimary,
+                          fontSize: 16,
+                        )
+                      : SupportWorkText.sans(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w700,
+                          color: textPrimary,
+                        ),
                 ),
               ),
               IconButton(
@@ -269,7 +319,9 @@ class _CustomerDossierDialogState extends State<CustomerDossierDialog> {
                 onPressed: widget.onClose ?? () => Navigator.pop(context),
                 icon: Icon(
                   Icons.close_rounded,
-                  color: isDark ? ReviewHudColors.textSecondary : null,
+                  color: isDark
+                      ? ReviewHudColors.textSecondary
+                      : SupportWorkColors.textSecondary,
                 ),
               ),
             ],
@@ -281,58 +333,78 @@ class _CustomerDossierDialogState extends State<CustomerDossierDialog> {
             alignment: Alignment.centerLeft,
             child: Text(
               widget.account.name,
-              style: AppTextStyles.headingSmall.copyWith(
-                color: isDark ? ReviewHudColors.cyan : textPrimary,
-              ),
+              style: isDark
+                  ? AppTextStyles.headingSmall.copyWith(
+                      color: ReviewHudColors.cyan,
+                    )
+                  : SupportWorkText.sans(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w700,
+                      color: SupportWorkColors.cyan,
+                    ),
             ),
           ),
         ),
         Padding(
           padding: const EdgeInsets.all(AppSpacing.lg),
-          child: Wrap(
-            spacing: AppSpacing.sm,
-            runSpacing: AppSpacing.sm,
-            children: [
-              for (final tab in CustomerDossierTab.values.where(
-                (t) =>
-                    t != CustomerDossierTab.reports ||
-                    widget.account.customerType == 'business',
-              ))
-                ChoiceChip(
-                  selected: _tab == tab,
-                  backgroundColor: isDark
-                      ? ReviewHudColors.surfaceSubtle
-                      : null,
-                  selectedColor: isDark
-                      ? const Color(0x3000E5FF)
-                      : AppColors.accentLight,
-                  side: isDark
-                      ? BorderSide(
-                          color: _tab == tab
-                              ? ReviewHudColors.cyan
-                              : ReviewHudColors.border,
-                        )
-                      : null,
-                  labelStyle: isDark
-                      ? AppTextStyles.labelSmall.copyWith(
-                          color: _tab == tab
-                              ? ReviewHudColors.cyan
-                              : ReviewHudColors.text,
-                        )
-                      : null,
-                  label: Text(switch (tab) {
-                    CustomerDossierTab.overview =>
-                      CustomerDossierStrings.overview,
-                    CustomerDossierTab.orders => CustomerDossierStrings.orders,
-                    CustomerDossierTab.transactions =>
-                      CustomerDossierStrings.transactions,
-                    CustomerDossierTab.support =>
-                      CustomerDossierStrings.support,
-                    CustomerDossierTab.reports => BusinessReportStrings.title,
-                  }),
-                  onSelected: (_) => setState(() => _tab = tab),
-                ),
-            ],
+          child: Align(
+            alignment: Alignment.centerLeft,
+            child: Wrap(
+              spacing: AppSpacing.sm,
+              runSpacing: AppSpacing.sm,
+              children: [
+                for (final tab in CustomerDossierTab.values.where(
+                  (t) =>
+                      t != CustomerDossierTab.reports ||
+                      widget.account.customerType == 'business',
+                ))
+                  ChoiceChip(
+                    selected: _tab == tab,
+                    backgroundColor: isDark
+                        ? ReviewHudColors.surfaceSubtle
+                        : SupportWorkColors.bgPage,
+                    selectedColor: isDark
+                        ? const Color(0x3000E5FF)
+                        : SupportWorkColors.cyanSoft,
+                    side: BorderSide(
+                      color: _tab == tab
+                          ? (isDark
+                                ? ReviewHudColors.cyan
+                                : SupportWorkColors.cyan)
+                          : (isDark
+                                ? ReviewHudColors.border
+                                : SupportWorkColors.borderStrong),
+                    ),
+                    labelStyle: isDark
+                        ? AppTextStyles.labelSmall.copyWith(
+                            color: _tab == tab
+                                ? ReviewHudColors.cyan
+                                : ReviewHudColors.text,
+                          )
+                        : SupportWorkText.sans(
+                            fontSize: 12.5,
+                            fontWeight: _tab == tab
+                                ? FontWeight.w600
+                                : FontWeight.w500,
+                            color: _tab == tab
+                                ? SupportWorkColors.cyan
+                                : SupportWorkColors.textSecondary,
+                          ),
+                    label: Text(switch (tab) {
+                      CustomerDossierTab.overview =>
+                        CustomerDossierStrings.overview,
+                      CustomerDossierTab.orders =>
+                        CustomerDossierStrings.orders,
+                      CustomerDossierTab.transactions =>
+                        CustomerDossierStrings.transactions,
+                      CustomerDossierTab.support =>
+                        CustomerDossierStrings.support,
+                      CustomerDossierTab.reports => BusinessReportStrings.title,
+                    }),
+                    onSelected: (_) => setState(() => _tab = tab),
+                  ),
+              ],
+            ),
           ),
         ),
         Divider(height: 1, color: dividerColor),
@@ -349,7 +421,7 @@ class _CustomerDossierDialogState extends State<CustomerDossierDialog> {
             alignment: Alignment.centerRight,
             child: OutlinedButton.icon(
               onPressed: _manage,
-              icon: const Icon(Icons.manage_accounts_outlined),
+              icon: const Icon(Icons.manage_accounts_outlined, size: 18),
               label: const Text(CustomerDossierStrings.decisions),
             ),
           ),
@@ -369,18 +441,28 @@ class _CustomerDossierDialogState extends State<CustomerDossierDialog> {
         child: content,
       );
     }
-    return Dialog(
+    final dialog = Dialog(
       backgroundColor: isDark
           ? ReviewHudColors.surfaceStrong
-          : AppColors.bgCard,
+          : SupportWorkColors.panel,
       insetPadding: const EdgeInsets.all(AppSpacing.lg),
       shape: RoundedRectangleBorder(
-        borderRadius: isDark ? BorderRadius.circular(10) : AppRadius.xl,
-        side: isDark
-            ? const BorderSide(color: ReviewHudColors.borderStrong)
-            : BorderSide.none,
+        borderRadius: isDark
+            ? BorderRadius.circular(10)
+            : SupportWorkRadius.modalBorder,
+        side: BorderSide(
+          color: isDark
+              ? ReviewHudColors.borderStrong
+              : SupportWorkColors.borderStrong,
+        ),
       ),
       child: SizedBox(width: 980, height: 760, child: content),
+    );
+    return Theme(
+      data: isDark
+          ? reviewHudThemeData(Theme.of(context))
+          : supportWorkThemeData(Theme.of(context)),
+      child: dialog,
     );
   }
 }

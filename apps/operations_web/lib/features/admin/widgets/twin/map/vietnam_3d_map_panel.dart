@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:giaohang_design/giaohang_design.dart';
 
 import '../../../../support_reviews/twin/review_hud_theme.dart';
@@ -9,6 +10,7 @@ import '../../../models/admin_section.dart';
 import '../../../models/admin_twin_snapshot.dart';
 import '../../../models/vietnam_province_models.dart';
 import '../admin_twin_panel.dart';
+import 'admin_weather_layer.dart';
 import 'vietnam_3d_map_painter.dart';
 import 'vietnam_province_card.dart';
 import 'vietnam_province_extent.dart';
@@ -41,42 +43,108 @@ class Vietnam3DMapPanel extends StatefulWidget {
   State<Vietnam3DMapPanel> createState() => _Vietnam3DMapPanelState();
 }
 
-class _Vietnam3DMapPanelState extends State<Vietnam3DMapPanel> {
+class _Vietnam3DMapPanelState extends State<Vietnam3DMapPanel>
+    with SingleTickerProviderStateMixin {
   final _pathCache = VietnamMapPathCache();
+  static const _weatherStorageKey = 'admin-weather-map-layer';
+  bool? _weatherOverride;
+  bool get _showWeather =>
+      _weatherOverride ??
+      (PageStorage.maybeOf(
+            context,
+          )?.readState(context, identifier: _weatherStorageKey) ==
+          true);
+
+  void _toggleWeather() {
+    final enabled = !_showWeather;
+    setState(() => _weatherOverride = enabled);
+    PageStorage.maybeOf(
+      context,
+    )?.writeState(context, enabled, identifier: _weatherStorageKey);
+  }
+
   final _hover = ValueNotifier<({String code, Offset position})?>(null);
+
+  late final AnimationController _transition = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 420),
+    value: 1.0,
+  );
+  ({double cLng, double cLat, double sLng, double sLat}) _fromCamera =
+      VietnamMapProjection.nationwideCamera();
+  double _fromNeighborAlpha = 0.0;
 
   double _zoomMultiplier = 1.0;
   bool _fullExtent = false;
   AdminTwinPointKind? _layer;
   AdminTwinPoint? _selectedPoint;
 
+  ({double cLng, double cLat, double sLng, double sLat}) _targetCameraFor(
+    String? code, {
+    required bool isolate,
+    required bool fullExtent,
+  }) {
+    final geo = VietnamProvinceSpatialIndex.byCode[code];
+    if (geo == null) return VietnamMapProjection.nationwideCamera();
+    return VietnamMapProjection.provinceCamera(
+      geo,
+      bounds: isolate && !fullExtent
+          ? VietnamProvinceExtent.forProvince(geo).main
+          : null,
+    );
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.isolateProvince && widget.selectedProvinceCode != null) {
+      _fromCamera = VietnamMapProjection.nationwideCamera();
+      _fromNeighborAlpha = 0.85;
+      _transition.forward(from: 0.0);
+    }
+  }
+
   @override
   void didUpdateWidget(covariant Vietnam3DMapPanel oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.selectedProvinceCode != widget.selectedProvinceCode) {
+    if (oldWidget.selectedProvinceCode != widget.selectedProvinceCode ||
+        oldWidget.isolateProvince != widget.isolateProvince) {
+      _fromCamera = _currentCamera();
+      _fromNeighborAlpha = oldWidget.isolateProvince ? 0.0 : 0.85;
       _zoomMultiplier = 1.0;
       _fullExtent = false;
       _selectedPoint = null;
       _hover.value = null;
+      _transition.forward(from: 0.0);
     }
   }
 
   @override
   void dispose() {
+    _transition.dispose();
     _hover.dispose();
     super.dispose();
   }
 
+  ({double cLng, double cLat, double sLng, double sLat}) _currentCamera() {
+    final target = _targetCameraFor(
+      widget.selectedProvinceCode,
+      isolate: widget.isolateProvince,
+      fullExtent: _fullExtent,
+    );
+    final raw = _transition.value;
+    if (raw >= 0.999) return target;
+    final t = Curves.easeOutCubic.transform(raw);
+    return (
+      cLng: _fromCamera.cLng + (target.cLng - _fromCamera.cLng) * t,
+      cLat: _fromCamera.cLat + (target.cLat - _fromCamera.cLat) * t,
+      sLng: _fromCamera.sLng + (target.sLng - _fromCamera.sLng) * t,
+      sLat: _fromCamera.sLat + (target.sLat - _fromCamera.sLat) * t,
+    );
+  }
+
   VietnamMapProjection _projectionFor(Size size) {
-    final geo = VietnamProvinceSpatialIndex.byCode[widget.selectedProvinceCode];
-    final camera = geo == null
-        ? VietnamMapProjection.nationwideCamera()
-        : VietnamMapProjection.provinceCamera(
-            geo,
-            bounds: widget.isolateProvince && !_fullExtent
-                ? VietnamProvinceExtent.forProvince(geo).main
-                : null,
-          );
+    final camera = _currentCamera();
     return VietnamMapProjection(
       size: size,
       centerLng: camera.cLng,
@@ -168,55 +236,86 @@ class _Vietnam3DMapPanelState extends State<Vietnam3DMapPanel> {
   }
 
   Widget _mapSurface(Size size, bool isWide) {
-    final projection = _projectionFor(size);
     final selectedCode = widget.selectedProvinceCode;
-    return ValueListenableBuilder(
-      valueListenable: _hover,
-      builder: (context, hover, child) => MouseRegion(
-        cursor: hover == null
-            ? SystemMouseCursors.basic
-            : SystemMouseCursors.click,
-        onHover: (event) => _handleHover(event.localPosition, projection),
-        onExit: (_) => _hover.value = null,
-        child: child,
-      ),
-      child: GestureDetector(
-        key: const ValueKey('vietnam-3d-map-canvas'),
-        behavior: HitTestBehavior.opaque,
-        onTapUp: (event) => _handleTap(event.localPosition, size),
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            RepaintBoundary(
-              child: CustomPaint(
-                painter: Vietnam3DMapPainter(
-                  statsByCode: widget.statsByCode,
-                  projection: projection,
-                  pathCache: _pathCache,
-                  selectedCode: selectedCode,
-                  isolateProvince: widget.isolateProvince,
-                  layerFilter: _layer,
-                  selectedPoint: _selectedPoint,
-                  isWide: isWide,
-                ),
-              ),
+    return AnimatedBuilder(
+      animation: _transition,
+      builder: (context, _) {
+        final projection = _projectionFor(size);
+        final raw = _transition.value;
+        final eased = Curves.easeOutCubic.transform(raw);
+        final neighborAlpha = widget.isolateProvince
+            ? (_fromNeighborAlpha * (1.0 - (eased * 1.25).clamp(0.0, 1.0)))
+            : 1.0;
+        final focusProgress = selectedCode == null ? 1.0 : eased;
+
+        return Focus(
+          autofocus: false,
+          onKeyEvent: (_, event) {
+            if (event is KeyDownEvent &&
+                event.logicalKey == LogicalKeyboardKey.escape &&
+                selectedCode != null) {
+              widget.onSelectProvince(null);
+              return KeyEventResult.handled;
+            }
+            return KeyEventResult.ignored;
+          },
+          child: ValueListenableBuilder(
+            valueListenable: _hover,
+            builder: (context, hover, child) => MouseRegion(
+              cursor: hover == null
+                  ? SystemMouseCursors.basic
+                  : SystemMouseCursors.click,
+              onHover: (event) => _handleHover(event.localPosition, projection),
+              onExit: (_) => _hover.value = null,
+              child: child,
             ),
-            if (!widget.isolateProvince)
-              IgnorePointer(
-                child: RepaintBoundary(
-                  child: CustomPaint(
-                    painter: VietnamMapHoverPainter(
-                      projection: projection,
-                      pathCache: _pathCache,
-                      selectedCode: selectedCode,
-                      hover: _hover,
+            child: GestureDetector(
+              key: const ValueKey('vietnam-3d-map-canvas'),
+              behavior: HitTestBehavior.opaque,
+              onTapUp: (event) => _handleTap(event.localPosition, size),
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  RepaintBoundary(
+                    child: CustomPaint(
+                      painter: Vietnam3DMapPainter(
+                        statsByCode: widget.statsByCode,
+                        projection: projection,
+                        pathCache: _pathCache,
+                        selectedCode: selectedCode,
+                        isolateProvince: widget.isolateProvince,
+                        neighborAlpha: neighborAlpha,
+                        focusProgress: focusProgress,
+                        layerFilter: _layer,
+                        selectedPoint: _selectedPoint,
+                        isWide: isWide,
+                      ),
                     ),
                   ),
-                ),
+                  if (!widget.isolateProvince)
+                    IgnorePointer(
+                      child: RepaintBoundary(
+                        child: CustomPaint(
+                          painter: VietnamMapHoverPainter(
+                            projection: projection,
+                            pathCache: _pathCache,
+                            selectedCode: selectedCode,
+                            hover: _hover,
+                          ),
+                        ),
+                      ),
+                    ),
+                  if (_showWeather)
+                    AdminWeatherLayer(
+                      project: projection.project,
+                      provinceCode: selectedCode,
+                    ),
+                ],
               ),
-          ],
-        ),
-      ),
+            ),
+          ),
+        );
+      },
     );
   }
 
@@ -305,6 +404,11 @@ class _Vietnam3DMapPanelState extends State<Vietnam3DMapPanel> {
                         onTap: () =>
                             setState(() => _layer = AdminTwinPointKind.ticket),
                       ),
+                      ReviewHudPillButton(
+                        label: 'Thời tiết',
+                        selected: _showWeather,
+                        onTap: _toggleWeather,
+                      ),
                     ],
                   ),
                 ],
@@ -335,6 +439,17 @@ class _Vietnam3DMapPanelState extends State<Vietnam3DMapPanel> {
                             Positioned.fill(
                               child: _mapSurface(mapSize, isWide),
                             ),
+                            if (widget.isolateProvince &&
+                                selectedStats != null &&
+                                isWide)
+                              Positioned(
+                                left: 10,
+                                bottom: 10,
+                                child: VietnamNationwideMiniInset(
+                                  selectedCode: selectedStats.geo.code,
+                                  onTap: () => widget.onSelectProvince(null),
+                                ),
+                              ),
                             if (detached != null)
                               Positioned(
                                 right: 10,
@@ -342,10 +457,45 @@ class _Vietnam3DMapPanelState extends State<Vietnam3DMapPanel> {
                                 child: VietnamProvinceMapInset(
                                   detached: detached,
                                   fullExtent: _fullExtent,
-                                  onToggle: () => setState(() {
-                                    _fullExtent = !_fullExtent;
-                                    _zoomMultiplier = 1.0;
-                                  }),
+                                  onToggle: () {
+                                    _fromCamera = _currentCamera();
+                                    _fromNeighborAlpha = 0.0;
+                                    setState(() {
+                                      _fullExtent = !_fullExtent;
+                                      _zoomMultiplier = 1.0;
+                                    });
+                                    _transition.forward(from: 0.0);
+                                  },
+                                ),
+                              ),
+                            if (widget.isolateProvince &&
+                                _selectedPoint != null)
+                              Positioned(
+                                left: isWide ? 98 : 10,
+                                bottom: 10,
+                                right: detached != null ? 104 : 10,
+                                child: Align(
+                                  alignment: Alignment.bottomLeft,
+                                  child: ConstrainedBox(
+                                    constraints: const BoxConstraints(
+                                      maxWidth: 320,
+                                    ),
+                                    child: _IsolatedPointCallout(
+                                      point: _selectedPoint!,
+                                      onClear: () =>
+                                          setState(() => _selectedPoint = null),
+                                      onOpen: () => widget.onNavigate(
+                                        switch (_selectedPoint!.kind) {
+                                          AdminTwinPointKind.order =>
+                                            AdminSection.orders,
+                                          AdminTwinPointKind.driver =>
+                                            AdminSection.journeys,
+                                          AdminTwinPointKind.ticket =>
+                                            AdminSection.monitoring,
+                                        },
+                                      ),
+                                    ),
+                                  ),
                                 ),
                               ),
 
@@ -537,14 +687,14 @@ class _Vietnam3DMapPanelState extends State<Vietnam3DMapPanel> {
                 ),
               ),
 
-              if (selectedStats != null && !showSideCard) ...[
+              if (selectedStats != null &&
+                  !showSideCard &&
+                  !widget.isolateProvince) ...[
                 const SizedBox(height: 10),
                 VietnamProvinceTelemetryCard(
                   stats: selectedStats,
                   selectedPoint: _selectedPoint,
-                  activeProvinces: widget.isolateProvince
-                      ? const []
-                      : activeProvinces,
+                  activeProvinces: activeProvinces,
                   onClose: () => widget.onSelectProvince(null),
                   onSelectProvince: widget.onSelectProvince,
                   onSelectPoint: (p) => setState(() => _selectedPoint = p),
@@ -804,6 +954,101 @@ class _HoverProvinceTooltip extends StatelessWidget {
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _IsolatedPointCallout extends StatelessWidget {
+  const _IsolatedPointCallout({
+    required this.point,
+    required this.onClear,
+    required this.onOpen,
+  });
+
+  final AdminTwinPoint point;
+  final VoidCallback onClear;
+  final VoidCallback onOpen;
+
+  @override
+  Widget build(BuildContext context) {
+    final statusText = point.status != null
+        ? AdminTwinStrings.statusLabel(point.status!)
+        : switch (point.kind) {
+            AdminTwinPointKind.order => AdminTwinStrings.mapOrders,
+            AdminTwinPointKind.driver =>
+              point.ready
+                  ? AdminTwinStrings.mapDriverFree
+                  : AdminTwinStrings.mapDriverBusy,
+            AdminTwinPointKind.ticket => AdminTwinStrings.mapTickets,
+          };
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+      decoration: BoxDecoration(
+        color: const Color(0xF2051731),
+        borderRadius: BorderRadius.circular(7),
+        border: Border.all(color: ReviewHudColors.cyan, width: 1.2),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Icon(
+            Icons.my_location_rounded,
+            size: 14,
+            color: ReviewHudColors.cyan,
+          ),
+          const SizedBox(width: 7),
+          Flexible(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  '${point.code ?? 'Điểm vận hành'} · $statusText',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTextStyles.mono.copyWith(
+                    fontSize: 10.5,
+                    fontWeight: FontWeight.w700,
+                    color: Colors.white,
+                  ),
+                ),
+                if (point.subject != null || point.itemCategory != null)
+                  Text(
+                    point.subject ??
+                        AdminTwinStrings.cargo(point.itemCategory!),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTextStyles.bodySmall.copyWith(
+                      fontSize: 9.5,
+                      color: ReviewHudColors.textSecondary,
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          InkWell(
+            onTap: onOpen,
+            child: Text(
+              AdminTwinStrings.open,
+              style: AppTextStyles.mono.copyWith(
+                fontSize: 10,
+                fontWeight: FontWeight.w700,
+                color: ReviewHudColors.cyan,
+              ),
+            ),
+          ),
+          const SizedBox(width: 6),
+          InkWell(
+            onTap: onClear,
+            child: const Icon(
+              Icons.close_rounded,
+              size: 14,
+              color: ReviewHudColors.textMuted,
+            ),
+          ),
+        ],
       ),
     );
   }

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -16,6 +17,7 @@ import 'package:giaohang_mobile/core/services/realtime_service.dart';
 import 'package:giaohang_mobile/core/utils/customer_order_feedback_window.dart';
 import 'package:giaohang_mobile/features/customer/screens/order/dialogs/order_detail_sheet.dart';
 import 'package:giaohang_mobile/features/customer/screens/order/dialogs/order_detail_strings.dart';
+import 'package:giaohang_mobile/features/customer/screens/order/order_helpers.dart';
 import 'package:giaohang_mobile/features/customer/screens/order/dialogs/widgets/order_cancel_section.dart';
 import 'package:giaohang_mobile/features/customer/screens/order/dialogs/widgets/order_detail_activity.dart';
 import 'package:giaohang_mobile/features/customer/screens/order/dialogs/widgets/order_detail_header.dart';
@@ -28,6 +30,61 @@ import 'package:giaohang_mobile/features/risk_reports/data/participant_risk_repo
 import 'package:giaohang_mobile/features/risk_reports/models/participant_risk_report_summary.dart';
 
 void main() {
+  testWidgets('copies the real order code and restores the copy action', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(320, 568);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final clipboard =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    final copiedValues = <Object?>[];
+    clipboard.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+      if (call.method == 'Clipboard.setData') copiedValues.add(call.arguments);
+      return null;
+    });
+    addTearDown(
+      () => clipboard.setMockMethodCallHandler(SystemChannels.platform, null),
+    );
+
+    Future<void> showOrder(String trackingCode) => tester.pumpWidget(
+      MaterialApp(
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(
+            context,
+          ).copyWith(textScaler: const TextScaler.linear(1.6)),
+          child: child!,
+        ),
+        home: Scaffold(
+          body: OrderDetailSummaryCard(
+            order: _order(
+              status: 'delivered',
+            ).copyWith(trackingCode: trackingCode),
+            status: OrderStatusView.fromStatus('delivered'),
+          ),
+        ),
+      ),
+    );
+
+    await showOrder(' GH-10644 ');
+    final action = find.byTooltip(OrderDetailStrings.copyOrderCode);
+    expect(tester.getSize(action).shortestSide, greaterThanOrEqualTo(48));
+    await tester.tap(action);
+    await tester.pump();
+    expect(copiedValues, [
+      {'text': 'GH-10644'},
+    ]);
+    expect(find.byTooltip(OrderDetailStrings.orderCodeCopied), findsOneWidget);
+    expect(find.byIcon(Icons.check_rounded), findsOneWidget);
+    await tester.pump(const Duration(seconds: 2));
+    expect(action, findsOneWidget);
+
+    await showOrder('');
+    expect(action, findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
   test('cancellation errors map to actionable customer messages', () {
     expect(
       OrderDetailStrings.cancellationFailureMessage(
@@ -200,14 +257,23 @@ void main() {
       }
 
       await showOrder(now.subtract(const Duration(days: 6)));
-      expect(find.text(ReviewStrings.reviewNow), findsOneWidget);
       expect(find.text(OrderHelpStrings.reportChannel), findsOneWidget);
+      expect(
+        find.byKey(const Key('report-recipient-did-not-receive')),
+        findsOneWidget,
+      );
       expect(find.textContaining('Có thể phản hồi đến'), findsOneWidget);
+      await tester.scrollUntilVisible(find.text(ReviewStrings.reviewNow), 100);
+      expect(find.text(ReviewStrings.reviewNow), findsOneWidget);
       expect(find.text('Bánh kem sinh nhật'), findsNothing);
 
       await showOrder(now.subtract(const Duration(days: 7)));
       expect(find.text(ReviewStrings.reviewNow), findsNothing);
       expect(find.byKey(const Key('open-order-help')), findsNothing);
+      expect(
+        find.byKey(const Key('report-recipient-did-not-receive')),
+        findsNothing,
+      );
       expect(
         find.text(CustomerOrderFeedbackWindow.expiredMessage),
         findsOneWidget,

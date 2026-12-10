@@ -30,18 +30,19 @@ class MonitoringPlaybookCard extends StatelessWidget {
     return Container(
       key: const Key('monitoring-playbook-card'),
       decoration: BoxDecoration(
-        color: SupportWorkColors.bgPage,
-        borderRadius: SupportWorkRadius.controlBorder,
-        border: Border.all(color: SupportWorkColors.borderStrong),
+        color: SupportWorkColors.panel,
+        borderRadius: SupportWorkRadius.modalBorder,
+        border: Border.all(color: SupportWorkColors.border),
+        boxShadow: SupportWorkColors.cardShadow,
       ),
       clipBehavior: Clip.antiAlias,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 8),
+            padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 9),
             decoration: const BoxDecoration(
-              color: SupportWorkColors.panelElevated,
+              color: SupportWorkColors.bgPage,
               border: Border(
                 bottom: BorderSide(color: SupportWorkColors.border),
               ),

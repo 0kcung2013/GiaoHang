@@ -12,6 +12,7 @@ import '../support_reviews/twin/review_hud_theme.dart';
 import 'goods_recovery_case_panel.dart';
 import 'goods_recovery_form.dart';
 import 'goods_recovery_repository.dart';
+import 'goods_recovery_strings.dart';
 
 Future<void> showGoodsRecovery(
   BuildContext context,
@@ -125,7 +126,10 @@ class _GoodsRecoveryDialogState extends State<_GoodsRecoveryDialog> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(recoveryTitle, style: theme.textTheme.titleLarge),
+                        Text(
+                          GoodsRecoveryStrings.title,
+                          style: theme.textTheme.titleLarge,
+                        ),
                         if (data != null) Text('Đơn ${data['tracking_code']}'),
                       ],
                     ),

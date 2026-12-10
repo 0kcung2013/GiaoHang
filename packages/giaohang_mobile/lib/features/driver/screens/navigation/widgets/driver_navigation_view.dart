@@ -210,33 +210,7 @@ class DriverNavigationView extends StatelessWidget {
               bottom: 0,
               child: SafeArea(top: false, child: _footer()),
             ),
-          if (!includeFooter && arrivedAtTarget)
-            Positioned(
-              left: AppSpacing.lg,
-              right: AppSpacing.lg + 48 + AppSpacing.sm,
-              bottom: AppSpacing.lg,
-              child: SafeArea(
-                top: false,
-                child: Align(
-                  alignment: Alignment.centerLeft,
-                  child: FilledButton.icon(
-                    key: const Key('driver-map-confirm-arrival-shortcut'),
-                    onPressed: back,
-                    style: FilledButton.styleFrom(
-                      backgroundColor: DriverColors.accent,
-                      foregroundColor: DriverColors.bgCard,
-                      minimumSize: const Size(48, 48),
-                      shape: const RoundedRectangleBorder(
-                        borderRadius: DriverRadius.full,
-                      ),
-                    ),
-                    icon: const Icon(Icons.check_circle_outline_rounded),
-                    label: const Text('Đã đến nơi · Xác nhận'),
-                  ),
-                ),
-              ),
-            )
-          else if (!includeFooter && showMapStart)
+          if (!includeFooter && !arrivedAtTarget && showMapStart)
             Positioned(
               left: AppSpacing.lg,
               right: AppSpacing.lg + 48 + AppSpacing.sm,

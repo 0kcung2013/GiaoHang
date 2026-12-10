@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:giaohang_design/giaohang_design.dart';
 
+import '../../support/widgets/support_work_theme.dart';
 import '../support_review_labels.dart';
 import '../support_review_repository.dart';
 import 'review_ops_style.dart';
@@ -39,21 +40,26 @@ class ReviewQueueCard extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.fromLTRB(AppSpacing.lg, 0, AppSpacing.lg, 10),
         child: Material(
-          color: ReviewOpsColors.cardBg,
-          borderRadius: AppRadius.md,
+          color: selected
+              ? SupportWorkColors.selectedRow
+              : SupportWorkColors.panel,
+          borderRadius: SupportWorkRadius.modalBorder,
           child: InkWell(
-            borderRadius: AppRadius.md,
-            hoverColor: ReviewOpsColors.cardHover,
+            borderRadius: SupportWorkRadius.modalBorder,
+            hoverColor: selected
+                ? SupportWorkColors.selectedRow
+                : SupportWorkColors.panelElevated,
             onTap: onOpen,
             child: Container(
               decoration: BoxDecoration(
-                borderRadius: AppRadius.md,
+                borderRadius: SupportWorkRadius.modalBorder,
                 border: Border.all(
                   color: selected
-                      ? ReviewOpsColors.accent
-                      : ReviewOpsColors.cardBorder,
+                      ? SupportWorkColors.cyan
+                      : SupportWorkColors.border,
                   width: selected ? 1.5 : 1,
                 ),
+                boxShadow: selected ? null : SupportWorkColors.cardShadow,
               ),
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
               child: Column(
@@ -68,14 +74,15 @@ class ReviewQueueCard extends StatelessWidget {
                         ),
                         decoration: BoxDecoration(
                           color: starStyle.bg,
-                          borderRadius: AppRadius.xs,
+                          borderRadius: SupportWorkRadius.pillBorder,
+                          border: Border.all(color: starStyle.border),
                         ),
                         child: Text(
                           '$rating★',
-                          style: AppTextStyles.labelSmall.copyWith(
+                          style: SupportWorkText.sans(
+                            fontSize: 11,
                             color: starStyle.fg,
                             fontWeight: FontWeight.w700,
-                            letterSpacing: 0,
                           ),
                         ),
                       ),
@@ -85,20 +92,24 @@ class ReviewQueueCard extends StatelessWidget {
                           displayCode,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: reviewMonoStyle(fontSize: 12),
+                          style: reviewMonoStyle(
+                            fontSize: 12,
+                            color: selected
+                                ? SupportWorkColors.cyan
+                                : SupportWorkColors.text,
+                          ),
                         ),
                       ),
                       const SizedBox(width: 8),
                       Text(
                         sla.label,
-                        style: AppTextStyles.labelSmall.copyWith(
+                        style: SupportWorkText.mono(
                           fontSize: 11,
-                          letterSpacing: 0,
                           color: sla.urgent
-                              ? ReviewOpsColors.criticalText
-                              : ReviewOpsColors.inkMuted,
+                              ? SupportWorkColors.error
+                              : SupportWorkColors.textMuted,
                           fontWeight: sla.urgent
-                              ? FontWeight.w600
+                              ? FontWeight.w700
                               : FontWeight.w500,
                         ),
                       ),
@@ -115,9 +126,10 @@ class ReviewQueueCard extends StatelessWidget {
                                     'Khách hàng'),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: AppTextStyles.labelMedium.copyWith(
-                            color: ReviewOpsColors.ink,
+                          style: SupportWorkText.sans(
+                            color: SupportWorkColors.text,
                             fontSize: 13,
+                            fontWeight: FontWeight.w600,
                           ),
                         ),
                       ),
@@ -129,15 +141,15 @@ class ReviewQueueCard extends StatelessWidget {
                         ),
                         decoration: BoxDecoration(
                           color: statusStyle.bg,
-                          borderRadius: AppRadius.xs,
+                          borderRadius: SupportWorkRadius.pillBorder,
+                          border: Border.all(color: statusStyle.border),
                         ),
                         child: Text(
                           statusLabel,
-                          style: AppTextStyles.labelSmall.copyWith(
+                          style: SupportWorkText.sans(
                             fontSize: 10.5,
                             color: statusStyle.fg,
                             fontWeight: FontWeight.w600,
-                            letterSpacing: 0,
                           ),
                         ),
                       ),
@@ -150,8 +162,8 @@ class ReviewQueueCard extends StatelessWidget {
                         : 'Không có nhận xét',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: AppTextStyles.bodySmall.copyWith(
-                      color: ReviewOpsColors.inkMuted,
+                    style: SupportWorkText.sans(
+                      color: SupportWorkColors.textSecondary,
                       fontSize: 12,
                     ),
                   ),

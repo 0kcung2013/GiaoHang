@@ -88,6 +88,19 @@ class NotificationService {
     }
   }
 
+  Future<List<NotificationModel>> getUnreadGoodsRecoveryNotices(
+    String userId,
+  ) async {
+    final rows = await _supabase
+        .from(_table)
+        .select()
+        .eq('user_id', userId)
+        .eq('is_read', false)
+        .not('goods_recovery_id', 'is', null)
+        .order('created_at');
+    return rows.map(NotificationModel.fromJson).toList();
+  }
+
   /// Tính số luồng thông báo chưa đọc khớp với quy tắc gom nhóm trong hộp thư.
   static int countUnreadNotificationThreads(List<Map<String, dynamic>> rows) {
     final threadKeys = <String>{};

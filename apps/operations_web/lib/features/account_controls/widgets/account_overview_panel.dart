@@ -1,16 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:giaohang_design/giaohang_design.dart';
 
-import '../../support_reviews/twin/review_hud_theme.dart';
+import '../../support/widgets/support_work_theme.dart';
 import '../constants/account_strings.dart';
 import '../models/staff_account.dart';
 import '../utils/account_ui.dart';
 import 'account_group_hub.dart';
 import 'account_hud.dart';
 
-/// Bảng tổng quan người dùng dạng 4 icon nhóm kết nối lõi trung tâm (Digital Twin)
+/// Bảng tổng quan người dùng gồm 4 thẻ nhóm tương tác và danh sách cần lưu ý
 /// hiển thị ở cột phải desktop khi chưa chọn một tài khoản cụ thể.
-/// Nhấn vào bất kỳ icon nhóm nào sẽ mở ngay bảng chi tiết nhóm đó ở bên dưới.
 class AccountOverviewPanel extends StatefulWidget {
   const AccountOverviewPanel({
     required this.accounts,
@@ -136,24 +135,13 @@ class _AccountOverviewPanelState extends State<AccountOverviewPanel> {
         children: [
           Row(
             children: [
-              Container(
-                width: 6,
-                height: 6,
-                decoration: const BoxDecoration(
-                  color: ReviewHudColors.cyan,
-                  boxShadow: [
-                    BoxShadow(color: ReviewHudColors.cyan, blurRadius: 8),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 8),
               Expanded(
                 child: Text(
                   'TỔNG QUAN DANH BẠ NGƯỜI DÙNG',
-                  style: AppTextStyles.labelLarge.copyWith(
-                    color: ReviewHudColors.text,
+                  style: SupportWorkText.sans(
+                    fontSize: 14,
                     fontWeight: FontWeight.w700,
-                    letterSpacing: 0.6,
+                    color: SupportWorkColors.text,
                   ),
                 ),
               ),
@@ -162,47 +150,28 @@ class _AccountOverviewPanelState extends State<AccountOverviewPanel> {
                   onPressed: () => setState(() => _selectedGroup = null),
                   icon: const Icon(Icons.grid_view_rounded, size: 15),
                   label: const Text('Tổng hợp 4 nhóm'),
-                  style: TextButton.styleFrom(
-                    foregroundColor: ReviewHudColors.cyan,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 4,
-                    ),
-                    textStyle: AppTextStyles.labelSmall.copyWith(fontSize: 11),
-                  ),
                 )
               else
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 3,
-                  ),
-                  decoration: BoxDecoration(
-                    color: const Color(0x1800E5FF),
-                    borderRadius: BorderRadius.circular(4),
-                    border: Border.all(color: ReviewHudColors.borderStrong),
-                  ),
-                  child: Text(
-                    '$total tài khoản · 4 nhóm',
-                    style: AppTextStyles.mono.copyWith(
-                      fontSize: 10.5,
-                      color: ReviewHudColors.cyan,
-                    ),
-                  ),
+                SupportWorkTag(
+                  label: '$total tài khoản · 4 nhóm',
+                  foreground: SupportWorkColors.cyan,
+                  background: SupportWorkColors.cyanSoft,
+                  border: SupportWorkColors.cyanBorder,
+                  mono: true,
                 ),
             ],
           ),
           const SizedBox(height: 4),
           Text(
             selectedGroup == null
-                ? 'Nhấn trực tiếp vào 1 trong 4 mô hình 4D hoặc thẻ chú thích để xem chi tiết số liệu và thành viên của nhóm đó.'
-                : 'Đang xem chi tiết nhóm ${selectedGroup.title}. Nhấn lại mô hình hoặc chọn nhóm khác để chuyển nhanh.',
-            style: AppTextStyles.bodySmall.copyWith(
-              color: ReviewHudColors.textSecondary,
-              fontSize: 12,
+                ? 'Nhấn trực tiếp vào 1 trong 4 nhóm bên dưới để xem chi tiết số liệu và thành viên của nhóm đó.'
+                : 'Đang xem chi tiết nhóm ${selectedGroup.title}. Nhấn lại thẻ hoặc chọn nhóm khác để chuyển nhanh.',
+            style: SupportWorkText.sans(
+              fontSize: 12.5,
+              color: SupportWorkColors.textSecondary,
             ),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 14),
           AccountGroupHubCanvas(
             totalAccounts: total,
             activeAccounts: activeCount,
@@ -212,9 +181,9 @@ class _AccountOverviewPanelState extends State<AccountOverviewPanel> {
             activeCustomerType: widget.activeCustomerType,
             onSelectGroup: _toggleGroup,
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 14),
           AnimatedSwitcher(
-            duration: const Duration(milliseconds: 220),
+            duration: supportWorkMotion(context, 180),
             switchInCurve: Curves.easeOutCubic,
             child: selectedGroup != null
                 ? _SelectedGroupDetailPanel(
@@ -251,7 +220,7 @@ class _AccountOverviewPanelState extends State<AccountOverviewPanel> {
   }
 }
 
-/// Bảng chi tiết nhóm hiển thị ngay khi người dùng ấn vào 1 trong 4 icon nhóm.
+/// Bảng chi tiết nhóm hiển thị ngay khi người dùng ấn vào 1 trong 4 thẻ nhóm.
 class _SelectedGroupDetailPanel extends StatelessWidget {
   const _SelectedGroupDetailPanel({
     required this.stats,
@@ -288,23 +257,16 @@ class _SelectedGroupDetailPanel extends StatelessWidget {
 
     return Container(
       key: const Key('account-group-detail-panel'),
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: ReviewHudColors.surfaceSubtle.withValues(alpha: 0.94),
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: color.withValues(alpha: 0.65), width: 1.2),
-        boxShadow: [
-          BoxShadow(
-            color: color.withValues(alpha: 0.16),
-            blurRadius: 16,
-            spreadRadius: -4,
-          ),
-        ],
+        color: SupportWorkColors.panel,
+        borderRadius: SupportWorkRadius.modalBorder,
+        border: Border.all(color: group.borderColor, width: 1.2),
+        boxShadow: SupportWorkColors.cardShadow,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // Header chi tiết nhóm
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -312,60 +274,45 @@ class _SelectedGroupDetailPanel extends StatelessWidget {
                 width: 38,
                 height: 38,
                 decoration: BoxDecoration(
-                  color: color.withValues(alpha: 0.18),
-                  borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: color.withValues(alpha: 0.7)),
+                  color: group.softColor,
+                  borderRadius: SupportWorkRadius.controlBorder,
+                  border: Border.all(color: group.borderColor),
                 ),
                 child: Icon(group.icon, size: 20, color: color),
               ),
-              const SizedBox(width: 10),
+              const SizedBox(width: 12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Row(
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 4,
+                      crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
-                        Flexible(
-                          child: Text(
-                            'CHI TIẾT NHÓM · ${group.title.toUpperCase()}',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: AppTextStyles.labelMedium.copyWith(
-                              color: color,
-                              fontWeight: FontWeight.w700,
-                              letterSpacing: 0.6,
-                            ),
+                        Text(
+                          'CHI TIẾT NHÓM · ${group.title.toUpperCase()}',
+                          style: SupportWorkText.sans(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w700,
+                            color: color,
                           ),
                         ),
-                        const SizedBox(width: 8),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 6,
-                            vertical: 2,
-                          ),
-                          decoration: BoxDecoration(
-                            color: color.withValues(alpha: 0.14),
-                            borderRadius: BorderRadius.circular(4),
-                            border: Border.all(
-                              color: color.withValues(alpha: 0.45),
-                            ),
-                          ),
-                          child: Text(
-                            '$sharePct% tổng trang',
-                            style: AppTextStyles.mono.copyWith(
-                              fontSize: 10,
-                              color: color,
-                            ),
-                          ),
+                        SupportWorkTag(
+                          label: '$sharePct% tổng trang',
+                          foreground: color,
+                          background: group.softColor,
+                          border: group.borderColor,
+                          mono: true,
                         ),
                       ],
                     ),
-                    const SizedBox(height: 2),
+                    const SizedBox(height: 3),
                     Text(
                       group.subtitle,
-                      style: AppTextStyles.bodySmall.copyWith(
-                        fontSize: 11.5,
-                        color: ReviewHudColors.textSecondary,
+                      style: SupportWorkText.sans(
+                        fontSize: 12,
+                        color: SupportWorkColors.textSecondary,
                       ),
                     ),
                   ],
@@ -391,19 +338,23 @@ class _SelectedGroupDetailPanel extends StatelessWidget {
                     ),
                     style: OutlinedButton.styleFrom(
                       foregroundColor: serverFiltered
-                          ? ReviewHudColors.amber
+                          ? SupportWorkColors.warning
                           : color,
+                      backgroundColor: serverFiltered
+                          ? SupportWorkColors.warningSoft
+                          : group.softColor,
                       side: BorderSide(
-                        color: (serverFiltered ? ReviewHudColors.amber : color)
-                            .withValues(alpha: 0.65),
+                        color: serverFiltered
+                            ? SupportWorkColors.warningBorder
+                            : group.borderColor,
                       ),
                       padding: const EdgeInsets.symmetric(
                         horizontal: 10,
                         vertical: 6,
                       ),
-                      textStyle: AppTextStyles.labelSmall.copyWith(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w700,
+                      textStyle: SupportWorkText.sans(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
                   ),
@@ -413,15 +364,14 @@ class _SelectedGroupDetailPanel extends StatelessWidget {
                     icon: const Icon(
                       Icons.close_rounded,
                       size: 18,
-                      color: ReviewHudColors.textMuted,
+                      color: SupportWorkColors.textMuted,
                     ),
                   ),
                 ],
               ),
             ],
           ),
-          const SizedBox(height: 12),
-          // 4 chỉ số telemetry của nhóm
+          const SizedBox(height: 14),
           LayoutBuilder(
             builder: (context, constraints) {
               final metrics = [
@@ -433,19 +383,19 @@ class _SelectedGroupDetailPanel extends StatelessWidget {
                 _MetricMiniBox(
                   label: 'Hoạt động',
                   value: '${stats.activeCount} ($activePct%)',
-                  color: ReviewHudColors.emerald,
+                  color: SupportWorkColors.success,
                 ),
                 _MetricMiniBox(
                   label: 'Đang khóa',
                   value: '${stats.disabledCount}',
                   color: stats.disabledCount > 0
-                      ? ReviewHudColors.red
-                      : ReviewHudColors.textSecondary,
+                      ? SupportWorkColors.error
+                      : SupportWorkColors.textSecondary,
                 ),
                 _MetricMiniBox(
                   label: 'Đơn đang xử lý',
                   value: '${stats.activeOrdersCount}',
-                  color: ReviewHudColors.amber,
+                  color: SupportWorkColors.warning,
                 ),
               ];
               if (constraints.maxWidth < 480) {
@@ -467,79 +417,70 @@ class _SelectedGroupDetailPanel extends StatelessWidget {
               );
             },
           ),
-          const SizedBox(height: 12),
-          // Thanh tỷ lệ Hoạt động / Vô hiệu hóa của nhóm
+          const SizedBox(height: 14),
           Row(
             children: [
               Text(
                 'Tỷ lệ sức khỏe nhóm',
-                style: AppTextStyles.labelSmall.copyWith(
-                  fontSize: 11,
-                  color: ReviewHudColors.textSecondary,
+                style: SupportWorkText.sans(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  color: SupportWorkColors.textSecondary,
                 ),
               ),
               const Spacer(),
               Text(
                 '${stats.activeCount} hoạt động · ${stats.disabledCount} vô hiệu hóa',
-                style: AppTextStyles.mono.copyWith(
-                  fontSize: 10.5,
-                  color: ReviewHudColors.textMuted,
+                style: SupportWorkText.mono(
+                  fontSize: 11,
+                  color: SupportWorkColors.textMuted,
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 5),
+          const SizedBox(height: 6),
           ClipRRect(
-            borderRadius: BorderRadius.circular(4),
+            borderRadius: SupportWorkRadius.pillBorder,
             child: SizedBox(
               height: 7,
               child: Row(
                 children: [
                   if (stats.total == 0)
-                    Expanded(child: Container(color: ReviewHudColors.border))
+                    Expanded(child: Container(color: SupportWorkColors.border))
                   else ...[
                     if (stats.activeCount > 0)
                       Expanded(
                         flex: stats.activeCount,
-                        child: Container(color: ReviewHudColors.emerald),
+                        child: Container(color: SupportWorkColors.success),
                       ),
                     if (stats.disabledCount > 0)
                       Expanded(
                         flex: stats.disabledCount,
-                        child: Container(color: ReviewHudColors.red),
+                        child: Container(color: SupportWorkColors.error),
                       ),
                   ],
                 ],
               ),
             ),
           ),
+          const SizedBox(height: 14),
+          const Divider(height: 1, color: SupportWorkColors.border),
           const SizedBox(height: 12),
-          const Divider(height: 1, color: ReviewHudColors.border),
-          const SizedBox(height: 10),
           Row(
             children: [
               Expanded(
                 child: Text(
                   'THÀNH VIÊN TRONG NHÓM (${stats.members.length})',
-                  style: AppTextStyles.labelSmall.copyWith(
-                    fontSize: 11,
+                  style: SupportWorkText.sans(
+                    fontSize: 12,
                     fontWeight: FontWeight.w700,
-                    letterSpacing: 0.6,
-                    color: ReviewHudColors.text,
+                    color: SupportWorkColors.text,
                   ),
                 ),
               ),
               if (disabledOnly)
                 TextButton(
                   onPressed: () => onFilterDisabled(false),
-                  style: TextButton.styleFrom(
-                    foregroundColor: ReviewHudColors.cyan,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 2,
-                    ),
-                    textStyle: AppTextStyles.labelSmall.copyWith(fontSize: 11),
-                  ),
                   child: const Text('Hiện cả đang hoạt động'),
                 ),
             ],
@@ -549,24 +490,24 @@ class _SelectedGroupDetailPanel extends StatelessWidget {
             Container(
               padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
-                color: ReviewHudColors.bgDeep.withValues(alpha: 0.65),
-                borderRadius: BorderRadius.circular(6),
-                border: Border.all(color: ReviewHudColors.border),
+                color: SupportWorkColors.bgPage,
+                borderRadius: SupportWorkRadius.controlBorder,
+                border: Border.all(color: SupportWorkColors.border),
               ),
               child: Row(
                 children: [
                   Icon(
                     Icons.info_outline_rounded,
                     size: 18,
-                    color: color.withValues(alpha: 0.85),
+                    color: color,
                   ),
                   const SizedBox(width: 10),
                   Expanded(
                     child: Text(
                       'Trang hiện tại chưa có tài khoản nào thuộc nhóm ${group.title}. Nhấn "Lọc toàn hệ thống" để truy vấn trực tiếp từ máy chủ.',
-                      style: AppTextStyles.bodySmall.copyWith(
-                        fontSize: 12,
-                        color: ReviewHudColors.textSecondary,
+                      style: SupportWorkText.sans(
+                        fontSize: 12.5,
+                        color: SupportWorkColors.textSecondary,
                       ),
                     ),
                   ),
@@ -578,7 +519,7 @@ class _SelectedGroupDetailPanel extends StatelessWidget {
               children: [
                 for (var i = 0; i < stats.members.take(8).length; i++) ...[
                   if (i > 0)
-                    const Divider(height: 10, color: ReviewHudColors.border),
+                    const Divider(height: 10, color: SupportWorkColors.border),
                   _AccountShortcutTile(
                     account: stats.members[i],
                     onTap: () => onOpenAccount(stats.members[i]),
@@ -589,9 +530,9 @@ class _SelectedGroupDetailPanel extends StatelessWidget {
                     padding: const EdgeInsets.only(top: 8),
                     child: Text(
                       'Còn ${stats.members.length - 8} tài khoản khác trong nhóm này — nhấn "Lọc toàn hệ thống" để duyệt toàn bộ ở cột trái.',
-                      style: AppTextStyles.bodySmall.copyWith(
-                        fontSize: 11,
-                        color: ReviewHudColors.textMuted,
+                      style: SupportWorkText.sans(
+                        fontSize: 11.5,
+                        color: SupportWorkColors.textMuted,
                       ),
                     ),
                   ),
@@ -603,7 +544,7 @@ class _SelectedGroupDetailPanel extends StatelessWidget {
   }
 }
 
-/// Bảng tóm tắt tổng thể hiển thị bên dưới 4 icon khi chưa chọn riêng nhóm nào.
+/// Bảng tóm tắt tổng thể hiển thị bên dưới 4 thẻ nhóm khi chưa chọn riêng nhóm nào.
 class _OverallSummaryPanel extends StatelessWidget {
   const _OverallSummaryPanel({
     required this.total,
@@ -642,7 +583,9 @@ class _OverallSummaryPanel extends StatelessWidget {
                 label: 'Tỷ lệ hoạt động',
                 value: '$activePct%',
                 caption: '$activeCount/$total tài khoản khả dụng',
-                color: ReviewHudColors.emerald,
+                color: SupportWorkColors.success,
+                softColor: SupportWorkColors.successSoft,
+                borderColor: SupportWorkColors.successBorder,
                 onTap: () => onFilterDisabled(false),
               ),
               _SnapshotMetricTile(
@@ -653,8 +596,14 @@ class _OverallSummaryPanel extends StatelessWidget {
                     ? 'Đang lọc danh sách khóa'
                     : 'Nhấn để lọc tài khoản khóa',
                 color: disabledCount > 0
-                    ? ReviewHudColors.red
-                    : ReviewHudColors.cyan,
+                    ? SupportWorkColors.error
+                    : SupportWorkColors.cyan,
+                softColor: disabledCount > 0
+                    ? SupportWorkColors.errorSoft
+                    : SupportWorkColors.cyanSoft,
+                borderColor: disabledCount > 0
+                    ? SupportWorkColors.errorBorder
+                    : SupportWorkColors.cyanBorder,
                 onTap: () => onFilterDisabled(!disabledOnly),
               ),
               _SnapshotMetricTile(
@@ -662,7 +611,9 @@ class _OverallSummaryPanel extends StatelessWidget {
                 label: 'Đơn đang xử lý',
                 value: '$totalActiveOrders',
                 caption: '$withActiveOrdersCount tài khoản đang có đơn',
-                color: ReviewHudColors.amber,
+                color: SupportWorkColors.warning,
+                softColor: SupportWorkColors.warningSoft,
+                borderColor: SupportWorkColors.warningBorder,
               ),
             ];
             if (constraints.maxWidth < 500) {
@@ -686,32 +637,32 @@ class _OverallSummaryPanel extends StatelessWidget {
             );
           },
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 14),
         Container(
-          padding: const EdgeInsets.all(14),
+          padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
-            color: ReviewHudColors.surfaceSubtle.withValues(alpha: 0.9),
-            borderRadius: BorderRadius.circular(6),
-            border: Border.all(color: ReviewHudColors.border),
+            color: SupportWorkColors.panel,
+            borderRadius: SupportWorkRadius.modalBorder,
+            border: Border.all(color: SupportWorkColors.border),
+            boxShadow: SupportWorkColors.cardShadow,
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Text(
                 'TÀI KHOẢN CẦN LƯU Ý',
-                style: AppTextStyles.labelSmall.copyWith(
-                  fontSize: 11,
+                style: SupportWorkText.sans(
+                  fontSize: 12.5,
                   fontWeight: FontWeight.w700,
-                  letterSpacing: 0.8,
-                  color: ReviewHudColors.cyan,
+                  color: SupportWorkColors.cyan,
                 ),
               ),
               const SizedBox(height: 2),
               Text(
                 'Ưu tiên tài khoản đang vô hiệu hóa hoặc đang có nhiều đơn xử lý',
-                style: AppTextStyles.bodySmall.copyWith(
-                  fontSize: 11,
-                  color: ReviewHudColors.textMuted,
+                style: SupportWorkText.sans(
+                  fontSize: 12,
+                  color: SupportWorkColors.textSecondary,
                 ),
               ),
               const SizedBox(height: 10),
@@ -720,8 +671,9 @@ class _OverallSummaryPanel extends StatelessWidget {
                   padding: const EdgeInsets.symmetric(vertical: 8),
                   child: Text(
                     AccountStrings.empty,
-                    style: AppTextStyles.bodySmall.copyWith(
-                      color: ReviewHudColors.textSecondary,
+                    style: SupportWorkText.sans(
+                      fontSize: 12.5,
+                      color: SupportWorkColors.textSecondary,
                     ),
                   ),
                 )
@@ -732,7 +684,7 @@ class _OverallSummaryPanel extends StatelessWidget {
                       if (i > 0)
                         const Divider(
                           height: 10,
-                          color: ReviewHudColors.border,
+                          color: SupportWorkColors.border,
                         ),
                       _AccountShortcutTile(
                         account: topWatch[i],
@@ -762,11 +714,11 @@ class _MetricMiniBox extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
     decoration: BoxDecoration(
-      color: ReviewHudColors.bgDeep.withValues(alpha: 0.72),
-      borderRadius: BorderRadius.circular(5),
-      border: Border.all(color: color.withValues(alpha: 0.35)),
+      color: SupportWorkColors.bgPage,
+      borderRadius: SupportWorkRadius.controlBorder,
+      border: Border.all(color: SupportWorkColors.border),
     ),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -775,18 +727,18 @@ class _MetricMiniBox extends StatelessWidget {
           label,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: AppTextStyles.bodySmall.copyWith(
-            fontSize: 10.5,
-            color: ReviewHudColors.textMuted,
+          style: SupportWorkText.sans(
+            fontSize: 11.5,
+            color: SupportWorkColors.textMuted,
           ),
         ),
-        const SizedBox(height: 3),
+        const SizedBox(height: 4),
         Text(
           value,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: AppTextStyles.mono.copyWith(
-            fontSize: 14.5,
+          style: SupportWorkText.mono(
+            fontSize: 15,
             fontWeight: FontWeight.w700,
             color: color,
           ),
@@ -803,6 +755,8 @@ class _SnapshotMetricTile extends StatelessWidget {
     required this.value,
     required this.caption,
     required this.color,
+    required this.softColor,
+    required this.borderColor,
     this.onTap,
   });
 
@@ -811,60 +765,73 @@ class _SnapshotMetricTile extends StatelessWidget {
   final String value;
   final String caption;
   final Color color;
+  final Color softColor;
+  final Color borderColor;
   final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) => Material(
-    color: ReviewHudColors.surfaceSubtle.withValues(alpha: 0.9),
-    borderRadius: BorderRadius.circular(6),
+    color: SupportWorkColors.panel,
+    borderRadius: SupportWorkRadius.modalBorder,
     child: InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(6),
-      hoverColor: color.withValues(alpha: 0.12),
+      borderRadius: SupportWorkRadius.modalBorder,
+      hoverColor: SupportWorkColors.bgPage,
       child: Container(
-        padding: const EdgeInsets.all(12),
+        padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(6),
-          border: Border.all(color: color.withValues(alpha: 0.35)),
+          borderRadius: SupportWorkRadius.modalBorder,
+          border: Border.all(color: SupportWorkColors.border),
+          boxShadow: SupportWorkColors.cardShadow,
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
               children: [
-                Icon(icon, size: 15, color: color),
-                const SizedBox(width: 6),
+                Container(
+                  width: 26,
+                  height: 26,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: softColor,
+                    borderRadius: SupportWorkRadius.controlBorder,
+                    border: Border.all(color: borderColor),
+                  ),
+                  child: Icon(icon, size: 14, color: color),
+                ),
+                const SizedBox(width: 8),
                 Expanded(
                   child: Text(
                     label,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: AppTextStyles.labelSmall.copyWith(
-                      fontSize: 11,
-                      letterSpacing: 0,
-                      color: ReviewHudColors.textSecondary,
+                    style: SupportWorkText.sans(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      color: SupportWorkColors.textSecondary,
                     ),
                   ),
                 ),
               ],
             ),
-            const SizedBox(height: 6),
+            const SizedBox(height: 8),
             Text(
               value,
-              style: AppTextStyles.mono.copyWith(
-                fontSize: 20,
+              style: SupportWorkText.mono(
+                fontSize: 22,
                 fontWeight: FontWeight.w700,
                 color: color,
               ),
             ),
-            const SizedBox(height: 2),
+            const SizedBox(height: 3),
             Text(
               caption,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: AppTextStyles.bodySmall.copyWith(
-                fontSize: 10.5,
-                color: ReviewHudColors.textMuted,
+              style: SupportWorkText.sans(
+                fontSize: 11.5,
+                color: SupportWorkColors.textMuted,
               ),
             ),
           ],
@@ -882,10 +849,10 @@ class _AccountShortcutTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final roleColor = accountRoleHudColor(account.role);
+    final rolePalette = accountRoleLightPalette(account.role);
     final statusColor = account.disabled
-        ? ReviewHudColors.red
-        : ReviewHudColors.emerald;
+        ? SupportWorkColors.error
+        : SupportWorkColors.success;
     final displayName = account.name.isEmpty
         ? AccountStrings.missing
         : account.name;
@@ -903,24 +870,24 @@ class _AccountShortcutTile extends StatelessWidget {
       color: Colors.transparent,
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(5),
-        hoverColor: const Color(0x1600E5FF),
+        borderRadius: SupportWorkRadius.controlBorder,
+        hoverColor: SupportWorkColors.selectedRow,
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 7),
           child: Row(
             children: [
               Container(
-                width: 30,
-                height: 30,
+                width: 32,
+                height: 32,
                 decoration: BoxDecoration(
-                  color: roleColor.withValues(alpha: 0.14),
-                  borderRadius: BorderRadius.circular(5),
-                  border: Border.all(color: roleColor.withValues(alpha: 0.45)),
+                  color: rolePalette.bg,
+                  borderRadius: SupportWorkRadius.controlBorder,
+                  border: Border.all(color: rolePalette.border),
                 ),
                 child: Icon(
                   accountRoleIcon(account),
                   size: 16,
-                  color: roleColor,
+                  color: rolePalette.fg,
                 ),
               ),
               const SizedBox(width: 10),
@@ -932,9 +899,10 @@ class _AccountShortcutTile extends StatelessWidget {
                       compoundTitle,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: AppTextStyles.labelMedium.copyWith(
-                        fontSize: 12.5,
-                        color: ReviewHudColors.text,
+                      style: SupportWorkText.sans(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                        color: SupportWorkColors.text,
                       ),
                     ),
                     const SizedBox(height: 2),
@@ -942,11 +910,11 @@ class _AccountShortcutTile extends StatelessWidget {
                       detail,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: AppTextStyles.bodySmall.copyWith(
-                        fontSize: 11,
+                      style: SupportWorkText.sans(
+                        fontSize: 11.5,
                         color: account.disabled
-                            ? ReviewHudColors.red.withValues(alpha: 0.9)
-                            : ReviewHudColors.textSecondary,
+                            ? SupportWorkColors.error
+                            : SupportWorkColors.textSecondary,
                       ),
                     ),
                   ],
@@ -965,7 +933,7 @@ class _AccountShortcutTile extends StatelessWidget {
               const Icon(
                 Icons.chevron_right_rounded,
                 size: 16,
-                color: ReviewHudColors.textMuted,
+                color: SupportWorkColors.textMuted,
               ),
             ],
           ),

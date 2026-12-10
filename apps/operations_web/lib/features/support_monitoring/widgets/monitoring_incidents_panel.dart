@@ -11,7 +11,7 @@ import '../../support/utils/support_ticket_ui.dart';
 import '../../support/widgets/support_work_theme.dart';
 import 'monitoring_hud_header.dart';
 
-/// Chế độ "Sự cố giám sát": layout split 3 cột Dark HUD (danh sách | chi tiết & chat | GPS & đối soát).
+/// Chế độ "Sự cố giám sát": layout split 3 cột Light Operations (danh sách | chi tiết & chat | GPS & đối soát).
 class MonitoringIncidentsPanel extends StatefulWidget {
   const MonitoringIncidentsPanel({
     required this.tickets,
@@ -60,35 +60,12 @@ class MonitoringIncidentsPanel extends StatefulWidget {
 }
 
 class _MonitoringIncidentsPanelState extends State<MonitoringIncidentsPanel> {
-  final _searchFocus = FocusNode();
-  bool _searchFocused = false;
-
   static const _scopes = [
     SupportQueueScope.active,
     SupportQueueScope.mine,
     SupportQueueScope.automatic,
     SupportQueueScope.finished,
   ];
-
-  @override
-  void initState() {
-    super.initState();
-    _searchFocus.addListener(_onFocus);
-  }
-
-  void _onFocus() {
-    if (mounted && _searchFocused != _searchFocus.hasFocus) {
-      setState(() => _searchFocused = _searchFocus.hasFocus);
-    }
-  }
-
-  @override
-  void dispose() {
-    _searchFocus
-      ..removeListener(_onFocus)
-      ..dispose();
-    super.dispose();
-  }
 
   String _scopeLabel(SupportQueueScope value) => switch (value) {
     SupportQueueScope.active => SupportMonitoringStrings.intervention,
@@ -296,80 +273,64 @@ class _MonitoringIncidentsPanelState extends State<MonitoringIncidentsPanel> {
           ],
         ),
         const SizedBox(height: 10),
-        AnimatedContainer(
-          duration: supportWorkMotion(context, 120),
-          decoration: BoxDecoration(
-            color: SupportWorkColors.bgPage,
-            borderRadius: SupportWorkRadius.controlBorder,
-            boxShadow: _searchFocused
-                ? const [
-                    BoxShadow(
-                      color: SupportWorkColors.cyanGlow,
-                      blurRadius: 8,
-                    ),
-                  ]
-                : null,
+        TextField(
+          key: const Key('monitoring-incident-search'),
+          controller: widget.searchController,
+          onChanged: widget.onQueryChanged,
+          style: SupportWorkText.sans(
+            fontSize: 13,
+            color: SupportWorkColors.text,
           ),
-          child: TextField(
-            key: const Key('monitoring-incident-search'),
-            focusNode: _searchFocus,
-            controller: widget.searchController,
-            onChanged: widget.onQueryChanged,
-            style: SupportWorkText.sans(
-              fontSize: 13,
-              color: SupportWorkColors.text,
+          decoration: InputDecoration(
+            isDense: true,
+            hintText: SupportTicketStrings.workSearchHint,
+            hintStyle: SupportWorkText.sans(
+              fontSize: 12.5,
+              color: SupportWorkColors.textMuted,
             ),
-            decoration: InputDecoration(
-              isDense: true,
-              hintText: SupportTicketStrings.workSearchHint,
-              hintStyle: SupportWorkText.sans(
-                fontSize: 12.5,
-                color: SupportWorkColors.textMuted,
-              ),
-              prefixIcon: const Icon(
-                CupertinoIcons.search,
-                size: 15,
-                color: SupportWorkColors.cyan,
-              ),
-              prefixIconConstraints: const BoxConstraints(
-                minWidth: 34,
-                minHeight: 36,
-              ),
-              suffixIcon: widget.searchController.text.isEmpty
-                  ? null
-                  : IconButton(
-                      tooltip: SupportTicketStrings.clearSearch,
-                      onPressed: () {
-                        widget.searchController.clear();
-                        widget.onQueryChanged('');
-                      },
-                      visualDensity: VisualDensity.compact,
-                      icon: const Icon(
-                        CupertinoIcons.xmark_circle_fill,
-                        size: 14.5,
-                        color: SupportWorkColors.cyan,
-                      ),
+            prefixIcon: const Icon(
+              CupertinoIcons.search,
+              size: 15,
+              color: SupportWorkColors.cyan,
+            ),
+            prefixIconConstraints: const BoxConstraints(
+              minWidth: 34,
+              minHeight: 36,
+            ),
+            suffixIcon: widget.searchController.text.isEmpty
+                ? null
+                : IconButton(
+                    tooltip: SupportTicketStrings.clearSearch,
+                    onPressed: () {
+                      widget.searchController.clear();
+                      widget.onQueryChanged('');
+                    },
+                    visualDensity: VisualDensity.compact,
+                    icon: const Icon(
+                      CupertinoIcons.xmark_circle_fill,
+                      size: 14.5,
+                      color: SupportWorkColors.textSecondary,
                     ),
-              filled: true,
-              fillColor: SupportWorkColors.bgPage,
-              contentPadding: const EdgeInsets.symmetric(
-                horizontal: 10,
-                vertical: 9,
-              ),
-              border: const OutlineInputBorder(
-                borderRadius: SupportWorkRadius.controlBorder,
-                borderSide: BorderSide(color: SupportWorkColors.borderStrong),
-              ),
-              enabledBorder: const OutlineInputBorder(
-                borderRadius: SupportWorkRadius.controlBorder,
-                borderSide: BorderSide(color: SupportWorkColors.borderStrong),
-              ),
-              focusedBorder: const OutlineInputBorder(
-                borderRadius: SupportWorkRadius.controlBorder,
-                borderSide: BorderSide(
-                  color: SupportWorkColors.cyan,
-                  width: 1.5,
-                ),
+                  ),
+            filled: true,
+            fillColor: SupportWorkColors.bgPage,
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 10,
+              vertical: 9,
+            ),
+            border: const OutlineInputBorder(
+              borderRadius: SupportWorkRadius.controlBorder,
+              borderSide: BorderSide(color: SupportWorkColors.borderStrong),
+            ),
+            enabledBorder: const OutlineInputBorder(
+              borderRadius: SupportWorkRadius.controlBorder,
+              borderSide: BorderSide(color: SupportWorkColors.borderStrong),
+            ),
+            focusedBorder: const OutlineInputBorder(
+              borderRadius: SupportWorkRadius.controlBorder,
+              borderSide: BorderSide(
+                color: SupportWorkColors.cyan,
+                width: 1.5,
               ),
             ),
           ),
@@ -439,7 +400,7 @@ class _MonitoringIncidentsPanelState extends State<MonitoringIncidentsPanel> {
                   icon: const Icon(
                     CupertinoIcons.arrow_2_circlepath,
                     size: 14,
-                    color: SupportWorkColors.cyan,
+                    color: SupportWorkColors.error,
                   ),
                   label: const Text(SupportTicketStrings.retry),
                 ),
@@ -709,8 +670,8 @@ class _MonitoringIncidentRow extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(8, 3, 8, 3),
         child: Material(
           color: selected
-              ? SupportWorkColors.panelElevated
-              : SupportWorkColors.bgPage.withValues(alpha: 0.45),
+              ? SupportWorkColors.selectedRow
+              : SupportWorkColors.panel,
           borderRadius: SupportWorkRadius.controlBorder,
           clipBehavior: Clip.antiAlias,
           child: InkWell(

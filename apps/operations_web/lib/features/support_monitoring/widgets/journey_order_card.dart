@@ -30,8 +30,8 @@ class JourneyOrderCard extends StatelessWidget {
         padding: const EdgeInsets.only(bottom: 6),
         child: Material(
           color: selected
-              ? SupportWorkColors.panelElevated
-              : SupportWorkColors.bgPage.withValues(alpha: 0.45),
+              ? SupportWorkColors.selectedRow
+              : SupportWorkColors.panel,
           borderRadius: SupportWorkRadius.controlBorder,
           clipBehavior: Clip.antiAlias,
           child: InkWell(
@@ -95,11 +95,13 @@ class JourneyOrderCard extends StatelessWidget {
                             const SizedBox(height: 6),
                             _RouteStop(
                               icon: CupertinoIcons.cube_box,
+                              iconColor: SupportWorkColors.success,
                               address: item.order.pickupAddress,
                             ),
                             const SizedBox(height: 2),
                             _RouteStop(
                               icon: CupertinoIcons.flag,
+                              iconColor: SupportWorkColors.error,
                               address: item.order.deliveryAddress,
                             ),
                             const SizedBox(height: 8),
@@ -139,13 +141,18 @@ class JourneyOrderCard extends StatelessWidget {
 }
 
 class _RouteStop extends StatelessWidget {
-  const _RouteStop({required this.icon, required this.address});
+  const _RouteStop({
+    required this.icon,
+    required this.iconColor,
+    required this.address,
+  });
   final IconData icon;
+  final Color iconColor;
   final String address;
   @override
   Widget build(BuildContext context) => Row(
     children: [
-      Icon(icon, size: 12.5, color: SupportWorkColors.cyan),
+      Icon(icon, size: 12.5, color: iconColor),
       const SizedBox(width: 6),
       Expanded(
         child: Tooltip(

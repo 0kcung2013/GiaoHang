@@ -1,8 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:giaohang_design/giaohang_design.dart';
 
-import '../../support/widgets/support_ops_style.dart';
-import '../../support_reviews/twin/review_hud_theme.dart';
+import '../../support/widgets/support_work_theme.dart';
 
 class SystemAnnouncementPanel extends StatelessWidget {
   const SystemAnnouncementPanel({
@@ -19,73 +18,53 @@ class SystemAnnouncementPanel extends StatelessWidget {
   final Widget? action;
 
   @override
-  Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final body = Container(
-      padding: const EdgeInsets.all(AppSpacing.lg),
-      decoration: BoxDecoration(
-        color: isDark ? ReviewHudColors.surface : SupportOpsColors.cardBg,
-        border: Border.all(
-          color: isDark ? ReviewHudColors.border : SupportOpsColors.cardBorder,
-        ),
-        borderRadius: isDark ? BorderRadius.circular(6) : AppRadius.md,
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            children: [
-              if (isDark) ...[
-                Container(
-                  width: 6,
-                  height: 6,
-                  decoration: const BoxDecoration(
-                    color: ReviewHudColors.cyan,
-                    boxShadow: [
-                      BoxShadow(color: ReviewHudColors.cyan, blurRadius: 8),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 8),
-              ],
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Semantics(
-                      header: true,
-                      child: Text(
-                        title,
-                        style: AppTextStyles.headingSmall.copyWith(
-                          color: isDark
-                              ? ReviewHudColors.text
-                              : SupportOpsColors.ink,
-                          fontWeight: FontWeight.w700,
-                        ),
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.all(AppSpacing.lg),
+    decoration: BoxDecoration(
+      color: SupportWorkColors.panel,
+      border: Border.all(color: SupportWorkColors.border),
+      borderRadius: SupportWorkRadius.modalBorder,
+      boxShadow: SupportWorkColors.cardShadow,
+    ),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Semantics(
+                    header: true,
+                    child: Text(
+                      title,
+                      style: SupportWorkText.sans(
+                        fontSize: 15.5,
+                        color: SupportWorkColors.text,
+                        fontWeight: FontWeight.w700,
                       ),
                     ),
-                    if (subtitle != null) ...[
-                      const SizedBox(height: 2),
-                      Text(
-                        subtitle!,
-                        style: AppTextStyles.bodySmall.copyWith(
-                          color: isDark
-                              ? ReviewHudColors.textMuted
-                              : SupportOpsColors.inkSecondary,
-                        ),
+                  ),
+                  if (subtitle != null) ...[
+                    const SizedBox(height: 2),
+                    Text(
+                      subtitle!,
+                      style: SupportWorkText.sans(
+                        fontSize: 12.5,
+                        color: SupportWorkColors.textSecondary,
                       ),
-                    ],
+                    ),
                   ],
-                ),
+                ],
               ),
-              ?action,
-            ],
-          ),
-          const SizedBox(height: AppSpacing.md),
-          child,
-        ],
-      ),
-    );
-    return body;
-  }
+            ),
+            ?action,
+          ],
+        ),
+        const SizedBox(height: AppSpacing.md),
+        child,
+      ],
+    ),
+  );
 }

@@ -138,7 +138,7 @@ class _EventTimelineItem extends StatelessWidget {
   Widget build(BuildContext context) {
     final highlight = isLatest || selected;
     return Material(
-      color: selected ? SupportWorkColors.panelElevated : Colors.transparent,
+      color: selected ? SupportWorkColors.selectedRow : Colors.transparent,
       borderRadius: SupportWorkRadius.controlBorder,
       child: InkWell(
         onTap: onTap,
@@ -169,15 +169,6 @@ class _EventTimelineItem extends StatelessWidget {
                                 : SupportWorkColors.borderStrong,
                             width: highlight ? 2 : 1.5,
                           ),
-                          boxShadow: highlight
-                              ? const [
-                                  BoxShadow(
-                                    color: SupportWorkColors.cyanGlow,
-                                    blurRadius: 8,
-                                    spreadRadius: 2,
-                                  ),
-                                ]
-                              : null,
                         ),
                       ),
                       if (!isLast)

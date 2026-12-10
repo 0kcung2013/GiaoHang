@@ -2,10 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../support/widgets/support_work_theme.dart';
 import '../../support/widgets/support_workspace_scaffold.dart';
 import '../../support_orders/data/support_order_repository.dart';
 import '../../support_orders/dialogs/support_order_detail_dialog.dart';
-import '../../support_reviews/twin/review_hud_theme.dart';
 import '../constants/support_returns_strings.dart';
 import '../data/support_returns_repository.dart';
 import '../dialogs/support_return_dispute_dialog.dart';
@@ -82,8 +82,9 @@ class _SupportReturnsScreenState extends State<SupportReturnsScreen> {
     final saved = await showDialog<bool>(
       context: context,
       barrierDismissible: false,
+      barrierColor: SupportWorkColors.modalOverlay,
       builder: (_) => Theme(
-        data: reviewHudThemeData(Theme.of(context)),
+        data: supportWorkThemeData(Theme.of(context)),
         child: SupportReturnDisputeDialog(
           record: record,
           onSave: _repository.createDispute,
@@ -113,9 +114,8 @@ class _SupportReturnsScreenState extends State<SupportReturnsScreen> {
     return SupportWorkspaceScaffold(
       activeSection: SupportWorkspaceSection.returns,
       body: Theme(
-        data: reviewHudThemeData(Theme.of(context)),
-        child: ColoredBox(
-          color: ReviewHudColors.bgBase,
+        data: supportWorkThemeData(Theme.of(context)),
+        child: SupportWorkBackdrop(
           child: LayoutBuilder(
             builder: (context, constraints) {
               final split = constraints.maxWidth >= 980;
@@ -140,9 +140,20 @@ class _SupportReturnsScreenState extends State<SupportReturnsScreen> {
                       ),
                     ),
                   ),
-                  if (_loading) const LinearProgressIndicator(minHeight: 2),
+                  if (_loading)
+                    const LinearProgressIndicator(
+                      minHeight: 2,
+                      color: SupportWorkColors.cyan,
+                      backgroundColor: SupportWorkColors.cyanSoft,
+                    ),
                   if (_error != null)
                     MaterialBanner(
+                      backgroundColor: SupportWorkColors.errorSoft,
+                      contentTextStyle: SupportWorkText.sans(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w500,
+                        color: SupportWorkColors.error,
+                      ),
                       content: Text(_error!),
                       actions: [
                         TextButton(
@@ -153,7 +164,15 @@ class _SupportReturnsScreenState extends State<SupportReturnsScreen> {
                     ),
                   Expanded(
                     child: !_loading && filtered.isEmpty
-                        ? const Center(child: Text(SupportReturnsStrings.empty))
+                        ? Center(
+                            child: Text(
+                              SupportReturnsStrings.empty,
+                              style: SupportWorkText.sans(
+                                fontSize: 13.5,
+                                color: SupportWorkColors.textSecondary,
+                              ),
+                            ),
+                          )
                         : SupportReturnsQueue(
                             records: filtered,
                             selectedId: _selectedId,
@@ -164,7 +183,31 @@ class _SupportReturnsScreenState extends State<SupportReturnsScreen> {
                 ],
               );
               final detail = selected == null
-                  ? const Center(child: Text(SupportReturnsStrings.select))
+                  ? Center(
+                      child: Padding(
+                        padding: const EdgeInsets.all(24),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const SupportWorkIconBadge(
+                              icon: Icons.assignment_return_outlined,
+                              size: 48,
+                              iconSize: 22,
+                            ),
+                            const SizedBox(height: 12),
+                            Text(
+                              SupportReturnsStrings.select,
+                              textAlign: TextAlign.center,
+                              style: SupportWorkText.sans(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w600,
+                                color: SupportWorkColors.textSecondary,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    )
                   : SupportReturnCasePanel(
                       record: selected,
                       proofRepository: _proofRepository,
@@ -185,7 +228,6 @@ class _SupportReturnsScreenState extends State<SupportReturnsScreen> {
                         context,
                         order: selected.order,
                         repository: _proofRepository,
-                        darkHud: true,
                       ),
                     );
               return split
@@ -194,7 +236,7 @@ class _SupportReturnsScreenState extends State<SupportReturnsScreen> {
                         SizedBox(width: 400, child: list),
                         const VerticalDivider(
                           width: 1,
-                          color: ReviewHudColors.borderSubtle,
+                          color: SupportWorkColors.border,
                         ),
                         Expanded(child: detail),
                       ],

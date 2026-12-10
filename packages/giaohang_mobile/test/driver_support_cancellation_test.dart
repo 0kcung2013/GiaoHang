@@ -17,6 +17,56 @@ import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
+  testWidgets('reassigned order ignores an earlier release by CSKH', (
+    tester,
+  ) async {
+    final repository = _Repository();
+    addTearDown(repository.dispose);
+    var exits = 0;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: DriverRiskInstructionRegion(
+            order: _order(
+              monitoring: DriverMonitoring(
+                assignmentId: 'assignment-2',
+                driverId: 'driver-1',
+                acceptedAt: DateTime.utc(2026, 12, 8, 12, 9),
+              ),
+            ),
+            repository: repository,
+            onDriverReleased: () async => exits++,
+            builder: (_, blocked) => Text(blocked ? 'Blocked' : 'Ready'),
+          ),
+        ),
+      ),
+    );
+
+    final oldRelease = _intervention(
+      RiskInterventionState.released,
+      released: true,
+      releasedAt: DateTime.utc(2026, 12, 4, 12, 12),
+    );
+    repository.emit(oldRelease);
+    await tester.pumpAndSettle();
+    expect(exits, 0);
+    expect(find.text('Ready'), findsOneWidget);
+    expect(find.byType(DriverRiskInstructionCard), findsNothing);
+
+    repository.emitAll([
+      oldRelease,
+      _intervention(
+        RiskInterventionState.heldBeforePickup,
+        released: true,
+        releasedAt: DateTime.utc(2026, 12, 8, 12, 10),
+        reportId: 'risk-2',
+      ),
+    ]);
+    await tester.pumpAndSettle();
+    expect(exits, 1);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets(
     'released pre-pickup order goes home and clears saved navigation',
     (tester) async {
@@ -202,51 +252,56 @@ void main() {
   }
 }
 
-OrderModel _order({bool pickedUp = false}) => OrderModel(
-  trackingCode: 'GH-TEST',
-  deliveryFee: 18000,
-  serviceType: 'standard',
-  paymentMethod: 'cash',
-  id: 'order-1',
-  customerId: 'customer-1',
-  driverId: 'driver-1',
-  status: 'picking_up',
-  pickupAddress: 'Điểm lấy',
-  pickupLat: 10.773,
-  pickupLng: 106.703,
-  deliveryAddress: 'Điểm giao',
-  deliveryLat: 10.776,
-  deliveryLng: 106.701,
-  createdAt: DateTime(2026),
-  updatedAt: DateTime(2026),
-  actualPickedUpAt: pickedUp ? DateTime(2026) : null,
-  estimatedDeliveryAt: DateTime(2026).add(const Duration(minutes: 25)),
-);
+OrderModel _order({bool pickedUp = false, DriverMonitoring? monitoring}) =>
+    OrderModel(
+      trackingCode: 'GH-TEST',
+      deliveryFee: 18000,
+      serviceType: 'standard',
+      paymentMethod: 'cash',
+      id: 'order-1',
+      customerId: 'customer-1',
+      driverId: 'driver-1',
+      status: 'picking_up',
+      pickupAddress: 'Điểm lấy',
+      pickupLat: 10.773,
+      pickupLng: 106.703,
+      deliveryAddress: 'Điểm giao',
+      deliveryLat: 10.776,
+      deliveryLng: 106.701,
+      createdAt: DateTime(2026),
+      updatedAt: DateTime(2026),
+      actualPickedUpAt: pickedUp ? DateTime(2026) : null,
+      driverMonitoring: monitoring,
+      estimatedDeliveryAt: DateTime(2026).add(const Duration(minutes: 25)),
+    );
 
 RiskIntervention _intervention(
   RiskInterventionState state, {
   required bool released,
+  DateTime? releasedAt,
   String driver = 'driver-1',
+  String reportId = 'risk-1',
 }) => RiskIntervention(
-  riskReportId: 'risk-1',
+  riskReportId: reportId,
   orderId: 'order-1',
   state: state,
   driverId: driver,
-  driverReleasedAt: released ? DateTime(2026) : null,
+  driverReleasedAt: released ? (releasedAt ?? DateTime(2026)) : null,
   instruction: null,
   decisionDueAt: DateTime(2026),
 );
 
 class _Repository implements RiskInterventionRepository {
-  final _controller = StreamController<RiskIntervention?>.broadcast();
+  final _controller = StreamController<List<RiskIntervention>>.broadcast();
   var custodyCalls = 0;
   var watchCalls = 0;
-  void emit(RiskIntervention value) => _controller.add(value);
+  void emit(RiskIntervention value) => emitAll([value]);
+  void emitAll(List<RiskIntervention> values) => _controller.add(values);
   Future<void> dispose() => _controller.close();
   @override
-  Future<RiskIntervention?> fetchForOrder(String orderId) async => null;
+  Future<List<RiskIntervention>> fetchForOrder(String orderId) async => [];
   @override
-  Stream<RiskIntervention?> watchForOrder(String orderId) {
+  Stream<List<RiskIntervention>> watchForOrder(String orderId) {
     watchCalls++;
     return _controller.stream;
   }

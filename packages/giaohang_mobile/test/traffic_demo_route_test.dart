@@ -122,12 +122,16 @@ void main() {
       ),
     );
 
-    expect(find.text('Cao điểm · 18:00'), findsOneWidget);
-    expect(find.text('Ngoài cao điểm · 12:00'), findsOneWidget);
+    expect(find.text('Kho hàng 1 · 3 phút'), findsOneWidget);
+    expect(find.text('Kho hàng 2 · 10 phút'), findsOneWidget);
     await tester.tap(find.text('Tuyến mẫu ETA'));
-    await tester.tap(find.byKey(ValueKey('traffic-demo-route-${offPeak.id}')));
+    await tester.tap(
+      find.byKey(
+        ValueKey('traffic-demo-route-${TrafficDemoScenario.warehouse2.id}'),
+      ),
+    );
     expect(sampleSelected, isTrue);
-    expect(selectedScenario, offPeak);
+    expect(selectedScenario, TrafficDemoScenario.warehouse2);
     expect(tester.takeException(), isNull);
   });
 }

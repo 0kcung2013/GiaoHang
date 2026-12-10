@@ -32,11 +32,16 @@ class SupportChatAttachmentDraft {
   R2MediaClient? _r2Client;
   final List<SupportChatImageDraft> images = [];
 
-  Future<void> pick() async {
+  Future<void> pick({int? maxImages}) async {
     final files = await _pickImages();
     if (files.isEmpty) return;
-    if (images.length + files.length > CaseMessageContent.maxImages) {
-      throw const R2MediaException('Mỗi tin nhắn đính kèm tối đa 3 ảnh.');
+    final limit = maxImages ?? CaseMessageContent.maxImages;
+    if (images.length + files.length > limit) {
+      if (maxImages == null) {
+        throw const R2MediaException('Mỗi tin nhắn đính kèm tối đa 3 ảnh.');
+      }
+      final remaining = limit - images.length;
+      throw R2MediaException('Chỉ còn chỗ cho $remaining ảnh.');
     }
     final additions = <SupportChatImageDraft>[];
     for (final file in files) {

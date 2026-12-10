@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:giaohang_design/giaohang_design.dart';
 
-import '../../support_reviews/twin/review_hud_theme.dart';
+import '../../support/widgets/support_work_theme.dart';
 import '../models/risk_report.dart';
 
 Future<bool> showRiskOperationConfirmationDialog(
@@ -48,7 +48,7 @@ class _OperationConfirmationDialog extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final isDark = isSupportWorkSurface(context);
 
     return Dialog(
       backgroundColor: Colors.transparent,
@@ -57,10 +57,12 @@ class _OperationConfirmationDialog extends StatelessWidget {
           constraints: const BoxConstraints(maxWidth: 460),
           padding: const EdgeInsets.all(AppSpacing.xl2),
           decoration: BoxDecoration(
-            color: isDark ? const Color(0xFF061329) : AppColors.bgCard,
-            borderRadius: AppRadius.xl,
+            color: isDark ? SupportWorkColors.panel : AppColors.bgCard,
+            borderRadius: isDark
+                ? SupportWorkRadius.modalBorder
+                : AppRadius.xl,
             border: isDark
-                ? Border.all(color: ReviewHudColors.borderStrong, width: 1.2)
+                ? Border.all(color: SupportWorkColors.borderStrong)
                 : null,
             boxShadow: AppShadow.elevated,
           ),
@@ -76,16 +78,16 @@ class _OperationConfirmationDialog extends StatelessWidget {
                     height: 44,
                     decoration: BoxDecoration(
                       color: isDark
-                          ? ReviewHudColors.cyan.withValues(alpha: 0.14)
+                          ? SupportWorkColors.panelElevated
                           : AppColors.accentLight,
                       borderRadius: AppRadius.md,
                       border: isDark
-                          ? Border.all(color: ReviewHudColors.border)
+                          ? Border.all(color: SupportWorkColors.border)
                           : null,
                     ),
                     child: Icon(
                       icon,
-                      color: isDark ? ReviewHudColors.cyan : AppColors.accent,
+                      color: isDark ? SupportWorkColors.cyan : AppColors.accent,
                     ),
                   ),
                   const SizedBox(width: AppSpacing.md),
@@ -94,7 +96,7 @@ class _OperationConfirmationDialog extends StatelessWidget {
                       title,
                       style: AppTextStyles.headingMedium.copyWith(
                         color: isDark
-                            ? ReviewHudColors.text
+                            ? SupportWorkColors.text
                             : AppColors.textPrimary,
                       ),
                     ),
@@ -106,7 +108,7 @@ class _OperationConfirmationDialog extends StatelessWidget {
                 message,
                 style: AppTextStyles.bodyMedium.copyWith(
                   color: isDark
-                      ? ReviewHudColors.textSecondary
+                      ? SupportWorkColors.textSecondary
                       : AppColors.textSecondary,
                 ),
               ),
@@ -120,7 +122,7 @@ class _OperationConfirmationDialog extends StatelessWidget {
                     onPressed: () => Navigator.pop(context, false),
                     style: TextButton.styleFrom(
                       foregroundColor: isDark
-                          ? ReviewHudColors.textSecondary
+                          ? SupportWorkColors.textSecondary
                           : AppColors.textSecondary,
                     ),
                     child: const Text('Quay lại'),
@@ -130,12 +132,17 @@ class _OperationConfirmationDialog extends StatelessWidget {
                     onPressed: () => Navigator.pop(context, true),
                     style: FilledButton.styleFrom(
                       backgroundColor: isDark
-                          ? ReviewHudColors.cyan
+                          ? SupportWorkColors.cyan
                           : AppColors.accent,
                       foregroundColor: isDark
-                          ? const Color(0xFF03101E)
+                          ? SupportWorkColors.textOnCyan
                           : AppColors.textOnAccent,
-                      minimumSize: const Size(48, 48),
+                      minimumSize: Size(48, isDark ? 44 : 48),
+                      shape: isDark
+                          ? const RoundedRectangleBorder(
+                              borderRadius: SupportWorkRadius.controlBorder,
+                            )
+                          : null,
                     ),
                     child: Text(confirmLabel),
                   ),
@@ -174,7 +181,7 @@ class _InstructionDialogState extends State<_InstructionDialog> {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final isDark = isSupportWorkSurface(context);
     final returning = widget.decision == RiskInterventionState.returnRequired;
 
     return Dialog(
@@ -184,10 +191,12 @@ class _InstructionDialogState extends State<_InstructionDialog> {
           constraints: const BoxConstraints(maxWidth: 520),
           padding: const EdgeInsets.all(AppSpacing.xl2),
           decoration: BoxDecoration(
-            color: isDark ? const Color(0xFF061329) : AppColors.bgCard,
-            borderRadius: AppRadius.xl,
+            color: isDark ? SupportWorkColors.panel : AppColors.bgCard,
+            borderRadius: isDark
+                ? SupportWorkRadius.modalBorder
+                : AppRadius.xl,
             border: isDark
-                ? Border.all(color: ReviewHudColors.borderStrong, width: 1.2)
+                ? Border.all(color: SupportWorkColors.borderStrong)
                 : null,
             boxShadow: AppShadow.elevated,
           ),
@@ -198,7 +207,9 @@ class _InstructionDialogState extends State<_InstructionDialog> {
               Text(
                 returning ? 'Hướng dẫn hoàn trả' : 'Hướng dẫn bàn giao',
                 style: AppTextStyles.headingMedium.copyWith(
-                  color: isDark ? ReviewHudColors.text : AppColors.textPrimary,
+                  color: isDark
+                      ? SupportWorkColors.text
+                      : AppColors.textPrimary,
                 ),
               ),
               const SizedBox(height: AppSpacing.xs),
@@ -206,7 +217,7 @@ class _InstructionDialogState extends State<_InstructionDialog> {
                 'Tài xế sẽ nhìn thấy nguyên văn hướng dẫn này.',
                 style: AppTextStyles.bodySmall.copyWith(
                   color: isDark
-                      ? ReviewHudColors.textSecondary
+                      ? SupportWorkColors.textSecondary
                       : AppColors.textSecondary,
                 ),
               ),
@@ -217,7 +228,9 @@ class _InstructionDialogState extends State<_InstructionDialog> {
                 minLines: 3,
                 maxLines: 5,
                 style: AppTextStyles.bodyMedium.copyWith(
-                  color: isDark ? ReviewHudColors.text : AppColors.textPrimary,
+                  color: isDark
+                      ? SupportWorkColors.text
+                      : AppColors.textPrimary,
                 ),
                 decoration: _inputDecoration(
                   isDark: isDark,
@@ -231,7 +244,9 @@ class _InstructionDialogState extends State<_InstructionDialog> {
                 key: const Key('risk-operation-recipient'),
                 controller: _recipientController,
                 style: AppTextStyles.bodyMedium.copyWith(
-                  color: isDark ? ReviewHudColors.text : AppColors.textPrimary,
+                  color: isDark
+                      ? SupportWorkColors.text
+                      : AppColors.textPrimary,
                 ),
                 decoration: _inputDecoration(
                   isDark: isDark,
@@ -244,7 +259,9 @@ class _InstructionDialogState extends State<_InstructionDialog> {
                 key: const Key('risk-operation-destination'),
                 controller: _destinationController,
                 style: AppTextStyles.bodyMedium.copyWith(
-                  color: isDark ? ReviewHudColors.text : AppColors.textPrimary,
+                  color: isDark
+                      ? SupportWorkColors.text
+                      : AppColors.textPrimary,
                 ),
                 decoration: _inputDecoration(
                   isDark: isDark,
@@ -262,7 +279,7 @@ class _InstructionDialogState extends State<_InstructionDialog> {
                     onPressed: () => Navigator.pop(context),
                     style: TextButton.styleFrom(
                       foregroundColor: isDark
-                          ? ReviewHudColors.textSecondary
+                          ? SupportWorkColors.textSecondary
                           : AppColors.textSecondary,
                     ),
                     child: const Text('Hủy'),
@@ -271,12 +288,17 @@ class _InstructionDialogState extends State<_InstructionDialog> {
                     onPressed: _submit,
                     style: FilledButton.styleFrom(
                       backgroundColor: isDark
-                          ? ReviewHudColors.cyan
+                          ? SupportWorkColors.cyan
                           : AppColors.accent,
                       foregroundColor: isDark
-                          ? const Color(0xFF03101E)
+                          ? SupportWorkColors.textOnCyan
                           : AppColors.textOnAccent,
-                      minimumSize: const Size(48, 48),
+                      minimumSize: Size(48, isDark ? 44 : 48),
+                      shape: isDark
+                          ? const RoundedRectangleBorder(
+                              borderRadius: SupportWorkRadius.controlBorder,
+                            )
+                          : null,
                     ),
                     child: const Text('Xác nhận'),
                   ),
@@ -300,18 +322,18 @@ class _InstructionDialogState extends State<_InstructionDialog> {
       hintText: hint,
       errorText: errorText,
       filled: true,
-      fillColor: isDark ? ReviewHudColors.surfaceSubtle : AppColors.bgLight,
+      fillColor: isDark ? SupportWorkColors.bgPage : AppColors.bgLight,
       border: const OutlineInputBorder(borderRadius: AppRadius.md),
       enabledBorder: OutlineInputBorder(
         borderRadius: AppRadius.md,
         borderSide: BorderSide(
-          color: isDark ? ReviewHudColors.border : AppColors.border,
+          color: isDark ? SupportWorkColors.border : AppColors.border,
         ),
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: AppRadius.md,
         borderSide: BorderSide(
-          color: isDark ? ReviewHudColors.cyan : AppColors.accent,
+          color: isDark ? SupportWorkColors.cyan : AppColors.accent,
           width: 1.5,
         ),
       ),

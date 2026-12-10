@@ -46,12 +46,20 @@ class DriverIncomingOfferFinance extends StatelessWidget {
           label: PlatformFeeText.fee,
           amount: formatVnd(order.platformFeeAmount),
         ),
-        const SizedBox(height: AppSpacing.md),
-        _FinanceRow(
-          icon: Icons.account_balance_wallet_outlined,
-          label: PlatformFeeText.netIncome,
-          amount: formatVnd(order.netDriverIncome),
-        ),
+        if (order.weatherSupportAmount > 0) ...[
+          const SizedBox(height: AppSpacing.md),
+          _FinanceRow(
+            icon: Icons.account_balance_wallet_outlined,
+            label: PlatformFeeText.netIncome,
+            amount: formatVnd(order.netDriverIncome),
+          ),
+          const SizedBox(height: AppSpacing.md),
+          _FinanceRow(
+            icon: Icons.cloud_outlined,
+            label: order.weatherSupport!.condition.supportLabel,
+            amount: '+${formatVnd(order.weatherSupportAmount)}',
+          ),
+        ],
       ],
     ),
   );

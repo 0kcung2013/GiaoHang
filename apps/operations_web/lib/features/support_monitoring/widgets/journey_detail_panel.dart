@@ -90,9 +90,10 @@ class _JourneyDetailPanelState extends State<JourneyDetailPanel> {
             final topOverlay = Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
               decoration: BoxDecoration(
-                color: SupportWorkColors.panel.withValues(alpha: 0.94),
+                color: SupportWorkColors.panel.withValues(alpha: 0.96),
                 borderRadius: SupportWorkRadius.controlBorder,
-                border: Border.all(color: SupportWorkColors.borderStrong),
+                border: Border.all(color: SupportWorkColors.border),
+                boxShadow: SupportWorkColors.cardShadow,
               ),
               child: Wrap(
                 spacing: 8,

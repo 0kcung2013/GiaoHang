@@ -1,6 +1,7 @@
 /// Stable subjects reuse the existing ticket subject; no persisted UI checklist.
 enum SupportIssue {
   recipientUnavailable('Không liên hệ được người nhận'),
+  recipientDidNotReceive('Người nhận báo chưa nhận được hàng'),
   contact('Không thể liên lạc'),
   delay('Giao hàng chậm'),
   cargo('Hàng hóa có vấn đề'),
@@ -19,6 +20,8 @@ enum SupportIssue {
   String get participantHint => switch (this) {
     recipientUnavailable =>
       'Kiểm tra số điện thoại và địa chỉ giao. Cho CSKH biết bạn đã liên hệ lúc nào, bằng cách nào và hàng đang ở đâu. Không tự để hàng lại khi chưa thống nhất phương án.',
+    recipientDidNotReceive =>
+      'Cho CSKH biết khi nào người nhận báo chưa có hàng. Bạn có thể đính kèm ảnh hoặc tin nhắn liên quan nếu có.',
     contact =>
       'Cho biết bên cần liên hệ, thời điểm và cách bạn đã thử liên hệ.',
     delay => 'Cho biết mốc thời gian bạn đang chờ và tình hình hiện tại.',
@@ -37,6 +40,10 @@ enum SupportIssue {
       'Đối chiếu số người nhận, địa chỉ giao và các lần liên hệ.',
       'Xác minh hàng đã lấy chưa, ai đang giữ hàng và vị trí hiện tại.',
       'Liên hệ riêng khách hàng và tài xế để thống nhất tiếp tục giao, hoàn hoặc bàn giao theo luồng hiện có.',
+    ],
+    recipientDidNotReceive => const [
+      'Đối chiếu ảnh bàn giao, thời điểm, địa chỉ và vị trí giao với thông tin người nhận xác nhận.',
+      'Yêu cầu tài xế giải trình. Nếu xác minh có lỗi và thiệt hại, lập đề xuất truy thu từ bằng chứng của đơn.',
     ],
     contact => const [
       'Xác minh bên cần liên hệ và các lần liên hệ.',
@@ -64,6 +71,8 @@ enum SupportIssue {
   String get completionHint => switch (this) {
     recipientUnavailable =>
       'Ghi phương án đã thống nhất và kết quả giao/hoàn/bàn giao liên quan. Chỉ kết thúc khi công việc này hoàn tất.',
+    recipientDidNotReceive =>
+      'Ghi kết quả xác minh, cách xử lý hàng và thông tin đã phản hồi cho khách.',
     cargo => 'Ghi kết luận dựa trên bằng chứng và bên đã được thông báo.',
     payment =>
       'Ghi kết quả đối soát và cách xử lý khoản thu; không suy đoán giao dịch.',
@@ -78,6 +87,10 @@ enum SupportIssue {
       forDriver
           ? 'Bạn cho CSKH biết các lần đã liên hệ người nhận, hàng đang ở đâu và bạn đã đến đúng địa chỉ giao chưa nhé.'
           : 'Bạn vui lòng xác nhận số liên hệ, địa chỉ và thời gian người nhận có thể nhận hàng để CSKH phối hợp với tài xế.',
+    recipientDidNotReceive =>
+      forDriver
+          ? 'Bạn vui lòng xác nhận thời điểm, vị trí và người đã nhận hàng để CSKH đối chiếu ảnh bàn giao.'
+          : 'CSKH đã tiếp nhận thông tin người nhận chưa có hàng. Bạn vui lòng cho biết thời điểm phát hiện và gửi bằng chứng nếu có.',
     delay =>
       forDriver
           ? 'Bạn cho CSKH biết vị trí hiện tại và nguyên nhân chậm để hỗ trợ phương án tiếp theo nhé.'

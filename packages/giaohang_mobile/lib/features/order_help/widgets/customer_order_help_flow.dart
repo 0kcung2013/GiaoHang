@@ -16,13 +16,23 @@ import 'support_chat/support_chat_sheet.dart';
 Future<bool> showCustomerOrderHelpFlow(
   BuildContext context, {
   required OrderModel order,
+  OrderHelpOption? initialOption,
   ParticipantSupportTicketRepository? supportRepository,
   ParticipantRiskReportRepository? riskCommandRepository,
   ParticipantRiskReportQueryRepository? riskQueryRepository,
 }) async {
-  final option = await showOrderHelpCategorySheet(context);
+  final delivered = order.status == 'delivered';
+  final option =
+      initialOption ??
+      await showOrderHelpCategorySheet(
+        context,
+        options: delivered
+            ? [customerMissingDeliveryOption, ...customerOrderHelpOptions]
+            : customerOrderHelpOptions,
+      );
   if (option == null || !context.mounted) return false;
-  if (order.status == 'delivered' &&
+  if (!delivered && option == customerMissingDeliveryOption) return false;
+  if (delivered &&
       !CustomerOrderFeedbackWindow.isOpen(order.actualDeliveredAt)) {
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(content: Text(CustomerOrderFeedbackWindow.expiredMessage)),
@@ -30,18 +40,10 @@ Future<bool> showCustomerOrderHelpFlow(
     return false;
   }
 
-  final support =
-      supportRepository ?? SupabaseParticipantSupportTicketRepository();
-  final riskQuery =
-      riskQueryRepository ?? SupabaseParticipantRiskReportQueryRepository();
-  OrderHelpReceipt? receipt;
-
   if (option.channel == OrderHelpChannel.support) {
-    final existing = await _findExistingSupport(
-      support,
-      order.id,
-      option.label,
-    );
+    final support =
+        supportRepository ?? SupabaseParticipantSupportTicketRepository();
+    final existing = await _findExistingSupport(support, order, option.label);
     if (!context.mounted) return false;
     final ticket = await showParticipantSupportChatSheet(
       context,
@@ -57,6 +59,9 @@ Future<bool> showCustomerOrderHelpFlow(
     return ticket != null;
   }
 
+  final riskQuery =
+      riskQueryRepository ?? SupabaseParticipantRiskReportQueryRepository();
+  OrderHelpReceipt? receipt;
   final existing = await riskQuery.findActive(order.id, option.category);
   if (!context.mounted) return false;
   if (existing != null) {
@@ -92,13 +97,17 @@ Future<bool> showCustomerOrderHelpFlow(
 
 Future<SupportTicket?> _findExistingSupport(
   ParticipantSupportTicketRepository repository,
-  String orderId,
+  OrderModel order,
   String subject,
 ) async {
   try {
-    final tickets = await repository.fetchForOrder(orderId);
+    final tickets = await repository.fetchForOrder(order.id);
     for (final ticket in tickets) {
-      if (!ticket.status.isClosed && ticket.subject == subject) return ticket;
+      if (ticket.requesterId == order.customerId &&
+          !ticket.status.isClosed &&
+          ticket.subject.trim() == subject) {
+        return ticket;
+      }
     }
   } catch (_) {
     // Không chặn người dùng tạo yêu cầu nếu bước dò trùng tạm thời thất bại.

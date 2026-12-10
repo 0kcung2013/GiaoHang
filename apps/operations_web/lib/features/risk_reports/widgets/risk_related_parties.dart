@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:giaohang_design/giaohang_design.dart';
 
-import '../../support_reviews/twin/review_hud_theme.dart';
+import '../../support/widgets/support_work_theme.dart';
 import '../constants/risk_report_strings.dart';
 import '../models/risk_report.dart';
 import '../../account_controls/widgets/account_context_link.dart';
@@ -13,7 +13,7 @@ class RiskRelatedParties extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final isDark = isSupportWorkSurface(context);
     final order = report.order;
     RiskContact? contactFor(String? id, RiskContact? contact) {
       if (contact != null || id == null || id != report.reportedBy) {
@@ -27,17 +27,15 @@ class RiskRelatedParties extends StatelessWidget {
       );
     }
 
-    final dividerColor = isDark
-        ? ReviewHudColors.borderSubtle
-        : AppColors.border;
+    final dividerColor = isDark ? SupportWorkColors.border : AppColors.border;
 
     return Container(
       padding: const EdgeInsets.all(AppSpacing.lg),
       decoration: BoxDecoration(
-        color: isDark ? ReviewHudColors.surfaceSubtle : AppColors.bgCard,
+        color: isDark ? SupportWorkColors.bgPage : AppColors.bgCard,
         borderRadius: AppRadius.lg,
         border: Border.all(
-          color: isDark ? ReviewHudColors.border : AppColors.border,
+          color: isDark ? SupportWorkColors.border : AppColors.border,
         ),
       ),
       child: Column(
@@ -46,7 +44,7 @@ class RiskRelatedParties extends StatelessWidget {
           Text(
             RiskReportStrings.relatedParties,
             style: AppTextStyles.labelMedium.copyWith(
-              color: isDark ? ReviewHudColors.cyan : AppColors.textPrimary,
+              color: isDark ? SupportWorkColors.text : AppColors.textPrimary,
             ),
           ),
           const SizedBox(height: AppSpacing.lg),
@@ -112,7 +110,7 @@ class _Party extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final isDark = isSupportWorkSurface(context);
     final name = contact?.name?.trim();
     final phone = contact?.phone?.trim();
     final email = contact?.email?.trim();
@@ -123,15 +121,13 @@ class _Party extends StatelessWidget {
           width: 36,
           height: 36,
           decoration: BoxDecoration(
-            color: isDark
-                ? ReviewHudColors.cyan.withValues(alpha: 0.14)
-                : AppColors.bgLight,
+            color: isDark ? SupportWorkColors.panelElevated : AppColors.bgLight,
             borderRadius: AppRadius.md,
           ),
           child: Icon(
             icon,
-            size: 20,
-            color: isDark ? ReviewHudColors.cyan : AppColors.accent,
+            size: 19,
+            color: isDark ? SupportWorkColors.textSecondary : AppColors.accent,
           ),
         ),
         const SizedBox(width: AppSpacing.md),
@@ -143,7 +139,7 @@ class _Party extends StatelessWidget {
                 label,
                 style: AppTextStyles.labelSmall.copyWith(
                   color: isDark
-                      ? ReviewHudColors.textMuted
+                      ? SupportWorkColors.textMuted
                       : AppColors.textSecondary,
                 ),
               ),
@@ -151,7 +147,9 @@ class _Party extends StatelessWidget {
               SelectableText(
                 name == null || name.isEmpty ? emptyLabel : name,
                 style: AppTextStyles.labelMedium.copyWith(
-                  color: isDark ? ReviewHudColors.text : AppColors.textPrimary,
+                  color: isDark
+                      ? SupportWorkColors.text
+                      : AppColors.textPrimary,
                 ),
               ),
               const SizedBox(height: AppSpacing.xs),
@@ -161,7 +159,7 @@ class _Party extends StatelessWidget {
                     : phone,
                 style: AppTextStyles.bodySmall.copyWith(
                   color: isDark
-                      ? ReviewHudColors.textSecondary
+                      ? SupportWorkColors.textSecondary
                       : AppColors.textSecondary,
                 ),
               ),
@@ -170,7 +168,7 @@ class _Party extends StatelessWidget {
                   email,
                   style: AppTextStyles.bodySmall.copyWith(
                     color: isDark
-                        ? ReviewHudColors.textSecondary
+                        ? SupportWorkColors.textSecondary
                         : AppColors.textPrimary,
                   ),
                 ),
@@ -179,7 +177,7 @@ class _Party extends StatelessWidget {
                 Text(
                   RiskReportStrings.reporterMarker,
                   style: AppTextStyles.labelSmall.copyWith(
-                    color: isDark ? ReviewHudColors.cyan : AppColors.info,
+                    color: isDark ? SupportWorkColors.cyan : AppColors.info,
                   ),
                 ),
               ],
@@ -189,7 +187,7 @@ class _Party extends StatelessWidget {
                   RiskReportStrings.restrictedProfile,
                   style: AppTextStyles.bodySmall.copyWith(
                     color: isDark
-                        ? ReviewHudColors.textMuted
+                        ? SupportWorkColors.textMuted
                         : AppColors.textMuted,
                   ),
                 ),

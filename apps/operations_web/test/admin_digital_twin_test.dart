@@ -543,11 +543,28 @@ void main() {
 
       expect(find.text('TỈNH ĐANG CHỌN: TP. HỒ CHÍ MINH'), findsOneWidget);
       expect(find.text('HOẠT ĐỘNG TẠI TP. HỒ CHÍ MINH'), findsOneWidget);
+      // Dải 6 KPI tổng quan & đủ 7 khối biểu đồ phân tích đa chiều của tỉnh
+      expect(find.text('TỔNG VẬN ĐƠN TỈNH'), findsOneWidget);
+      expect(find.text('BIỂU ĐỒ CƠ CẤU'), findsOneWidget);
+      expect(find.text('RADAR CHẤT LƯỢNG & CỤM NÓNG'), findsOneWidget);
+      expect(find.text('ĐỒNG HỒ HIỆU SUẤT & CẢNH BÁO'), findsOneWidget);
+      expect(find.text('BIẾN ĐỘNG VẬN ĐƠN THEO KHUNG GIỜ'), findsOneWidget);
+      expect(find.text(AdminTwinStrings.cargoTitle), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('vietnam-map-mini-national')),
+        findsOneWidget,
+      );
       expect(
         find.byKey(const ValueKey('admin-overview-back-national')),
         findsOneWidget,
       );
       expect(find.byKey(const ValueKey('vietnam-hotspot-79')), findsNothing);
+
+      // Chuyển tab trên biểu đồ Donut cơ cấu của tỉnh
+      await tester.tap(find.text('Đội xe'));
+      await tester.pumpAndSettle();
+      expect(find.text('Xe máy'), findsOneWidget);
+
       final focused =
           tester
                   .widget<CustomPaint>(
@@ -582,6 +599,41 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('TỈNH ĐANG CHỌN: TP. HỒ CHÍ MINH'), findsNothing);
       expect(find.byKey(const ValueKey('vietnam-hotspot-79')), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'Admin provincial multi-chart cockpit adapts cleanly on 320x568 with 160 percent text',
+    (tester) async {
+      tester.view.physicalSize = const Size(320, 568);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      await tester.pumpWidget(
+        adminTestApp(
+          AdminDashboardScreen(
+            repository: FakeAdminRepository(),
+            twinRepository: _FakeAdminTwinRepository(),
+            tileProvider: _TestTiles(),
+            provinceCode: '79',
+            onProvinceChanged: (_) {},
+            onNavigate: (_) {},
+            onProfileChanges: () {},
+          ),
+          scale: 1.6,
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('TỔNG VẬN ĐƠN TỈNH'), findsOneWidget);
+      await tester.scrollUntilVisible(
+        find.text('BIỂU ĐỒ CƠ CẤU'),
+        240,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(find.text('BIỂU ĐỒ CƠ CẤU'), findsOneWidget);
       expect(tester.takeException(), isNull);
     },
   );

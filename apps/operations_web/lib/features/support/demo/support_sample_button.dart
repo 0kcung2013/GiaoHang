@@ -51,73 +51,66 @@ class SupportSampleRow extends StatelessWidget {
   final SupportSampleKind kind;
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(8, 3, 8, 3),
-    child: Material(
-      color: SupportWorkColors.bgPage.withValues(alpha: 0.45),
-      borderRadius: SupportWorkRadius.controlBorder,
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        borderRadius: SupportWorkRadius.controlBorder,
-        hoverColor: SupportWorkColors.panelElevated,
-        focusColor: SupportWorkColors.cyanSoft,
-        onTap: () => kind.open(context),
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-          decoration: BoxDecoration(
-            borderRadius: SupportWorkRadius.controlBorder,
-            border: Border.all(color: SupportWorkColors.border),
-          ),
-          child: Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      kind.title,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: SupportWorkText.sans(
-                        fontSize: 13.5,
-                        fontWeight: FontWeight.w700,
-                        color: SupportWorkColors.text,
-                      ),
+  Widget build(BuildContext context) => Material(
+    color: Colors.transparent,
+    child: InkWell(
+      hoverColor: SupportWorkColors.panelElevated.withValues(alpha: 0.65),
+      focusColor: SupportWorkColors.cyanSoft,
+      onTap: () => kind.open(context),
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(15, 12, 14, 12),
+        decoration: const BoxDecoration(
+          border: Border(bottom: BorderSide(color: SupportWorkColors.border)),
+        ),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    kind.title,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: SupportWorkText.sans(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                      color: SupportWorkColors.text,
+                      height: 1.35,
                     ),
-                    const SizedBox(height: 5),
-                    Row(
-                      children: [
-                        const Icon(
-                          CupertinoIcons.doc_text,
-                          size: 12,
-                          color: SupportWorkColors.cyan,
-                        ),
-                        const SizedBox(width: 4),
-                        Flexible(
-                          child: Text(
-                            kind.trackingCode,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: SupportWorkText.mono(
-                              fontSize: 11.5,
-                              color: SupportWorkColors.textSecondary,
-                            ),
+                  ),
+                  const SizedBox(height: 6),
+                  Row(
+                    children: [
+                      const Icon(
+                        CupertinoIcons.doc_text,
+                        size: 13,
+                        color: SupportWorkColors.textMuted,
+                      ),
+                      const SizedBox(width: 4),
+                      Flexible(
+                        child: Text(
+                          kind.trackingCode,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: SupportWorkText.mono(
+                            fontSize: 12,
+                            color: SupportWorkColors.textSecondary,
                           ),
                         ),
-                      ],
-                    ),
-                  ],
-                ),
+                      ),
+                    ],
+                  ),
+                ],
               ),
-              const SizedBox(width: 8),
-              const SupportWorkTag(
-                label: 'Mẫu',
-                foreground: SupportWorkColors.textSecondary,
-                background: SupportWorkColors.neutralSoft,
-                border: SupportWorkColors.neutralBorder,
-              ),
-            ],
-          ),
+            ),
+            const SizedBox(width: 8),
+            const SupportWorkTag(
+              label: 'Mẫu',
+              foreground: SupportWorkColors.textSecondary,
+              background: SupportWorkColors.neutralSoft,
+            ),
+          ],
         ),
       ),
     ),
@@ -231,9 +224,10 @@ class _SupportSampleDialogState extends State<_SupportSampleDialog> {
         borderRadius: SupportWorkRadius.modalBorder,
         side: BorderSide(color: SupportWorkColors.borderStrong),
       ),
-      child: isWork
-          ? Theme(data: supportWorkThemeData(Theme.of(context)), child: content)
-          : content,
+      child: Theme(
+        data: supportWorkThemeData(Theme.of(context)),
+        child: content,
+      ),
     );
   }
 }

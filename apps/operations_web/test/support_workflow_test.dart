@@ -2,18 +2,57 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:giaohang_domain/giaohang_domain.dart' show RiskCategory;
+import 'package:giaohang_domain/giaohang_domain.dart'
+    show RiskCategory, RiskOrderSummary, SupportIssue;
+import 'package:operations_web/features/support/data/support_order_context_repository.dart';
 import 'package:operations_web/features/support/data/support_ticket_repository.dart';
 import 'package:operations_web/features/support/constants/support_risk_conversion_strings.dart';
 import 'package:operations_web/features/support/dialogs/support_resolution_dialog.dart';
 import 'package:operations_web/features/support/dialogs/support_ticket_detail_dialog.dart';
 import 'package:operations_web/features/support/models/support_ticket.dart';
 import 'package:operations_web/features/support/screens/support_home_screen.dart';
+import 'package:operations_web/features/support/widgets/support_order_context.dart';
 import 'package:operations_web/features/support/widgets/support_work_theme.dart';
 import 'package:operations_web/features/support_orders/models/support_order.dart';
 import 'package:operations_web/features/support_reviews/twin/review_hud_theme.dart';
 
 void main() {
+  testWidgets(
+    'missing delivery ticket links the order to evidence and recovery',
+    (tester) async {
+      final now = DateTime(2026, 12, 8);
+      final ticket = SupportTicket(
+        id: 'missing-delivery-ticket',
+        orderId: 'delivered-order',
+        requesterId: 'customer',
+        subject: SupportIssue.recipientDidNotReceive.subject,
+        message: 'Người nhận vẫn chưa có hàng.',
+        status: SupportTicketStatus.open,
+        priority: SupportTicketPriority.high,
+        createdAt: now,
+        updatedAt: now,
+      );
+      final repository = _MissingDeliveryOrderContext();
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: SupportOrderContext(
+              orderId: ticket.orderId!,
+              ticket: ticket,
+              repository: repository,
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(repository.requestedOrderId, ticket.orderId);
+      expect(find.text('Bằng chứng và truy thu'), findsOneWidget);
+      expect(find.text('GH-TEST · Đã giao'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
   for (final startsDark in [true, false]) {
     testWidgets(
       'work conversion uses matching colors from ${startsDark ? 'queue' : 'direct route'}',
@@ -45,7 +84,7 @@ void main() {
         final title = find.text(SupportRiskConversionStrings.heading);
         final dialog = find.ancestor(of: title, matching: find.byType(Dialog));
         final theme = Theme.of(tester.element(title));
-        expect(theme.brightness, Brightness.dark);
+        expect(theme.brightness, Brightness.light);
         expect(
           tester.widget<Dialog>(dialog).backgroundColor ??
               theme.dialogTheme.backgroundColor,
@@ -113,7 +152,7 @@ void main() {
           matching: find.byType(Dialog),
         );
         final theme = Theme.of(tester.element(dialog));
-        expect(theme.brightness, Brightness.dark);
+        expect(theme.brightness, Brightness.light);
         expect(
           tester.widget<Dialog>(dialog).backgroundColor ??
               theme.dialogTheme.backgroundColor,
@@ -172,7 +211,7 @@ void main() {
     );
     await tester.pumpAndSettle();
     final title = find.text('Người yêu cầu');
-    expect(Theme.of(tester.element(title.first)).brightness, Brightness.dark);
+    expect(Theme.of(tester.element(title.first)).brightness, Brightness.light);
     expect(find.text('Chưa gắn đơn'), findsOneWidget);
 
     final draft = find.byKey(const Key('support-case-message-field'));
@@ -394,7 +433,7 @@ void main() {
     expect(field.hitTestable(), findsOneWidget);
     expect(
       tester.getTopLeft(lookup).dx,
-      greaterThan(tester.getTopLeft(field).dx),
+      lessThan(tester.getTopLeft(field).dx),
     );
   });
 
@@ -698,6 +737,202 @@ void main() {
     expect(find.byKey(const ValueKey('compact-work-detail')), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('filters work queue by category and requester role', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1440, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    final orderTicket = SupportTicket(
+      id: 'ticket-order',
+      requesterId: 'cust-1',
+      requesterRole: 'customer',
+      orderId: 'order-1',
+      trackingCode: 'GH-001',
+      subject: 'Hỏi giờ giao hàng',
+      message: 'Khi nào giao?',
+      status: SupportTicketStatus.open,
+      priority: SupportTicketPriority.normal,
+      createdAt: DateTime(2026),
+      updatedAt: DateTime(2026),
+    );
+    final appealTicket = SupportTicket(
+      id: 'ticket-appeal',
+      requesterId: 'drv-1',
+      requesterRole: 'driver',
+      orderId: 'order-2',
+      trackingCode: 'GH-002',
+      subject: 'Kháng cáo truy thu hàng hóa',
+      message: 'Tôi đã giao đủ hàng.',
+      status: SupportTicketStatus.open,
+      priority: SupportTicketPriority.high,
+      createdAt: DateTime(2026),
+      updatedAt: DateTime(2026),
+    );
+    final generalTicket = SupportTicket(
+      id: 'ticket-general',
+      requesterId: 'cust-2',
+      requesterRole: 'customer',
+      subject: 'Hỏi cách xuất hóa đơn',
+      message: 'Hướng dẫn giúp mình.',
+      status: SupportTicketStatus.open,
+      priority: SupportTicketPriority.normal,
+      createdAt: DateTime(2026),
+      updatedAt: DateTime(2026),
+    );
+    final repository = _MultiTicketRepository([
+      orderTicket,
+      appealTicket,
+      generalTicket,
+    ]);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: SupportHomeScreen(
+          workQueue: true,
+          repository: repository,
+          currentUserId: 'staff',
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Hỏi giờ giao hàng'), findsOneWidget);
+    expect(find.text('Kháng cáo truy thu hàng hóa'), findsOneWidget);
+    expect(find.text('Hỏi cách xuất hóa đơn'), findsOneWidget);
+
+    // Thanh danh mục hiển thị trực tiếp bên trên, không cần mở dropdown
+    expect(find.byKey(const Key('support-work-category-bar')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('support-work-category-appeal')));
+    await tester.pumpAndSettle();
+    expect(find.text('Kháng cáo truy thu hàng hóa'), findsOneWidget);
+    expect(find.text('Hỏi giờ giao hàng'), findsNothing);
+    expect(find.text('Hỏi cách xuất hóa đơn'), findsNothing);
+
+    // Lọc trực tiếp sang Hỗ trợ chung
+    await tester.tap(find.byKey(const Key('support-work-category-general')));
+    await tester.pumpAndSettle();
+    expect(find.text('Hỏi cách xuất hóa đơn'), findsOneWidget);
+    expect(find.text('Hỏi giờ giao hàng'), findsNothing);
+    expect(find.text('Kháng cáo truy thu hàng hóa'), findsNothing);
+
+    // Về tất cả danh mục và lọc theo Từ tài xế trong Lọc thêm
+    await tester.tap(find.byKey(const Key('support-work-category-all')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Lọc thêm'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Từ tài xế · 1'));
+    await tester.pumpAndSettle();
+    expect(find.text('Kháng cáo truy thu hàng hóa'), findsOneWidget);
+    expect(find.text('Hỏi giờ giao hàng'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('driver appeal ticket surfaces prominent Xử lý kháng cáo card in center workbench', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1440, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    final appealTicket = SupportTicket(
+      id: 'ticket-driver-appeal',
+      requesterId: 'drv-1',
+      requesterRole: 'driver',
+      requesterName: 'dat m',
+      orderId: 'order-appeal-1',
+      trackingCode: 'GH-10644',
+      subject: 'Kháng cáo truy thu hàng hóa',
+      message: 'Ảnh minh chứng kháng cáo',
+      status: SupportTicketStatus.inProgress,
+      assignedTo: 'staff',
+      priority: SupportTicketPriority.high,
+      createdAt: DateTime(2026),
+      updatedAt: DateTime(2026),
+    );
+    final repository = _AppealTicketRepository([appealTicket]);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SupportTicketDetailDialog(
+            ticket: appealTicket,
+            currentUserId: 'staff',
+            isAdmin: false,
+            repository: repository,
+            embedded: true,
+            workQueue: true,
+            defaultShowContext: true,
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    // Thẻ hành động Kháng cáo hiện trực tiếp ngay trong bàn xử lý trung tâm
+    expect(find.byKey(const Key('goods-recovery-action-card')), findsOneWidget);
+    expect(find.text('Hồ sơ kháng cáo truy thu'), findsOneWidget);
+    expect(find.text('Xử lý kháng cáo'), findsOneWidget);
+
+    // Bàn xử lý nằm bên trái/giữa, khung chat thu gọn nằm bên phải
+    final lookupRect = tester.getRect(
+      find.byKey(const Key('support-work-lookup-panel')),
+    );
+    final chatRect = tester.getRect(find.byKey(const ValueKey('work-chat-slot')));
+    expect(lookupRect.left, lessThan(chatRect.left));
+    expect(chatRect.width, lessThanOrEqualTo(410));
+    expect(tester.takeException(), isNull);
+  });
+}
+
+class _MultiTicketRepository extends _Repository {
+  _MultiTicketRepository(this.items);
+
+  final List<SupportTicket> items;
+
+  @override
+  Future<List<SupportTicket>> fetchTickets() async => items;
+
+  @override
+  Future<SupportTicket> fetchTicket(String id) async =>
+      items.firstWhere((item) => item.id == id);
+}
+
+class _AppealTicketRepository extends _MultiTicketRepository
+    implements SupportOrderContextRepository {
+  _AppealTicketRepository(super.items);
+
+  @override
+  Future<SupportOrderContextData> fetch(String orderId) async =>
+      SupportOrderContextData(
+        order: RiskOrderSummary(
+          id: orderId,
+          trackingCode: 'GH-10644',
+          status: 'delivered',
+          pickupAddress: 'Điểm lấy',
+          deliveryAddress: 'Điểm giao',
+        ),
+      );
+}
+
+class _MissingDeliveryOrderContext implements SupportOrderContextRepository {
+  String? requestedOrderId;
+
+  @override
+  Future<SupportOrderContextData> fetch(String orderId) async {
+    requestedOrderId = orderId;
+    return SupportOrderContextData(
+      order: RiskOrderSummary(
+        id: orderId,
+        trackingCode: 'GH-TEST',
+        status: 'delivered',
+        pickupAddress: 'Điểm lấy',
+        deliveryAddress: 'Điểm giao',
+      ),
+    );
+  }
 }
 
 class _Repository

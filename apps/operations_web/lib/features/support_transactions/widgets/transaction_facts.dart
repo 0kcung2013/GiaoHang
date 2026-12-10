@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:giaohang_design/giaohang_design.dart';
+
+import '../../support/widgets/support_work_theme.dart';
 import '../../support_orders/widgets/support_order_information_components.dart';
 import '../../support_reviews/twin/review_hud_theme.dart';
 import '../constants/transaction_strings.dart';
@@ -26,29 +28,44 @@ class TransactionFacts extends StatelessWidget {
             margin: const EdgeInsets.only(bottom: AppSpacing.lg),
             padding: const EdgeInsets.all(AppSpacing.md),
             decoration: BoxDecoration(
-              color: (isDark ? ReviewHudColors.amber : AppColors.warning)
-                  .withValues(alpha: isDark ? 0.16 : 0.10),
-              borderRadius: AppRadius.md,
-              border: isDark
-                  ? Border.all(
-                      color: ReviewHudColors.amber.withValues(alpha: 0.45),
-                    )
-                  : null,
+              color: isDark
+                  ? ReviewHudColors.amber.withValues(alpha: 0.16)
+                  : SupportWorkColors.warningSoft,
+              borderRadius: isDark
+                  ? AppRadius.md
+                  : SupportWorkRadius.controlBorder,
+              border: Border.all(
+                color: isDark
+                    ? ReviewHudColors.amber.withValues(alpha: 0.45)
+                    : SupportWorkColors.warningBorder,
+              ),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
                   TransactionStrings.expiredPending,
-                  style: AppTextStyles.labelMedium.copyWith(
-                    color: isDark ? ReviewHudColors.amber : null,
-                  ),
+                  style: isDark
+                      ? AppTextStyles.labelMedium.copyWith(
+                          color: ReviewHudColors.amber,
+                        )
+                      : SupportWorkText.sans(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700,
+                          color: SupportWorkColors.warning,
+                        ),
                 ),
+                const SizedBox(height: 2),
                 Text(
                   TransactionStrings.pendingHint,
-                  style: AppTextStyles.bodySmall.copyWith(
-                    color: isDark ? ReviewHudColors.textSecondary : null,
-                  ),
+                  style: isDark
+                      ? AppTextStyles.bodySmall.copyWith(
+                          color: ReviewHudColors.textSecondary,
+                        )
+                      : SupportWorkText.sans(
+                          fontSize: 12.5,
+                          color: SupportWorkColors.textSecondary,
+                        ),
                 ),
               ],
             ),

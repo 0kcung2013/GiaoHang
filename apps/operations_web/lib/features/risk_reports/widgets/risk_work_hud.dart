@@ -1,21 +1,47 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
-import 'package:giaohang_design/giaohang_design.dart';
 
 import '../../support/widgets/support_work_filter_menu.dart';
-import '../../support_reviews/twin/review_hud_theme.dart';
+import '../../support/widgets/support_work_theme.dart';
 import '../constants/risk_report_strings.dart';
 import '../models/risk_queue_scope.dart';
 import '../models/risk_report.dart';
 import '../utils/risk_report_ui.dart';
 
-/// Bộ lọc nhanh trong hàng đợi Sự cố CSKH.
+/// Bộ lọc đầy đủ 9 danh mục sự cố theo `RiskCategory`.
+enum RiskCategoryFilter {
+  all(null),
+  deliveryDelay(RiskCategory.deliveryDelay),
+  suspiciousAddress(RiskCategory.suspiciousAddress),
+  contactIssue(RiskCategory.contactIssue),
+  cargoIssue(RiskCategory.cargoIssue),
+  repeatedCancellation(RiskCategory.repeatedCancellation),
+  payment(RiskCategory.payment),
+  safety(RiskCategory.safety),
+  system(RiskCategory.system),
+  other(RiskCategory.other);
+
+  const RiskCategoryFilter(this.category);
+  final RiskCategory? category;
+
+  String get label => category == null
+      ? 'Tất cả'
+      : RiskReportUi.categoryLabel(category!);
+
+  IconData get icon => category == null
+      ? CupertinoIcons.square_grid_2x2
+      : RiskReportUi.categoryIcon(category!);
+
+  bool matches(RiskReport report) =>
+      category == null || report.category == category;
+}
+
+/// Bộ lọc ưu tiên & trạng thái trong hàng đợi Sự cố CSKH.
 enum RiskWorkFilter {
   all('Tất cả'),
   overdue('Quá hạn SLA'),
   urgent('Khẩn cấp / Cao'),
-  unassigned('Chưa nhận'),
-  cargoPayment('Hàng hóa & COD'),
-  contact('Liên hệ');
+  unassigned('Chưa nhận');
 
   const RiskWorkFilter(this.label);
   final String label;
@@ -29,10 +55,6 @@ enum RiskWorkFilter {
         report.severity == RiskSeverity.critical ||
             report.severity == RiskSeverity.high,
       unassigned => report.assignedTo == null && !report.status.isClosed,
-      cargoPayment =>
-        report.category == RiskCategory.cargoIssue ||
-            report.category == RiskCategory.payment,
-      contact => report.category == RiskCategory.contactIssue,
     };
   }
 }
@@ -75,10 +97,10 @@ int compareRiskPriority(RiskReport left, RiskReport right, {DateTime? now}) {
 }
 
 Color riskSeverityHudColor(RiskSeverity severity) => switch (severity) {
-  RiskSeverity.critical => ReviewHudColors.red,
-  RiskSeverity.high => ReviewHudColors.amber,
-  RiskSeverity.medium => ReviewHudColors.cyan,
-  RiskSeverity.low => ReviewHudColors.textMuted,
+  RiskSeverity.critical => SupportWorkColors.error,
+  RiskSeverity.high => SupportWorkColors.warning,
+  RiskSeverity.medium => SupportWorkColors.cyan,
+  RiskSeverity.low => SupportWorkColors.textSecondary,
 };
 
 ({String label, Color tone, bool urgent}) riskWorkSlaBadge(
@@ -86,13 +108,25 @@ Color riskSeverityHudColor(RiskSeverity severity) => switch (severity) {
   DateTime? now,
 }) {
   if (report.status.isClosed) {
-    return (label: 'Đã kết thúc', tone: ReviewHudColors.emerald, urgent: false);
+    return (
+      label: 'Đã kết thúc',
+      tone: SupportWorkColors.success,
+      urgent: false,
+    );
   }
   if (report.interventionState == RiskInterventionState.returnRequired) {
-    return (label: 'Chờ hoàn hàng', tone: ReviewHudColors.amber, urgent: true);
+    return (
+      label: 'Chờ hoàn hàng',
+      tone: SupportWorkColors.warning,
+      urgent: true,
+    );
   }
   if (report.interventionState == RiskInterventionState.handoffRequired) {
-    return (label: 'Chờ bàn giao', tone: ReviewHudColors.amber, urgent: true);
+    return (
+      label: 'Chờ bàn giao',
+      tone: SupportWorkColors.warning,
+      urgent: true,
+    );
   }
   final due = report.triageDueAt;
   if (report.status == RiskStatus.open && due != null) {
@@ -101,26 +135,26 @@ Color riskSeverityHudColor(RiskSeverity severity) => switch (severity) {
     if (diff.isNegative) {
       return (
         label: 'Quá hạn ${_shortDuration(diff.abs())}',
-        tone: ReviewHudColors.red,
+        tone: SupportWorkColors.error,
         urgent: true,
       );
     }
     if (diff.inMinutes <= 15) {
       return (
         label: 'Còn ${diff.inMinutes < 1 ? '<1p' : '${diff.inMinutes}p'}',
-        tone: ReviewHudColors.amber,
+        tone: SupportWorkColors.warning,
         urgent: true,
       );
     }
     return (
       label: 'Hạn ${_shortDuration(diff)}',
-      tone: ReviewHudColors.cyan,
+      tone: SupportWorkColors.cyan,
       urgent: false,
     );
   }
   return (
     label: RiskReportUi.statusLabel(report.status),
-    tone: ReviewHudColors.cyan,
+    tone: SupportWorkColors.cyan,
     urgent: false,
   );
 }
@@ -132,7 +166,7 @@ String _shortDuration(Duration d) {
   return '${d.inDays}d';
 }
 
-/// Tìm kiếm và lọc hàng đợi Sự cố.
+/// Tìm kiếm và lọc hàng đợi Sự cố — đồng bộ giao diện Clean Dark Operations với Công việc.
 class RiskWorkHudToolbar extends StatelessWidget {
   const RiskWorkHudToolbar({
     required this.searchController,
@@ -145,6 +179,7 @@ class RiskWorkHudToolbar extends StatelessWidget {
     required this.onRefresh,
     required this.onCreate,
     required this.sampleAction,
+    this.showHeader = true,
     super.key,
   });
 
@@ -158,94 +193,87 @@ class RiskWorkHudToolbar extends StatelessWidget {
   final VoidCallback? onRefresh;
   final VoidCallback onCreate;
   final Widget? sampleAction;
+  final bool showHeader;
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(
-      AppSpacing.md,
-      AppSpacing.md,
-      AppSpacing.md,
-      AppSpacing.sm,
+  Widget build(BuildContext context) => Container(
+    decoration: const BoxDecoration(
+      color: SupportWorkColors.panel,
+      border: Border(bottom: BorderSide(color: SupportWorkColors.border)),
     ),
+    padding: EdgeInsets.fromLTRB(14, showHeader ? 14 : 12, 14, 12),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Row(
-          children: [
-            Container(
-              width: 6,
-              height: 6,
-              decoration: const BoxDecoration(
-                color: ReviewHudColors.cyan,
-                boxShadow: [
-                  BoxShadow(color: ReviewHudColors.cyan, blurRadius: 8),
-                ],
-              ),
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Text(
-                'HÀNG ĐỢI SỰ CỐ',
-                style: AppTextStyles.labelLarge.copyWith(
-                  color: ReviewHudColors.text,
-                  letterSpacing: 0.6,
-                  fontWeight: FontWeight.w700,
+        if (showHeader) ...[
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  'HÀNG ĐỢI SỰ CỐ',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: SupportWorkText.sans(
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 0.5,
+                    color: SupportWorkColors.text,
+                  ),
                 ),
               ),
-            ),
-            IconButton(
-              onPressed: onRefresh,
-              tooltip: 'Làm mới',
-              visualDensity: VisualDensity.compact,
-              icon: const Icon(
-                Icons.refresh_rounded,
-                size: 19,
-                color: ReviewHudColors.textSecondary,
+              _RiskToolbarIconButton(
+                tooltip: 'Làm mới',
+                onPressed: onRefresh,
+                icon: CupertinoIcons.arrow_2_circlepath,
               ),
-            ),
-            IconButton(
-              onPressed: onCreate,
-              key: const Key('support-create-risk-button'),
-              tooltip: 'Tạo báo cáo sự cố',
-              visualDensity: VisualDensity.compact,
-              icon: const Icon(
-                Icons.add_circle_outline_rounded,
-                size: 19,
-                color: ReviewHudColors.cyan,
+              const SizedBox(width: 4),
+              _RiskToolbarIconButton(
+                buttonKey: const Key('support-create-risk-button'),
+                tooltip: 'Tạo báo cáo sự cố',
+                onPressed: onCreate,
+                icon: CupertinoIcons.plus,
               ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 8),
+            ],
+          ),
+          const SizedBox(height: 12),
+        ],
         TextField(
           key: const Key('risk-search-field'),
           controller: searchController,
           onChanged: onSearchChanged,
-          style: AppTextStyles.bodySmall.copyWith(color: ReviewHudColors.text),
+          style: SupportWorkText.sans(
+            fontSize: 13.5,
+            color: SupportWorkColors.text,
+          ),
           decoration: InputDecoration(
             isDense: true,
             hintText: RiskReportStrings.searchHint,
-            hintStyle: AppTextStyles.bodySmall.copyWith(
-              color: ReviewHudColors.textMuted,
+            hintStyle: SupportWorkText.sans(
+              fontSize: 13,
+              color: SupportWorkColors.textMuted,
             ),
             prefixIcon: const Icon(
-              Icons.search_rounded,
-              size: 18,
-              color: ReviewHudColors.cyan,
+              CupertinoIcons.search,
+              size: 15,
+              color: SupportWorkColors.textMuted,
+            ),
+            prefixIconConstraints: const BoxConstraints(
+              minWidth: 36,
+              minHeight: 38,
             ),
             filled: true,
-            fillColor: ReviewHudColors.surfaceSubtle,
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(5),
-              borderSide: const BorderSide(color: ReviewHudColors.border),
+            fillColor: SupportWorkColors.bgPage,
+            border: const OutlineInputBorder(
+              borderRadius: SupportWorkRadius.controlBorder,
+              borderSide: BorderSide(color: SupportWorkColors.border),
             ),
-            enabledBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(5),
-              borderSide: const BorderSide(color: ReviewHudColors.border),
+            enabledBorder: const OutlineInputBorder(
+              borderRadius: SupportWorkRadius.controlBorder,
+              borderSide: BorderSide(color: SupportWorkColors.border),
             ),
-            focusedBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(5),
-              borderSide: const BorderSide(color: ReviewHudColors.cyan),
+            focusedBorder: const OutlineInputBorder(
+              borderRadius: SupportWorkRadius.controlBorder,
+              borderSide: BorderSide(color: SupportWorkColors.cyan, width: 1.5),
             ),
             contentPadding: const EdgeInsets.symmetric(
               horizontal: 10,
@@ -253,7 +281,7 @@ class RiskWorkHudToolbar extends StatelessWidget {
             ),
           ),
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: 10),
         Wrap(
           spacing: 6,
           runSpacing: 6,
@@ -268,7 +296,11 @@ class RiskWorkHudToolbar extends StatelessWidget {
               counts: filterCounts,
             ),
             if (filter != RiskWorkFilter.all)
-              Text(filter.label, style: AppTextStyles.labelSmall),
+              SupportWorkTag(
+                label: filter.label,
+                foreground: SupportWorkColors.cyan,
+                background: SupportWorkColors.cyanSoft,
+              ),
             ?sampleAction,
           ],
         ),
@@ -277,7 +309,7 @@ class RiskWorkHudToolbar extends StatelessWidget {
   );
 }
 
-/// Dòng sự cố trong hàng đợi Dark HUD (có SLA, mức độ, danh mục và người nhận).
+/// Dòng sự cố phẳng, rõ cấp bậc thông tin, đồng bộ với SupportWorkRow.
 class RiskWorkQueueRow extends StatelessWidget {
   const RiskWorkQueueRow({
     required this.report,
@@ -299,86 +331,210 @@ class RiskWorkQueueRow extends StatelessWidget {
         : report.order.trackingCode.isNotEmpty
         ? report.order.trackingCode
         : (report.reporterName ?? '');
+    final isOrderRef =
+        !report.isSystemIncident && report.order.trackingCode.isNotEmpty;
     final unassigned = report.assignedTo == null && !report.status.isClosed;
+    final preview = report.description.trim().replaceAll(RegExp(r'\s+'), ' ');
 
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+    return Semantics(
+      selected: selected,
+      button: true,
       child: Material(
-        color: selected
-            ? const Color(0x2800E5FF)
-            : sla.urgent
-            ? sla.tone.withValues(alpha: 0.06)
-            : ReviewHudColors.surfaceSubtle,
-        borderRadius: BorderRadius.circular(5),
+        color: selected ? SupportWorkColors.selectedRow : Colors.transparent,
         child: InkWell(
           onTap: onOpen,
-          borderRadius: BorderRadius.circular(5),
+          hoverColor: SupportWorkColors.panelElevated,
+          focusColor: SupportWorkColors.cyanSoft,
           child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(5),
-              border: Border.all(
-                color: selected
-                    ? ReviewHudColors.cyan
-                    : sla.urgent
-                    ? sla.tone.withValues(alpha: 0.45)
-                    : ReviewHudColors.borderSubtle,
-                width: selected ? 1.3 : 1,
+            width: double.infinity,
+            decoration: const BoxDecoration(
+              border: Border(
+                bottom: BorderSide(color: SupportWorkColors.border),
               ),
             ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Expanded(
-                      child: Text(
-                        report.title,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: AppTextStyles.labelMedium.copyWith(
-                          color: ReviewHudColors.text,
-                          fontWeight: FontWeight.w700,
-                          fontSize: 12.5,
-                        ),
+            child: IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  AnimatedContainer(
+                    duration: supportWorkMotion(context, 120),
+                    width: 3,
+                    color: selected
+                        ? SupportWorkColors.cyan
+                        : sla.urgent
+                        ? sla.tone
+                        : Colors.transparent,
+                  ),
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(12, 12, 14, 12),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  report.title,
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: SupportWorkText.sans(
+                                    fontSize: 14,
+                                    fontWeight: selected
+                                        ? FontWeight.w700
+                                        : FontWeight.w600,
+                                    color: SupportWorkColors.text,
+                                    height: 1.35,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              SupportWorkTag(
+                                label: sla.label,
+                                foreground: sla.tone,
+                                background: sla.tone.withValues(alpha: 0.14),
+                              ),
+                            ],
+                          ),
+                          if (preview.isNotEmpty) ...[
+                            const SizedBox(height: 4),
+                            Text(
+                              preview,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: SupportWorkText.sans(
+                                fontSize: 12.5,
+                                color: SupportWorkColors.textSecondary,
+                                height: 1.35,
+                              ),
+                            ),
+                          ],
+                          const SizedBox(height: 8),
+                          Wrap(
+                            spacing: 6,
+                            runSpacing: 5,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            children: [
+                              if (reference.isNotEmpty)
+                                Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(
+                                      isOrderRef
+                                          ? CupertinoIcons.cube_box
+                                          : CupertinoIcons.person,
+                                      size: 13,
+                                      color: SupportWorkColors.textMuted,
+                                    ),
+                                    const SizedBox(width: 4),
+                                    Text(
+                                      reference,
+                                      style: isOrderRef
+                                          ? SupportWorkText.mono(
+                                              fontSize: 12,
+                                              fontWeight: FontWeight.w500,
+                                              color: SupportWorkColors
+                                                  .textSecondary,
+                                            )
+                                          : SupportWorkText.sans(
+                                              fontSize: 12,
+                                              color: SupportWorkColors
+                                                  .textSecondary,
+                                            ),
+                                    ),
+                                  ],
+                                ),
+                              SupportWorkTag(
+                                label: RiskReportUi.severityLabel(
+                                  report.severity,
+                                ),
+                                foreground: sevColor,
+                                background: sevColor.withValues(alpha: 0.14),
+                              ),
+                              SupportWorkTag(
+                                label: RiskReportUi.categoryLabel(
+                                  report.category,
+                                ),
+                                foreground: SupportWorkColors.textSecondary,
+                                background: SupportWorkColors.neutralSoft,
+                              ),
+                              if (unassigned)
+                                const SupportWorkTag(
+                                  label: 'Chưa tiếp nhận',
+                                  foreground: SupportWorkColors.warning,
+                                  background: SupportWorkColors.warningSoft,
+                                ),
+                            ],
+                          ),
+                        ],
                       ),
                     ),
-                    const SizedBox(width: 6),
-                    _RowPill(label: sla.label, tone: sla.tone),
-                  ],
-                ),
-                const SizedBox(height: 6),
-                Wrap(
-                  spacing: 6,
-                  runSpacing: 4,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: [
-                    if (reference.isNotEmpty)
-                      Text(
-                        reference,
-                        style: AppTextStyles.mono.copyWith(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w600,
-                          color: ReviewHudColors.cyan,
-                        ),
-                      ),
-                    _RowPill(
-                      label: RiskReportUi.severityLabel(report.severity),
-                      tone: sevColor,
-                    ),
-                    _RowPill(
-                      label: RiskReportUi.categoryLabel(report.category),
-                      tone: ReviewHudColors.violet,
-                    ),
-                    if (unassigned)
-                      const _RowPill(
-                        label: 'Chưa tiếp nhận',
-                        tone: ReviewHudColors.amber,
-                      ),
-                  ],
-                ),
-              ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _RiskToolbarIconButton extends StatefulWidget {
+  const _RiskToolbarIconButton({
+    required this.tooltip,
+    required this.onPressed,
+    required this.icon,
+    this.buttonKey,
+  });
+
+  final String tooltip;
+  final VoidCallback? onPressed;
+  final IconData icon;
+  final Key? buttonKey;
+
+  @override
+  State<_RiskToolbarIconButton> createState() => _RiskToolbarIconButtonState();
+}
+
+class _RiskToolbarIconButtonState extends State<_RiskToolbarIconButton> {
+  bool _hovered = false;
+  bool _focused = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final enabled = widget.onPressed != null;
+    final highlight = enabled && (_hovered || _focused);
+    return Tooltip(
+      message: widget.tooltip,
+      child: Material(
+        key: widget.buttonKey,
+        color: highlight ? SupportWorkColors.panelElevated : Colors.transparent,
+        borderRadius: SupportWorkRadius.controlBorder,
+        child: InkWell(
+          onTap: widget.onPressed,
+          onHover: (value) => setState(() => _hovered = value),
+          onFocusChange: (value) => setState(() => _focused = value),
+          borderRadius: SupportWorkRadius.controlBorder,
+          child: Container(
+            width: 32,
+            height: 32,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              borderRadius: SupportWorkRadius.controlBorder,
+              border: _focused
+                  ? Border.all(color: SupportWorkColors.cyan, width: 2)
+                  : null,
+            ),
+            child: Icon(
+              widget.icon,
+              size: 16,
+              color: !enabled
+                  ? SupportWorkColors.textMuted
+                  : highlight
+                  ? SupportWorkColors.text
+                  : SupportWorkColors.textSecondary,
             ),
           ),
         ),
@@ -403,74 +559,67 @@ class _RiskScopeMenu extends StatelessWidget {
   Widget build(BuildContext context) => PopupMenuButton<RiskQueueScope>(
     key: const Key('risk-queue-filter'),
     tooltip: 'Lọc sự cố',
-    color: ReviewHudColors.surfaceStrong,
+    color: SupportWorkColors.panel,
+    offset: const Offset(0, 36),
     onSelected: onSelected,
     itemBuilder: (_) => [
       for (final entry in _choices.entries)
         PopupMenuItem<RiskQueueScope>(
           key: Key('risk-queue-${entry.key.name}'),
           value: entry.key,
-          child: Text(
-            entry.value,
-            style: AppTextStyles.labelMedium.copyWith(
-              color: entry.key == value
-                  ? ReviewHudColors.cyan
-                  : ReviewHudColors.text,
-            ),
+          height: 38,
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  entry.value,
+                  style: SupportWorkText.sans(
+                    fontSize: 13.5,
+                    color: entry.key == value
+                        ? SupportWorkColors.cyan
+                        : SupportWorkColors.text,
+                    fontWeight: entry.key == value
+                        ? FontWeight.w700
+                        : FontWeight.w500,
+                  ),
+                ),
+              ),
+              if (entry.key == value)
+                const Icon(
+                  CupertinoIcons.checkmark,
+                  size: 14,
+                  color: SupportWorkColors.cyan,
+                ),
+            ],
           ),
         ),
     ],
     child: Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      height: 34,
+      padding: const EdgeInsets.symmetric(horizontal: 10),
       decoration: BoxDecoration(
-        color: const Color(0x1E00E5FF),
-        borderRadius: BorderRadius.circular(5),
-        border: Border.all(color: ReviewHudColors.borderStrong),
+        color: SupportWorkColors.panelElevated,
+        borderRadius: SupportWorkRadius.controlBorder,
+        border: Border.all(color: SupportWorkColors.border),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           Text(
             _choices[value] ?? 'Cần xử lý',
-            style: AppTextStyles.labelSmall.copyWith(
-              color: ReviewHudColors.cyan,
-              fontWeight: FontWeight.w700,
-              letterSpacing: 0,
+            style: SupportWorkText.sans(
+              fontSize: 13,
+              fontWeight: FontWeight.w600,
+              color: SupportWorkColors.text,
             ),
           ),
-          const SizedBox(width: 4),
+          const SizedBox(width: 6),
           const Icon(
-            Icons.keyboard_arrow_down_rounded,
-            size: 16,
-            color: ReviewHudColors.cyan,
+            CupertinoIcons.chevron_down,
+            size: 12,
+            color: SupportWorkColors.textMuted,
           ),
         ],
-      ),
-    ),
-  );
-}
-
-class _RowPill extends StatelessWidget {
-  const _RowPill({required this.label, required this.tone});
-
-  final String label;
-  final Color tone;
-
-  @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
-    decoration: BoxDecoration(
-      color: tone.withValues(alpha: 0.16),
-      borderRadius: BorderRadius.circular(3),
-      border: Border.all(color: tone.withValues(alpha: 0.45)),
-    ),
-    child: Text(
-      label,
-      style: AppTextStyles.labelSmall.copyWith(
-        fontSize: 10,
-        fontWeight: FontWeight.w700,
-        letterSpacing: 0,
-        color: tone,
       ),
     ),
   );

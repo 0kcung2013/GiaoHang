@@ -8,6 +8,8 @@ import '../constants/transaction_strings.dart';
 import '../data/transaction_controller.dart';
 import '../models/support_transaction.dart';
 import '../utils/transaction_ui.dart';
+import 'admin_transaction_overview.dart';
+import 'admin_transaction_table.dart';
 import 'admin_transactions_selector.dart';
 import 'transaction_hud.dart';
 import 'transaction_status.dart';
@@ -157,78 +159,11 @@ class _AdminTransactionsAnalyticsViewState
       child: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          Row(
-            children: [
-              Container(
-                width: 3,
-                height: 18,
-                margin: const EdgeInsets.only(right: 10),
-                decoration: BoxDecoration(
-                  color: ReviewHudColors.cyan,
-                  borderRadius: BorderRadius.circular(2),
-                ),
-              ),
-              Expanded(
-                child: Text(
-                  'Nạp tiền & thanh toán',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppTextStyles.headingMedium.copyWith(
-                    color: Colors.white,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ),
-              if (!emptyLoading) ...[
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 3,
-                  ),
-                  decoration: BoxDecoration(
-                    color: ReviewHudColors.emerald.withValues(alpha: 0.12),
-                    borderRadius: BorderRadius.circular(4),
-                    border: Border.all(
-                      color: ReviewHudColors.emerald.withValues(alpha: 0.35),
-                    ),
-                  ),
-                  child: Text(
-                    TransactionUi.money(totalAmount),
-                    style: AppTextStyles.mono.copyWith(
-                      fontSize: 10.5,
-                      fontWeight: FontWeight.w700,
-                      color: ReviewHudColors.emerald,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 6),
-              ],
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                decoration: BoxDecoration(
-                  color: ReviewHudColors.cyan.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(4),
-                  border: Border.all(
-                    color: ReviewHudColors.cyan.withValues(alpha: 0.35),
-                  ),
-                ),
-                child: Text(
-                  '${rows.length} ${TransactionStrings.loaded}',
-                  style: AppTextStyles.mono.copyWith(
-                    fontSize: 10.5,
-                    fontWeight: FontWeight.w700,
-                    color: ReviewHudColors.cyan,
-                  ),
-                ),
-              ),
-              const SizedBox(width: 8),
-              IconButton(
-                tooltip: TransactionStrings.refresh,
-                color: ReviewHudColors.cyan,
-                onPressed: controller.loading ? null : controller.refresh,
-                icon: const Icon(Icons.refresh_rounded, size: 19),
-              ),
-            ],
+          AdminTransactionHeading(
+            title: 'Nạp tiền & thanh toán',
+            amount: emptyLoading ? null : TransactionUi.money(totalAmount),
+            countLabel: '${rows.length} ${TransactionStrings.loaded}',
+            onRefresh: controller.loading ? null : controller.refresh,
           ),
           const SizedBox(height: 12),
           AdminTransactionsSelector(
@@ -313,77 +248,42 @@ class _AdminTransactionsAnalyticsViewState
                     ),
                   )
                 else if (pageRows.isNotEmpty)
-                  RepaintBoundary(
-                    child: Container(
-                      decoration: BoxDecoration(
-                        color: const Color(0xEB071428),
-                        borderRadius: BorderRadius.circular(8),
-                        border: Border.all(color: ReviewHudColors.border),
-                      ),
-                      child: LayoutBuilder(
-                        builder: (context, constraints) {
-                          final wide = constraints.maxWidth >= 860;
-                          return Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              if (wide)
-                                Container(
-                                  color: const Color(0x88040D1E),
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 14,
-                                    vertical: 9,
-                                  ),
-                                  child: Row(
-                                    children: [
-                                      _hdr('MÃ GIAO DỊCH', 3),
-                                      _hdr('LOẠI / NGƯỜI DÙNG', 4),
-                                      _hdr('SỐ TIỀN', 2),
-                                      _hdr('TRẠNG THÁI', 2),
-                                      _hdr('THỜI GIAN', 2),
-                                      const SizedBox(width: 24),
-                                    ],
-                                  ),
-                                ),
-                              for (final tx in pageRows) ...[
-                                const Divider(
-                                  height: 1,
-                                  color: ReviewHudColors.borderSubtle,
-                                ),
-                                _TxDataRow(
-                                  tx: tx,
-                                  serverNow: controller.serverNow,
-                                  wide: wide,
-                                  onTap: () => widget.onOpenTransaction(tx),
-                                ),
-                              ],
-                              const Divider(
-                                height: 1,
-                                color: ReviewHudColors.borderSubtle,
-                              ),
-                              LookupPaginationBar(
-                                summary:
-                                    '${start + 1}–${start + pageRows.length} / ${rows.length}${controller.hasMore ? '+' : ''} giao dịch',
-                                pageText:
-                                    'Trang ${currentPage + 1} / $totalLoadedPages${controller.hasMore ? '+' : ''}',
-                                previousLabel: 'Trang trước',
-                                nextLabel:
-                                    controller.hasMore &&
-                                        currentPage + 1 == totalLoadedPages
-                                    ? TransactionStrings.more
-                                    : 'Trang sau',
-                                canPrevious: currentPage > 0,
-                                canNext:
-                                    !controller.loadingMore &&
-                                    (currentPage + 1 < totalLoadedPages ||
-                                        controller.hasMore),
-                                onPrevious: () =>
-                                    setState(() => _page = currentPage - 1),
-                                onNext: () => _nextPage(totalLoadedPages),
-                              ),
-                            ],
-                          );
-                        },
-                      ),
+                  AdminTransactionTable(
+                    columns: const [
+                      ('MÃ GIAO DỊCH', 3),
+                      ('LOẠI / NGƯỜI DÙNG', 4),
+                      ('SỐ TIỀN', 2),
+                      ('TRẠNG THÁI', 2),
+                      ('THỜI GIAN', 2),
+                    ],
+                    rowCount: pageRows.length,
+                    buildRow: (index, wide) {
+                      final tx = pageRows[index];
+                      return _TxDataRow(
+                        tx: tx,
+                        serverNow: controller.serverNow,
+                        wide: wide,
+                        onTap: () => widget.onOpenTransaction(tx),
+                      );
+                    },
+                    pagination: LookupPaginationBar(
+                      summary:
+                          '${start + 1}–${start + pageRows.length} / ${rows.length}${controller.hasMore ? '+' : ''} giao dịch',
+                      pageText:
+                          'Trang ${currentPage + 1} / $totalLoadedPages${controller.hasMore ? '+' : ''}',
+                      previousLabel: 'Trang trước',
+                      nextLabel:
+                          controller.hasMore &&
+                              currentPage + 1 == totalLoadedPages
+                          ? TransactionStrings.more
+                          : 'Trang sau',
+                      canPrevious: currentPage > 0,
+                      canNext:
+                          !controller.loadingMore &&
+                          (currentPage + 1 < totalLoadedPages ||
+                              controller.hasMore),
+                      onPrevious: () => setState(() => _page = currentPage - 1),
+                      onNext: () => _nextPage(totalLoadedPages),
                     ),
                   ),
               ],
@@ -457,170 +357,132 @@ class _AdminTransactionsAnalyticsViewState
       ),
     );
 
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        if (constraints.maxWidth >= 1000) {
-          return Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(flex: 5, child: flowCard),
-              const SizedBox(width: 12),
-              Expanded(flex: 4, child: sourceCard),
-              const SizedBox(width: 12),
-              Expanded(flex: 3, child: gaugeCard),
-            ],
-          );
-        }
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            flowCard,
-            const SizedBox(height: 10),
-            sourceCard,
-            const SizedBox(height: 10),
-            gaugeCard,
-          ],
-        );
-      },
+    return AdminTransactionCharts(
+      flow: flowCard,
+      sources: sourceCard,
+      ratio: gaugeCard,
     );
   }
 
-  Widget _buildFilterBar(TransactionController controller) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-    decoration: BoxDecoration(
-      color: const Color(0xEB071428),
-      borderRadius: BorderRadius.circular(8),
-      border: Border.all(color: ReviewHudColors.border),
-    ),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Wrap(
-          spacing: 6,
-          runSpacing: 6,
+  Widget _buildFilterBar(TransactionController controller) =>
+      AdminTransactionFilterPanel(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            for (final group in TransactionGroup.values)
-              InkWell(
-                key: ValueKey('admin-tx-group-${group.name}'),
-                onTap: () => controller.changeGroup(group),
-                borderRadius: BorderRadius.circular(4),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 5,
-                  ),
-                  decoration: BoxDecoration(
-                    color: controller.group == group
-                        ? ReviewHudColors.cyan.withValues(alpha: 0.18)
-                        : ReviewHudColors.surfaceSubtle,
+            Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              children: [
+                for (final group in TransactionGroup.values)
+                  InkWell(
+                    key: ValueKey('admin-tx-group-${group.name}'),
+                    onTap: () => controller.changeGroup(group),
                     borderRadius: BorderRadius.circular(4),
-                    border: Border.all(
-                      color: controller.group == group
-                          ? ReviewHudColors.cyan
-                          : ReviewHudColors.border,
-                    ),
-                  ),
-                  child: Text(
-                    TransactionUi.group(group),
-                    style: AppTextStyles.labelSmall.copyWith(
-                      fontSize: 11,
-                      letterSpacing: 0,
-                      color: controller.group == group
-                          ? ReviewHudColors.cyan
-                          : ReviewHudColors.textSecondary,
-                    ),
-                  ),
-                ),
-              ),
-          ],
-        ),
-        const SizedBox(height: 8),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          children: [
-            SizedBox(
-              width: 280,
-              child: TextField(
-                key: const Key('transaction-search'),
-                controller: widget.searchController,
-                maxLength: 120,
-                onChanged: controller.changeSearch,
-                style: AppTextStyles.bodySmall.copyWith(
-                  color: ReviewHudColors.text,
-                ),
-                decoration: InputDecoration(
-                  isDense: true,
-                  counterText: '',
-                  hintText: TransactionStrings.search,
-                  prefixIcon: const Icon(
-                    Icons.search_rounded,
-                    size: 17,
-                    color: ReviewHudColors.cyan,
-                  ),
-                  suffixIcon: widget.searchController.text.isEmpty
-                      ? null
-                      : IconButton(
-                          tooltip: TransactionStrings.clearSearch,
-                          onPressed: () {
-                            widget.searchController.clear();
-                            controller.changeSearch('');
-                          },
-                          icon: const Icon(Icons.close_rounded, size: 15),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 5,
+                      ),
+                      decoration: BoxDecoration(
+                        color: controller.group == group
+                            ? ReviewHudColors.cyan.withValues(alpha: 0.18)
+                            : ReviewHudColors.surfaceSubtle,
+                        borderRadius: BorderRadius.circular(4),
+                        border: Border.all(
+                          color: controller.group == group
+                              ? ReviewHudColors.cyan
+                              : ReviewHudColors.border,
                         ),
+                      ),
+                      child: Text(
+                        TransactionUi.group(group),
+                        style: AppTextStyles.labelSmall.copyWith(
+                          fontSize: 11,
+                          letterSpacing: 0,
+                          color: controller.group == group
+                              ? ReviewHudColors.cyan
+                              : ReviewHudColors.textSecondary,
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                SizedBox(
+                  width: 280,
+                  child: TextField(
+                    key: const Key('transaction-search'),
+                    controller: widget.searchController,
+                    maxLength: 120,
+                    onChanged: controller.changeSearch,
+                    style: AppTextStyles.bodySmall.copyWith(
+                      color: ReviewHudColors.text,
+                    ),
+                    decoration: InputDecoration(
+                      isDense: true,
+                      counterText: '',
+                      hintText: TransactionStrings.search,
+                      prefixIcon: const Icon(
+                        Icons.search_rounded,
+                        size: 17,
+                        color: ReviewHudColors.cyan,
+                      ),
+                      suffixIcon: widget.searchController.text.isEmpty
+                          ? null
+                          : IconButton(
+                              tooltip: TransactionStrings.clearSearch,
+                              onPressed: () {
+                                widget.searchController.clear();
+                                controller.changeSearch('');
+                              },
+                              icon: const Icon(Icons.close_rounded, size: 15),
+                            ),
+                    ),
+                  ),
                 ),
-              ),
-            ),
-            TransactionHudMenu<String>(
-              tooltip: TransactionStrings.status,
-              icon: Icons.flag_outlined,
-              value: controller.status,
-              choices: {
-                'all': TransactionStrings.allStatuses,
-                for (final status in const [
-                  'pending',
-                  'completed',
-                  'failed',
-                  'expired',
-                  'refund_required',
-                  'refunded',
-                  'reversed',
-                ])
-                  status: TransactionUi.status(status),
-              },
-              onSelected: controller.changeStatus,
-            ),
-            TransactionHudMenu<String>(
-              tooltip: TransactionStrings.datesLabel,
-              icon: Icons.date_range_outlined,
-              value: _datePreset,
-              choices: const {
-                'all': TransactionStrings.allDates,
-                'today': TransactionStrings.today,
-                '7': TransactionStrings.sevenDays,
-                '30': TransactionStrings.thirtyDays,
-                'custom': TransactionStrings.customDates,
-              },
-              onSelected: _selectDatePreset,
+                TransactionHudMenu<String>(
+                  tooltip: TransactionStrings.status,
+                  icon: Icons.flag_outlined,
+                  value: controller.status,
+                  choices: {
+                    'all': TransactionStrings.allStatuses,
+                    for (final status in const [
+                      'pending',
+                      'completed',
+                      'failed',
+                      'expired',
+                      'refund_required',
+                      'refunded',
+                      'reversed',
+                    ])
+                      status: TransactionUi.status(status),
+                  },
+                  onSelected: controller.changeStatus,
+                ),
+                TransactionHudMenu<String>(
+                  tooltip: TransactionStrings.datesLabel,
+                  icon: Icons.date_range_outlined,
+                  value: _datePreset,
+                  choices: const {
+                    'all': TransactionStrings.allDates,
+                    'today': TransactionStrings.today,
+                    '7': TransactionStrings.sevenDays,
+                    '30': TransactionStrings.thirtyDays,
+                    'custom': TransactionStrings.customDates,
+                  },
+                  onSelected: _selectDatePreset,
+                ),
+              ],
             ),
           ],
         ),
-      ],
-    ),
-  );
-
-  Widget _hdr(String label, int flex) => Expanded(
-    flex: flex,
-    child: Text(
-      label,
-      style: AppTextStyles.mono.copyWith(
-        fontSize: 10,
-        letterSpacing: 0.6,
-        color: ReviewHudColors.textMuted,
-      ),
-    ),
-  );
+      );
 }
 
 class _TxDataRow extends StatelessWidget {

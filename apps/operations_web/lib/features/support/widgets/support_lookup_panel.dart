@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:giaohang_design/giaohang_design.dart';
 
 import '../../support_reviews/twin/review_hud_theme.dart';
-import 'support_workspace_theme.dart';
+import 'support_work_theme.dart';
 
 class SupportLookupPanel extends StatelessWidget {
   const SupportLookupPanel({
@@ -22,20 +22,22 @@ class SupportLookupPanel extends StatelessWidget {
   Widget build(BuildContext context) => Theme(
     data: darkHud
         ? reviewHudThemeData(Theme.of(context))
-        : supportWorkspaceTheme(context),
+        : supportWorkThemeData(Theme.of(context)),
     child: Dialog(
       alignment: AlignmentDirectional.centerEnd,
       insetPadding: EdgeInsets.zero,
       backgroundColor: darkHud
           ? ReviewHudColors.bgBase
-          : SoftMinimalismColors.surface,
+          : SupportWorkColors.bgPage,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadiusDirectional.horizontal(
           start: AppRadius.lg.topLeft,
         ),
-        side: darkHud
-            ? const BorderSide(color: ReviewHudColors.borderStrong)
-            : BorderSide.none,
+        side: BorderSide(
+          color: darkHud
+              ? ReviewHudColors.borderStrong
+              : SupportWorkColors.border,
+        ),
       ),
       clipBehavior: Clip.antiAlias,
       child: SizedBox(width: width, height: double.infinity, child: child),

@@ -16,6 +16,7 @@ class SupportWorkQueue extends StatelessWidget {
     required this.queue,
     required this.detail,
     required this.onBack,
+    this.topBar,
     this.backLabel = SupportTicketStrings.backToWork,
     this.emptyDetail,
     this.queueMinWidth = 288.0,
@@ -30,6 +31,7 @@ class SupportWorkQueue extends StatelessWidget {
   final Widget syncStatus;
   final Widget? detail;
   final VoidCallback onBack;
+  final Widget? topBar;
   final String backLabel;
   final Widget? emptyDetail;
   final double queueMinWidth;
@@ -167,45 +169,45 @@ class SupportWorkQueue extends StatelessWidget {
     final wide = constraints.maxWidth >= 700 * scale;
 
     if (!wide && detail != null) {
-      return Padding(
-        padding: const EdgeInsets.all(10),
-        child: Column(
-          key: const ValueKey('compact-work-detail'),
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            SupportWorkPanel(
-              showCorners: false,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                child: Align(
-                  alignment: Alignment.centerLeft,
-                  child: TextButton.icon(
-                    onPressed: onBack,
-                    icon: const Icon(
-                      CupertinoIcons.chevron_left,
-                      size: 15,
-                      color: SupportWorkColors.cyan,
-                    ),
-                    label: Text(
-                      backLabel,
-                      style: SupportWorkText.sans(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w600,
-                        color: SupportWorkColors.cyan,
-                      ),
-                    ),
+      return Column(
+        key: const ValueKey('compact-work-detail'),
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Container(
+            decoration: const BoxDecoration(
+              color: SupportWorkColors.panel,
+              border: Border(
+                bottom: BorderSide(color: SupportWorkColors.border),
+              ),
+            ),
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton.icon(
+                onPressed: onBack,
+                icon: const Icon(
+                  CupertinoIcons.chevron_left,
+                  size: 15,
+                  color: SupportWorkColors.textSecondary,
+                ),
+                label: Text(
+                  backLabel,
+                  style: SupportWorkText.sans(
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w600,
+                    color: SupportWorkColors.text,
                   ),
                 ),
               ),
             ),
-            const SizedBox(height: 8),
-            Expanded(child: detail!),
-          ],
-        ),
+          ),
+          Expanded(child: detail!),
+        ],
       );
     }
 
-    final inbox = SupportWorkPanel(
+    final inbox = ColoredBox(
+      color: SupportWorkColors.panel,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -214,16 +216,15 @@ class SupportWorkQueue extends StatelessWidget {
             child: SingleChildScrollView(primary: false, child: toolbar),
           ),
           syncStatus,
-          Expanded(
-            child: ColoredBox(color: SupportWorkColors.panel, child: queue),
-          ),
+          Expanded(child: queue),
         ],
       ),
     );
 
     final rightPane =
         detail ??
-        SupportWorkPanel(
+        ColoredBox(
+          color: SupportWorkColors.bgPage,
           child:
               emptyDetail ??
               const SupportWorkEmptyDetail(
@@ -231,19 +232,30 @@ class SupportWorkQueue extends StatelessWidget {
               ),
         );
 
-    return Padding(
-      padding: const EdgeInsets.all(10),
-      child: wide
-          ? Row(
-              key: const ValueKey('work-queue-layout'),
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                SizedBox(width: 288, child: inbox),
-                const SizedBox(width: 10),
-                Expanded(child: rightPane),
-              ],
-            )
-          : inbox,
+    final queueWidth = (constraints.maxWidth * 0.20).clamp(288.0, 330.0);
+    final body = wide
+        ? Row(
+            key: const ValueKey('work-queue-layout'),
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              SizedBox(width: queueWidth, child: inbox),
+              const VerticalDivider(
+                width: 1,
+                thickness: 1,
+                color: SupportWorkColors.border,
+              ),
+              Expanded(child: rightPane),
+            ],
+          )
+        : inbox;
+
+    if (topBar == null) return body;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        topBar!,
+        Expanded(child: body),
+      ],
     );
   }
 }
@@ -278,152 +290,150 @@ class SupportWorkRow extends StatelessWidget {
               SupportTicketUi.requesterRoleLabel(ticket.requesterRole)
         : ticket.trackingCode ?? SupportTicketUi.shortId(ticket.orderId!);
     final isOrderRef = ticket.orderId != null;
+    final rawPreview = CaseMessageContent.decode(
+      ticket.lastMessageBody ?? ticket.message,
+    ).text.trim();
+    final preview = rawPreview.replaceAll(RegExp(r'\s+'), ' ');
 
     return Semantics(
       selected: selected,
       button: true,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(8, 3, 8, 3),
-        child: Material(
-          color: selected
-              ? SupportWorkColors.panelElevated
-              : SupportWorkColors.bgPage.withValues(alpha: 0.45),
-          borderRadius: SupportWorkRadius.controlBorder,
-          clipBehavior: Clip.antiAlias,
-          child: InkWell(
-            borderRadius: SupportWorkRadius.controlBorder,
-            hoverColor: SupportWorkColors.panelElevated,
-            focusColor: SupportWorkColors.cyanSoft,
-            onTap: onOpen,
-            child: Container(
-              width: double.infinity,
-              decoration: BoxDecoration(
-                borderRadius: SupportWorkRadius.controlBorder,
-                border: Border.all(
-                  color: selected
-                      ? SupportWorkColors.cyan
-                      : sla.urgent
-                      ? SupportWorkColors.errorBorder
-                      : SupportWorkColors.border,
-                  width: 1,
-                ),
+      child: Material(
+        color: selected ? SupportWorkColors.selectedRow : Colors.transparent,
+        child: InkWell(
+          hoverColor: SupportWorkColors.panelElevated,
+          focusColor: SupportWorkColors.cyanSoft,
+          onTap: onOpen,
+          child: Container(
+            width: double.infinity,
+            decoration: const BoxDecoration(
+              border: Border(
+                bottom: BorderSide(color: SupportWorkColors.border),
               ),
-              child: IntrinsicHeight(
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    AnimatedContainer(
-                      duration: supportWorkMotion(context, 120),
-                      width: 3,
-                      color: selected
-                          ? SupportWorkColors.cyan
-                          : sla.urgent
-                          ? SupportWorkColors.error
-                          : Colors.transparent,
-                    ),
-                    Expanded(
-                      child: Padding(
-                        padding: const EdgeInsets.fromLTRB(10, 10, 10, 10),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Expanded(
-                                  child: Text(
-                                    ticket.subject,
-                                    style: SupportWorkText.sans(
-                                      fontSize: 13.5,
-                                      fontWeight: FontWeight.w700,
-                                      color: SupportWorkColors.text,
-                                      height: 1.35,
-                                    ),
-                                    maxLines: 2,
-                                    overflow: TextOverflow.ellipsis,
+            ),
+            child: IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  AnimatedContainer(
+                    duration: supportWorkMotion(context, 120),
+                    width: 3,
+                    color: selected
+                        ? SupportWorkColors.cyan
+                        : sla.urgent
+                        ? SupportWorkColors.error
+                        : Colors.transparent,
+                  ),
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(12, 12, 14, 12),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  ticket.subject,
+                                  style: SupportWorkText.sans(
+                                    fontSize: 14,
+                                    fontWeight: selected
+                                        ? FontWeight.w700
+                                        : FontWeight.w600,
+                                    color: SupportWorkColors.text,
+                                    height: 1.35,
                                   ),
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
                                 ),
-                                const SizedBox(width: 8),
-                                SupportWorkTag(
-                                  label: sla.label,
-                                  foreground: sla.foreground,
-                                  background: sla.background,
-                                  border: sla.border,
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 6),
-                            Wrap(
-                              spacing: 6,
-                              runSpacing: 4,
-                              crossAxisAlignment: WrapCrossAlignment.center,
-                              children: [
-                                Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Icon(
-                                      isOrderRef
-                                          ? CupertinoIcons.cube_box
-                                          : CupertinoIcons.person,
-                                      size: 12,
-                                      color: SupportWorkColors.cyan,
-                                    ),
-                                    const SizedBox(width: 4),
-                                    Flexible(
-                                      child: Text(
-                                        reference,
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: isOrderRef
-                                            ? SupportWorkText.mono(
-                                                fontSize: 11.5,
-                                                fontWeight: FontWeight.w500,
-                                                color: SupportWorkColors
-                                                    .textSecondary,
-                                              )
-                                            : SupportWorkText.sans(
-                                                fontSize: 12,
-                                                color: SupportWorkColors
-                                                    .textSecondary,
-                                              ),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                                if (ticket.isMonitoring)
-                                  const SupportWorkTag(
-                                    label: 'Giám sát',
-                                    foreground: SupportWorkColors.cyan,
-                                    background: SupportWorkColors.cyanSoft,
-                                    border: SupportWorkColors.cyanBorder,
-                                  ),
-                                if (statusLabel != null)
-                                  SupportWorkTag(
-                                    label: statusLabel,
-                                    foreground:
-                                        ticket.status ==
-                                            SupportTicketStatus.waitingAdmin
-                                        ? SupportWorkColors.error
-                                        : SupportWorkColors.warning,
-                                    background:
-                                        ticket.status ==
-                                            SupportTicketStatus.waitingAdmin
-                                        ? SupportWorkColors.errorSoft
-                                        : SupportWorkColors.warningSoft,
-                                    border:
-                                        ticket.status ==
-                                            SupportTicketStatus.waitingAdmin
-                                        ? SupportWorkColors.errorBorder
-                                        : SupportWorkColors.warningBorder,
-                                  ),
-                              ],
+                              ),
+                              const SizedBox(width: 8),
+                              SupportWorkTag(
+                                label: sla.label,
+                                foreground: sla.foreground,
+                                background: sla.background,
+                              ),
+                            ],
+                          ),
+                          if (preview.isNotEmpty) ...[
+                            const SizedBox(height: 4),
+                            Text(
+                              preview,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: SupportWorkText.sans(
+                                fontSize: 12.5,
+                                color: SupportWorkColors.textSecondary,
+                                height: 1.35,
+                              ),
                             ),
                           ],
-                        ),
+                          const SizedBox(height: 8),
+                          Wrap(
+                            spacing: 6,
+                            runSpacing: 4,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            children: [
+                              Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(
+                                    isOrderRef
+                                        ? CupertinoIcons.cube_box
+                                        : CupertinoIcons.person,
+                                    size: 13,
+                                    color: SupportWorkColors.textMuted,
+                                  ),
+                                  const SizedBox(width: 4),
+                                  Flexible(
+                                    child: Text(
+                                      reference,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: isOrderRef
+                                          ? SupportWorkText.mono(
+                                              fontSize: 12,
+                                              fontWeight: FontWeight.w500,
+                                              color: SupportWorkColors
+                                                  .textSecondary,
+                                            )
+                                          : SupportWorkText.sans(
+                                              fontSize: 12,
+                                              color: SupportWorkColors
+                                                  .textSecondary,
+                                            ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              if (ticket.isMonitoring)
+                                const SupportWorkTag(
+                                  label: 'Giám sát',
+                                  foreground: SupportWorkColors.cyan,
+                                  background: SupportWorkColors.cyanSoft,
+                                ),
+                              if (statusLabel != null)
+                                SupportWorkTag(
+                                  label: statusLabel,
+                                  foreground:
+                                      ticket.status ==
+                                          SupportTicketStatus.waitingAdmin
+                                      ? SupportWorkColors.error
+                                      : SupportWorkColors.warning,
+                                  background:
+                                      ticket.status ==
+                                          SupportTicketStatus.waitingAdmin
+                                      ? SupportWorkColors.errorSoft
+                                      : SupportWorkColors.warningSoft,
+                                ),
+                            ],
+                          ),
+                        ],
                       ),
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
             ),
           ),

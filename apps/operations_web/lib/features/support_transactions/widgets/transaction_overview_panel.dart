@@ -1,17 +1,14 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
-import 'package:giaohang_design/giaohang_design.dart';
 
-import '../../support_reviews/twin/review_hud_theme.dart';
+import '../../support/widgets/support_work_theme.dart';
 import '../models/support_transaction.dart';
 import '../utils/transaction_ui.dart';
 import 'transaction_hud.dart';
-import 'transaction_scifi_charts.dart';
 
-/// Bảng điều khiển tổng quan dòng tiền phong cách Sci-Fi Financial Command Center
-/// hiển thị ở cột phải desktop khi chưa chọn một giao dịch cụ thể.
-/// Toàn bộ số liệu, bộ đếm LED, quả cầu cảnh báo và các biểu đồ đều tính từ dữ liệu thật.
+/// Bảng tổng quan dòng tiền phong cách Light Operations hiển thị ở cột phải desktop
+/// khi chưa chọn một giao dịch cụ thể. Toàn bộ số liệu và biểu đồ đều tính từ dữ liệu thật.
 class TransactionOverviewPanel extends StatelessWidget {
   const TransactionOverviewPanel({
     required this.group,
@@ -60,23 +57,28 @@ class TransactionOverviewPanel extends StatelessWidget {
         statusKey: 'completed',
         label: 'Thành công / Đã hoàn',
         count: completed.length,
-        tone: TxSciFiColors.cyan,
+        tone: SupportWorkColors.success,
+        soft: SupportWorkColors.successSoft,
+        border: SupportWorkColors.successBorder,
       ),
       _TxSegment(
         statusKey: 'pending',
         label: 'Đang chờ / Cần hoàn',
         count: pending.length,
-        tone: TxSciFiColors.pink,
+        tone: SupportWorkColors.warning,
+        soft: SupportWorkColors.warningSoft,
+        border: SupportWorkColors.warningBorder,
       ),
       _TxSegment(
         statusKey: 'failed',
         label: 'Thất bại / Hết hạn',
         count: failed.length,
-        tone: TxSciFiColors.blue,
+        tone: SupportWorkColors.error,
+        soft: SupportWorkColors.errorSoft,
+        border: SupportWorkColors.errorBorder,
       ),
     ];
 
-    // Gom nhóm theo loại & nguồn giao dịch cho biểu đồ cột đứng 3 màu
     final kindBuckets = <String, ({int count, int amount})>{};
     final sourceBuckets = <String, int>{};
     for (final tx in rows) {
@@ -89,11 +91,11 @@ class TransactionOverviewPanel extends StatelessWidget {
     final sortedKinds = kindBuckets.entries.toList()
       ..sort((a, b) => b.value.amount.compareTo(a.value.amount));
     const barPalette = [
-      TxSciFiColors.pink,
-      TxSciFiColors.cyan,
-      TxSciFiColors.blue,
-      TxSciFiColors.emerald,
-      TxSciFiColors.amber,
+      SupportWorkColors.cyan,
+      SupportWorkColors.success,
+      SupportWorkColors.warning,
+      Color(0xFF7C3AED),
+      SupportWorkColors.error,
     ];
     final barItems = [
       for (var i = 0; i < sortedKinds.length && i < 5; i++)
@@ -105,7 +107,6 @@ class TransactionOverviewPanel extends StatelessWidget {
         ),
     ];
 
-    // Gom chuỗi thời gian thật theo ngày (hoặc theo giờ nếu tất cả nằm trong 1 ngày)
     final timeSeries = _buildTimeSeries(rows);
 
     final watchList = [...rows]
@@ -145,8 +146,8 @@ class TransactionOverviewPanel extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // 1. Khối Hero Sci-Fi: Bộ đếm số LED + Thanh 3 giá trị + Quả cầu 3D & 2 đồng hồ chia vạch
-          SciFiFramePanel(
+          // 1. Thẻ tổng giá trị dòng tiền + 3 chỉ số + cảnh báo đối soát
+          _OverviewCard(
             title:
                 'TỔNG GIÁ TRỊ DÒNG TIỀN · ${TransactionUi.group(group).toUpperCase()}',
             trailing: activeStatus != 'all'
@@ -157,13 +158,14 @@ class TransactionOverviewPanel extends StatelessWidget {
                       'Bỏ lọc (${TransactionUi.status(activeStatus)})',
                     ),
                     style: TextButton.styleFrom(
-                      foregroundColor: TxSciFiColors.pink,
+                      foregroundColor: SupportWorkColors.error,
                       padding: const EdgeInsets.symmetric(
-                        horizontal: 6,
-                        vertical: 2,
+                        horizontal: 8,
+                        vertical: 4,
                       ),
-                      textStyle: AppTextStyles.labelSmall.copyWith(
-                        fontSize: 10.5,
+                      textStyle: SupportWorkText.sans(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
                   )
@@ -171,70 +173,150 @@ class TransactionOverviewPanel extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                DigitalFlipAmountCounter(
-                  totalAmount: sumAll,
-                  pendingAmount: sumPending,
-                  completedAmount: sumCompleted,
-                  failedAmount: sumFailed,
-                ),
-                const SizedBox(height: 14),
-                LayoutBuilder(
-                  builder: (context, constraints) {
-                    final wideHero = constraints.maxWidth >= 500;
-                    final gaugeLeft = SegmentedTickGauge(
-                      valueText: '$total',
-                      label: 'Tổng giao dịch',
-                      ratio: total == 0 ? 0.0 : 1.0,
-                      color: TxSciFiColors.cyan,
-                    );
-                    final gaugeRight = SegmentedTickGauge(
-                      valueText: '${(successRate * 100).round()}%',
-                      label: 'Tỷ lệ thành công',
-                      ratio: successRate,
-                      color: TxSciFiColors.pink,
-                    );
-                    final sphere = HolographicAlertSphere(
-                      alertCount: alertItems.length,
-                      overdueCount: overdue.length,
-                      topAlertTx: topAlertTx,
-                      onTapAlert: topAlertTx == null
-                          ? null
-                          : () => onOpenTransaction(topAlertTx),
-                    );
-                    if (!wideHero) {
-                      return Column(
-                        children: [
-                          sphere,
-                          const SizedBox(height: 10),
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                            children: [gaugeLeft, gaugeRight],
+                Wrap(
+                  spacing: 10,
+                  runSpacing: 6,
+                  crossAxisAlignment: WrapCrossAlignment.end,
+                  alignment: WrapAlignment.spaceBetween,
+                  children: [
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.baseline,
+                      textBaseline: TextBaseline.alphabetic,
+                      children: [
+                        Text(
+                          TransactionUi.money(sumAll),
+                          style: SupportWorkText.mono(
+                            fontSize: 26,
+                            fontWeight: FontWeight.w700,
+                            color: SupportWorkColors.text,
                           ),
+                        ),
+                        const SizedBox(width: 8),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 7,
+                            vertical: 2,
+                          ),
+                          decoration: BoxDecoration(
+                            color: SupportWorkColors.cyanSoft,
+                            borderRadius: SupportWorkRadius.pillBorder,
+                            border: Border.all(
+                              color: SupportWorkColors.cyanBorder,
+                            ),
+                          ),
+                          child: Text(
+                            '$total giao dịch',
+                            style: SupportWorkText.mono(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w600,
+                              color: SupportWorkColors.cyan,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 5,
+                      ),
+                      decoration: BoxDecoration(
+                        color: SupportWorkColors.successSoft,
+                        borderRadius: SupportWorkRadius.pillBorder,
+                        border: Border.all(
+                          color: SupportWorkColors.successBorder,
+                        ),
+                      ),
+                      child: Text(
+                        'Thành công ${(successRate * 100).round()}%',
+                        style: SupportWorkText.sans(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w700,
+                          color: SupportWorkColors.success,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 10,
+                  ),
+                  decoration: BoxDecoration(
+                    color: SupportWorkColors.bgPage,
+                    borderRadius: SupportWorkRadius.controlBorder,
+                    border: Border.all(color: SupportWorkColors.border),
+                  ),
+                  child: LayoutBuilder(
+                    builder: (context, constraints) {
+                      final items = [
+                        _TriAmountStat(
+                          label: 'Thành công / Đã hoàn',
+                          amount: sumCompleted,
+                          color: SupportWorkColors.success,
+                        ),
+                        _TriAmountStat(
+                          label: 'Đang chờ / Cần hoàn',
+                          amount: sumPending,
+                          color: SupportWorkColors.warning,
+                        ),
+                        _TriAmountStat(
+                          label: 'Thất bại / Hết hạn',
+                          amount: sumFailed,
+                          color: SupportWorkColors.error,
+                        ),
+                      ];
+                      if (constraints.maxWidth < 430) {
+                        return Wrap(
+                          spacing: 16,
+                          runSpacing: 10,
+                          alignment: WrapAlignment.spaceAround,
+                          children: items,
+                        );
+                      }
+                      return Row(
+                        children: [
+                          for (var i = 0; i < items.length; i++) ...[
+                            if (i > 0)
+                              Container(
+                                width: 1,
+                                height: 30,
+                                color: SupportWorkColors.border,
+                              ),
+                            Expanded(child: items[i]),
+                          ],
                         ],
                       );
-                    }
-                    return Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                      crossAxisAlignment: CrossAxisAlignment.center,
-                      children: [gaugeLeft, sphere, gaugeRight],
-                    );
-                  },
+                    },
+                  ),
+                ),
+                const SizedBox(height: 10),
+                _ReconciliationBanner(
+                  alertCount: alertItems.length,
+                  overdueCount: overdue.length,
+                  topAlertTx: topAlertTx,
+                  onTapAlert: topAlertTx == null
+                      ? null
+                      : () => onOpenTransaction(topAlertTx),
                 ),
               ],
             ),
           ),
           const SizedBox(height: 12),
 
-          // 2. Hàng biểu đồ phân tích trạng thái (Donut + Sparkline KPI) & Cơ cấu cột đứng
+          // 2. Hàng biểu đồ phân tích trạng thái (Donut + Bộ lọc nhanh) & Cơ cấu loại/nguồn
           LayoutBuilder(
             builder: (context, constraints) {
               final twoCols = constraints.maxWidth >= 640;
               final statusWidth = twoCols
                   ? (constraints.maxWidth - 12) * (11 / 21) - 24
                   : constraints.maxWidth - 24;
-              final statusPanel = SciFiFramePanel(
+              final statusPanel = _OverviewCard(
                 title: 'TỶ LỆ TRẠNG THÁI GIAO DỊCH',
-                child: _StatusDonutAndSparklines(
+                child: _StatusDonutAndBreakdown(
                   total: total,
                   segments: segments,
                   activeStatus: activeStatus,
@@ -242,18 +324,18 @@ class TransactionOverviewPanel extends StatelessWidget {
                   onSelectStatus: onSelectStatus,
                 ),
               );
-              final structurePanel = SciFiFramePanel(
+              final structurePanel = _OverviewCard(
                 title: 'CƠ CẤU THEO LOẠI & NGUỒN',
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    SciFiGroupedBarChart(items: barItems),
+                    _LightGroupedBarChart(items: barItems),
                     if (sourceBuckets.isNotEmpty) ...[
                       const SizedBox(height: 10),
-                      const Divider(height: 1, color: TxSciFiColors.border),
+                      const Divider(height: 1, color: SupportWorkColors.border),
                       const SizedBox(height: 8),
                       Wrap(
-                        spacing: 10,
+                        spacing: 8,
                         runSpacing: 6,
                         children: [
                           for (var i = 0; i < sourceBuckets.length; i++)
@@ -291,21 +373,21 @@ class TransactionOverviewPanel extends StatelessWidget {
           ),
           const SizedBox(height: 12),
 
-          // 3. Hàng biểu đồ xu hướng dòng tiền (Sóng diện tích hồng + Đa đường neon)
+          // 3. Hàng biểu đồ xu hướng dòng tiền & so sánh trạng thái
           LayoutBuilder(
             builder: (context, constraints) {
               final twoCols = constraints.maxWidth >= 600;
-              final wavePanel = SciFiFramePanel(
+              final wavePanel = _OverviewCard(
                 title: 'XU HƯỚNG GIÁ TRỊ GIAO DỊCH',
-                child: SciFiAreaWaveChart(
+                child: _LightAreaTrendChart(
                   labels: timeSeries.labels,
                   values: timeSeries.totals,
-                  color: TxSciFiColors.pink,
+                  color: SupportWorkColors.cyan,
                 ),
               );
-              final comparePanel = SciFiFramePanel(
+              final comparePanel = _OverviewCard(
                 title: 'SO SÁNH THEO TRẠNG THÁI',
-                child: SciFiMultiLineChart(
+                child: _LightMultiLineChart(
                   labels: timeSeries.labels,
                   completedSeries: timeSeries.completed,
                   pendingSeries: timeSeries.pending,
@@ -324,24 +406,25 @@ class TransactionOverviewPanel extends StatelessWidget {
               }
               return Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [wavePanel, const SizedBox(height: 12), comparePanel],
+                children: [
+                  wavePanel,
+                  const SizedBox(height: 12),
+                  comparePanel,
+                ],
               );
             },
           ),
 
-          // 4. Dải cuối: Danh sách giao dịch cần chú ý & đối soát nhanh
+          // 4. Danh sách giao dịch cần chú ý & mới nhất
           if (topWatch.isNotEmpty) ...[
             const SizedBox(height: 12),
-            SciFiFramePanel(
+            _OverviewCard(
               title: 'GIAO DỊCH CẦN CHÚ Ý & MỚI NHẤT',
               child: Column(
                 children: [
                   for (var i = 0; i < topWatch.length; i++) ...[
                     if (i > 0)
-                      const Divider(
-                        height: 1,
-                        color: ReviewHudColors.borderSubtle,
-                      ),
+                      const Divider(height: 1, color: SupportWorkColors.border),
                     _WatchRow(
                       tx: topWatch[i],
                       serverNow: serverNow,
@@ -415,6 +498,187 @@ class TransactionOverviewPanel extends StatelessWidget {
   }
 }
 
+class _OverviewCard extends StatelessWidget {
+  const _OverviewCard({
+    required this.title,
+    required this.child,
+    this.trailing,
+  });
+
+  final String title;
+  final Widget child;
+  final Widget? trailing;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.all(14),
+    decoration: BoxDecoration(
+      color: SupportWorkColors.panel,
+      borderRadius: SupportWorkRadius.modalBorder,
+      border: Border.all(color: SupportWorkColors.border),
+      boxShadow: SupportWorkColors.cardShadow,
+    ),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                title,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: SupportWorkText.sans(
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 0.4,
+                  color: SupportWorkColors.textSecondary,
+                ),
+              ),
+            ),
+            if (trailing != null) ...[const SizedBox(width: 8), trailing!],
+          ],
+        ),
+        const SizedBox(height: 10),
+        child,
+      ],
+    ),
+  );
+}
+
+class _TriAmountStat extends StatelessWidget {
+  const _TriAmountStat({
+    required this.label,
+    required this.amount,
+    required this.color,
+  });
+
+  final String label;
+  final int amount;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      Text(
+        label,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: SupportWorkText.sans(
+          fontSize: 11,
+          color: SupportWorkColors.textMuted,
+        ),
+      ),
+      const SizedBox(height: 3),
+      Text(
+        TransactionUi.money(amount),
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: SupportWorkText.mono(
+          fontSize: 13.5,
+          fontWeight: FontWeight.w700,
+          color: color,
+        ),
+      ),
+    ],
+  );
+}
+
+class _ReconciliationBanner extends StatelessWidget {
+  const _ReconciliationBanner({
+    required this.alertCount,
+    required this.overdueCount,
+    required this.topAlertTx,
+    required this.onTapAlert,
+  });
+
+  final int alertCount;
+  final int overdueCount;
+  final SupportTransaction? topAlertTx;
+  final VoidCallback? onTapAlert;
+
+  @override
+  Widget build(BuildContext context) {
+    final hasAlert = alertCount > 0;
+    final fg = overdueCount > 0
+        ? SupportWorkColors.error
+        : hasAlert
+        ? SupportWorkColors.warning
+        : SupportWorkColors.success;
+    final bg = overdueCount > 0
+        ? SupportWorkColors.errorSoft
+        : hasAlert
+        ? SupportWorkColors.warningSoft
+        : SupportWorkColors.successSoft;
+    final border = overdueCount > 0
+        ? SupportWorkColors.errorBorder
+        : hasAlert
+        ? SupportWorkColors.warningBorder
+        : SupportWorkColors.successBorder;
+    final tx = topAlertTx;
+
+    return Material(
+      color: bg,
+      borderRadius: SupportWorkRadius.controlBorder,
+      child: InkWell(
+        onTap: onTapAlert,
+        borderRadius: SupportWorkRadius.controlBorder,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+          decoration: BoxDecoration(
+            borderRadius: SupportWorkRadius.controlBorder,
+            border: Border.all(color: border),
+          ),
+          child: Row(
+            children: [
+              Icon(
+                hasAlert
+                    ? Icons.warning_amber_rounded
+                    : Icons.verified_outlined,
+                size: 18,
+                color: fg,
+              ),
+              const SizedBox(width: 9),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      hasAlert
+                          ? 'Cần đối soát: $alertCount giao dịch · $overdueCount quá hạn chờ'
+                          : 'Dòng tiền ổn định · 0 giao dịch quá hạn',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: SupportWorkText.sans(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                        color: fg,
+                      ),
+                    ),
+                    if (tx != null && hasAlert)
+                      Text(
+                        'Ưu tiên: ${tx.displayReference} · ${TransactionUi.status(tx.status)} (${TransactionUi.money(tx.amount)})',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: SupportWorkText.sans(
+                          fontSize: 11.5,
+                          color: SupportWorkColors.textSecondary,
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              if (tx != null && hasAlert)
+                Icon(Icons.chevron_right_rounded, size: 18, color: fg),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _TimeSeriesData {
   const _TimeSeriesData({
     required this.labels,
@@ -437,16 +701,20 @@ class _TxSegment {
     required this.label,
     required this.count,
     required this.tone,
+    required this.soft,
+    required this.border,
   });
 
   final String statusKey;
   final String label;
   final int count;
   final Color tone;
+  final Color soft;
+  final Color border;
 }
 
-class _StatusDonutAndSparklines extends StatelessWidget {
-  const _StatusDonutAndSparklines({
+class _StatusDonutAndBreakdown extends StatelessWidget {
+  const _StatusDonutAndBreakdown({
     required this.total,
     required this.segments,
     required this.activeStatus,
@@ -470,28 +738,26 @@ class _StatusDonutAndSparklines extends StatelessWidget {
         children: [
           CustomPaint(
             size: const Size.square(112),
-            painter: _SciFiDonutPainter(total: total, segments: segments),
+            painter: _LightDonutPainter(total: total, segments: segments),
           ),
           Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               Text(
                 '$total',
-                style: AppTextStyles.mono.copyWith(
+                style: SupportWorkText.mono(
                   fontSize: 21,
                   fontWeight: FontWeight.w700,
-                  color: TxSciFiColors.cyan,
-                  shadows: const [
-                    Shadow(color: Color(0x8800E5FF), blurRadius: 10),
-                  ],
+                  color: SupportWorkColors.text,
                 ),
               ),
               Text(
                 'ĐÃ TẢI',
-                style: AppTextStyles.labelSmall.copyWith(
-                  fontSize: 9,
-                  letterSpacing: 0.8,
-                  color: ReviewHudColors.textMuted,
+                style: SupportWorkText.sans(
+                  fontSize: 9.5,
+                  fontWeight: FontWeight.w600,
+                  letterSpacing: 0.6,
+                  color: SupportWorkColors.textMuted,
                 ),
               ),
             ],
@@ -504,7 +770,7 @@ class _StatusDonutAndSparklines extends StatelessWidget {
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
         for (final seg in segments) ...[
-          _SparklineStatusRow(
+          _StatusFilterRow(
             segment: seg,
             total: total,
             selected: activeStatus == seg.statusKey,
@@ -523,15 +789,15 @@ class _StatusDonutAndSparklines extends StatelessWidget {
     return Row(
       children: [
         donut,
-        const SizedBox(width: 12),
+        const SizedBox(width: 14),
         Expanded(child: rows),
       ],
     );
   }
 }
 
-class _SparklineStatusRow extends StatelessWidget {
-  const _SparklineStatusRow({
+class _StatusFilterRow extends StatelessWidget {
+  const _StatusFilterRow({
     required this.segment,
     required this.total,
     required this.selected,
@@ -548,41 +814,32 @@ class _SparklineStatusRow extends StatelessWidget {
     final ratio = total == 0 ? 0.0 : segment.count / total;
     final pct = (ratio * 100).round();
     return Material(
-      color: selected
-          ? segment.tone.withValues(alpha: 0.2)
-          : TxSciFiColors.cardBg,
-      borderRadius: BorderRadius.circular(4),
+      color: selected ? segment.soft : SupportWorkColors.bgPage,
+      borderRadius: SupportWorkRadius.controlBorder,
       child: InkWell(
         key: Key('overview-tx-status-${segment.statusKey}'),
         onTap: onTap,
-        borderRadius: BorderRadius.circular(4),
+        borderRadius: SupportWorkRadius.controlBorder,
         child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(4),
+            borderRadius: SupportWorkRadius.controlBorder,
             border: Border.all(
-              color: selected
-                  ? segment.tone
-                  : TxSciFiColors.border.withValues(alpha: 0.65),
+              color: selected ? segment.tone : SupportWorkColors.border,
+              width: selected ? 1.3 : 1,
             ),
           ),
           child: Row(
             children: [
               Container(
-                width: 7,
-                height: 7,
+                width: 8,
+                height: 8,
                 decoration: BoxDecoration(
                   color: segment.tone,
                   shape: BoxShape.circle,
-                  boxShadow: [
-                    BoxShadow(
-                      color: segment.tone.withValues(alpha: 0.7),
-                      blurRadius: 6,
-                    ),
-                  ],
                 ),
               ),
-              const SizedBox(width: 7),
+              const SizedBox(width: 8),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -591,15 +848,15 @@ class _SparklineStatusRow extends StatelessWidget {
                       segment.label,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: AppTextStyles.labelSmall.copyWith(
-                        color: ReviewHudColors.text,
-                        fontSize: 10.5,
-                        letterSpacing: 0,
+                      style: SupportWorkText.sans(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w600,
+                        color: SupportWorkColors.text,
                       ),
                     ),
                     Text(
                       '${segment.count} GD · $pct%',
-                      style: AppTextStyles.mono.copyWith(
+                      style: SupportWorkText.mono(
                         color: segment.tone,
                         fontWeight: FontWeight.w700,
                         fontSize: 11.5,
@@ -608,8 +865,19 @@ class _SparklineStatusRow extends StatelessWidget {
                   ],
                 ),
               ),
-              const SizedBox(width: 6),
-              MiniSparkBar(color: segment.tone, ratio: ratio),
+              const SizedBox(width: 8),
+              SizedBox(
+                width: 44,
+                height: 6,
+                child: ClipRRect(
+                  borderRadius: SupportWorkRadius.pillBorder,
+                  child: LinearProgressIndicator(
+                    value: ratio.clamp(0.0, 1.0),
+                    backgroundColor: SupportWorkColors.panelElevated,
+                    color: segment.tone,
+                  ),
+                ),
+              ),
             ],
           ),
         ),
@@ -618,8 +886,8 @@ class _SparklineStatusRow extends StatelessWidget {
   }
 }
 
-class _SciFiDonutPainter extends CustomPainter {
-  const _SciFiDonutPainter({required this.total, required this.segments});
+class _LightDonutPainter extends CustomPainter {
+  const _LightDonutPainter({required this.total, required this.segments});
 
   final int total;
   final List<_TxSegment> segments;
@@ -634,9 +902,9 @@ class _SciFiDonutPainter extends CustomPainter {
       center,
       radius,
       Paint()
-        ..color = TxSciFiColors.border.withValues(alpha: 0.4)
+        ..color = SupportWorkColors.panelElevated
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 13,
+        ..strokeWidth = 12,
     );
     if (total <= 0) return;
 
@@ -654,27 +922,385 @@ class _SciFiDonutPainter extends CustomPainter {
         sweep,
         false,
         Paint()
-          ..color = seg.tone.withValues(alpha: 0.3)
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 17,
-      );
-      canvas.drawArc(
-        rect,
-        startAngle,
-        sweep,
-        false,
-        Paint()
           ..color = seg.tone
           ..style = PaintingStyle.stroke
-          ..strokeWidth = 12,
+          ..strokeWidth = 12
+          ..strokeCap = StrokeCap.butt,
       );
       startAngle += sweep + (nonZero.length > 1 ? gap : 0);
     }
   }
 
   @override
-  bool shouldRepaint(covariant _SciFiDonutPainter oldDelegate) =>
+  bool shouldRepaint(covariant _LightDonutPainter oldDelegate) =>
       oldDelegate.total != total || oldDelegate.segments != segments;
+}
+
+class _LightGroupedBarChart extends StatelessWidget {
+  const _LightGroupedBarChart({required this.items});
+
+  final List<({String label, int count, int amount, Color color})> items;
+
+  @override
+  Widget build(BuildContext context) {
+    if (items.isEmpty) {
+      return SizedBox(
+        height: 96,
+        child: Center(
+          child: Text(
+            'Chưa có giao dịch theo loại.',
+            style: SupportWorkText.sans(
+              fontSize: 12,
+              color: SupportWorkColors.textMuted,
+            ),
+          ),
+        ),
+      );
+    }
+    final maxAmount = items.fold<int>(
+      1,
+      (m, e) => math.max(m, e.amount.abs()),
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (var i = 0; i < items.length; i++) ...[
+          if (i > 0) const SizedBox(height: 8),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  items[i].label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: SupportWorkText.sans(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: SupportWorkColors.text,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Text(
+                '${items[i].count} GD · ${TransactionUi.money(items[i].amount)}',
+                style: SupportWorkText.mono(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w600,
+                  color: SupportWorkColors.textSecondary,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 4),
+          ClipRRect(
+            borderRadius: SupportWorkRadius.pillBorder,
+            child: LinearProgressIndicator(
+              minHeight: 7,
+              value: (items[i].amount.abs() / maxAmount).clamp(0.05, 1.0),
+              backgroundColor: SupportWorkColors.panelElevated,
+              color: items[i].color,
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+class _LightAreaTrendChart extends StatelessWidget {
+  const _LightAreaTrendChart({
+    required this.labels,
+    required this.values,
+    required this.color,
+  });
+
+  final List<String> labels;
+  final List<double> values;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    if (values.isEmpty) {
+      return SizedBox(
+        height: 112,
+        child: Center(
+          child: Text(
+            'Chưa có dữ liệu xu hướng trong bộ lọc.',
+            style: SupportWorkText.sans(
+              fontSize: 12,
+              color: SupportWorkColors.textMuted,
+            ),
+          ),
+        ),
+      );
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SizedBox(
+          height: 96,
+          child: CustomPaint(
+            painter: _AreaTrendPainter(values: values, color: color),
+          ),
+        ),
+        const SizedBox(height: 6),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            for (final label in labels)
+              Text(
+                label,
+                style: SupportWorkText.mono(
+                  fontSize: 10,
+                  color: SupportWorkColors.textMuted,
+                ),
+              ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+class _AreaTrendPainter extends CustomPainter {
+  const _AreaTrendPainter({required this.values, required this.color});
+
+  final List<double> values;
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final gridPaint = Paint()
+      ..color = SupportWorkColors.border
+      ..strokeWidth = 1;
+    for (var i = 0; i <= 2; i++) {
+      final y = (size.height - 8) * (i / 2) + 4;
+      canvas.drawLine(Offset(0, y), Offset(size.width, y), gridPaint);
+    }
+    if (values.isEmpty) return;
+    final maxVal = values.fold<double>(1, math.max);
+    final count = values.length;
+    final points = <Offset>[
+      for (var i = 0; i < count; i++)
+        Offset(
+          count == 1 ? size.width / 2 : (i / (count - 1)) * size.width,
+          size.height - 8 - ((values[i] / maxVal) * (size.height - 16)),
+        ),
+    ];
+
+    if (points.length >= 2) {
+      final line = Path()..moveTo(points.first.dx, points.first.dy);
+      for (var i = 1; i < points.length; i++) {
+        final prev = points[i - 1];
+        final curr = points[i];
+        final midX = (prev.dx + curr.dx) / 2;
+        line.cubicTo(midX, prev.dy, midX, curr.dy, curr.dx, curr.dy);
+      }
+      final fill = Path.from(line)
+        ..lineTo(points.last.dx, size.height)
+        ..lineTo(points.first.dx, size.height)
+        ..close();
+      canvas.drawPath(
+        fill,
+        Paint()
+          ..shader = LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [
+              color.withValues(alpha: 0.22),
+              color.withValues(alpha: 0.02),
+            ],
+          ).createShader(Offset.zero & size),
+      );
+      canvas.drawPath(
+        line,
+        Paint()
+          ..color = color
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2.2
+          ..strokeCap = StrokeCap.round,
+      );
+    }
+
+    for (final pt in points) {
+      canvas.drawCircle(pt, 3.5, Paint()..color = SupportWorkColors.panel);
+      canvas.drawCircle(
+        pt,
+        3.5,
+        Paint()
+          ..color = color
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _AreaTrendPainter oldDelegate) =>
+      oldDelegate.values != values || oldDelegate.color != color;
+}
+
+class _LightMultiLineChart extends StatelessWidget {
+  const _LightMultiLineChart({
+    required this.labels,
+    required this.completedSeries,
+    required this.pendingSeries,
+    required this.failedSeries,
+  });
+
+  final List<String> labels;
+  final List<double> completedSeries;
+  final List<double> pendingSeries;
+  final List<double> failedSeries;
+
+  @override
+  Widget build(BuildContext context) {
+    if (labels.isEmpty) {
+      return SizedBox(
+        height: 112,
+        child: Center(
+          child: Text(
+            'Chưa có dữ liệu so sánh trạng thái.',
+            style: SupportWorkText.sans(
+              fontSize: 12,
+              color: SupportWorkColors.textMuted,
+            ),
+          ),
+        ),
+      );
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Wrap(
+          spacing: 12,
+          runSpacing: 4,
+          children: const [
+            _SeriesLegend(label: 'Thành công', color: SupportWorkColors.success),
+            _SeriesLegend(label: 'Đang chờ', color: SupportWorkColors.warning),
+            _SeriesLegend(label: 'Thất bại', color: SupportWorkColors.error),
+          ],
+        ),
+        const SizedBox(height: 6),
+        SizedBox(
+          height: 82,
+          child: CustomPaint(
+            painter: _MultiLinePainter(
+              completed: completedSeries,
+              pending: pendingSeries,
+              failed: failedSeries,
+            ),
+          ),
+        ),
+        const SizedBox(height: 6),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            for (final label in labels)
+              Text(
+                label,
+                style: SupportWorkText.mono(
+                  fontSize: 10,
+                  color: SupportWorkColors.textMuted,
+                ),
+              ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+class _SeriesLegend extends StatelessWidget {
+  const _SeriesLegend({required this.label, required this.color});
+
+  final String label;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      Container(
+        width: 8,
+        height: 8,
+        decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+      ),
+      const SizedBox(width: 4),
+      Text(
+        label,
+        style: SupportWorkText.sans(
+          fontSize: 10.5,
+          color: SupportWorkColors.textSecondary,
+        ),
+      ),
+    ],
+  );
+}
+
+class _MultiLinePainter extends CustomPainter {
+  const _MultiLinePainter({
+    required this.completed,
+    required this.pending,
+    required this.failed,
+  });
+
+  final List<double> completed;
+  final List<double> pending;
+  final List<double> failed;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final gridPaint = Paint()
+      ..color = SupportWorkColors.border
+      ..strokeWidth = 1;
+    for (var i = 0; i <= 2; i++) {
+      final y = (size.height - 6) * (i / 2) + 3;
+      canvas.drawLine(Offset(0, y), Offset(size.width, y), gridPaint);
+    }
+    final all = [...completed, ...pending, ...failed];
+    final maxVal = all.fold<double>(1, math.max);
+
+    void drawSeries(List<double> values, Color color) {
+      if (values.isEmpty) return;
+      final count = values.length;
+      final pts = <Offset>[
+        for (var i = 0; i < count; i++)
+          Offset(
+            count == 1 ? size.width / 2 : (i / (count - 1)) * size.width,
+            size.height - 6 - ((values[i] / maxVal) * (size.height - 12)),
+          ),
+      ];
+      if (pts.length >= 2) {
+        final path = Path()..moveTo(pts.first.dx, pts.first.dy);
+        for (var i = 1; i < pts.length; i++) {
+          path.lineTo(pts[i].dx, pts[i].dy);
+        }
+        canvas.drawPath(
+          path,
+          Paint()
+            ..color = color
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 2
+            ..strokeCap = StrokeCap.round
+            ..strokeJoin = StrokeJoin.round,
+        );
+      }
+      for (final pt in pts) {
+        canvas.drawCircle(pt, 2.8, Paint()..color = color);
+      }
+    }
+
+    drawSeries(completed, SupportWorkColors.success);
+    drawSeries(pending, SupportWorkColors.warning);
+    drawSeries(failed, SupportWorkColors.error);
+  }
+
+  @override
+  bool shouldRepaint(covariant _MultiLinePainter oldDelegate) =>
+      oldDelegate.completed != completed ||
+      oldDelegate.pending != pending ||
+      oldDelegate.failed != failed;
 }
 
 class _SourceLegendChip extends StatelessWidget {
@@ -694,11 +1320,11 @@ class _SourceLegendChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final pct = total == 0 ? 0 : ((count / total) * 100).round();
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(3),
-        border: Border.all(color: color.withValues(alpha: 0.45)),
+        color: SupportWorkColors.bgPage,
+        borderRadius: SupportWorkRadius.pillBorder,
+        border: Border.all(color: SupportWorkColors.border),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -711,9 +1337,9 @@ class _SourceLegendChip extends StatelessWidget {
           const SizedBox(width: 5),
           Text(
             '$label: $count ($pct%)',
-            style: AppTextStyles.mono.copyWith(
-              fontSize: 10,
-              color: ReviewHudColors.text,
+            style: SupportWorkText.mono(
+              fontSize: 10.5,
+              color: SupportWorkColors.textSecondary,
             ),
           ),
         ],
@@ -736,25 +1362,21 @@ class _WatchRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tone = tx.isOverdue(serverNow)
-        ? TxSciFiColors.pink
-        : transactionStatusHudColor(tx.status);
+        ? SupportWorkColors.error
+        : transactionStatusLightColor(tx.status);
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(4),
+      borderRadius: SupportWorkRadius.controlBorder,
       child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
+        padding: const EdgeInsets.symmetric(vertical: 9, horizontal: 4),
         child: Row(
           children: [
             Container(
-              width: 7,
-              height: 7,
-              decoration: BoxDecoration(
-                color: tone,
-                shape: BoxShape.circle,
-                boxShadow: [BoxShadow(color: tone, blurRadius: 6)],
-              ),
+              width: 8,
+              height: 8,
+              decoration: BoxDecoration(color: tone, shape: BoxShape.circle),
             ),
-            const SizedBox(width: 8),
+            const SizedBox(width: 9),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -763,20 +1385,19 @@ class _WatchRow extends StatelessWidget {
                     '${tx.displayReference} · ${TransactionUi.status(tx.status)}',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: AppTextStyles.labelSmall.copyWith(
-                      fontSize: 11.5,
+                    style: SupportWorkText.sans(
+                      fontSize: 12.5,
                       fontWeight: FontWeight.w700,
-                      letterSpacing: 0,
-                      color: ReviewHudColors.text,
+                      color: SupportWorkColors.text,
                     ),
                   ),
                   Text(
                     '${TransactionUi.kind(tx)} · ${tx.displayUser}',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: AppTextStyles.bodySmall.copyWith(
-                      fontSize: 11,
-                      color: ReviewHudColors.textMuted,
+                    style: SupportWorkText.sans(
+                      fontSize: 11.5,
+                      color: SupportWorkColors.textMuted,
                     ),
                   ),
                 ],
@@ -785,8 +1406,8 @@ class _WatchRow extends StatelessWidget {
             const SizedBox(width: 8),
             Text(
               TransactionUi.money(tx.amount),
-              style: AppTextStyles.mono.copyWith(
-                fontSize: 11.5,
+              style: SupportWorkText.mono(
+                fontSize: 12,
                 fontWeight: FontWeight.w700,
                 color: tone,
               ),
@@ -795,7 +1416,7 @@ class _WatchRow extends StatelessWidget {
             const Icon(
               Icons.chevron_right_rounded,
               size: 18,
-              color: TxSciFiColors.cyan,
+              color: SupportWorkColors.textMuted,
             ),
           ],
         ),

@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:giaohang_design/giaohang_design.dart';
 
-import '../../support/widgets/support_ops_style.dart';
+import '../../support/widgets/support_work_theme.dart';
 import '../twin/review_hud_theme.dart';
 
 /// Bảng màu động cho các màn hình Đánh giá xấu: sáng (Danh sách) hoặc
@@ -67,7 +66,7 @@ class ReviewOpsPalette {
     accentDark: ReviewOpsColors.accentDark,
     accentSoft: ReviewOpsColors.accentSoft,
     accentBorder: ReviewOpsColors.accentBorder,
-    onAccent: Colors.white,
+    onAccent: SupportWorkColors.textOnCyan,
     workspaceBg: ReviewOpsColors.workspaceBg,
     cardBg: ReviewOpsColors.cardBg,
     cardBorder: ReviewOpsColors.cardBorder,
@@ -168,39 +167,39 @@ class ReviewOpsTheme extends InheritedWidget {
       oldWidget.palette != palette;
 }
 
-/// Aliases shared CSKH Operations UI palette for Bad Reviews widgets.
+/// Aliases unified Light Operations UI (`SupportWorkColors`) for Bad Reviews widgets.
 abstract final class ReviewOpsColors {
-  static const accent = SupportOpsColors.accent;
-  static const accentDark = SupportOpsColors.accentDark;
-  static const accentSoft = SupportOpsColors.accentSoft;
-  static const accentBorder = SupportOpsColors.accentBorder;
+  static const accent = SupportWorkColors.cyan;
+  static const accentDark = Color(0xFF0369A1);
+  static const accentSoft = SupportWorkColors.cyanSoft;
+  static const accentBorder = SupportWorkColors.cyanBorder;
 
-  static const workspaceBg = SupportOpsColors.workspaceBg;
-  static const cardBg = SupportOpsColors.cardBg;
-  static const cardBorder = SupportOpsColors.cardBorder;
-  static const cardHover = SupportOpsColors.cardHover;
-  static const selectedBg = SupportOpsColors.selectedBg;
+  static const workspaceBg = SupportWorkColors.bgPage;
+  static const cardBg = SupportWorkColors.panel;
+  static const cardBorder = SupportWorkColors.border;
+  static const cardHover = SupportWorkColors.panelElevated;
+  static const selectedBg = SupportWorkColors.selectedRow;
 
-  static const ink = SupportOpsColors.ink;
-  static const inkSecondary = SupportOpsColors.inkSecondary;
-  static const inkMuted = SupportOpsColors.inkMuted;
-  static const subtleBg = SupportOpsColors.subtleBg;
+  static const ink = SupportWorkColors.text;
+  static const inkSecondary = SupportWorkColors.textSecondary;
+  static const inkMuted = SupportWorkColors.textMuted;
+  static const subtleBg = SupportWorkColors.panelElevated;
 
-  static const criticalBg = SupportOpsColors.criticalBg;
-  static const criticalText = SupportOpsColors.criticalText;
-  static const criticalBorder = SupportOpsColors.criticalBorder;
+  static const criticalBg = SupportWorkColors.errorSoft;
+  static const criticalText = SupportWorkColors.error;
+  static const criticalBorder = SupportWorkColors.errorBorder;
 
-  static const warningBg = SupportOpsColors.warningBg;
-  static const warningText = SupportOpsColors.warningText;
-  static const warningBorder = SupportOpsColors.warningBorder;
+  static const warningBg = SupportWorkColors.warningSoft;
+  static const warningText = SupportWorkColors.warning;
+  static const warningBorder = SupportWorkColors.warningBorder;
 
-  static const successBg = SupportOpsColors.successBg;
-  static const successText = SupportOpsColors.successText;
-  static const successBorder = SupportOpsColors.successBorder;
+  static const successBg = SupportWorkColors.successSoft;
+  static const successText = SupportWorkColors.success;
+  static const successBorder = SupportWorkColors.successBorder;
 
-  static const infoBg = SupportOpsColors.infoBg;
-  static const infoText = SupportOpsColors.infoText;
-  static const infoBorder = SupportOpsColors.infoBorder;
+  static const infoBg = SupportWorkColors.cyanSoft;
+  static const infoText = SupportWorkColors.cyan;
+  static const infoBorder = SupportWorkColors.cyanBorder;
 }
 
 ({Color bg, Color fg, Color border}) reviewStarStyle(int rating) {
@@ -213,15 +212,15 @@ abstract final class ReviewOpsColors {
   }
   if (rating == 2) {
     return (
-      bg: ReviewOpsColors.accentSoft,
-      fg: ReviewOpsColors.accentDark,
-      border: ReviewOpsColors.accentBorder,
+      bg: ReviewOpsColors.warningBg,
+      fg: ReviewOpsColors.warningText,
+      border: ReviewOpsColors.warningBorder,
     );
   }
   return (
-    bg: ReviewOpsColors.warningBg,
-    fg: ReviewOpsColors.warningText,
-    border: ReviewOpsColors.warningBorder,
+    bg: ReviewOpsColors.infoBg,
+    fg: ReviewOpsColors.infoText,
+    border: ReviewOpsColors.infoBorder,
   );
 }
 
@@ -299,8 +298,8 @@ abstract final class ReviewOpsColors {
 }
 
 TextStyle reviewMonoStyle({double fontSize = 12, Color? color}) =>
-    AppTextStyles.mono.copyWith(
+    SupportWorkText.mono(
       fontSize: fontSize,
       fontWeight: FontWeight.w600,
-      color: color ?? ReviewOpsColors.ink,
+      color: color ?? SupportWorkColors.text,
     );

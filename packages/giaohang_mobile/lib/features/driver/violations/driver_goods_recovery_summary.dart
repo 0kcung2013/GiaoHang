@@ -17,89 +17,272 @@ class DriverGoodsRecoverySummary extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final data = row['recovery'] as Map;
-    final paused = row['appeal_state'] == 'pending';
-    final revoked = row['appeal_state'] == 'revoked';
-    final due = data['amount_due'] as int;
-    final collected = data['amount_collected'] as int;
-    final refunded = data['amount_refunded'] as int? ?? 0;
-    final covered = data['covered_amount'] as int;
-    final gross = data['gross_amount'] as int;
-    final loss = row['loss_amount'] as int? ?? gross;
-    final initialDue = gross - covered;
-    final lock = DateTime.tryParse('${data['locked_until']}');
+    final recovery = row['recovery'] as Map;
+    final money = _RecoveryAmounts(row);
+    final expires = DateTime.tryParse('${row['expires_at']}');
+    final points = row['active'] == true ? row['points'] ?? 0 : 0;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
-      spacing: AppSpacing.sm,
+      spacing: AppSpacing.md,
       children: [
-        DecoratedBox(
-          decoration: const BoxDecoration(
-            color: DriverColors.bgLight,
-            borderRadius: DriverRadius.lg,
-          ),
-          child: Padding(
-            padding: const EdgeInsets.all(AppSpacing.md),
-            child: Column(
+        _RecoverySection(
+          children: [
+            Row(
               crossAxisAlignment: CrossAxisAlignment.start,
-              spacing: AppSpacing.xs,
+              spacing: AppSpacing.md,
               children: [
-                Text(
-                  'Chi tiết các khoản tiền',
-                  style: AppTextStyles.labelLarge,
-                ),
-                Text('Thiệt hại đã xác minh · ${formatVnd(loss)}'),
-                if (gross > loss)
-                  Text('Khoản bổ sung 50% · +${formatVnd(gross - loss)}'),
-                Text('Tổng truy thu ban đầu · ${formatVnd(gross)}'),
-                Text(
-                  'Đã cấn trừ từ COD/sự cố · ${covered > 0 ? '−' : ''}${formatVnd(covered)}',
-                ),
-                if (due < initialDue)
-                  Text(
-                    'Đã giảm theo quyết định · −${formatVnd(initialDue - due)}',
+                const _RecoveryIcon(Icons.receipt_long_outlined),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    spacing: AppSpacing.xs,
+                    children: [
+                      Text(
+                        'Truy thu hàng hóa',
+                        style: AppTextStyles.labelSmall,
+                      ),
+                      Text(
+                        'Đơn ${row['tracking_code'] ?? '—'}',
+                        style: AppTextStyles.headingMedium,
+                      ),
+                      Text(
+                        violationStatus(row),
+                        style: AppTextStyles.labelMedium.copyWith(
+                          color: DriverColors.accentInk,
+                        ),
+                      ),
+                    ],
                   ),
-                const Divider(
-                  height: AppSpacing.md,
-                  color: DriverColors.border,
-                ),
-                Text(
-                  'Phải thu thêm · ${formatVnd(due)}',
-                  style: AppTextStyles.labelLarge,
-                ),
-                Text('Đã trừ thêm từ ví · ${formatVnd(collected + refunded)}'),
-                if (refunded > 0)
-                  Text('Đã hoàn vào ví · ${formatVnd(refunded)}'),
-                Text(
-                  '${paused ? 'Tạm dừng thu' : 'Còn phải thu'} · ${formatVnd(due - collected)}',
                 ),
               ],
             ),
-          ),
+            const Divider(height: AppSpacing.md, color: DriverColors.border),
+            Text(
+              goodsRecoveryCategories[recovery['category']] ?? 'Kết luận xử lý',
+              style: AppTextStyles.labelLarge,
+            ),
+            if (row['reason'] case final String reason)
+              Text(reason, style: AppTextStyles.bodyMedium),
+            DriverGoodsRecoveryBalance(row: row),
+          ],
         ),
-        if (!revoked)
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Icon(Icons.shield_outlined, size: 20),
-              const SizedBox(width: AppSpacing.sm),
-              Expanded(
-                child: Text(
-                  paused && (data['remaining_lock_seconds'] as int) > 0
-                      ? 'Tạm dừng khóa nhận đơn khi xét kháng cáo'
-                      : lock != null && lock.isAfter(DateTime.now())
-                      ? 'Mở nhận đơn · ${driverRecoveryTime(lock.toIso8601String())} (GMT+7)'
-                      : data['measure'] == 'lock'
-                      ? 'Đã hết thời hạn khóa của hồ sơ này'
-                      : goodsRecoveryMeasures[data['measure']] ?? '—',
-                ),
+        _RecoverySection(
+          children: [
+            Text('Đối soát khoản thu', style: AppTextStyles.headingSmall),
+            _RecoveryLine('Thiệt hại đã xác minh', formatVnd(money.loss)),
+            if (money.gross > money.loss)
+              _RecoveryLine(
+                'Khoản bổ sung 50%',
+                '+${formatVnd(money.gross - money.loss)}',
               ),
-            ],
-          ),
-        if (row['appeal_state'] == null)
-          if (driverRecoveryTime(data['appeal_deadline'])
-              case final String deadline)
-            Text('Hạn kháng cáo · $deadline (GMT+7)'),
+            _RecoveryLine('Tổng truy thu ban đầu', formatVnd(money.gross)),
+            _RecoveryLine('Đã cấn trừ từ COD/sự cố', _deduction(money.covered)),
+            if (money.due < money.gross - money.covered)
+              _RecoveryLine(
+                'Đã giảm theo quyết định',
+                _deduction(money.gross - money.covered - money.due),
+              ),
+            const Divider(height: AppSpacing.sm, color: DriverColors.border),
+            _RecoveryLine(
+              'Truy thu theo quyết định',
+              formatVnd(money.due),
+              bold: true,
+            ),
+            if (money.refunded > 0)
+              _RecoveryLine('Đã hoàn vào ví', formatVnd(money.refunded)),
+          ],
+        ),
+        _RecoverySection(
+          children: [
+            Text('Hiệu lực và kháng cáo', style: AppTextStyles.headingSmall),
+            _RecoveryLine('Điểm còn hiệu lực', '$points điểm'),
+            if (expires != null)
+              _RecoveryLine('Hết hiệu lực điểm', formatOrderDateTime(expires)),
+            if (row['point_note'] case final String note)
+              _RecoveryLine('Điều chỉnh điểm', note),
+            if (_recoveryMeasure(row, recovery) case final String measure)
+              _RecoveryLine('Biện pháp', measure),
+            if (row['appeal_state'] == null)
+              if (driverRecoveryTime(recovery['appeal_deadline'])
+                  case final String deadline)
+                _RecoveryLine('Hạn kháng cáo', '$deadline (GMT+7)', bold: true),
+          ],
+        ),
       ],
     );
   }
+}
+
+class DriverGoodsRecoveryBalance extends StatelessWidget {
+  const DriverGoodsRecoveryBalance({super.key, required this.row});
+  final ViolationRow row;
+
+  @override
+  Widget build(BuildContext context) {
+    final money = _RecoveryAmounts(row);
+    final pending = row['appeal_state'] == 'pending';
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final stack =
+            constraints.maxWidth < 220 ||
+            MediaQuery.textScalerOf(context).scale(14) > 18;
+        final items = [
+          _BalanceTile(
+            label: 'Đã trừ thêm từ ví',
+            value: formatVnd(money.collected + money.refunded),
+          ),
+          _BalanceTile(
+            label: pending ? 'Tạm dừng thu' : 'Còn phải thu',
+            value: formatVnd(money.due - money.collected),
+            highlight: money.due > money.collected,
+          ),
+        ];
+        return stack
+            ? Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                spacing: AppSpacing.sm,
+                children: items,
+              )
+            : Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                spacing: AppSpacing.sm,
+                children: [for (final item in items) Expanded(child: item)],
+              );
+      },
+    );
+  }
+}
+
+class _RecoveryAmounts {
+  _RecoveryAmounts(ViolationRow row) {
+    final recovery = row['recovery'] as Map;
+    gross = (recovery['gross_amount'] as num?)?.toInt() ?? 0;
+    loss = (row['loss_amount'] as num?)?.toInt() ?? gross;
+    covered = (recovery['covered_amount'] as num?)?.toInt() ?? 0;
+    due = (recovery['amount_due'] as num?)?.toInt() ?? 0;
+    collected = (recovery['amount_collected'] as num?)?.toInt() ?? 0;
+    refunded = (recovery['amount_refunded'] as num?)?.toInt() ?? 0;
+  }
+
+  late final int gross, loss, covered, due, collected, refunded;
+}
+
+String _deduction(int value) => '${value > 0 ? '−' : ''}${formatVnd(value)}';
+
+String? _recoveryMeasure(ViolationRow row, Map recovery) {
+  if (row['appeal_state'] == 'revoked') return null;
+  if (row['appeal_state'] == 'pending' &&
+      ((recovery['remaining_lock_seconds'] as num?) ?? 0) > 0) {
+    return 'Tạm dừng khóa nhận đơn khi xét kháng cáo';
+  }
+  final lock = DateTime.tryParse('${recovery['locked_until']}');
+  if (lock != null && lock.isAfter(DateTime.now())) {
+    return 'Mở nhận đơn lúc ${formatOrderDateTime(lock)} (GMT+7)';
+  }
+  return recovery['measure'] == 'lock'
+      ? 'Đã hết thời hạn khóa nhận đơn'
+      : goodsRecoveryMeasures[recovery['measure']];
+}
+
+class _RecoverySection extends StatelessWidget {
+  const _RecoverySection({required this.children});
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.all(AppSpacing.lg),
+    decoration: BoxDecoration(
+      color: DriverColors.bgCard,
+      borderRadius: DriverRadius.lg,
+      border: Border.all(color: DriverColors.border),
+    ),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: AppSpacing.sm,
+      children: children,
+    ),
+  );
+}
+
+class _RecoveryIcon extends StatelessWidget {
+  const _RecoveryIcon(this.icon);
+  final IconData icon;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: 46,
+    height: 46,
+    decoration: const BoxDecoration(
+      color: DriverColors.bgWarm,
+      borderRadius: DriverRadius.sm,
+    ),
+    child: Icon(icon, color: DriverColors.accentInk),
+  );
+}
+
+class _BalanceTile extends StatelessWidget {
+  const _BalanceTile({
+    required this.label,
+    required this.value,
+    this.highlight = false,
+  });
+  final String label, value;
+  final bool highlight;
+
+  @override
+  Widget build(BuildContext context) => DecoratedBox(
+    decoration: BoxDecoration(
+      color: highlight ? DriverColors.bgWarm : DriverColors.bgLight,
+      borderRadius: DriverRadius.sm,
+    ),
+    child: Padding(
+      padding: const EdgeInsets.all(AppSpacing.md),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: AppSpacing.xs,
+        children: [
+          Text(
+            label,
+            style: AppTextStyles.bodySmall.copyWith(
+              color: DriverColors.textSecondary,
+            ),
+          ),
+          Text(
+            value,
+            style: AppTextStyles.headingSmall.copyWith(
+              color: highlight
+                  ? DriverColors.accentInk
+                  : DriverColors.textPrimary,
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
+class _RecoveryLine extends StatelessWidget {
+  const _RecoveryLine(this.label, this.value, {this.bold = false});
+  final String label, value;
+  final bool bold;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    spacing: AppSpacing.sm,
+    children: [
+      Expanded(flex: 3, child: Text(label, style: AppTextStyles.bodyMedium)),
+      Flexible(
+        flex: 2,
+        child: Align(
+          alignment: Alignment.centerRight,
+          child: Text(
+            value,
+            textAlign: TextAlign.end,
+            style: bold ? AppTextStyles.labelLarge : AppTextStyles.labelMedium,
+          ),
+        ),
+      ),
+    ],
+  );
 }

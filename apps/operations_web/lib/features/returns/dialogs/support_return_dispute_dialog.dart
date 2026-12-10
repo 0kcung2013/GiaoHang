@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:giaohang_design/giaohang_design.dart';
 
 import '../../support/models/support_ticket.dart';
+import '../../support/widgets/support_work_theme.dart';
 import '../constants/support_returns_strings.dart';
 import '../models/support_return_record.dart';
 
@@ -45,7 +46,20 @@ class _DisputeDialogState extends State<SupportReturnDisputeDialog> {
     return PopScope(
       canPop: !_saving,
       child: AlertDialog(
-        title: const Text(SupportReturnsStrings.createDispute),
+        backgroundColor: SupportWorkColors.panel,
+        surfaceTintColor: Colors.transparent,
+        shape: const RoundedRectangleBorder(
+          borderRadius: SupportWorkRadius.modalBorder,
+          side: BorderSide(color: SupportWorkColors.border),
+        ),
+        title: Text(
+          SupportReturnsStrings.createDispute,
+          style: SupportWorkText.sans(
+            fontSize: 17,
+            fontWeight: FontWeight.w700,
+            color: SupportWorkColors.text,
+          ),
+        ),
         content: SizedBox(
           width: 480,
           child: Form(
@@ -55,14 +69,25 @@ class _DisputeDialogState extends State<SupportReturnDisputeDialog> {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Text(
-                    record.order.trackingCode,
-                    style: AppTextStyles.headingSmall,
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: SupportWorkTag(
+                      label: record.order.trackingCode,
+                      foreground: SupportWorkColors.cyan,
+                      background: SupportWorkColors.cyanSoft,
+                      border: SupportWorkColors.cyanBorder,
+                      mono: true,
+                    ),
                   ),
                   const SizedBox(height: AppSpacing.lg),
                   DropdownButtonFormField<String>(
                     key: const Key('return-dispute-requester'),
                     isExpanded: true,
+                    dropdownColor: SupportWorkColors.panel,
+                    style: SupportWorkText.sans(
+                      fontSize: 13.5,
+                      color: SupportWorkColors.text,
+                    ),
                     decoration: const InputDecoration(
                       labelText: SupportReturnsStrings.requester,
                     ),
@@ -88,6 +113,10 @@ class _DisputeDialogState extends State<SupportReturnDisputeDialog> {
                     minLines: 4,
                     maxLines: 7,
                     maxLength: 4000,
+                    style: SupportWorkText.sans(
+                      fontSize: 13.5,
+                      color: SupportWorkColors.text,
+                    ),
                     decoration: const InputDecoration(
                       labelText: SupportReturnsStrings.description,
                       hintText: SupportReturnsStrings.descriptionHint,
@@ -96,16 +125,32 @@ class _DisputeDialogState extends State<SupportReturnDisputeDialog> {
                         ? SupportReturnsStrings.descriptionRequired
                         : null,
                   ),
-                  if (_error != null)
+                  if (_error != null) ...[
+                    const SizedBox(height: AppSpacing.sm),
                     Semantics(
                       liveRegion: true,
-                      child: Text(
-                        _error!,
-                        style: TextStyle(
-                          color: Theme.of(context).colorScheme.error,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 8,
+                        ),
+                        decoration: BoxDecoration(
+                          color: SupportWorkColors.errorSoft,
+                          borderRadius: SupportWorkRadius.controlBorder,
+                          border: Border.all(
+                            color: SupportWorkColors.errorBorder,
+                          ),
+                        ),
+                        child: Text(
+                          _error!,
+                          style: SupportWorkText.sans(
+                            fontSize: 12.5,
+                            color: SupportWorkColors.error,
+                          ),
                         ),
                       ),
                     ),
+                  ],
                 ],
               ),
             ),
@@ -120,10 +165,13 @@ class _DisputeDialogState extends State<SupportReturnDisputeDialog> {
             onPressed: _saving ? null : _save,
             icon: _saving
                 ? const SizedBox.square(
-                    dimension: 18,
-                    child: CircularProgressIndicator(strokeWidth: 2),
+                    dimension: 16,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: SupportWorkColors.textOnCyan,
+                    ),
                   )
-                : const Icon(Icons.add_comment_outlined),
+                : const Icon(Icons.add_comment_outlined, size: 18),
             label: const Text(SupportReturnsStrings.save),
           ),
         ],

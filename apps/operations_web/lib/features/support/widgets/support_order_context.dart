@@ -17,6 +17,7 @@ import '../data/support_ticket_repository.dart';
 import '../data/support_order_context_repository.dart';
 import '../models/support_ticket.dart';
 import 'support_case_order_tools.dart';
+import 'support_work_hud.dart';
 import 'support_work_theme.dart';
 
 /// Shared order context for support tickets and incident investigations.
@@ -210,6 +211,13 @@ class _SupportOrderContextState extends State<SupportOrderContext> {
           );
         }
         final order = row.order;
+        final isAppealTicket =
+            widget.ticket != null && isSupportAppealTicket(widget.ticket!);
+        final showGoodsRecovery =
+            isAppealTicket ||
+            (widget.ticket?.requesterRole == 'customer' &&
+                SupportIssue.fromSubject(widget.ticket!.subject) ==
+                    SupportIssue.recipientDidNotReceive);
         final onContactCustomer =
             order.customerId != null && !_creating && !row.ticketLoadFailed
             ? () => _contact(row, 'customer')
@@ -249,9 +257,11 @@ class _SupportOrderContextState extends State<SupportOrderContext> {
               ),
               const SizedBox(height: 12),
             ],
-            if (widget.showOverviewCard)
+            if (widget.showOverviewCard || showGoodsRecovery)
               SupportCaseOrderTools(
                 order: order,
+                showGoodsRecovery: showGoodsRecovery,
+                isAppeal: isAppealTicket,
                 prioritizePayment:
                     SupportIssue.fromSubject(widget.subject ?? '') ==
                     SupportIssue.payment,
@@ -275,29 +285,19 @@ class _SupportOrderContextState extends State<SupportOrderContext> {
             ],
             Align(alignment: Alignment.centerRight, child: _reload(isDark)),
             if (!widget.showContactHub)
-              for (final ticket in row.tickets)
-                if (ticket.id != widget.currentTicketId)
-                  TextButton.icon(
-                    icon: Icon(
-                      CupertinoIcons.chat_bubble_2,
-                      size: 15,
-                      color: isDark ? SupportWorkColors.cyan : null,
-                    ),
-                    label: Text(
-                      '${switch (ticket.requesterRole) {
-                        'driver' => 'Tài xế',
-                        'customer' => 'Khách hàng',
-                        _ => SupportOrderInformationStrings.unknownRequester,
-                      }}: ${ticket.subject}',
-                    ),
-                    onPressed: () {
-                      if (widget.onSelectLinkedTicket != null) {
-                        widget.onSelectLinkedTicket!(ticket.id);
-                      } else {
-                        context.push('/support-ticket/${ticket.id}');
-                      }
-                    },
-                  ),
+              _LinkedOrderTicketsSection(
+                tickets: row.tickets
+                    .where((t) => t.id != widget.currentTicketId)
+                    .toList(),
+                grouped: widget.showOverviewCard || isDark,
+                onSelect: (ticketId) {
+                  if (widget.onSelectLinkedTicket != null) {
+                    widget.onSelectLinkedTicket!(ticketId);
+                  } else {
+                    context.push('/support-ticket/$ticketId');
+                  }
+                },
+              ),
           ],
         );
       },
@@ -313,21 +313,286 @@ class _SupportOrderContextState extends State<SupportOrderContext> {
               _data = _load();
             }),
       style: TextButton.styleFrom(
-        foregroundColor: isDark ? SupportWorkColors.cyan : AppColors.primary,
-        minimumSize: const Size(0, 32),
+        foregroundColor: isDark
+            ? SupportWorkColors.textSecondary
+            : AppColors.primary,
+        minimumSize: const Size(0, 30),
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
         textStyle: SupportWorkText.sans(
-          fontSize: 12.5,
-          fontWeight: FontWeight.w600,
-          color: isDark ? SupportWorkColors.cyan : AppColors.primary,
+          fontSize: 12,
+          fontWeight: FontWeight.w500,
+          color: isDark ? SupportWorkColors.textSecondary : AppColors.primary,
         ),
       ),
       icon: Icon(
         CupertinoIcons.arrow_2_circlepath,
-        size: 13.5,
-        color: isDark ? SupportWorkColors.cyan : null,
+        size: 13,
+        color: isDark ? SupportWorkColors.textMuted : null,
       ),
       label: const Text(SupportOrderInformationStrings.reload),
+    ),
+  );
+}
+
+class _LinkedOrderTicketsSection extends StatefulWidget {
+  const _LinkedOrderTicketsSection({
+    required this.tickets,
+    required this.grouped,
+    required this.onSelect,
+  });
+
+  final List<SupportOrderLinkedTicket> tickets;
+  final bool grouped;
+  final ValueChanged<String> onSelect;
+
+  @override
+  State<_LinkedOrderTicketsSection> createState() =>
+      _LinkedOrderTicketsSectionState();
+}
+
+class _LinkedOrderTicketsSectionState
+    extends State<_LinkedOrderTicketsSection> {
+  bool _showMonitoring = false;
+
+  static bool _isMonitoringTicket(SupportOrderLinkedTicket ticket) =>
+      ticket.subject.trimLeft().startsWith('Giám sát:');
+
+  static String _rolePrefix(String? role) => switch (role) {
+    'driver' => 'Tài xế',
+    'customer' => 'Khách hàng',
+    _ => SupportOrderInformationStrings.unknownRequester,
+  };
+
+  @override
+  Widget build(BuildContext context) {
+    if (widget.tickets.isEmpty) return const SizedBox.shrink();
+    final humanTickets = widget.tickets
+        .where((t) => !_isMonitoringTicket(t))
+        .toList();
+    final monitoringTickets = widget.tickets
+        .where(_isMonitoringTicket)
+        .toList();
+    final collapseMonitoring = monitoringTickets.length >= 2;
+
+    if (!widget.grouped) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (final ticket in widget.tickets)
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton.icon(
+                icon: const Icon(CupertinoIcons.chat_bubble_2, size: 15),
+                label: Text(
+                  '${_rolePrefix(ticket.requesterRole)}: ${ticket.subject}',
+                ),
+                onPressed: () => widget.onSelect(ticket.id),
+              ),
+            ),
+        ],
+      );
+    }
+
+    return Padding(
+      padding: const EdgeInsets.only(top: 10),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(left: 2, bottom: 8),
+            child: Text(
+              'HỒ SƠ LIÊN QUAN (${widget.tickets.length})',
+              style: SupportWorkText.sans(
+                fontSize: 11.5,
+                fontWeight: FontWeight.w700,
+                letterSpacing: 0.6,
+                color: SupportWorkColors.textMuted,
+              ),
+            ),
+          ),
+          Container(
+            decoration: BoxDecoration(
+              color: SupportWorkColors.panel,
+              borderRadius: SupportWorkRadius.modalBorder,
+              border: Border.all(color: SupportWorkColors.border),
+              boxShadow: SupportWorkColors.cardShadow,
+            ),
+            clipBehavior: Clip.antiAlias,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (var i = 0; i < humanTickets.length; i++) ...[
+                  if (i > 0)
+                    const Divider(
+                      height: 1,
+                      thickness: 1,
+                      color: SupportWorkColors.border,
+                    ),
+                  _LinkedTicketTile(
+                    roleLabel: _rolePrefix(humanTickets[i].requesterRole),
+                    subject: humanTickets[i].subject,
+                    muted: false,
+                    onTap: () => widget.onSelect(humanTickets[i].id),
+                  ),
+                ],
+                if (monitoringTickets.isNotEmpty) ...[
+                  if (humanTickets.isNotEmpty)
+                    const Divider(
+                      height: 1,
+                      thickness: 1,
+                      color: SupportWorkColors.border,
+                    ),
+                  if (collapseMonitoring) ...[
+                    Material(
+                      color: Colors.transparent,
+                      child: InkWell(
+                        onTap: () =>
+                            setState(() => _showMonitoring = !_showMonitoring),
+                        hoverColor: SupportWorkColors.panelElevated,
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 10,
+                          ),
+                          child: Row(
+                            children: [
+                              const Icon(
+                                CupertinoIcons.clock,
+                                size: 14,
+                                color: SupportWorkColors.textMuted,
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Text(
+                                  '${monitoringTickets.length} sự kiện giám sát tự động',
+                                  style: SupportWorkText.sans(
+                                    fontSize: 12.5,
+                                    fontWeight: FontWeight.w500,
+                                    color: SupportWorkColors.textSecondary,
+                                  ),
+                                ),
+                              ),
+                              Icon(
+                                _showMonitoring
+                                    ? CupertinoIcons.chevron_up
+                                    : CupertinoIcons.chevron_down,
+                                size: 13,
+                                color: SupportWorkColors.textMuted,
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                    if (_showMonitoring)
+                      for (final ticket in monitoringTickets) ...[
+                        const Divider(
+                          height: 1,
+                          thickness: 1,
+                          color: SupportWorkColors.border,
+                        ),
+                        _LinkedTicketTile(
+                          roleLabel: _rolePrefix(ticket.requesterRole),
+                          subject: ticket.subject,
+                          muted: true,
+                          onTap: () => widget.onSelect(ticket.id),
+                        ),
+                      ],
+                  ] else
+                    _LinkedTicketTile(
+                      roleLabel: _rolePrefix(
+                        monitoringTickets.first.requesterRole,
+                      ),
+                      subject: monitoringTickets.first.subject,
+                      muted: true,
+                      onTap: () => widget.onSelect(monitoringTickets.first.id),
+                    ),
+                ],
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _LinkedTicketTile extends StatelessWidget {
+  const _LinkedTicketTile({
+    required this.roleLabel,
+    required this.subject,
+    required this.muted,
+    required this.onTap,
+  });
+
+  final String roleLabel;
+  final String subject;
+  final bool muted;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Material(
+    color: Colors.transparent,
+    child: InkWell(
+      onTap: onTap,
+      hoverColor: SupportWorkColors.panelElevated,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: const EdgeInsets.only(top: 2),
+              child: Icon(
+                CupertinoIcons.chat_bubble_2,
+                size: 14,
+                color: muted
+                    ? SupportWorkColors.textMuted
+                    : SupportWorkColors.textSecondary,
+              ),
+            ),
+            const SizedBox(width: 9),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    roleLabel,
+                    style: SupportWorkText.sans(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w600,
+                      color: SupportWorkColors.textMuted,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    subject,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: SupportWorkText.sans(
+                      fontSize: 13,
+                      fontWeight: muted ? FontWeight.w400 : FontWeight.w600,
+                      color: muted
+                          ? SupportWorkColors.textSecondary
+                          : SupportWorkColors.text,
+                      height: 1.35,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 6),
+            const Padding(
+              padding: EdgeInsets.only(top: 2),
+              child: Icon(
+                CupertinoIcons.chevron_right,
+                size: 13,
+                color: SupportWorkColors.textMuted,
+              ),
+            ),
+          ],
+        ),
+      ),
     ),
   );
 }

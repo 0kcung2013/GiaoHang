@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:operations_web/core/widgets/admin_workspace_scope.dart';
+import 'package:operations_web/features/admin/widgets/admin_isometric_selector.dart';
+import 'package:operations_web/features/admin/widgets/lookup_charts/admin_lookup_viz_kit.dart';
 import 'package:operations_web/features/support_transactions/models/platform_fee_report.dart';
 import 'package:operations_web/features/support_transactions/screens/support_transactions_screen.dart';
 import 'package:operations_web/features/support_transactions/widgets/admin_platform_fee_report.dart';
@@ -52,16 +54,29 @@ void main() {
     await tester.tap(find.text('Phí sàn'));
     await tester.pumpAndSettle();
     expect(requests, [PlatformFeeFilter.all]);
-    expect(find.text('2.400đ'), findsOneWidget);
+    final selector = find.byType(AdminIsometricSelector);
+    expect(selector, findsOneWidget);
+    expect(find.byType(LookupChartCard), findsNWidgets(3));
+    expect(find.text('2.400đ'), findsNWidgets(2));
+    await _showFeeRow(tester);
+    expect(find.text('MÃ ĐƠN'), findsOneWidget);
+    expect(find.text('PHƯƠNG THỨC TRẢ CƯỚC'), findsOneWidget);
+    expect(find.text('Trang 1 / 1'), findsOneWidget);
 
-    await tester.tap(find.text('Phí từ khách'));
+    final customerTile = find.descendant(
+      of: selector,
+      matching: find.text('Phí từ khách'),
+    );
+    await tester.ensureVisible(customerTile);
+    await tester.tap(customerTile);
     await tester.pumpAndSettle();
     expect(requests.last, PlatformFeeFilter.customer);
+    await _showFeeRow(tester);
     await tester.tap(find.text('GH-FEE-001'));
     await tester.pumpAndSettle();
     expect(find.text('Chi tiết phí sàn'), findsOneWidget);
     expect(find.text('fee-transaction-id'), findsOneWidget);
-    await tester.tap(find.text('Đóng'));
+    await tester.tap(find.byTooltip('Đóng'));
     await tester.pumpAndSettle();
 
     await tester.tap(find.text('Giao dịch'));
@@ -109,12 +124,27 @@ void main() {
     expect(find.text('Không tải được báo cáo phí sàn.'), findsOneWidget);
     await tester.tap(find.byTooltip('Tải lại'));
     await tester.pumpAndSettle();
-    await tester.scrollUntilVisible(find.text('GH-FEE-001'), 250);
+    await _showFeeRow(tester);
+    expect(find.text('MÃ ĐƠN'), findsNothing);
     await tester.tap(find.text('GH-FEE-001'));
     await tester.pumpAndSettle();
     expect(find.text('Chi tiết phí sàn'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+}
+
+Future<void> _showFeeRow(WidgetTester tester) async {
+  final row = find.text('GH-FEE-001');
+  final list = find
+      .descendant(
+        of: find.byType(AdminPlatformFeeReport),
+        matching: find.byType(Scrollable),
+      )
+      .first;
+  await tester.scrollUntilVisible(row, 200, scrollable: list);
+  await tester.pumpAndSettle();
+  await tester.ensureVisible(row);
+  await tester.pumpAndSettle();
 }
 
 final _report = PlatformFeeReport(

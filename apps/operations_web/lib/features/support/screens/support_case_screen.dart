@@ -7,6 +7,7 @@ import '../../risk_reports/dialogs/risk_report_detail_dialog.dart';
 import '../../support_reviews/twin/review_hud_theme.dart';
 import '../data/support_ticket_repository.dart';
 import '../dialogs/support_ticket_detail_dialog.dart';
+import '../widgets/support_work_theme.dart';
 import '../widgets/support_workspace_scaffold.dart';
 
 /// URL-addressable case; the existing editor keeps its draft during refresh.
@@ -54,8 +55,8 @@ class _SupportCaseScreenState extends State<SupportCaseScreen> {
       if (isAdmin) return detail;
       return Builder(
         builder: (context) => Theme(
-          data: reviewHudThemeData(Theme.of(context)),
-          child: ReviewHudBackdrop(child: detail),
+          data: supportWorkThemeData(Theme.of(context)),
+          child: SupportWorkBackdrop(child: detail),
         ),
       );
     }

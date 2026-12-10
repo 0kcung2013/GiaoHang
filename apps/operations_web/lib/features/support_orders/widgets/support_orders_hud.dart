@@ -3,19 +3,21 @@ import 'package:giaohang_design/giaohang_design.dart';
 import 'package:giaohang_domain/giaohang_domain.dart' show formatVnd;
 
 import '../../support/constants/support_ticket_strings.dart';
-import '../../support_reviews/twin/review_hud_theme.dart';
+import '../../support/widgets/support_work_theme.dart';
 import '../models/support_order.dart';
 import '../utils/support_order_ui.dart';
 
+const _assignedBlue = Color(0xFF2563EB);
+
 Color orderStatusHudColor(String status) => switch (status) {
-  'delivered' => ReviewHudColors.emerald,
-  'cancelled' => ReviewHudColors.red,
-  'delivering' || 'picking_up' => ReviewHudColors.cyan,
-  'assigned' || 'confirmed' => ReviewHudColors.blue,
-  _ => ReviewHudColors.amber,
+  'delivered' || 'returned' => SupportWorkColors.success,
+  'cancelled' || 'risk_hold' => SupportWorkColors.error,
+  'delivering' || 'picking_up' => SupportWorkColors.cyan,
+  'assigned' || 'confirmed' => _assignedBlue,
+  _ => SupportWorkColors.warning,
 };
 
-/// Thanh tiêu đề Command Center HUD cho tab Tra cứu đơn.
+/// Thanh tiêu đề Light Operations cho tab Tra cứu đơn.
 class SupportOrdersTopHeader extends StatelessWidget {
   const SupportOrdersTopHeader({
     required this.totalCount,
@@ -37,149 +39,154 @@ class SupportOrdersTopHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.fromLTRB(12, 10, 12, 6),
-    child: LayoutBuilder(
-      builder: (context, constraints) {
-        final compact = constraints.maxWidth < 1180;
-        final refreshBtn = Material(
-          color: ReviewHudColors.surface,
-          borderRadius: BorderRadius.circular(4),
-          child: InkWell(
-            onTap: onRefresh,
-            borderRadius: BorderRadius.circular(4),
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(4),
-                border: Border.all(color: ReviewHudColors.border),
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Icon(
-                    Icons.refresh_rounded,
-                    size: 15,
-                    color: ReviewHudColors.cyan,
-                  ),
-                  const SizedBox(width: 5),
-                  Text(
-                    'Làm mới',
-                    style: AppTextStyles.labelSmall.copyWith(
-                      fontSize: 11.5,
-                      fontWeight: FontWeight.w600,
-                      letterSpacing: 0,
-                      color: ReviewHudColors.text,
-                    ),
-                  ),
-                ],
+    child: Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      decoration: BoxDecoration(
+        color: SupportWorkColors.panel,
+        borderRadius: SupportWorkRadius.modalBorder,
+        border: Border.all(color: SupportWorkColors.border),
+        boxShadow: SupportWorkColors.cardShadow,
+      ),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final compact = constraints.maxWidth < 980;
+          final refreshBtn = OutlinedButton.icon(
+            onPressed: onRefresh,
+            style: OutlinedButton.styleFrom(
+              foregroundColor: SupportWorkColors.text,
+              backgroundColor: SupportWorkColors.panel,
+              side: const BorderSide(color: SupportWorkColors.borderStrong),
+              minimumSize: const Size(0, 34),
+              padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
+              shape: const RoundedRectangleBorder(
+                borderRadius: SupportWorkRadius.controlBorder,
               ),
             ),
-          ),
-        );
-
-        final banner = ClipPath(
-          clipper: const _OrderBannerClipper(),
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 5),
-            decoration: BoxDecoration(
-              gradient: const LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [Color(0x3800AEFF), Color(0xEB07162E)],
+            icon: const Icon(
+              Icons.refresh_rounded,
+              size: 15,
+              color: SupportWorkColors.cyan,
+            ),
+            label: Text(
+              'Làm mới',
+              style: SupportWorkText.sans(
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+                color: SupportWorkColors.text,
               ),
-              border: Border.all(color: ReviewHudColors.borderStrong),
             ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  'TRUNG TÂM TRA CỨU ĐƠN HÀNG',
-                  textAlign: TextAlign.center,
-                  style: AppTextStyles.labelLarge.copyWith(
-                    fontSize: compact ? 12.5 : 14,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: 0.8,
-                    color: Colors.white,
-                    shadows: const [
-                      Shadow(color: Color(0x8C00E5FF), blurRadius: 14),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 1),
-                Text(
-                  'ORDER LOOKUP · VẬN ĐƠN, CHỨNG TỪ & LỊCH SỬ',
-                  textAlign: TextAlign.center,
-                  style: AppTextStyles.mono.copyWith(
-                    fontSize: 9.5,
-                    letterSpacing: 0.9,
-                    fontWeight: FontWeight.w600,
-                    color: ReviewHudColors.cyan,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        );
-
-        final kpis = Wrap(
-          spacing: 6,
-          runSpacing: 4,
-          children: [
-            _OrderKpiChip(
-              label: 'Tổng đơn',
-              value: totalCount,
-              tone: ReviewHudColors.cyan,
-              onTap: () => onSelectScope(SupportOrderScope.all),
-            ),
-            _OrderKpiChip(
-              label: 'Đang giao',
-              value: activeCount,
-              tone: ReviewHudColors.amber,
-              onTap: () => onSelectScope(SupportOrderScope.active),
-            ),
-            _OrderKpiChip(
-              label: 'Hoàn tất',
-              value: completedCount,
-              tone: ReviewHudColors.emerald,
-              onTap: () => onSelectScope(SupportOrderScope.completed),
-            ),
-            _OrderKpiChip(
-              label: 'Cần chú ý',
-              value: attentionCount,
-              tone: ReviewHudColors.red,
-              onTap: () => onSelectScope(SupportOrderScope.attention),
-            ),
-          ],
-        );
-
-        if (compact) {
-          return Wrap(
-            alignment: WrapAlignment.spaceBetween,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            spacing: 8,
-            runSpacing: 6,
-            children: [refreshBtn, banner, kpis],
           );
-        }
 
-        return Row(
-          children: [
-            Expanded(
-              child: Align(alignment: Alignment.centerLeft, child: refreshBtn),
-            ),
-            const SizedBox(width: 8),
-            Flexible(flex: 0, child: banner),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Align(alignment: Alignment.centerRight, child: kpis),
-            ),
-          ],
-        );
-      },
+          final titleBlock = Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 36,
+                height: 36,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: SupportWorkColors.cyanSoft,
+                  borderRadius: SupportWorkRadius.controlBorder,
+                  border: Border.all(color: SupportWorkColors.cyanBorder),
+                ),
+                child: const Icon(
+                  Icons.inventory_2_outlined,
+                  size: 18,
+                  color: SupportWorkColors.cyan,
+                ),
+              ),
+              const SizedBox(width: 10),
+              Flexible(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      'TRUNG TÂM TRA CỨU ĐƠN HÀNG',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: SupportWorkText.sans(
+                        fontSize: compact ? 13.5 : 14.5,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 0.2,
+                        color: SupportWorkColors.text,
+                      ),
+                    ),
+                    const SizedBox(height: 1),
+                    Text(
+                      'ORDER LOOKUP · VẬN ĐƠN, CHỨNG TỪ & LỊCH SỬ',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: SupportWorkText.mono(
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.w600,
+                        color: SupportWorkColors.textMuted,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          );
+
+          final kpis = Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              _OrderKpiChip(
+                label: 'Tổng đơn',
+                value: totalCount,
+                tone: SupportWorkColors.cyan,
+                onTap: () => onSelectScope(SupportOrderScope.all),
+              ),
+              _OrderKpiChip(
+                label: 'Đang giao',
+                value: activeCount,
+                tone: SupportWorkColors.warning,
+                onTap: () => onSelectScope(SupportOrderScope.active),
+              ),
+              _OrderKpiChip(
+                label: 'Hoàn tất',
+                value: completedCount,
+                tone: SupportWorkColors.success,
+                onTap: () => onSelectScope(SupportOrderScope.completed),
+              ),
+              _OrderKpiChip(
+                label: 'Cần chú ý',
+                value: attentionCount,
+                tone: SupportWorkColors.error,
+                onTap: () => onSelectScope(SupportOrderScope.attention),
+              ),
+              refreshBtn,
+            ],
+          );
+
+          if (compact) {
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                titleBlock,
+                const SizedBox(height: 10),
+                kpis,
+              ],
+            );
+          }
+
+          return Row(
+            children: [
+              Expanded(child: titleBlock),
+              const SizedBox(width: 12),
+              kpis,
+            ],
+          );
+        },
+      ),
     ),
   );
 }
 
-/// Thanh tìm kiếm và lọc trạng thái cột danh sách đơn hàng (Dark HUD).
+/// Thanh tìm kiếm và lọc trạng thái cột danh sách đơn hàng.
 class SupportOrdersHudToolbar extends StatelessWidget {
   const SupportOrdersHudToolbar({
     required this.searchController,
@@ -213,23 +220,18 @@ class SupportOrdersHudToolbar extends StatelessWidget {
       children: [
         Row(
           children: [
-            Container(
-              width: 6,
-              height: 6,
-              decoration: const BoxDecoration(
-                color: ReviewHudColors.cyan,
-                boxShadow: [
-                  BoxShadow(color: ReviewHudColors.cyan, blurRadius: 8),
-                ],
-              ),
+            const Icon(
+              Icons.receipt_long_outlined,
+              size: 17,
+              color: SupportWorkColors.cyan,
             ),
-            const SizedBox(width: 8),
+            const SizedBox(width: 7),
             Expanded(
               child: Text(
                 SupportTicketStrings.ordersQueue,
-                style: AppTextStyles.labelLarge.copyWith(
-                  color: ReviewHudColors.text,
-                  letterSpacing: 0.4,
+                style: SupportWorkText.sans(
+                  fontSize: 14.5,
+                  color: SupportWorkColors.text,
                   fontWeight: FontWeight.w700,
                 ),
               ),
@@ -241,7 +243,7 @@ class SupportOrdersHudToolbar extends StatelessWidget {
               icon: const Icon(
                 Icons.refresh_rounded,
                 size: 19,
-                color: ReviewHudColors.textSecondary,
+                color: SupportWorkColors.textSecondary,
               ),
             ),
           ],
@@ -252,17 +254,21 @@ class SupportOrdersHudToolbar extends StatelessWidget {
           controller: searchController,
           onChanged: onSearchChanged,
           textCapitalization: TextCapitalization.characters,
-          style: AppTextStyles.bodySmall.copyWith(color: ReviewHudColors.text),
+          style: SupportWorkText.sans(
+            fontSize: 13,
+            color: SupportWorkColors.text,
+          ),
           decoration: InputDecoration(
             isDense: true,
             hintText: 'Tìm mã đơn (VD: GH-10482)...',
-            hintStyle: AppTextStyles.bodySmall.copyWith(
-              color: ReviewHudColors.textMuted,
+            hintStyle: SupportWorkText.sans(
+              fontSize: 12.5,
+              color: SupportWorkColors.textMuted,
             ),
             prefixIcon: const Icon(
               Icons.search_rounded,
               size: 18,
-              color: ReviewHudColors.cyan,
+              color: SupportWorkColors.cyan,
             ),
             suffixIcon: searchController.text.isEmpty
                 ? null
@@ -272,24 +278,24 @@ class SupportOrdersHudToolbar extends StatelessWidget {
                     icon: const Icon(
                       Icons.close_rounded,
                       size: 17,
-                      color: ReviewHudColors.textSecondary,
+                      color: SupportWorkColors.textSecondary,
                     ),
                   ),
             filled: true,
-            fillColor: ReviewHudColors.surfaceSubtle,
-            focusColor: ReviewHudColors.surfaceSubtle,
-            hoverColor: const Color(0xFF0A1D3D),
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(5),
-              borderSide: const BorderSide(color: ReviewHudColors.border),
+            fillColor: SupportWorkColors.bgPage,
+            focusColor: SupportWorkColors.bgPage,
+            hoverColor: SupportWorkColors.panelElevated,
+            border: const OutlineInputBorder(
+              borderRadius: SupportWorkRadius.controlBorder,
+              borderSide: BorderSide(color: SupportWorkColors.borderStrong),
             ),
-            enabledBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(5),
-              borderSide: const BorderSide(color: ReviewHudColors.border),
+            enabledBorder: const OutlineInputBorder(
+              borderRadius: SupportWorkRadius.controlBorder,
+              borderSide: BorderSide(color: SupportWorkColors.borderStrong),
             ),
-            focusedBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(5),
-              borderSide: const BorderSide(color: ReviewHudColors.cyan),
+            focusedBorder: const OutlineInputBorder(
+              borderRadius: SupportWorkRadius.controlBorder,
+              borderSide: BorderSide(color: SupportWorkColors.cyan, width: 1.5),
             ),
             contentPadding: const EdgeInsets.symmetric(
               horizontal: 10,
@@ -299,8 +305,8 @@ class SupportOrdersHudToolbar extends StatelessWidget {
         ),
         const SizedBox(height: 8),
         Wrap(
-          spacing: 5,
-          runSpacing: 5,
+          spacing: 6,
+          runSpacing: 6,
           children: [
             for (final item in SupportOrderScope.values)
               _ScopeChip(
@@ -308,10 +314,10 @@ class SupportOrdersHudToolbar extends StatelessWidget {
                 label: '${item.label} · ${scopeCounts[item] ?? 0}',
                 selected: scope == item,
                 tone: switch (item) {
-                  SupportOrderScope.active => ReviewHudColors.amber,
-                  SupportOrderScope.completed => ReviewHudColors.emerald,
-                  SupportOrderScope.attention => ReviewHudColors.red,
-                  SupportOrderScope.all => ReviewHudColors.cyan,
+                  SupportOrderScope.active => SupportWorkColors.warning,
+                  SupportOrderScope.completed => SupportWorkColors.success,
+                  SupportOrderScope.attention => SupportWorkColors.error,
+                  SupportOrderScope.all => SupportWorkColors.cyan,
                 },
                 onTap: () => onScopeChanged(item),
               ),
@@ -322,7 +328,7 @@ class SupportOrdersHudToolbar extends StatelessWidget {
   );
 }
 
-/// Thẻ vận đơn trong danh sách tra cứu Dark HUD.
+/// Thẻ vận đơn trong danh sách tra cứu Light Operations.
 class SupportOrderHudRow extends StatelessWidget {
   const SupportOrderHudRow({
     required this.order,
@@ -345,24 +351,25 @@ class SupportOrderHudRow extends StatelessWidget {
     final recipientName = order.recipientName?.trim();
 
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       child: Material(
         color: selected
-            ? const Color(0x2800E5FF)
-            : ReviewHudColors.surfaceSubtle,
-        borderRadius: BorderRadius.circular(6),
+            ? SupportWorkColors.selectedRow
+            : SupportWorkColors.panel,
+        borderRadius: SupportWorkRadius.controlBorder,
         child: InkWell(
           onTap: onTap,
-          borderRadius: BorderRadius.circular(6),
+          borderRadius: SupportWorkRadius.controlBorder,
+          hoverColor: SupportWorkColors.panelElevated,
           child: Container(
-            padding: const EdgeInsets.all(10),
+            padding: const EdgeInsets.all(11),
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(6),
+              borderRadius: SupportWorkRadius.controlBorder,
               border: Border.all(
                 color: selected
-                    ? ReviewHudColors.cyan
-                    : ReviewHudColors.borderSubtle,
-                width: selected ? 1.3 : 1,
+                    ? SupportWorkColors.cyan
+                    : SupportWorkColors.border,
+                width: selected ? 1.5 : 1,
               ),
             ),
             child: Column(
@@ -372,29 +379,28 @@ class SupportOrderHudRow extends StatelessWidget {
                   children: [
                     Text(
                       order.trackingCode,
-                      style: AppTextStyles.mono.copyWith(
+                      style: SupportWorkText.mono(
                         fontSize: 13,
                         fontWeight: FontWeight.w700,
-                        color: ReviewHudColors.cyan,
+                        color: SupportWorkColors.cyan,
                       ),
                     ),
                     const SizedBox(width: 8),
                     Container(
                       padding: const EdgeInsets.symmetric(
-                        horizontal: 6,
+                        horizontal: 7,
                         vertical: 2,
                       ),
                       decoration: BoxDecoration(
-                        color: tone.withValues(alpha: 0.16),
-                        borderRadius: BorderRadius.circular(3),
-                        border: Border.all(color: tone.withValues(alpha: 0.45)),
+                        color: tone.withValues(alpha: 0.11),
+                        borderRadius: SupportWorkRadius.pillBorder,
+                        border: Border.all(color: tone.withValues(alpha: 0.35)),
                       ),
                       child: Text(
                         SupportOrderUi.statusLabel(order.status),
-                        style: AppTextStyles.labelSmall.copyWith(
-                          fontSize: 10,
+                        style: SupportWorkText.sans(
+                          fontSize: 10.5,
                           fontWeight: FontWeight.w700,
-                          letterSpacing: 0,
                           color: tone,
                         ),
                       ),
@@ -403,10 +409,10 @@ class SupportOrderHudRow extends StatelessWidget {
                     if (total > 0)
                       Text(
                         formatVnd(total.round()),
-                        style: AppTextStyles.mono.copyWith(
-                          fontSize: 11.5,
+                        style: SupportWorkText.mono(
+                          fontSize: 12,
                           fontWeight: FontWeight.w700,
-                          color: ReviewHudColors.text,
+                          color: SupportWorkColors.text,
                         ),
                       ),
                   ],
@@ -416,11 +422,11 @@ class SupportOrderHudRow extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     const Padding(
-                      padding: EdgeInsets.only(top: 4),
+                      padding: EdgeInsets.only(top: 3),
                       child: Icon(
                         Icons.trip_origin_rounded,
                         size: 11,
-                        color: ReviewHudColors.emerald,
+                        color: SupportWorkColors.success,
                       ),
                     ),
                     const SizedBox(width: 6),
@@ -429,9 +435,9 @@ class SupportOrderHudRow extends StatelessWidget {
                         order.pickupAddress,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: AppTextStyles.bodySmall.copyWith(
-                          color: ReviewHudColors.textSecondary,
-                          fontSize: 11.5,
+                        style: SupportWorkText.sans(
+                          color: SupportWorkColors.textSecondary,
+                          fontSize: 12,
                         ),
                       ),
                     ),
@@ -442,11 +448,11 @@ class SupportOrderHudRow extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     const Padding(
-                      padding: EdgeInsets.only(top: 3),
+                      padding: EdgeInsets.only(top: 2),
                       child: Icon(
                         Icons.location_on_rounded,
-                        size: 12,
-                        color: ReviewHudColors.red,
+                        size: 12.5,
+                        color: SupportWorkColors.error,
                       ),
                     ),
                     const SizedBox(width: 5),
@@ -455,15 +461,16 @@ class SupportOrderHudRow extends StatelessWidget {
                         order.deliveryAddress,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: AppTextStyles.bodySmall.copyWith(
-                          color: ReviewHudColors.text,
-                          fontSize: 11.5,
+                        style: SupportWorkText.sans(
+                          color: SupportWorkColors.text,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w500,
                         ),
                       ),
                     ),
                   ],
                 ),
-                const SizedBox(height: 6),
+                const SizedBox(height: 7),
                 Wrap(
                   spacing: 8,
                   runSpacing: 4,
@@ -483,33 +490,30 @@ class SupportOrderHudRow extends StatelessWidget {
                     if (cod > 0)
                       Container(
                         padding: const EdgeInsets.symmetric(
-                          horizontal: 5,
+                          horizontal: 6,
                           vertical: 1.5,
                         ),
                         decoration: BoxDecoration(
-                          color: ReviewHudColors.amber.withValues(alpha: 0.16),
-                          borderRadius: BorderRadius.circular(3),
+                          color: SupportWorkColors.warningSoft,
+                          borderRadius: SupportWorkRadius.pillBorder,
                           border: Border.all(
-                            color: ReviewHudColors.amber.withValues(
-                              alpha: 0.45,
-                            ),
+                            color: SupportWorkColors.warningBorder,
                           ),
                         ),
                         child: Text(
                           'COD ${formatVnd(cod)}',
-                          style: AppTextStyles.mono.copyWith(
-                            fontSize: 10,
+                          style: SupportWorkText.mono(
+                            fontSize: 10.5,
                             fontWeight: FontWeight.w700,
-                            color: ReviewHudColors.amber,
+                            color: SupportWorkColors.warning,
                           ),
                         ),
                       ),
                     Text(
                       SupportOrderUi.formatDateTime(order.updatedAt),
-                      style: AppTextStyles.labelSmall.copyWith(
+                      style: SupportWorkText.mono(
                         fontSize: 10.5,
-                        color: ReviewHudColors.textMuted,
-                        letterSpacing: 0,
+                        color: SupportWorkColors.textMuted,
                       ),
                     ),
                   ],
@@ -539,20 +543,17 @@ class SupportOrderHudEmptyDetail extends StatelessWidget {
           children: [
             Center(
               child: Container(
-                width: 56,
-                height: 56,
+                width: 54,
+                height: 54,
                 decoration: BoxDecoration(
-                  color: const Color(0x1F00E5FF),
-                  borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: ReviewHudColors.borderStrong),
-                  boxShadow: const [
-                    BoxShadow(color: Color(0x3300E5FF), blurRadius: 18),
-                  ],
+                  color: SupportWorkColors.cyanSoft,
+                  borderRadius: SupportWorkRadius.modalBorder,
+                  border: Border.all(color: SupportWorkColors.cyanBorder),
                 ),
                 child: const Icon(
                   Icons.inventory_2_outlined,
-                  size: 28,
-                  color: ReviewHudColors.cyan,
+                  size: 26,
+                  color: SupportWorkColors.cyan,
                 ),
               ),
             ),
@@ -560,9 +561,10 @@ class SupportOrderHudEmptyDetail extends StatelessWidget {
             Text(
               'CHỌN MỘT ĐƠN HÀNG ĐỂ ĐỐI SOÁT',
               textAlign: TextAlign.center,
-              style: AppTextStyles.headingSmall.copyWith(
-                color: ReviewHudColors.text,
-                letterSpacing: 0.6,
+              style: SupportWorkText.sans(
+                fontSize: 15,
+                color: SupportWorkColors.text,
+                letterSpacing: 0.3,
                 fontWeight: FontWeight.w700,
               ),
             ),
@@ -570,8 +572,9 @@ class SupportOrderHudEmptyDetail extends StatelessWidget {
             Text(
               'Nhập mã vận đơn ở cột trái hoặc bấm vào bất kỳ đơn hàng nào để xem lộ trình, liên hệ khách/tài xế, khoản thu COD, ảnh bằng chứng và lịch sử trạng thái.',
               textAlign: TextAlign.center,
-              style: AppTextStyles.bodySmall.copyWith(
-                color: ReviewHudColors.textSecondary,
+              style: SupportWorkText.sans(
+                fontSize: 13,
+                color: SupportWorkColors.textSecondary,
                 height: 1.5,
               ),
             ),
@@ -592,13 +595,13 @@ class _MetaTag extends StatelessWidget {
   Widget build(BuildContext context) => Row(
     mainAxisSize: MainAxisSize.min,
     children: [
-      Icon(icon, size: 12.5, color: ReviewHudColors.textMuted),
+      Icon(icon, size: 12.5, color: SupportWorkColors.textMuted),
       const SizedBox(width: 4),
       Text(
         label,
-        style: AppTextStyles.bodySmall.copyWith(
-          fontSize: 11,
-          color: ReviewHudColors.textSecondary,
+        style: SupportWorkText.sans(
+          fontSize: 11.5,
+          color: SupportWorkColors.textSecondary,
         ),
       ),
     ],
@@ -620,17 +623,22 @@ class _OrderKpiChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Material(
-    color: tone.withValues(alpha: value > 0 ? 0.14 : 0.06),
-    borderRadius: BorderRadius.circular(4),
+    color: value > 0
+        ? tone.withValues(alpha: 0.08)
+        : SupportWorkColors.bgPage,
+    borderRadius: SupportWorkRadius.controlBorder,
     child: InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(4),
+      borderRadius: SupportWorkRadius.controlBorder,
+      hoverColor: tone.withValues(alpha: 0.14),
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(4),
+          borderRadius: SupportWorkRadius.controlBorder,
           border: Border.all(
-            color: tone.withValues(alpha: value > 0 ? 0.55 : 0.22),
+            color: value > 0
+                ? tone.withValues(alpha: 0.35)
+                : SupportWorkColors.border,
           ),
         ),
         child: Row(
@@ -638,20 +646,19 @@ class _OrderKpiChip extends StatelessWidget {
           children: [
             Text(
               '$value',
-              style: AppTextStyles.mono.copyWith(
-                fontSize: 12,
+              style: SupportWorkText.mono(
+                fontSize: 12.5,
                 fontWeight: FontWeight.w700,
-                color: tone,
+                color: value > 0 ? tone : SupportWorkColors.textMuted,
               ),
             ),
             const SizedBox(width: 5),
             Text(
               label,
-              style: AppTextStyles.labelSmall.copyWith(
-                fontSize: 11,
+              style: SupportWorkText.sans(
+                fontSize: 11.5,
                 fontWeight: FontWeight.w600,
-                letterSpacing: 0,
-                color: ReviewHudColors.textSecondary,
+                color: SupportWorkColors.textSecondary,
               ),
             ),
           ],
@@ -678,50 +685,32 @@ class _ScopeChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Material(
     color: selected
-        ? tone.withValues(alpha: 0.2)
-        : ReviewHudColors.surfaceSubtle,
-    borderRadius: BorderRadius.circular(4),
+        ? tone.withValues(alpha: 0.12)
+        : SupportWorkColors.bgPage,
+    borderRadius: SupportWorkRadius.pillBorder,
     child: InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(4),
+      borderRadius: SupportWorkRadius.pillBorder,
+      hoverColor: SupportWorkColors.panelElevated,
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4.5),
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(4),
+          borderRadius: SupportWorkRadius.pillBorder,
           border: Border.all(
-            color: selected ? tone : ReviewHudColors.borderSubtle,
+            color: selected
+                ? tone.withValues(alpha: 0.65)
+                : SupportWorkColors.border,
           ),
         ),
         child: Text(
           label,
-          style: AppTextStyles.labelSmall.copyWith(
-            fontSize: 10.5,
-            fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
-            letterSpacing: 0,
-            color: selected ? tone : ReviewHudColors.textSecondary,
+          style: SupportWorkText.sans(
+            fontSize: 11,
+            fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+            color: selected ? tone : SupportWorkColors.textSecondary,
           ),
         ),
       ),
     ),
   );
-}
-
-class _OrderBannerClipper extends CustomClipper<Path> {
-  const _OrderBannerClipper();
-
-  @override
-  Path getClip(Size size) {
-    const cut = 16.0;
-    return Path()
-      ..moveTo(cut, 0)
-      ..lineTo(size.width - cut, 0)
-      ..lineTo(size.width, size.height / 2)
-      ..lineTo(size.width - cut, size.height)
-      ..lineTo(cut, size.height)
-      ..lineTo(0, size.height / 2)
-      ..close();
-  }
-
-  @override
-  bool shouldReclip(covariant _OrderBannerClipper oldClipper) => false;
 }

@@ -7,18 +7,20 @@ import '../support_orders/utils/support_order_ui.dart';
 import '../support_reviews/twin/review_hud_theme.dart';
 import 'goods_recovery_repository.dart';
 
-const recoveryTitle = 'Truy thu hàng hóa';
-
 String recoveryDate(Object? value) {
   final time = value is DateTime ? value : DateTime.tryParse('$value');
   return time == null ? '—' : SupportOrderUi.formatDateTime(time);
 }
 
-String recoveryStatus(RecoveryRow row) =>
-    row['appeal_state'] == 'pending' && row['appeal_reviewed_at'] != null
-    ? 'Kháng cáo chờ Admin duyệt'
-    : goodsRecoveryAppealLabel(row['appeal_state']) ??
-          (row['approved_at'] == null ? 'Chờ duyệt' : 'Đã duyệt');
+String recoveryStatus(RecoveryRow row) {
+  if (row['appeal_state'] == 'pending') {
+    return row['appeal_reviewed_at'] == null
+        ? 'Kháng cáo chờ CSKH'
+        : 'Kháng cáo chờ Admin duyệt';
+  }
+  return goodsRecoveryAppealLabel(row['appeal_state']) ??
+      (row['approved_at'] == null ? 'Chờ duyệt' : 'Đã duyệt');
+}
 
 class RecoveryStatusChip extends StatelessWidget {
   const RecoveryStatusChip(this.row, {this.count, super.key});

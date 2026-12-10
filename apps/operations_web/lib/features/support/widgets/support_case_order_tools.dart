@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:giaohang_domain/giaohang_domain.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../goods_recovery/goods_recovery_entries.dart';
 import '../../support_orders/data/support_order_repository.dart';
 import '../../support_orders/utils/support_order_information_strings.dart';
 import '../../support_orders/utils/support_order_ui.dart';
@@ -37,6 +38,8 @@ class SupportCaseOrderTools extends StatelessWidget {
     this.onContactCustomer,
     this.onContactDriver,
     this.prioritizePayment = false,
+    this.showGoodsRecovery = false,
+    this.isAppeal = false,
     super.key,
   });
 
@@ -45,55 +48,253 @@ class SupportCaseOrderTools extends StatelessWidget {
   final VoidCallback? onContactCustomer;
   final VoidCallback? onContactDriver;
   final bool prioritizePayment;
+  final bool showGoodsRecovery;
+  final bool isAppeal;
 
   @override
   Widget build(BuildContext context) {
     final sections = [
+      if (showGoodsRecovery) _OrderSection.cargo,
       _OrderSection.order,
       if (prioritizePayment) _OrderSection.payment,
       _OrderSection.journey,
       if (!prioritizePayment) _OrderSection.payment,
       _OrderSection.timing,
-      _OrderSection.cargo,
+      if (!showGoodsRecovery) _OrderSection.cargo,
     ];
 
-    return Container(
-      decoration: BoxDecoration(
-        color: SupportWorkColors.panel,
-        borderRadius: SupportWorkRadius.controlBorder,
-        border: Border.all(color: SupportWorkColors.border),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          for (var i = 0; i < sections.length; i++) ...[
-            if (i > 0)
-              const Divider(
-                height: 1,
-                thickness: 1,
-                color: SupportWorkColors.border,
-              ),
-            SupportCaseLookupEntry(
-              title: sections[i].title,
-              icon: sections[i].icon,
-              grouped: true,
-              summary: sections[i] == _OrderSection.order
-                  ? '${order.trackingCode} · ${SupportOrderUi.statusLabel(order.status)}'
-                  : null,
-              onOpen: () => showSupportCaseLookup(
-                context,
-                title: sections[i].title,
-                subtitle: order.trackingCode,
-                content: (dialogContext) =>
-                    _content(dialogContext, sections[i]),
-              ),
+    final customerName = order.customer?.name?.trim() ?? '';
+    final customerPhone = order.customer?.phone?.trim() ?? '';
+    final driverName = order.driver?.name?.trim() ?? '';
+    final driverPhone = order.driver?.phone?.trim() ?? '';
+    final customerLine = _contactSummary(order.customer);
+    final driverLine = _contactSummary(order.driver);
+    final cod = order.codCollectionAmount ?? 0;
+    final fee = order.deliveryFee;
+    final hasQuickFacts =
+        customerLine != null || driverLine != null || cod > 0 || fee > 0;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 14,
+      children: [
+        if (showGoodsRecovery)
+          GoodsRecoveryEntry(
+            orderId: order.id,
+            prominent: true,
+            isAppeal: isAppeal,
+          ),
+        if (hasQuickFacts)
+          Container(
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: SupportWorkColors.panel,
+              borderRadius: SupportWorkRadius.modalBorder,
+              border: Border.all(color: SupportWorkColors.border),
+              boxShadow: SupportWorkColors.cardShadow,
             ),
-          ],
-        ],
-      ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: 12,
+              children: [
+                Row(
+                  children: [
+                    Container(
+                      width: 30,
+                      height: 30,
+                      decoration: BoxDecoration(
+                        color: SupportWorkColors.panelElevated,
+                        borderRadius: SupportWorkRadius.controlBorder,
+                      ),
+                      child: const Icon(
+                        CupertinoIcons.cube_box,
+                        size: 15,
+                        color: SupportWorkColors.textSecondary,
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        order.trackingCode,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: SupportWorkText.mono(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w700,
+                          color: SupportWorkColors.text,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    SupportWorkTag(
+                      label: SupportOrderUi.statusLabel(order.status),
+                      foreground: _orderStatusTone(order.status).fg,
+                      background: _orderStatusTone(order.status).bg,
+                      dot: true,
+                    ),
+                  ],
+                ),
+                LayoutBuilder(
+                  builder: (context, constraints) {
+                    final factTiles = <Widget>[
+                      if (customerLine != null)
+                        _QuickFactTile(
+                          label: 'KHÁCH HÀNG',
+                          primary: customerName.isNotEmpty
+                              ? customerName
+                              : customerPhone,
+                          secondary: customerName.isNotEmpty &&
+                                  customerPhone.isNotEmpty
+                              ? customerPhone
+                              : null,
+                          secondaryMono: true,
+                        ),
+                      if (driverLine != null)
+                        _QuickFactTile(
+                          label: 'TÀI XẾ',
+                          primary: driverName.isNotEmpty
+                              ? driverName
+                              : driverPhone,
+                          secondary: driverName.isNotEmpty &&
+                                  driverPhone.isNotEmpty
+                              ? driverPhone
+                              : null,
+                          secondaryMono: true,
+                        ),
+                      if (cod > 0 || fee > 0)
+                        _QuickFactTile(
+                          label: cod > 0 ? 'THU HỘ COD' : 'PHÍ GIAO HÀNG',
+                          primary: cod > 0 ? formatVnd(cod) : formatVnd(fee),
+                          primaryMono: true,
+                          secondary: cod > 0 && fee > 0
+                              ? 'Phí giao: ${formatVnd(fee)}'
+                              : null,
+                        ),
+                    ];
+                    if (constraints.maxWidth >= 460 && factTiles.length > 1) {
+                      return Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          for (var i = 0; i < factTiles.length; i++) ...[
+                            if (i > 0) const SizedBox(width: 10),
+                            Expanded(child: factTiles[i]),
+                          ],
+                        ],
+                      );
+                    }
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      spacing: 8,
+                      children: factTiles,
+                    );
+                  },
+                ),
+              ],
+            ),
+          ),
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final twoColumns = constraints.maxWidth >= 460;
+            if (!twoColumns) {
+              return Container(
+                decoration: BoxDecoration(
+                  color: SupportWorkColors.panel,
+                  borderRadius: SupportWorkRadius.modalBorder,
+                  border: Border.all(color: SupportWorkColors.border),
+                  boxShadow: SupportWorkColors.cardShadow,
+                ),
+                clipBehavior: Clip.antiAlias,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    for (final section in sections) ...[
+                      if (section != sections.first)
+                        const Divider(
+                          height: 1,
+                          thickness: 1,
+                          color: SupportWorkColors.border,
+                        ),
+                      SupportCaseLookupEntry(
+                        title: _sectionTitle(section),
+                        icon: section.icon,
+                        grouped: true,
+                        summary: section == _OrderSection.order
+                            ? '${order.trackingCode} · ${SupportOrderUi.statusLabel(order.status)}'
+                            : null,
+                        onOpen: () => showSupportCaseLookup(
+                          context,
+                          title: _sectionTitle(section),
+                          subtitle: order.trackingCode,
+                          content: (dialogContext) =>
+                              _content(dialogContext, section),
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              );
+            }
+            const gap = 10.0;
+            final tileWidth = (constraints.maxWidth - gap) / 2;
+            return Wrap(
+              spacing: gap,
+              runSpacing: gap,
+              children: [
+                for (final section in sections)
+                  SizedBox(
+                    width: tileWidth,
+                    child: SupportCaseLookupEntry(
+                      title: _sectionTitle(section),
+                      icon: section.icon,
+                      summary: section == _OrderSection.order
+                          ? '${order.trackingCode} · ${SupportOrderUi.statusLabel(order.status)}'
+                          : null,
+                      onOpen: () => showSupportCaseLookup(
+                        context,
+                        title: _sectionTitle(section),
+                        subtitle: order.trackingCode,
+                        content: (dialogContext) =>
+                            _content(dialogContext, section),
+                      ),
+                    ),
+                  ),
+              ],
+            );
+          },
+        ),
+      ],
     );
   }
+
+  String? _contactSummary(RiskContact? contact) {
+    final name = contact?.name?.trim() ?? '';
+    final phone = contact?.phone?.trim() ?? '';
+    if (name.isEmpty && phone.isEmpty) return null;
+    if (name.isEmpty) return phone;
+    if (phone.isEmpty) return name;
+    return '$name · $phone';
+  }
+
+  ({Color fg, Color bg}) _orderStatusTone(String status) => switch (status) {
+    'delivered' || 'returned' => (
+      fg: SupportWorkColors.success,
+      bg: SupportWorkColors.successSoft,
+    ),
+    'cancelled' || 'risk_hold' => (
+      fg: SupportWorkColors.error,
+      bg: SupportWorkColors.errorSoft,
+    ),
+    'pending' || 'return_approved' || 'returning' => (
+      fg: SupportWorkColors.warning,
+      bg: SupportWorkColors.warningSoft,
+    ),
+    _ => (fg: SupportWorkColors.cyan, bg: SupportWorkColors.cyanSoft),
+  };
+
+  String _sectionTitle(_OrderSection section) =>
+      section == _OrderSection.cargo && showGoodsRecovery
+      ? 'Bằng chứng và truy thu'
+      : section.title;
 
   Widget _content(BuildContext context, _OrderSection section) {
     SupportOrderRepository repository() =>
@@ -148,6 +349,7 @@ class SupportCaseOrderTools extends StatelessWidget {
         children: [
           SupportOrderCargoCard(order: order),
           SupportOrderProofs(orderId: order.id, repository: repository()),
+          if (showGoodsRecovery) GoodsRecoveryEntry(orderId: order.id),
         ],
       ),
     };
@@ -160,6 +362,76 @@ class SupportCaseOrderTools extends StatelessWidget {
           Navigator.of(context).pop();
           action();
         };
+}
+
+class _QuickFactTile extends StatelessWidget {
+  const _QuickFactTile({
+    required this.label,
+    required this.primary,
+    this.secondary,
+    this.primaryMono = false,
+    this.secondaryMono = false,
+  });
+
+  final String label;
+  final String primary;
+  final String? secondary;
+  final bool primaryMono;
+  final bool secondaryMono;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+    decoration: BoxDecoration(
+      color: SupportWorkColors.bgPage,
+      borderRadius: SupportWorkRadius.controlBorder,
+      border: Border.all(color: SupportWorkColors.border),
+    ),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label,
+          style: SupportWorkText.sans(
+            fontSize: 10.5,
+            fontWeight: FontWeight.w700,
+            letterSpacing: 0.5,
+            color: SupportWorkColors.textMuted,
+          ),
+        ),
+        const SizedBox(height: 4),
+        SelectableText(
+          primary,
+          style: primaryMono
+              ? SupportWorkText.mono(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w700,
+                  color: SupportWorkColors.text,
+                )
+              : SupportWorkText.sans(
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w600,
+                  color: SupportWorkColors.text,
+                ),
+        ),
+        if (secondary != null) ...[
+          const SizedBox(height: 2),
+          SelectableText(
+            secondary!,
+            style: secondaryMono
+                ? SupportWorkText.mono(
+                    fontSize: 12,
+                    color: SupportWorkColors.textSecondary,
+                  )
+                : SupportWorkText.sans(
+                    fontSize: 12,
+                    color: SupportWorkColors.textSecondary,
+                  ),
+          ),
+        ],
+      ],
+    ),
+  );
 }
 
 class SupportCaseLookupEntry extends StatelessWidget {
@@ -187,11 +459,23 @@ class SupportCaseLookupEntry extends StatelessWidget {
         hoverColor: SupportWorkColors.panelElevated,
         focusColor: SupportWorkColors.cyanSoft,
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
           child: Row(
             children: [
-              SupportWorkIconBadge(icon: icon, size: 32, iconSize: 16),
-              const SizedBox(width: 10),
+              Container(
+                width: 34,
+                height: 34,
+                decoration: BoxDecoration(
+                  color: SupportWorkColors.panelElevated,
+                  borderRadius: SupportWorkRadius.controlBorder,
+                ),
+                child: Icon(
+                  icon,
+                  size: 16.5,
+                  color: SupportWorkColors.textSecondary,
+                ),
+              ),
+              const SizedBox(width: 11),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -199,6 +483,8 @@ class SupportCaseLookupEntry extends StatelessWidget {
                   children: [
                     Text(
                       title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                       style: SupportWorkText.sans(
                         fontSize: 13.5,
                         fontWeight: FontWeight.w700,
@@ -237,8 +523,9 @@ class SupportCaseLookupEntry extends StatelessWidget {
     return Container(
       decoration: BoxDecoration(
         color: SupportWorkColors.panel,
-        borderRadius: SupportWorkRadius.controlBorder,
+        borderRadius: SupportWorkRadius.modalBorder,
         border: Border.all(color: SupportWorkColors.border),
+        boxShadow: SupportWorkColors.cardShadow,
       ),
       clipBehavior: Clip.antiAlias,
       child: row,

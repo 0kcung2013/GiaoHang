@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:giaohang_design/giaohang_design.dart';
 
+import '../../support/widgets/support_work_theme.dart';
 import '../models/risk_report.dart';
 import '../utils/risk_report_ui.dart';
 
@@ -11,10 +12,13 @@ class RiskNoteHistory extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = isSupportWorkSurface(context);
     if (notes.isEmpty) {
       return Text(
         'Chưa có ghi chú nội bộ.',
-        style: AppTextStyles.bodySmall.copyWith(color: AppColors.textMuted),
+        style: AppTextStyles.bodySmall.copyWith(
+          color: isDark ? SupportWorkColors.textMuted : AppColors.textMuted,
+        ),
       );
     }
     return Column(
@@ -26,9 +30,11 @@ class RiskNoteHistory extends StatelessWidget {
                 width: double.infinity,
                 padding: const EdgeInsets.all(AppSpacing.md),
                 decoration: BoxDecoration(
-                  color: AppColors.bgCard,
+                  color: isDark ? SupportWorkColors.bgPage : AppColors.bgCard,
                   borderRadius: AppRadius.md,
-                  border: Border.all(color: AppColors.border),
+                  border: Border.all(
+                    color: isDark ? SupportWorkColors.border : AppColors.border,
+                  ),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -36,7 +42,9 @@ class RiskNoteHistory extends StatelessWidget {
                     Text(
                       note.body,
                       style: AppTextStyles.bodySmall.copyWith(
-                        color: AppColors.textPrimary,
+                        color: isDark
+                            ? SupportWorkColors.text
+                            : AppColors.textPrimary,
                       ),
                     ),
                     const SizedBox(height: AppSpacing.xs),
@@ -44,7 +52,9 @@ class RiskNoteHistory extends StatelessWidget {
                       '${note.authorName ?? 'Nhân viên CSKH'} • '
                       '${RiskReportUi.formatDateTime(note.createdAt)}',
                       style: AppTextStyles.labelSmall.copyWith(
-                        color: AppColors.textMuted,
+                        color: isDark
+                            ? SupportWorkColors.textMuted
+                            : AppColors.textMuted,
                       ),
                     ),
                   ],

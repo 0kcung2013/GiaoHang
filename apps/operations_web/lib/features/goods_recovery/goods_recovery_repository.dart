@@ -1,6 +1,24 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import 'goods_recovery_strings.dart';
+
 typedef RecoveryRow = Map<String, dynamic>;
+
+enum GoodsRecoveryQueueFilter {
+  pendingApproval(GoodsRecoveryStrings.pendingApproval, oldestFirst: true),
+  approved(GoodsRecoveryStrings.approved),
+  pendingAppeals(GoodsRecoveryStrings.pendingAppeals, oldestFirst: true),
+  appealsForAdmin(GoodsRecoveryStrings.appealsForAdmin, oldestFirst: true),
+  appealsForSupport(GoodsRecoveryStrings.appealsForSupport, oldestFirst: true),
+  resolvedAppeals(GoodsRecoveryStrings.resolvedAppeals),
+  mine(GoodsRecoveryStrings.mine),
+  all(GoodsRecoveryStrings.all);
+
+  const GoodsRecoveryQueueFilter(this.label, {this.oldestFirst = false});
+
+  final String label;
+  final bool oldestFirst;
+}
 
 class GoodsRecoveryRepository {
   GoodsRecoveryRepository(this.client);
@@ -42,25 +60,44 @@ class GoodsRecoveryRepository {
   }
 
   Future<List<RecoveryRow>> queue({
-    required bool appeals,
-    required bool reviewedAppeals,
-    required bool mine,
-    required bool pending,
+    required GoodsRecoveryQueueFilter filter,
     required int offset,
+    required int pageSize,
   }) async {
-    var query = client
+    final query = client
         .from('driver_goods_recoveries')
         .select(
           'id,order_id,tracking_code,driver_name,category,appeal_state,appeal_reviewed_at,approved_at,updated_at',
         );
-    if (appeals || reviewedAppeals) query = query.eq('appeal_state', 'pending');
-    if (reviewedAppeals) query = query.not('appeal_reviewed_at', 'is', null);
-    if (mine) query = query.eq('created_by', userId!);
-    if (pending) query = query.isFilter('approved_at', null);
-    return query
-        .order('updated_at', ascending: pending || appeals || reviewedAppeals)
+    final filtered = switch (filter) {
+      GoodsRecoveryQueueFilter.pendingApproval => query.isFilter(
+        'approved_at',
+        null,
+      ),
+      GoodsRecoveryQueueFilter.approved => query.not('approved_at', 'is', null),
+      GoodsRecoveryQueueFilter.pendingAppeals => query.eq(
+        'appeal_state',
+        'pending',
+      ),
+      GoodsRecoveryQueueFilter.appealsForAdmin =>
+        query
+            .eq('appeal_state', 'pending')
+            .not('appeal_reviewed_at', 'is', null),
+      GoodsRecoveryQueueFilter.appealsForSupport =>
+        query
+            .eq('appeal_state', 'pending')
+            .isFilter('appeal_reviewed_at', null),
+      GoodsRecoveryQueueFilter.resolvedAppeals => query.inFilter(
+        'appeal_state',
+        const ['upheld', 'reduced', 'revoked', 'withdrawn'],
+      ),
+      GoodsRecoveryQueueFilter.mine => query.eq('created_by', userId!),
+      GoodsRecoveryQueueFilter.all => query,
+    };
+    return filtered
+        .order('updated_at', ascending: filter.oldestFirst)
         .order('id')
-        .range(offset, offset + 24);
+        .range(offset, offset + pageSize);
   }
 
   Future<int> myAppeals() async => client
@@ -68,6 +105,57 @@ class GoodsRecoveryRepository {
       .count()
       .eq('created_by', userId!)
       .eq('appeal_state', 'pending');
+
+  Future<List<RecoveryRow>> unreadNotices(
+    String user, {
+    required int limit,
+  }) async => client
+      .from('notifications')
+      .select('id,order_id,title,body')
+      .eq('user_id', user)
+      .eq('is_read', false)
+      .not('goods_recovery_id', 'is', null)
+      .order('created_at', ascending: false)
+      .order('id')
+      .limit(limit);
+
+  Future<void> markNoticeRead(String user, String notice) async {
+    await client
+        .from('notifications')
+        .update({'is_read': true})
+        .eq('id', notice)
+        .eq('user_id', user)
+        .not('goods_recovery_id', 'is', null);
+  }
+
+  RealtimeChannel watchNotices(
+    String user,
+    void Function(RecoveryRow?) refresh,
+  ) => client
+      .channel(
+        'admin-goods-recovery-notices:$user:${identityHashCode(refresh)}',
+      )
+      .onPostgresChanges(
+        event: PostgresChangeEvent.all,
+        schema: 'public',
+        table: 'notifications',
+        filter: PostgresChangeFilter(
+          type: PostgresChangeFilterType.eq,
+          column: 'user_id',
+          value: user,
+        ),
+        callback: (change) {
+          final row = change.newRecord;
+          if (row.isEmpty || row['goods_recovery_id'] != null) {
+            refresh(
+              change.eventType == PostgresChangeEvent.insert ? row : null,
+            );
+          }
+        },
+      )
+      .subscribe((status, _) {
+        if (status == RealtimeSubscribeStatus.subscribed) refresh(null);
+      });
 
   RealtimeChannel watch(
     String name,

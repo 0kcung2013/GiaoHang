@@ -59,4 +59,43 @@ void main() {
 
     expect(find.text('Phạm vi tìm đơn ≤ 2 km'), findsOneWidget);
   });
+
+  testWidgets('shows custom disabled message when offline', (tester) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Scaffold(
+          body: FreePickStatusOverlay(
+            count: 0,
+            isLoading: false,
+            isEnabled: false,
+            radiusMeters: 2000,
+            disabledMessage: 'Đang offline • Bật online để tìm đơn',
+          ),
+        ),
+      ),
+    );
+
+    expect(find.text('Đang offline • Bật online để tìm đơn'), findsOneWidget);
+  });
+
+  testWidgets('prioritizes error over disabled state when locked', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Scaffold(
+          body: FreePickStatusOverlay(
+            count: 0,
+            isLoading: false,
+            isEnabled: false,
+            radiusMeters: 2000,
+            disabledMessage: 'Đang offline • Bật online để tìm đơn',
+            error: 'Tạm khóa nhận đơn mới',
+          ),
+        ),
+      ),
+    );
+
+    expect(find.text('Tạm khóa nhận đơn mới'), findsOneWidget);
+  });
 }

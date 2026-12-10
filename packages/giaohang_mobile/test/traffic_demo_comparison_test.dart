@@ -336,8 +336,8 @@ void main() {
           expect(find.text(DeliveryEtaStrings.afterAssignment), findsNothing);
           expect(find.text(data.eta.rangeLabel), findsNothing);
           expect(find.text(TrafficDemoStrings.forecastNote), findsNothing);
-          expect(find.text('Cao điểm · 18:00'), findsOneWidget);
-          expect(find.text('Ngoài cao điểm · 12:00'), findsOneWidget);
+          expect(find.text('Kho hàng 1 · 3 phút'), findsOneWidget);
+          expect(find.text('Kho hàng 2 · 10 phút'), findsOneWidget);
           if (find.byType(TileLayer).evaluate().isNotEmpty) {
             final camera = MapCamera.of(tester.element(find.byType(TileLayer)));
             final sheetTop = tester

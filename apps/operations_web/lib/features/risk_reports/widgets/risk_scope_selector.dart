@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:giaohang_design/giaohang_design.dart';
 
+import '../../support/widgets/support_work_theme.dart';
 import '../models/risk_report.dart';
 
 class RiskScopeSelector extends StatelessWidget {
@@ -64,9 +65,14 @@ class _ScopeChoice extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = selected ? AppColors.accent : AppColors.textSecondary;
+    final isDark = isSupportWorkSurface(context);
+    final color = selected
+        ? (isDark ? SupportWorkColors.cyan : AppColors.accent)
+        : (isDark ? SupportWorkColors.textSecondary : AppColors.textSecondary);
     return Material(
-      color: selected ? AppColors.accentLight : AppColors.bgLight,
+      color: selected
+          ? (isDark ? SupportWorkColors.cyanSoft : AppColors.accentLight)
+          : (isDark ? SupportWorkColors.bgPage : AppColors.bgLight),
       borderRadius: AppRadius.md,
       child: InkWell(
         onTap: onTap,
@@ -78,7 +84,9 @@ class _ScopeChoice extends StatelessWidget {
           decoration: BoxDecoration(
             borderRadius: AppRadius.md,
             border: Border.all(
-              color: selected ? AppColors.accent : AppColors.border,
+              color: selected
+                  ? (isDark ? SupportWorkColors.cyan : AppColors.accent)
+                  : (isDark ? SupportWorkColors.border : AppColors.border),
               width: selected ? 1.5 : 1,
             ),
           ),
@@ -89,13 +97,19 @@ class _ScopeChoice extends StatelessWidget {
               const SizedBox(height: AppSpacing.sm),
               Text(
                 title,
-                style: AppTextStyles.labelMedium.copyWith(color: color),
+                style: AppTextStyles.labelMedium.copyWith(
+                  color: selected
+                      ? color
+                      : (isDark ? SupportWorkColors.text : color),
+                ),
               ),
               const SizedBox(height: AppSpacing.xs),
               Text(
                 subtitle,
                 style: AppTextStyles.bodySmall.copyWith(
-                  color: AppColors.textSecondary,
+                  color: isDark
+                      ? SupportWorkColors.textSecondary
+                      : AppColors.textSecondary,
                 ),
               ),
             ],

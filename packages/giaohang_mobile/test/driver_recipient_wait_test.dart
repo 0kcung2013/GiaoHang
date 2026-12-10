@@ -627,13 +627,15 @@ class _Interventions implements RiskInterventionRepository {
   RiskIntervention? value = _intervention(RiskInterventionState.awaitingTriage);
   Future<void> close() => controller.close();
   @override
-  Stream<RiskIntervention?> watchForOrder(String orderId) async* {
-    yield value;
-    yield* controller.stream;
+  Stream<List<RiskIntervention>> watchForOrder(String orderId) async* {
+    yield [?value];
+    yield* controller.stream.map((intervention) => [?intervention]);
   }
 
   @override
-  Future<RiskIntervention?> fetchForOrder(String orderId) async => value;
+  Future<List<RiskIntervention>> fetchForOrder(String orderId) async => [
+    ?value,
+  ];
   @override
   Future<void> confirmCustodyResolved(String reportId, {String? note}) async {}
 }

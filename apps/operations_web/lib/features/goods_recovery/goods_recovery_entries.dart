@@ -2,23 +2,33 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:giaohang_design/giaohang_design.dart';
-import 'package:giaohang_domain/giaohang_domain.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../support/widgets/support_work_theme.dart';
 import 'goods_recovery_dialog.dart';
 import 'goods_recovery_form.dart';
+import 'goods_recovery_queue.dart';
 import 'goods_recovery_repository.dart';
+import 'goods_recovery_strings.dart';
 
 class GoodsRecoveryEntry extends StatefulWidget {
-  const GoodsRecoveryEntry({super.key, this.orderId});
+  const GoodsRecoveryEntry({
+    super.key,
+    this.orderId,
+    this.prominent = false,
+    this.isAppeal = false,
+  });
+
   final String? orderId;
+  final bool prominent;
+  final bool isAppeal;
 
   @override
   State<GoodsRecoveryEntry> createState() => _GoodsRecoveryEntryState();
 }
 
 class _GoodsRecoveryEntryState extends State<GoodsRecoveryEntry> {
-  late final _repository = GoodsRecoveryRepository(Supabase.instance.client);
+  GoodsRecoveryRepository? _repository;
   RealtimeChannel? _channel;
   int _appeals = 0;
   int _revision = 0;
@@ -27,33 +37,45 @@ class _GoodsRecoveryEntryState extends State<GoodsRecoveryEntry> {
   @override
   void initState() {
     super.initState();
+    _repository = _createRepository();
     _listen();
   }
 
+  GoodsRecoveryRepository? _createRepository() {
+    try {
+      return GoodsRecoveryRepository(Supabase.instance.client);
+    } catch (_) {
+      return null;
+    }
+  }
+
   void _listen() {
-    if (_repository.userId == null) return;
+    final repository = _repository;
+    if (repository == null || repository.userId == null) return;
     unawaited(_refresh());
-    _channel = _repository.watch(
+    _channel = repository.watch(
       'entry:${identityHashCode(this)}',
       () => unawaited(_refresh()),
       order: widget.orderId,
-      creator: widget.orderId == null ? _repository.userId : null,
+      creator: widget.orderId == null ? repository.userId : null,
     );
   }
 
   Future<void> _refresh() async {
+    final repository = _repository;
+    if (repository == null) return;
     final revision = ++_revision;
     final order = widget.orderId;
     try {
       if (order != null) {
-        final row = await _repository.client
+        final row = await repository.client
             .from('driver_goods_recoveries')
             .select('id,approved_at,appeal_state,appeal_reviewed_at')
             .eq('order_id', order)
             .maybeSingle();
         if (mounted && revision == _revision) setState(() => _row = row);
       } else {
-        final count = await _repository.myAppeals();
+        final count = await repository.myAppeals();
         if (mounted && revision == _revision) setState(() => _appeals = count);
       }
     } catch (_) {
@@ -63,91 +85,189 @@ class _GoodsRecoveryEntryState extends State<GoodsRecoveryEntry> {
 
   @override
   void dispose() {
-    if (_channel case final channel?) {
-      unawaited(_repository.client.removeChannel(channel));
+    final repository = _repository;
+    if (_channel case final channel? when repository != null) {
+      unawaited(repository.client.removeChannel(channel));
     }
     super.dispose();
   }
 
-  @override
-  Widget build(BuildContext context) => Wrap(
-    spacing: AppSpacing.sm,
-    runSpacing: AppSpacing.xs,
-    crossAxisAlignment: WrapCrossAlignment.center,
-    children: [
-      OutlinedButton.icon(
-        onPressed: () async {
-          final order = widget.orderId;
-          if (order == null) {
-            await showDialog<void>(
-              context: context,
-              builder: (_) => _GoodsRecoveryQueue(
-                repository: _repository,
-                showMine: _appeals > 0,
-              ),
-            );
-          } else {
-            await showGoodsRecovery(context, _repository, order);
-          }
-          if (mounted) unawaited(_refresh());
-        },
-        icon: const Icon(Icons.fact_check_outlined),
-        label: Text(widget.orderId == null ? recoveryTitle : 'Xử lý truy thu'),
-      ),
-      if (_row case final row?) RecoveryStatusChip(row),
-      if (_appeals > 0)
-        RecoveryStatusChip(const {
-          'appeal_state': 'pending',
-          'approved_at': true,
-        }, count: _appeals),
-    ],
-  );
-}
-
-enum _QueueScope { pending, appeals, reviewedAppeals, mine, all }
-
-class _GoodsRecoveryQueue extends StatefulWidget {
-  const _GoodsRecoveryQueue({required this.repository, required this.showMine});
-  final GoodsRecoveryRepository repository;
-  final bool showMine;
-  @override
-  State<_GoodsRecoveryQueue> createState() => _GoodsRecoveryQueueState();
-}
-
-class _GoodsRecoveryQueueState extends State<_GoodsRecoveryQueue> {
-  late _QueueScope _scope = widget.showMine
-      ? _QueueScope.mine
-      : _QueueScope.pending;
-  late final RealtimeChannel _channel;
-  late Future<List<RecoveryRow>> _rows = _load();
-  int _offset = 0;
-
-  Future<List<RecoveryRow>> _load() => widget.repository.queue(
-    appeals: _scope == _QueueScope.appeals,
-    reviewedAppeals: _scope == _QueueScope.reviewedAppeals,
-    mine: _scope == _QueueScope.mine,
-    pending: _scope == _QueueScope.pending,
-    offset: _offset,
-  );
-
-  void _refresh() {
-    if (mounted) setState(() => _rows = _load());
+  Future<void> _open() async {
+    final repository = _repository;
+    if (repository == null) return;
+    final order = widget.orderId;
+    if (order == null) {
+      await showDialog<void>(
+        context: context,
+        builder: (_) => _GoodsRecoveryQueueDialog(
+          repository: repository,
+          showMine: _appeals > 0,
+        ),
+      );
+    } else {
+      await showGoodsRecovery(context, repository, order);
+    }
+    if (mounted) unawaited(_refresh());
   }
 
   @override
-  void initState() {
-    super.initState();
-    _channel = widget.repository.watch(
-      'queue:${identityHashCode(this)}',
-      _refresh,
+  Widget build(BuildContext context) {
+    final pendingAppeal =
+        widget.isAppeal || _row?['appeal_state'] == 'pending';
+    final actionLabel = widget.orderId == null
+        ? GoodsRecoveryStrings.title
+        : pendingAppeal
+        ? 'Xử lý kháng cáo'
+        : 'Xử lý truy thu';
+
+    if (widget.prominent) {
+      return Container(
+        key: const Key('goods-recovery-action-card'),
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: pendingAppeal
+              ? SupportWorkColors.selectedRow
+              : SupportWorkColors.panel,
+          borderRadius: SupportWorkRadius.modalBorder,
+          border: Border.all(
+            color: pendingAppeal
+                ? SupportWorkColors.cyanBorder
+                : SupportWorkColors.borderStrong,
+            width: pendingAppeal ? 1.2 : 1,
+          ),
+          boxShadow: SupportWorkColors.cardShadow,
+        ),
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final inlineButton = constraints.maxWidth >= 460;
+            final info = Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  width: 38,
+                  height: 38,
+                  decoration: BoxDecoration(
+                    color: pendingAppeal
+                        ? SupportWorkColors.cyanSoft
+                        : SupportWorkColors.panelElevated,
+                    borderRadius: SupportWorkRadius.controlBorder,
+                  ),
+                  child: Icon(
+                    pendingAppeal
+                        ? Icons.gavel_rounded
+                        : Icons.fact_check_outlined,
+                    size: 19,
+                    color: pendingAppeal
+                        ? SupportWorkColors.cyan
+                        : SupportWorkColors.textSecondary,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 4,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          Text(
+                            pendingAppeal
+                                ? 'Hồ sơ kháng cáo truy thu'
+                                : 'Hồ sơ truy thu hàng hóa',
+                            style: SupportWorkText.sans(
+                              fontSize: 14.5,
+                              fontWeight: FontWeight.w700,
+                              color: SupportWorkColors.text,
+                            ),
+                          ),
+                          if (_row case final row?) RecoveryStatusChip(row),
+                        ],
+                      ),
+                      const SizedBox(height: 3),
+                      Text(
+                        pendingAppeal
+                            ? 'Xem quyết định truy thu, đối chiếu bằng chứng và gửi đề xuất kết quả kháng cáo.'
+                            : 'Kiểm tra bằng chứng giao nhận và lập hoặc theo dõi quyết định truy thu của đơn.',
+                        style: SupportWorkText.sans(
+                          fontSize: 12.5,
+                          color: SupportWorkColors.textSecondary,
+                          height: 1.4,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            );
+            final actionButton = FilledButton.icon(
+              key: const Key('goods-recovery-action-button'),
+              onPressed: _repository == null ? null : _open,
+              style: FilledButton.styleFrom(
+                minimumSize: const Size(0, 40),
+                padding: const EdgeInsets.symmetric(horizontal: 14),
+              ),
+              icon: Icon(
+                pendingAppeal
+                    ? Icons.gavel_rounded
+                    : Icons.fact_check_outlined,
+                size: 16,
+              ),
+              label: Text(actionLabel),
+            );
+            if (inlineButton) {
+              return Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  Expanded(child: info),
+                  const SizedBox(width: 14),
+                  actionButton,
+                ],
+              );
+            }
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                info,
+                const SizedBox(height: 12),
+                Align(alignment: Alignment.centerLeft, child: actionButton),
+              ],
+            );
+          },
+        ),
+      );
+    }
+
+    return Wrap(
+      spacing: AppSpacing.sm,
+      runSpacing: AppSpacing.xs,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        OutlinedButton.icon(
+          onPressed: _repository == null ? null : _open,
+          icon: const Icon(Icons.fact_check_outlined),
+          label: Text(actionLabel),
+        ),
+        if (_row case final row?) RecoveryStatusChip(row),
+        if (_appeals > 0)
+          RecoveryStatusChip(const {
+            'appeal_state': 'pending',
+            'approved_at': true,
+          }, count: _appeals),
+      ],
     );
   }
+}
 
-  @override
-  void dispose() {
-    unawaited(widget.repository.client.removeChannel(_channel));
-    super.dispose();
-  }
+class _GoodsRecoveryQueueDialog extends StatelessWidget {
+  const _GoodsRecoveryQueueDialog({
+    required this.repository,
+    required this.showMine,
+  });
+
+  final GoodsRecoveryRepository repository;
+  final bool showMine;
 
   @override
   Widget build(BuildContext context) => Dialog(
@@ -164,133 +284,30 @@ class _GoodsRecoveryQueueState extends State<_GoodsRecoveryQueue> {
               children: [
                 Expanded(
                   child: Text(
-                    recoveryTitle,
+                    GoodsRecoveryStrings.title,
                     style: Theme.of(context).textTheme.titleLarge,
                   ),
                 ),
                 IconButton(
-                  tooltip: 'Tải lại',
-                  onPressed: _refresh,
-                  icon: const Icon(Icons.refresh_rounded),
-                ),
-                IconButton(
-                  tooltip: 'Đóng',
+                  tooltip: GoodsRecoveryStrings.close,
                   onPressed: () => Navigator.pop(context),
                   icon: const Icon(Icons.close_rounded),
                 ),
               ],
             ),
-            Wrap(
-              spacing: AppSpacing.sm,
-              runSpacing: AppSpacing.xs,
-              children: [
-                for (final scope in _QueueScope.values)
-                  ChoiceChip(
-                    label: Text(switch (scope) {
-                      _QueueScope.pending => 'Chờ duyệt',
-                      _QueueScope.appeals => 'Có kháng cáo',
-                      _QueueScope.reviewedAppeals => 'Chờ duyệt kháng cáo',
-                      _QueueScope.mine => 'Hồ sơ tôi lập',
-                      _QueueScope.all => 'Tất cả',
-                    }),
-                    selected: _scope == scope,
-                    onSelected: (_) {
-                      _scope = scope;
-                      _offset = 0;
-                      _refresh();
-                    },
-                  ),
-              ],
-            ),
             Expanded(
-              child: FutureBuilder<List<RecoveryRow>>(
-                future: _rows,
-                builder: (context, snapshot) {
-                  if (snapshot.hasError) {
-                    return Center(
-                      child: OutlinedButton(
-                        onPressed: _refresh,
-                        child: const Text('Không tải được. Thử lại'),
-                      ),
-                    );
-                  }
-                  final rows = snapshot.data;
-                  if (rows == null) {
-                    return const Center(child: CircularProgressIndicator());
-                  }
-                  return Column(
-                    children: [
-                      Expanded(
-                        child: rows.isEmpty
-                            ? const Center(
-                                child: Text('Chưa có hồ sơ trong bộ lọc này.'),
-                              )
-                            : ListView.separated(
-                                itemCount: rows.length > 24 ? 24 : rows.length,
-                                separatorBuilder: (_, _) =>
-                                    const Divider(height: 1),
-                                itemBuilder: (context, index) {
-                                  final row = rows[index];
-                                  return ListTile(
-                                    leading: const Icon(
-                                      Icons.inventory_2_outlined,
-                                    ),
-                                    title: Text(
-                                      'Đơn ${row['tracking_code']} · ${row['driver_name']}',
-                                    ),
-                                    subtitle: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        Text(
-                                          goodsRecoveryCategories[row['category']] ??
-                                              '—',
-                                        ),
-                                        RecoveryStatusChip(row),
-                                      ],
-                                    ),
-                                    trailing: const Icon(
-                                      Icons.chevron_right_rounded,
-                                    ),
-                                    onTap: () => showGoodsRecovery(
-                                      context,
-                                      widget.repository,
-                                      row['order_id'] as String,
-                                    ),
-                                  );
-                                },
-                              ),
-                      ),
-                      if (_offset > 0 || rows.length > 24)
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.end,
-                          children: [
-                            IconButton(
-                              tooltip: 'Trang trước',
-                              icon: const Icon(Icons.chevron_left),
-                              onPressed: _offset == 0
-                                  ? null
-                                  : () {
-                                      _offset -= 24;
-                                      _refresh();
-                                    },
-                            ),
-                            Text('Trang ${_offset ~/ 24 + 1}'),
-                            IconButton(
-                              tooltip: 'Trang sau',
-                              icon: const Icon(Icons.chevron_right),
-                              onPressed: rows.length <= 24
-                                  ? null
-                                  : () {
-                                      _offset += 24;
-                                      _refresh();
-                                    },
-                            ),
-                          ],
-                        ),
-                    ],
-                  );
-                },
+              child: GoodsRecoveryQueue(
+                repository: repository,
+                filters: const [
+                  GoodsRecoveryQueueFilter.pendingApproval,
+                  GoodsRecoveryQueueFilter.pendingAppeals,
+                  GoodsRecoveryQueueFilter.appealsForAdmin,
+                  GoodsRecoveryQueueFilter.mine,
+                  GoodsRecoveryQueueFilter.all,
+                ],
+                initialFilter: showMine
+                    ? GoodsRecoveryQueueFilter.mine
+                    : GoodsRecoveryQueueFilter.pendingApproval,
               ),
             ),
           ],

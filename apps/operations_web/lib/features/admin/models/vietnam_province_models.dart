@@ -24,6 +24,8 @@ class VietnamProvinceStats {
     this.hourly = const [],
     this.categories = const [],
     this.vehicles = const [],
+    this.ticketPriorities = const [],
+    this.subZones = const [],
   });
 
   final VietnamProvinceGeo geo;
@@ -42,6 +44,8 @@ class VietnamProvinceStats {
   final List<AdminTwinHour> hourly;
   final List<AdminTwinKeyCount> categories;
   final List<AdminTwinKeyCount> vehicles;
+  final List<AdminTwinKeyCount> ticketPriorities;
+  final List<AdminTwinKeyCount> subZones;
 
   int get totalActivity => orderCount + driverCount + ticketCount;
   bool get hasAlert => lateOrders > 0 || overdueTickets > 0;
@@ -56,6 +60,67 @@ class VietnamProvinceStats {
     final terminal = deliveredOrders + cancelledOrders;
     if (terminal <= 0) return null;
     return (deliveredOrders * 100.0) / terminal;
+  }
+
+  double? get fleetReadyRatePct {
+    if (driverCount <= 0) return null;
+    return (readyDrivers * 100.0) / driverCount;
+  }
+
+  double? get ticketSlaRatePct {
+    if (ticketCount <= 0) return null;
+    final ok = math.max(0, ticketCount - overdueTickets);
+    return (ok * 100.0) / ticketCount;
+  }
+
+  List<AdminTwinKeyCount> get statusDistribution => [
+    if (deliveredOrders > 0)
+      AdminTwinKeyCount(key: 'delivered', count: deliveredOrders),
+    if (inProgressOrders > 0)
+      AdminTwinKeyCount(key: 'in_progress', count: inProgressOrders),
+    if (waitingOrders > 0)
+      AdminTwinKeyCount(key: 'waiting_pickup', count: waitingOrders),
+    if (cancelledOrders > 0)
+      AdminTwinKeyCount(key: 'cancelled_returned', count: cancelledOrders),
+  ];
+
+  List<AdminTwinAlert> scopedAlerts(List<AdminTwinAlert> all) {
+    final codes = {
+      for (final p in points)
+        if (p.code != null && p.code!.isNotEmpty) p.code!,
+    };
+    return [
+      for (final a in all)
+        if (!a.isAuto &&
+            ((a.lat != null &&
+                    a.lng != null &&
+                    VietnamProvinceSpatialIndex.findProvinceAt(
+                          a.lng!,
+                          a.lat!,
+                        )?.code ==
+                        geo.code) ||
+                (a.code != null && codes.contains(a.code))))
+          a,
+    ];
+  }
+
+  List<AdminTwinFeedItem> scopedFeed(List<AdminTwinFeedItem> all) {
+    final codes = {
+      for (final p in points)
+        if (p.code != null && p.code!.isNotEmpty) p.code!,
+    };
+    return [
+      for (final f in all)
+        if ((f.lat != null &&
+                f.lng != null &&
+                VietnamProvinceSpatialIndex.findProvinceAt(
+                      f.lng!,
+                      f.lat!,
+                    )?.code ==
+                    geo.code) ||
+            (f.code != null && codes.contains(f.code)))
+          f,
+    ];
   }
 
   List<AdminTwinPoint> pointsOf(AdminTwinPointKind? kind) => kind == null
@@ -171,9 +236,22 @@ class VietnamProvinceSpatialIndex {
       final hourlyTickets = List<int>.filled(24, 0);
       final categoryMap = <String, int>{};
       final vehicleMap = <String, int>{};
+      final priorityMap = <String, int>{};
+      final subZoneMap = <String, int>{};
+      final coreRadius =
+          math.min(geo.maxLng - geo.minLng, geo.maxLat - geo.minLat) * 0.18;
 
       for (final p in pts) {
         final vnHour = p.createdAt?.toUtc().add(const Duration(hours: 7)).hour;
+        final dLng = p.lng - geo.centerLng;
+        final dLat = p.lat - geo.centerLat;
+        final zoneKey = (dLng * dLng + dLat * dLat) <= coreRadius * coreRadius
+            ? 'Vùng lõi trung tâm'
+            : (dLat >= 0
+                  ? (dLng >= 0 ? 'Cụm Đông Bắc' : 'Cụm Tây Bắc')
+                  : (dLng >= 0 ? 'Cụm Đông Nam' : 'Cụm Tây Nam'));
+        subZoneMap[zoneKey] = (subZoneMap[zoneKey] ?? 0) + 1;
+
         switch (p.kind) {
           case AdminTwinPointKind.order:
             orders++;
@@ -201,19 +279,21 @@ class VietnamProvinceSpatialIndex {
             tickets++;
             if (p.flag) overdueTickets++;
             if (vnHour != null) hourlyTickets[vnHour]++;
+            final pri = p.priority ?? (p.flag ? 'high' : 'normal');
+            priorityMap[pri] = (priorityMap[pri] ?? 0) + 1;
         }
       }
 
-      final categories =
-          categoryMap.entries
+      List<AdminTwinKeyCount> sortedCounts(Map<String, int> m) =>
+          m.entries
               .map((e) => AdminTwinKeyCount(key: e.key, count: e.value))
               .toList()
             ..sort((a, b) => b.count.compareTo(a.count));
-      final vehicles =
-          vehicleMap.entries
-              .map((e) => AdminTwinKeyCount(key: e.key, count: e.value))
-              .toList()
-            ..sort((a, b) => b.count.compareTo(a.count));
+
+      final categories = sortedCounts(categoryMap);
+      final vehicles = sortedCounts(vehicleMap);
+      final priorities = sortedCounts(priorityMap);
+      final subZones = sortedCounts(subZoneMap);
 
       result[geo.code] = VietnamProvinceStats(
         geo: geo,
@@ -239,6 +319,8 @@ class VietnamProvinceSpatialIndex {
         ],
         categories: List.unmodifiable(categories),
         vehicles: List.unmodifiable(vehicles),
+        ticketPriorities: List.unmodifiable(priorities),
+        subZones: List.unmodifiable(subZones),
       );
     }
     return Map.unmodifiable(result);

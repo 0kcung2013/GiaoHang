@@ -145,6 +145,29 @@ BEGIN
     RAISE EXCEPTION 'Terminal order accepted a route response';
   EXCEPTION WHEN raise_exception THEN IF SQLERRM<>'ETA_CONTEXT_CHANGED' THEN RAISE; END IF; END;
 
+  -- A short Warehouse 1 forecast is valid once, with the standard deadline buffer.
+  v_order:=gen_random_uuid();
+  INSERT INTO public.orders(id,customer_id,status,pickup_address,pickup_lat,pickup_lng,
+    delivery_address,delivery_lat,delivery_lng,tracking_code)
+  VALUES(v_order,v_customer,'confirmed','Kho hàng 1',10.8909426410856,106.701318121305,
+    'Điểm giao mẫu',10.8867033446086,106.696797467404,'TEST-ETA-WH-'||v_order::text);
+  UPDATE public.orders SET driver_id=v_driver,status='assigned' WHERE id=v_order;
+  SELECT (delivery_eta->>'assigned_at')::timestamptz INTO v_anchor FROM public.orders WHERE id=v_order;
+  v_snapshot:=v_snapshot||jsonb_build_object('assigned_at',v_anchor,'computed_at',clock_timestamp(),
+    'initial_predicted_at',v_anchor+interval '9 minutes 30 seconds',
+    'predicted_at',v_anchor+interval '9 minutes 30 seconds','initial_total_minutes',9.5,
+    'remaining_minutes',9.5,'pickup_minutes',3,'pickup_duration_source','warehouse_demo_history');
+  BEGIN
+    PERFORM public.commit_order_delivery_eta(v_order,v_driver,'assigned',NULL,NULL,NULL,v_snapshot);
+    RAISE EXCEPTION 'Ordinary order accepted a forecast below 10 minutes';
+  EXCEPTION WHEN raise_exception THEN IF SQLERRM<>'INVALID_ETA_SNAPSHOT' THEN RAISE; END IF; END;
+  UPDATE public.orders SET traffic_demo_key='off_peak' WHERE id=v_order;
+  v_saved:=public.commit_order_delivery_eta(v_order,v_driver,'assigned',NULL,NULL,NULL,v_snapshot);
+  IF v_saved IS DISTINCT FROM v_snapshot OR
+    (SELECT estimated_delivery_at FROM public.orders WHERE id=v_order)
+      IS DISTINCT FROM v_anchor+interval '34 minutes 30 seconds'
+    THEN RAISE EXCEPTION 'Short warehouse ETA or deadline was not committed'; END IF;
+
   IF has_function_privilege('authenticated',
     'public.commit_order_delivery_eta(uuid,uuid,text,timestamptz,timestamptz,timestamptz,jsonb)','EXECUTE')
     OR has_function_privilege('anon','public.mark_driver_eta_departure(uuid)','EXECUTE')

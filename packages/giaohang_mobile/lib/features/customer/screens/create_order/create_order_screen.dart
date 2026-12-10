@@ -320,7 +320,8 @@ class _CreateOrderScreenState extends ConsumerState<CreateOrderScreen> {
     final lng = result.position.longitude;
 
     setState(() {
-      _forecastAt = _trafficDemoScenario?.forecastAt ?? DateTime.now();
+      _trafficDemoScenario = null;
+      _forecastAt = DateTime.now();
       _quote = null;
       if (isPickup) {
         _pickupSelection = result;
@@ -337,18 +338,15 @@ class _CreateOrderScreenState extends ConsumerState<CreateOrderScreen> {
   }
 
   void _selectTrafficDemoTime(TrafficDemoScenario scenario) {
+    _applySampleRoute(scenario);
+  }
+
+  void _applySampleRoute([TrafficDemoScenario? selected]) {
+    final scenario =
+        selected ?? _trafficDemoScenario ?? TrafficDemoScenario.warehouse1;
     setState(() {
       _trafficDemoScenario = scenario;
       _forecastAt = scenario.forecastAt;
-      _quote = null;
-    });
-  }
-
-  void _applySampleRoute() {
-    const scenario = TrafficDemoScenario.hcmHistoricCongestion;
-    setState(() {
-      _trafficDemoScenario ??= scenario;
-      _forecastAt = _trafficDemoScenario!.forecastAt;
       _quote = null;
       _pickupLat = scenario.pickup.latitude;
       _pickupLng = scenario.pickup.longitude;
@@ -823,6 +821,7 @@ class _CreateOrderScreenState extends ConsumerState<CreateOrderScreen> {
                   pickupAddress: _pickupAddressController.text,
                   deliveryAddress: _deliveryAddressController.text,
                   isTrafficDemo: _trafficDemoScenario != null,
+                  demoPickupMinutes: _trafficDemoScenario?.pickupMinutes,
                 ),
                 _ => CreateOrderBody(
                   formKey: _formKey,

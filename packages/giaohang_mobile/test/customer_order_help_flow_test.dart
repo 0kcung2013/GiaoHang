@@ -2,14 +2,84 @@ import 'package:giaohang_mobile/core/models/order_model.dart';
 import 'package:giaohang_mobile/features/notifications/widgets/in_app_notification_host.dart';
 import 'package:giaohang_mobile/features/order_help/data/customer_support_ticket_repository.dart';
 import 'package:giaohang_mobile/features/order_help/widgets/customer_order_help_flow.dart';
+import 'package:giaohang_mobile/features/order_help/widgets/customer_order_help_section.dart';
+import 'package:giaohang_mobile/features/order_help/widgets/support_chat/support_chat_sheet.dart';
 import 'package:giaohang_mobile/features/risk_reports/data/participant_risk_report_query_repository.dart';
 import 'package:giaohang_mobile/features/risk_reports/data/risk_report_repository.dart';
 import 'package:giaohang_mobile/features/risk_reports/models/participant_risk_report_summary.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:giaohang_domain/giaohang_domain.dart';
 
 void main() {
+  testWidgets('missing delivery opens one high-priority case for the order', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(320, 568);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final support = _FakeSupportRepository();
+    final order = _order.copyWith(
+      status: 'delivered',
+      actualDeliveredAt: DateTime.now().subtract(const Duration(days: 1)),
+    );
+    await tester.pumpWidget(
+      ProviderScope(
+        child: MaterialApp(
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(
+              context,
+            ).copyWith(textScaler: const TextScaler.linear(1.6)),
+            child: child!,
+          ),
+          home: Scaffold(
+            body: SingleChildScrollView(
+              child: CustomerOrderHelpSection(
+                order: order,
+                compact: true,
+                riskRepository: _FakeRiskQueryRepository(),
+                supportRepository: support,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final action = find.byKey(const Key('report-recipient-did-not-receive'));
+    await tester.tap(action);
+    await tester.pumpAndSettle();
+    expect(find.byType(SupportChatSheet), findsOneWidget);
+    expect(support.created, isEmpty);
+    await tester.enterText(
+      find.byKey(const Key('support-chat-composer')),
+      'Người nhận đã kiểm tra tại cửa và vẫn chưa thấy hàng.',
+    );
+    await tester.tap(find.byKey(const Key('send-support-chat-message')));
+    await tester.pumpAndSettle();
+
+    final draft = support.created.single;
+    expect(draft.subject, SupportIssue.recipientDidNotReceive.subject);
+    expect(draft.orderId, order.id);
+    expect(draft.requesterId, order.customerId);
+    expect(draft.priority, SupportTicketPriority.high);
+    await tester.tap(find.byTooltip('Đóng cuộc trò chuyện'));
+    await tester.pumpAndSettle();
+    await tester.tap(action);
+    await tester.pumpAndSettle();
+    expect(
+      tester
+          .widget<SupportChatSheet>(find.byType(SupportChatSheet))
+          .initialTicket
+          ?.id,
+      'ticket-123',
+    );
+    expect(support.created, hasLength(1));
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('routes a delivery delay to customer support', (tester) async {
     final support = _FakeSupportRepository();
     final riskQuery = _FakeRiskQueryRepository();
@@ -152,11 +222,12 @@ Future<void> _pump(
 
 class _FakeSupportRepository implements ParticipantSupportTicketRepository {
   final created = <SupportTicketDraft>[];
+  final _tickets = <SupportTicket>[];
 
   @override
   Future<SupportTicket> create(SupportTicketDraft draft) async {
     created.add(draft);
-    return SupportTicket(
+    final ticket = SupportTicket(
       id: 'ticket-123',
       requesterId: draft.requesterId,
       requesterRole: 'customer',
@@ -168,10 +239,13 @@ class _FakeSupportRepository implements ParticipantSupportTicketRepository {
       createdAt: DateTime(2026),
       updatedAt: DateTime(2026),
     );
+    _tickets.add(ticket);
+    return ticket;
   }
 
   @override
-  Future<List<SupportTicket>> fetchForOrder(String orderId) async => const [];
+  Future<List<SupportTicket>> fetchForOrder(String orderId) async =>
+      _tickets.where((ticket) => ticket.orderId == orderId).toList();
 
   @override
   Stream<List<SupportTicket>> watchForOrder(String orderId) =>

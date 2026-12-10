@@ -193,16 +193,16 @@ class _OrderDetailSheetState extends ConsumerState<OrderDetailSheet> {
                     const SizedBox(height: AppSpacing.md),
                     OrderTrackingAction(onPressed: _openTracking),
                   ],
-                  if (delivered) ...[
-                    const SizedBox(height: AppSpacing.md),
-                    OrderReviewSection(order: order),
-                  ],
                   const SizedBox(height: AppSpacing.md),
                   OrderRiskReportSection(
                     order: order,
                     supportRepository: widget.supportRepository,
                     riskRepository: widget.riskRepository,
                   ),
+                  if (delivered) ...[
+                    const SizedBox(height: AppSpacing.md),
+                    OrderReviewSection(order: order),
+                  ],
                   if (const {
                     'picking_up',
                     'delivering',

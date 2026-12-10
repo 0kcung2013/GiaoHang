@@ -2,47 +2,60 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:giaohang_design/giaohang_design.dart';
 
-/// Hệ design tokens giao diện tối (Dark HUD) cho tab Công việc,
-/// đồng bộ hoàn toàn với tab Hàng đợi sự cố.
+/// Hệ design tokens giao diện sáng sạch (Light Operations Workspace) cho CSKH Công việc & Sự cố.
 abstract final class SupportWorkColors {
-  // === Nền & Panel ===
-  static const bgPage = Color(0xFF050F1F);
-  static const gridLine = Color(0x0922D3EE); // rgba(34,211,238,.035)
-  static const panel = Color(0xFF08182E);
-  static const panelElevated = Color(0xFF0D2240);
-  static const modalOverlay = Color(0xC7020812); // rgba(2,8,18,.78)
+  // === Nền & Panel (Canvas xám mát + Thẻ trắng sắc nét) ===
+  static const bgPage = Color(0xFFF6F8FB);
+  static const gridLine = Color(0x00000000);
+  static const panel = Color(0xFFFFFFFF);
+  static const panelElevated = Color(0xFFF1F5F9);
+  static const selectedRow = Color(0xFFF0F9FF);
+  static const modalOverlay = Color(0x730F172A);
 
-  // === Viền ===
-  static const border = Color(0xFF143355);
-  static const borderStrong = Color(0xFF1D4A73);
+  // === Đổ bóng siêu nhẹ tạo phân tầng thẻ trên nền sáng ===
+  static const cardShadow = <BoxShadow>[
+    BoxShadow(
+      color: Color(0x0A0F172A),
+      blurRadius: 8,
+      offset: Offset(0, 2),
+    ),
+  ];
 
-  // === Chữ ===
-  static const text = Color(0xFFE8F1FB);
-  static const textSecondary = Color(0xFF8AA3BD);
-  static const textMuted = Color(0xFF5D7794);
-  static const textOnCyan = Color(0xFF03202B);
+  // === Viền mảnh sạch ===
+  static const border = Color(0xFFE2E8F0);
+  static const borderStrong = Color(0xFFCBD5E1);
 
-  // === Màu nhấn (Cyan) ===
-  static const cyan = Color(0xFF22D3EE);
-  static const cyanSoft = Color(0x1F22D3EE); // rgba(34,211,238,.12)
-  static const cyanBorder = Color(0x7322D3EE); // rgba(34,211,238,.45)
-  static const cyanGlow = Color(0x3322D3EE);
+  // === Chữ độ tương phản cao trên nền sáng ===
+  static const text = Color(0xFF0F172A);
+  static const textSecondary = Color(0xFF475569);
+  static const textMuted = Color(0xFF64748B);
+  static const textOnCyan = Color(0xFFFFFFFF);
 
-  // === Ngữ nghĩa (Thành công / Đang chờ / Lỗi) ===
-  static const success = Color(0xFF34D399);
-  static const successSoft = Color(0x1F34D399);
-  static const successBorder = Color(0x7334D399);
+  // === Màu nhấn chính (Ocean Blue chuyên nghiệp, dễ đọc trên nền trắng) ===
+  static const cyan = Color(0xFF0284C7);
+  static const cyanSoft = Color(0xFFE0F2FE);
+  static const cyanBorder = Color(0xFF7DD3FC);
+  static const cyanGlow = Color(0x1A0284C7);
 
-  static const warning = Color(0xFFFBBF24);
-  static const warningSoft = Color(0x1FFBBF24);
-  static const warningBorder = Color(0x73FBBF24);
+  // === Bong bóng chat của CSKH (xanh chủ đạo chữ trắng sắc nét) ===
+  static const ownBubble = Color(0xFF0284C7);
+  static const ownBubbleBorder = Color(0xFF0284C7);
 
-  static const error = Color(0xFFF87171);
-  static const errorSoft = Color(0x1FF87171);
-  static const errorBorder = Color(0x73F87171);
+  // === Ngữ nghĩa (Thành công / Đang chờ / Lỗi — tối ưu nền sáng) ===
+  static const success = Color(0xFF059669);
+  static const successSoft = Color(0xFFDCFCE7);
+  static const successBorder = Color(0xFF86EFAC);
 
-  static const neutralSoft = Color(0x1F8AA3BD);
-  static const neutralBorder = Color(0x478AA3BD);
+  static const warning = Color(0xFFB45309);
+  static const warningSoft = Color(0xFFFEF3C7);
+  static const warningBorder = Color(0xFFFCD34D);
+
+  static const error = Color(0xFFDC2626);
+  static const errorSoft = Color(0xFFFEE2E2);
+  static const errorBorder = Color(0xFFFCA5A5);
+
+  static const neutralSoft = Color(0xFFF1F5F9);
+  static const neutralBorder = Color(0xFFCBD5E1);
 }
 
 /// Kiểu chữ chuẩn hóa cho tab Công việc: Be Vietnam Pro + JetBrains Mono.
@@ -93,11 +106,11 @@ abstract final class SupportWorkText {
   );
 }
 
-/// Bo góc thống nhất theo spec.
+/// Bo góc thống nhất hiện đại, dịu mắt.
 abstract final class SupportWorkRadius {
-  static const control = 6.0;
-  static const modal = 8.0;
-  static const bubble = 12.0;
+  static const control = 8.0;
+  static const modal = 12.0;
+  static const bubble = 14.0;
   static const pill = 999.0;
 
   static const controlBorder = BorderRadius.all(Radius.circular(control));
@@ -120,15 +133,20 @@ WidgetStateProperty<BorderSide?> supportWorkFocusSide(
   return BorderSide(color: defaultColor, width: width);
 });
 
+/// Kiểm tra widget có đang nằm trong workspace CSKH dùng bảng màu SupportWorkColors không.
+bool isSupportWorkSurface(BuildContext context) =>
+    Theme.of(context).colorScheme.primary == SupportWorkColors.cyan ||
+    Theme.of(context).brightness == Brightness.dark;
+
 /// Thời lượng chuyển động tôn trọng `prefers-reduced-motion`.
 Duration supportWorkMotion(BuildContext context, [int ms = 150]) =>
     MediaQuery.disableAnimationsOf(context)
     ? Duration.zero
     : Duration(milliseconds: ms);
 
-/// Theme tối đồng nhất cho toàn bộ tab Công việc và các popup mở từ đó.
+/// Theme sáng đồng nhất cho CSKH Công việc, Sự cố và các popup mở từ đó.
 ThemeData supportWorkThemeData(ThemeData base) {
-  final scheme = ColorScheme.dark(
+  final scheme = ColorScheme.light(
     primary: SupportWorkColors.cyan,
     onPrimary: SupportWorkColors.textOnCyan,
     secondary: SupportWorkColors.cyan,
@@ -136,16 +154,16 @@ ThemeData supportWorkThemeData(ThemeData base) {
     surface: SupportWorkColors.panel,
     onSurface: SupportWorkColors.text,
     onSurfaceVariant: SupportWorkColors.textSecondary,
-    surfaceContainerLowest: SupportWorkColors.bgPage,
-    surfaceContainer: SupportWorkColors.panel,
+    surfaceContainerLowest: SupportWorkColors.panel,
+    surfaceContainer: SupportWorkColors.bgPage,
     surfaceContainerHigh: SupportWorkColors.panelElevated,
     outline: SupportWorkColors.border,
     outlineVariant: SupportWorkColors.borderStrong,
     error: SupportWorkColors.error,
-    onError: SupportWorkColors.bgPage,
+    onError: SupportWorkColors.textOnCyan,
   );
   return base.copyWith(
-    brightness: Brightness.dark,
+    brightness: Brightness.light,
     colorScheme: scheme,
     scaffoldBackgroundColor: SupportWorkColors.bgPage,
     canvasColor: SupportWorkColors.panel,
@@ -159,10 +177,13 @@ ThemeData supportWorkThemeData(ThemeData base) {
       bodyColor: SupportWorkColors.text,
       displayColor: SupportWorkColors.text,
     ),
-    iconTheme: const IconThemeData(color: SupportWorkColors.cyan, size: 18),
+    iconTheme: const IconThemeData(
+      color: SupportWorkColors.textSecondary,
+      size: 18,
+    ),
     textSelectionTheme: const TextSelectionThemeData(
       cursorColor: SupportWorkColors.cyan,
-      selectionColor: Color(0x4022D3EE),
+      selectionColor: Color(0x330284C7),
       selectionHandleColor: SupportWorkColors.cyan,
     ),
     inputDecorationTheme: InputDecorationTheme(
@@ -201,10 +222,10 @@ ThemeData supportWorkThemeData(ThemeData base) {
       style: ButtonStyle(
         backgroundColor: WidgetStateProperty.resolveWith((states) {
           if (states.contains(WidgetState.disabled)) {
-            return SupportWorkColors.cyan.withValues(alpha: 0.35);
+            return SupportWorkColors.cyan.withValues(alpha: 0.4);
           }
           if (states.contains(WidgetState.hovered)) {
-            return const Color(0xFF38DDF5);
+            return const Color(0xFF0369A1);
           }
           return SupportWorkColors.cyan;
         }),
@@ -300,7 +321,7 @@ ThemeData supportWorkThemeData(ThemeData base) {
       color: SupportWorkColors.panel,
       surfaceTintColor: Colors.transparent,
       elevation: 4,
-      shadowColor: const Color(0x66020812),
+      shadowColor: const Color(0x1F0F172A),
       shape: const RoundedRectangleBorder(
         borderRadius: SupportWorkRadius.controlBorder,
         side: BorderSide(color: SupportWorkColors.borderStrong),
@@ -319,48 +340,25 @@ ThemeData supportWorkThemeData(ThemeData base) {
   );
 }
 
-/// Nền trang #050F1F kèm lưới mờ 32px màu rgba(34,211,238,.035).
+/// Nền trang tối phẳng sạch, không lưới gây nhiễu thị giác.
 class SupportWorkBackdrop extends StatelessWidget {
   const SupportWorkBackdrop({required this.child, super.key});
 
   final Widget child;
 
   @override
-  Widget build(BuildContext context) => ColoredBox(
-    color: SupportWorkColors.bgPage,
-    child: CustomPaint(painter: const _WorkGridPainter(), child: child),
-  );
+  Widget build(BuildContext context) =>
+      ColoredBox(color: SupportWorkColors.bgPage, child: child);
 }
 
-class _WorkGridPainter extends CustomPainter {
-  const _WorkGridPainter();
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()
-      ..color = SupportWorkColors.gridLine
-      ..strokeWidth = 1;
-    const step = 32.0;
-    for (var x = step; x < size.width; x += step) {
-      canvas.drawLine(Offset(x, 0), Offset(x, size.height), paint);
-    }
-    for (var y = step; y < size.height; y += step) {
-      canvas.drawLine(Offset(0, y), Offset(size.width, y), paint);
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant _WorkGridPainter oldDelegate) => false;
-}
-
-/// Panel nền #08182E, viền 1px #143355, bo 6px, 2 góc khung cyan 2px kích thước 12px.
+/// Panel tối phẳng, viền mảnh; mặc định tắt góc khung HUD để giảm nhiễu.
 class SupportWorkPanel extends StatelessWidget {
   const SupportWorkPanel({
     required this.child,
     this.padding = EdgeInsets.zero,
     this.borderColor = SupportWorkColors.border,
     this.radius = SupportWorkRadius.control,
-    this.showCorners = true,
+    this.showCorners = false,
     super.key,
   });
 
@@ -468,7 +466,7 @@ class SupportWorkTag extends StatelessWidget {
           ),
           const SizedBox(width: 5),
         ] else if (icon != null) ...[
-          Icon(icon, size: 12, color: foreground),
+          Icon(icon, size: 12.5, color: foreground),
           const SizedBox(width: 4),
         ],
         Flexible(
@@ -478,13 +476,13 @@ class SupportWorkTag extends StatelessWidget {
             overflow: TextOverflow.ellipsis,
             style: mono
                 ? SupportWorkText.mono(
-                    fontSize: 11.5,
+                    fontSize: 12,
                     fontWeight: FontWeight.w600,
                     color: foreground,
                     height: 1.2,
                   )
                 : SupportWorkText.sans(
-                    fontSize: 11,
+                    fontSize: 11.5,
                     fontWeight: FontWeight.w600,
                     color: foreground,
                     height: 1.2,
@@ -496,7 +494,7 @@ class SupportWorkTag extends StatelessWidget {
   );
 }
 
-/// Ô icon vuông 32px nền cyan mờ + viền cyan — tất cả icon dùng một tông cyan.
+/// Ô icon gọn trung tính, không lạm dụng khung cyan chói.
 class SupportWorkIconBadge extends StatelessWidget {
   const SupportWorkIconBadge({
     required this.icon,
@@ -517,11 +515,11 @@ class SupportWorkIconBadge extends StatelessWidget {
     height: size,
     alignment: Alignment.center,
     decoration: BoxDecoration(
-      color: SupportWorkColors.cyanSoft,
+      color: SupportWorkColors.panelElevated,
       borderRadius: BorderRadius.circular(radius),
-      border: Border.all(color: SupportWorkColors.cyanBorder),
+      border: Border.all(color: SupportWorkColors.border),
     ),
-    child: Icon(icon, size: iconSize, color: SupportWorkColors.cyan),
+    child: Icon(icon, size: iconSize, color: SupportWorkColors.textSecondary),
   );
 }
 

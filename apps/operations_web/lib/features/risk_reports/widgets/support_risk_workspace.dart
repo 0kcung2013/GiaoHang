@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:giaohang_design/giaohang_design.dart';
 
-import '../../support_reviews/twin/review_hud_theme.dart';
+import '../../support/widgets/support_work_theme.dart';
 import '../constants/risk_report_strings.dart';
 
 class SupportRiskWorkspace extends StatefulWidget {
@@ -18,6 +18,7 @@ class SupportRiskWorkspace extends StatefulWidget {
     this.verification,
     this.messageEvidence,
     this.resolution,
+    this.workbenchLayout = false,
     super.key,
   });
 
@@ -33,6 +34,7 @@ class SupportRiskWorkspace extends StatefulWidget {
   final Widget? resolution;
   final bool preferOperation;
   final bool preferConversation;
+  final bool workbenchLayout;
 
   @override
   State<SupportRiskWorkspace> createState() => _SupportRiskWorkspaceState();
@@ -43,7 +45,7 @@ class _SupportRiskWorkspaceState extends State<SupportRiskWorkspace> {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final isDark = isSupportWorkSurface(context);
     final operation = widget.operation;
     final conversation = widget.conversation == null
         ? null
@@ -51,7 +53,8 @@ class _SupportRiskWorkspaceState extends State<SupportRiskWorkspace> {
 
     return LayoutBuilder(
       builder: (context, constraints) {
-        final useDesktopSplit = isDark && constraints.maxWidth >= 820;
+        final useDesktopSplit =
+            (widget.workbenchLayout || isDark) && constraints.maxWidth >= 820;
         if (useDesktopSplit) {
           return _buildDesktopHudWorkspace(
             maxWidth: constraints.maxWidth,
@@ -72,23 +75,21 @@ class _SupportRiskWorkspaceState extends State<SupportRiskWorkspace> {
     required Widget? operation,
     required Widget? conversation,
   }) {
-    final sideWidth = (maxWidth * 0.37).clamp(320.0, 420.0);
+    final sideWidth = (maxWidth * 0.34).clamp(300.0, 380.0);
     final hasOrderSideData =
         widget.contactHub != null || widget.verification != null;
 
     final primaryColumn = Column(
       key: const Key('risk-workspace-primary-column'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
-      spacing: AppSpacing.md,
+      spacing: 12,
       children: [
         widget.summary,
         ?widget.resolution,
         ?operation,
         if (conversation != null)
-          _HudSectionCard(
+          KeyedSubtree(
             key: const Key('risk-conversation-section'),
-            title: RiskReportStrings.conversationTab,
-            icon: Icons.forum_outlined,
             child: conversation,
           ),
         if (widget.evidence != null)
@@ -104,7 +105,7 @@ class _SupportRiskWorkspaceState extends State<SupportRiskWorkspace> {
             key: const Key('risk-order-details-section'),
             title: RiskReportStrings.orderAndContacts,
             icon: Icons.inventory_2_outlined,
-            initiallyExpanded: true,
+            initiallyExpanded: false,
             child: widget.orderDetails,
           ),
       ],
@@ -113,23 +114,30 @@ class _SupportRiskWorkspaceState extends State<SupportRiskWorkspace> {
     final sideColumn = Column(
       key: const Key('risk-workspace-side-column'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
-      spacing: AppSpacing.md,
+      spacing: 12,
       children: [
         ?widget.contactHub,
-        ?widget.verification,
+        if (widget.verification != null)
+          SupportRiskDetailsSection(
+            key: const Key('risk-verification-section'),
+            title: RiskReportStrings.callVerification,
+            icon: Icons.phone_in_talk_outlined,
+            initiallyExpanded: false,
+            child: widget.verification!,
+          ),
         if (hasOrderSideData)
           SupportRiskDetailsSection(
             key: const Key('risk-order-details-section'),
             title: RiskReportStrings.orderAndContacts,
             icon: Icons.inventory_2_outlined,
-            initiallyExpanded: true,
+            initiallyExpanded: false,
             child: widget.orderDetails,
           ),
         SupportRiskDetailsSection(
           key: const Key('risk-history-section'),
           title: RiskReportStrings.handlingHistory,
           icon: Icons.history_rounded,
-          initiallyExpanded: true,
+          initiallyExpanded: false,
           child: widget.history,
         ),
       ],
@@ -138,13 +146,13 @@ class _SupportRiskWorkspaceState extends State<SupportRiskWorkspace> {
     return Align(
       alignment: Alignment.topCenter,
       child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 1440),
+        constraints: const BoxConstraints(maxWidth: 1320),
         child: Row(
           key: const Key('risk-desktop-split-layout'),
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Expanded(child: primaryColumn),
-            const SizedBox(width: AppSpacing.lg),
+            const SizedBox(width: 14),
             SizedBox(width: sideWidth, child: sideColumn),
           ],
         ),
@@ -218,42 +226,39 @@ class _HudSectionCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
     decoration: BoxDecoration(
-      color: ReviewHudColors.surface,
-      borderRadius: AppRadius.lg,
-      border: Border.all(color: ReviewHudColors.border),
+      color: SupportWorkColors.panel,
+      borderRadius: SupportWorkRadius.modalBorder,
+      border: Border.all(color: SupportWorkColors.border),
+      boxShadow: SupportWorkColors.cardShadow,
     ),
     clipBehavior: Clip.antiAlias,
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Container(
-          padding: const EdgeInsets.symmetric(
-            horizontal: AppSpacing.lg,
-            vertical: AppSpacing.md,
-          ),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
           decoration: const BoxDecoration(
-            color: ReviewHudColors.surfaceStrong,
-            border: Border(
-              bottom: BorderSide(color: ReviewHudColors.borderSubtle),
-            ),
+            color: SupportWorkColors.panel,
+            border: Border(bottom: BorderSide(color: SupportWorkColors.border)),
           ),
           child: Row(
             children: [
-              Icon(icon, size: 17, color: ReviewHudColors.cyan),
-              const SizedBox(width: AppSpacing.sm),
+              Icon(icon, size: 16, color: SupportWorkColors.textSecondary),
+              const SizedBox(width: 8),
               Expanded(
                 child: Text(
                   title,
-                  style: AppTextStyles.labelMedium.copyWith(
-                    color: ReviewHudColors.cyan,
+                  style: SupportWorkText.sans(
+                    fontSize: 13.5,
                     fontWeight: FontWeight.w700,
+                    color: SupportWorkColors.text,
                   ),
                 ),
               ),
             ],
           ),
         ),
-        Padding(padding: const EdgeInsets.all(AppSpacing.lg), child: child),
+        Padding(padding: const EdgeInsets.all(14), child: child),
       ],
     ),
   );
@@ -285,14 +290,15 @@ class _SupportRiskDetailsSectionState extends State<SupportRiskDetailsSection> {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final isDark = isSupportWorkSurface(context);
     return Container(
       decoration: BoxDecoration(
-        color: isDark ? ReviewHudColors.surface : AppColors.bgCard,
-        borderRadius: AppRadius.lg,
+        color: isDark ? SupportWorkColors.panel : AppColors.bgCard,
+        borderRadius: isDark ? SupportWorkRadius.modalBorder : AppRadius.lg,
         border: Border.all(
-          color: isDark ? ReviewHudColors.border : AppColors.border,
+          color: isDark ? SupportWorkColors.border : AppColors.border,
         ),
+        boxShadow: isDark ? SupportWorkColors.cardShadow : null,
       ),
       clipBehavior: Clip.antiAlias,
       // The expansion state and nested scrollables must not inherit the
@@ -304,21 +310,29 @@ class _SupportRiskDetailsSectionState extends State<SupportRiskDetailsSection> {
           maintainState: widget.maintainState,
           shape: const Border(),
           collapsedShape: const Border(),
-          iconColor: isDark ? ReviewHudColors.cyan : AppColors.accent,
+          iconColor: isDark ? SupportWorkColors.textSecondary : AppColors.accent,
           collapsedIconColor: isDark
-              ? ReviewHudColors.textSecondary
+              ? SupportWorkColors.textMuted
               : AppColors.textSecondary,
           leading: Icon(
             widget.icon,
-            color: isDark ? ReviewHudColors.cyan : AppColors.textSecondary,
+            size: 18,
+            color: isDark
+                ? SupportWorkColors.textSecondary
+                : AppColors.textSecondary,
           ),
           title: Text(
             widget.title,
-            style: AppTextStyles.labelMedium.copyWith(
-              color: isDark ? ReviewHudColors.text : null,
-            ),
+            style: isDark
+                ? SupportWorkText.sans(
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w700,
+                    color: SupportWorkColors.text,
+                  )
+                : AppTextStyles.labelMedium,
           ),
-          childrenPadding: const EdgeInsets.all(AppSpacing.lg),
+          tilePadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
+          childrenPadding: const EdgeInsets.fromLTRB(14, 0, 14, 14),
           children: [widget.child],
         ),
       ),

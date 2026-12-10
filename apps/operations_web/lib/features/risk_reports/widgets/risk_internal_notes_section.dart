@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:giaohang_design/giaohang_design.dart';
 
+import '../../support/widgets/support_work_theme.dart';
 import '../models/risk_report.dart';
 import 'risk_note_history.dart';
 
@@ -49,39 +50,46 @@ class _RiskInternalNotesSectionState extends State<RiskInternalNotesSection> {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = isSupportWorkSurface(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Material(
-          color: AppColors.bgLight,
+          color: isDark ? SupportWorkColors.bgPage : AppColors.bgLight,
           borderRadius: AppRadius.md,
           child: InkWell(
             onTap: () => setState(() => _expanded = !_expanded),
             mouseCursor: SystemMouseCursors.click,
             borderRadius: AppRadius.md,
             child: Container(
-              constraints: const BoxConstraints(minHeight: 52),
+              constraints: const BoxConstraints(minHeight: 48),
               padding: const EdgeInsets.symmetric(
                 horizontal: AppSpacing.md,
                 vertical: AppSpacing.sm,
               ),
               decoration: BoxDecoration(
                 borderRadius: AppRadius.md,
-                border: Border.all(color: AppColors.border),
+                border: Border.all(
+                  color: isDark ? SupportWorkColors.border : AppColors.border,
+                ),
               ),
               child: Row(
                 children: [
-                  const Icon(
+                  Icon(
                     Icons.sticky_note_2_outlined,
-                    size: 20,
-                    color: AppColors.textSecondary,
+                    size: 19,
+                    color: isDark
+                        ? SupportWorkColors.textSecondary
+                        : AppColors.textSecondary,
                   ),
                   const SizedBox(width: AppSpacing.sm),
                   Expanded(
                     child: Text(
                       'Ghi chú nội bộ',
                       style: AppTextStyles.labelMedium.copyWith(
-                        color: AppColors.textPrimary,
+                        color: isDark
+                            ? SupportWorkColors.text
+                            : AppColors.textPrimary,
                       ),
                     ),
                   ),
@@ -92,23 +100,29 @@ class _RiskInternalNotesSectionState extends State<RiskInternalNotesSection> {
                         horizontal: AppSpacing.sm,
                         vertical: AppSpacing.xs,
                       ),
-                      decoration: const BoxDecoration(
-                        color: AppColors.bgCard,
+                      decoration: BoxDecoration(
+                        color: isDark
+                            ? SupportWorkColors.panelElevated
+                            : AppColors.bgCard,
                         borderRadius: AppRadius.full,
                       ),
                       child: Text(
                         '${widget.notes.length}',
                         style: AppTextStyles.labelSmall.copyWith(
-                          color: AppColors.textSecondary,
+                          color: isDark
+                              ? SupportWorkColors.textSecondary
+                              : AppColors.textSecondary,
                         ),
                       ),
                     ),
                   AnimatedRotation(
                     turns: _expanded ? 0.5 : 0,
                     duration: AppDuration.fast,
-                    child: const Icon(
+                    child: Icon(
                       Icons.expand_more_rounded,
-                      color: AppColors.textMuted,
+                      color: isDark
+                          ? SupportWorkColors.textMuted
+                          : AppColors.textMuted,
                     ),
                   ),
                 ],
@@ -128,23 +142,43 @@ class _RiskInternalNotesSectionState extends State<RiskInternalNotesSection> {
                   controller: _controller,
                   minLines: 1,
                   maxLines: 3,
+                  style: AppTextStyles.bodyMedium.copyWith(
+                    color: isDark ? SupportWorkColors.text : null,
+                  ),
                   decoration: InputDecoration(
                     hintText: 'Thông tin chỉ CSKH và Admin nhìn thấy',
+                    hintStyle: isDark
+                        ? AppTextStyles.bodySmall.copyWith(
+                            color: SupportWorkColors.textMuted,
+                          )
+                        : null,
                     errorText: _error,
                     filled: true,
-                    fillColor: AppColors.bgLight,
-                    border: const OutlineInputBorder(
-                      borderRadius: AppRadius.md,
-                      borderSide: BorderSide(color: AppColors.border),
-                    ),
-                    enabledBorder: const OutlineInputBorder(
-                      borderRadius: AppRadius.md,
-                      borderSide: BorderSide(color: AppColors.border),
-                    ),
-                    focusedBorder: const OutlineInputBorder(
+                    fillColor: isDark
+                        ? SupportWorkColors.bgPage
+                        : AppColors.bgLight,
+                    border: OutlineInputBorder(
                       borderRadius: AppRadius.md,
                       borderSide: BorderSide(
-                        color: AppColors.borderFocus,
+                        color: isDark
+                            ? SupportWorkColors.border
+                            : AppColors.border,
+                      ),
+                    ),
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: AppRadius.md,
+                      borderSide: BorderSide(
+                        color: isDark
+                            ? SupportWorkColors.border
+                            : AppColors.border,
+                      ),
+                    ),
+                    focusedBorder: OutlineInputBorder(
+                      borderRadius: AppRadius.md,
+                      borderSide: BorderSide(
+                        color: isDark
+                            ? SupportWorkColors.cyan
+                            : AppColors.borderFocus,
                         width: 1.5,
                       ),
                     ),
@@ -153,14 +187,25 @@ class _RiskInternalNotesSectionState extends State<RiskInternalNotesSection> {
                 final save = OutlinedButton.icon(
                   onPressed: _saving ? null : _save,
                   style: OutlinedButton.styleFrom(
-                    minimumSize: const Size(0, 48),
-                    foregroundColor: AppColors.accent,
-                    side: const BorderSide(color: AppColors.border),
-                    shape: const RoundedRectangleBorder(
-                      borderRadius: AppRadius.md,
+                    minimumSize: Size(0, isDark ? 44 : 48),
+                    foregroundColor: isDark
+                        ? SupportWorkColors.text
+                        : AppColors.accent,
+                    backgroundColor: isDark
+                        ? SupportWorkColors.panelElevated
+                        : null,
+                    side: BorderSide(
+                      color: isDark
+                          ? SupportWorkColors.borderStrong
+                          : AppColors.border,
+                    ),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: isDark
+                          ? SupportWorkRadius.controlBorder
+                          : AppRadius.md,
                     ),
                   ),
-                  icon: const Icon(Icons.note_add_outlined, size: 19),
+                  icon: const Icon(Icons.note_add_outlined, size: 18),
                   label: Text(_saving ? 'Đang lưu...' : 'Lưu ghi chú'),
                 );
                 if (constraints.maxWidth < 560) {

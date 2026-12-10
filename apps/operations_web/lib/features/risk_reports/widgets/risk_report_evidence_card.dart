@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:giaohang_design/giaohang_design.dart';
 
-import '../../support_reviews/twin/review_hud_theme.dart';
+import '../../support/widgets/support_work_theme.dart';
 import '../constants/risk_journey_strings.dart';
 import '../constants/risk_report_strings.dart';
 import '../data/risk_report_repository.dart';
@@ -17,161 +17,154 @@ class RiskReportSummary extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final isDark = isSupportWorkSurface(context);
     final intent = _extractIntentTag(report);
-    final borderColor = isDark ? ReviewHudColors.border : AppColors.border;
-    final dividerColor = isDark
-        ? ReviewHudColors.borderSubtle
-        : AppColors.border;
+    final borderColor = isDark ? SupportWorkColors.border : AppColors.border;
+    final dividerColor = isDark ? SupportWorkColors.border : AppColors.border;
 
     return Container(
       key: const Key('risk-summary-card'),
+      padding: EdgeInsets.all(isDark ? 14 : AppSpacing.lg),
       decoration: BoxDecoration(
-        color: isDark ? ReviewHudColors.surface : AppColors.bgCard,
-        borderRadius: AppRadius.lg,
+        color: isDark ? SupportWorkColors.panel : AppColors.bgCard,
+        borderRadius: isDark ? SupportWorkRadius.modalBorder : AppRadius.lg,
         border: Border.all(color: borderColor),
-        boxShadow: isDark ? null : AppShadow.subtle,
+        boxShadow: isDark ? SupportWorkColors.cardShadow : AppShadow.subtle,
       ),
-      clipBehavior: Clip.antiAlias,
-      child: IntrinsicHeight(
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Container(
-              width: 3,
-              color: isDark ? ReviewHudColors.cyan : AppColors.accent,
-            ),
-            Expanded(
-              child: Padding(
-                padding: const EdgeInsets.all(AppSpacing.lg),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Wrap(
-                      spacing: AppSpacing.sm,
-                      runSpacing: AppSpacing.xs,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      children: [
-                        Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(
-                              Icons.person_outline_rounded,
-                              size: 15,
-                              color: isDark
-                                  ? ReviewHudColors.cyan
-                                  : AppColors.textSecondary,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Wrap(
+            spacing: AppSpacing.sm,
+            runSpacing: AppSpacing.xs,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    Icons.person_outline_rounded,
+                    size: 16,
+                    color: isDark
+                        ? SupportWorkColors.textMuted
+                        : AppColors.textSecondary,
+                  ),
+                  const SizedBox(width: 6),
+                  Flexible(
+                    child: Text(
+                      '${report.reporterName ?? 'Người báo cáo'} · ${_reporterRoleLabel(report.reporterRole)}',
+                      style: isDark
+                          ? SupportWorkText.sans(
+                              fontSize: 13.5,
+                              fontWeight: FontWeight.w700,
+                              color: SupportWorkColors.text,
+                            )
+                          : AppTextStyles.labelMedium.copyWith(
+                              color: AppColors.textPrimary,
+                              fontWeight: FontWeight.w700,
                             ),
-                            const SizedBox(width: 6),
-                            Flexible(
-                              child: Text(
-                                '${report.reporterName ?? 'Người báo cáo'} · ${_reporterRoleLabel(report.reporterRole)}',
-                                style: AppTextStyles.labelMedium.copyWith(
-                                  color: isDark
-                                      ? ReviewHudColors.text
-                                      : AppColors.textPrimary,
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                        if (!report.isSystemIncident)
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 8,
-                              vertical: 3,
-                            ),
-                            decoration: BoxDecoration(
-                              color: isDark
-                                  ? ReviewHudColors.cyan.withValues(alpha: 0.12)
-                                  : AppColors.bgLight,
-                              borderRadius: AppRadius.full,
-                              border: Border.all(
-                                color: isDark
-                                    ? ReviewHudColors.border
-                                    : AppColors.border,
-                              ),
-                            ),
-                            child: Text(
-                              RiskReportUi.orderStatusLabel(
-                                report.order.status,
-                              ),
-                              style: AppTextStyles.labelSmall.copyWith(
-                                fontSize: 11,
-                                color: isDark
-                                    ? ReviewHudColors.cyan
-                                    : AppColors.info,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                          ),
-                        if (intent != null)
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 8,
-                              vertical: 3,
-                            ),
-                            decoration: BoxDecoration(
-                              color:
-                                  (isDark
-                                          ? ReviewHudColors.amber
-                                          : AppColors.warning)
-                                      .withValues(alpha: 0.14),
-                              borderRadius: AppRadius.full,
-                              border: Border.all(
-                                color:
-                                    (isDark
-                                            ? ReviewHudColors.amber
-                                            : AppColors.warning)
-                                        .withValues(alpha: 0.45),
-                              ),
-                            ),
-                            child: Text(
-                              intent,
-                              style: AppTextStyles.labelSmall.copyWith(
-                                fontSize: 11,
-                                color: isDark
-                                    ? ReviewHudColors.amber
-                                    : AppColors.warning,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                          ),
-                      ],
                     ),
-                    Padding(
-                      padding: const EdgeInsets.symmetric(
-                        vertical: AppSpacing.md,
-                      ),
-                      child: Divider(height: 1, color: dividerColor),
-                    ),
-                    Text(
-                      'MÔ TẢ SỰ CỐ',
-                      style: AppTextStyles.labelSmall.copyWith(
-                        fontSize: 10.5,
-                        letterSpacing: 0.6,
-                        color: isDark
-                            ? ReviewHudColors.textMuted
-                            : AppColors.textMuted,
-                      ),
-                    ),
-                    const SizedBox(height: AppSpacing.xs),
-                    SelectableText(
-                      report.description,
-                      style: AppTextStyles.bodyMedium.copyWith(
-                        height: 1.55,
-                        color: isDark
-                            ? ReviewHudColors.text
-                            : AppColors.textPrimary,
-                      ),
-                    ),
-                  ],
-                ),
+                  ),
+                ],
               ),
-            ),
-          ],
-        ),
+              if (!report.isSystemIncident)
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 3,
+                  ),
+                  decoration: BoxDecoration(
+                    color: isDark
+                        ? SupportWorkColors.panelElevated
+                        : AppColors.bgLight,
+                    borderRadius: AppRadius.full,
+                    border: isDark
+                        ? null
+                        : Border.all(color: AppColors.border),
+                  ),
+                  child: Text(
+                    RiskReportUi.orderStatusLabel(report.order.status),
+                    style: isDark
+                        ? SupportWorkText.sans(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                            color: SupportWorkColors.textSecondary,
+                          )
+                        : AppTextStyles.labelSmall.copyWith(
+                            fontSize: 11,
+                            color: AppColors.info,
+                            fontWeight: FontWeight.w700,
+                          ),
+                  ),
+                ),
+              if (intent != null)
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 3,
+                  ),
+                  decoration: BoxDecoration(
+                    color: isDark
+                        ? SupportWorkColors.warningSoft
+                        : AppColors.warning.withValues(alpha: 0.14),
+                    borderRadius: AppRadius.full,
+                    border: isDark
+                        ? null
+                        : Border.all(
+                            color: AppColors.warning.withValues(alpha: 0.45),
+                          ),
+                  ),
+                  child: Text(
+                    intent,
+                    style: isDark
+                        ? SupportWorkText.sans(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                            color: SupportWorkColors.warning,
+                          )
+                        : AppTextStyles.labelSmall.copyWith(
+                            fontSize: 11,
+                            color: AppColors.warning,
+                            fontWeight: FontWeight.w700,
+                          ),
+                  ),
+                ),
+            ],
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
+            child: Divider(height: 1, color: dividerColor),
+          ),
+          Text(
+            'MÔ TẢ SỰ CỐ',
+            style: isDark
+                ? SupportWorkText.sans(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 0.6,
+                    color: SupportWorkColors.textMuted,
+                  )
+                : AppTextStyles.labelSmall.copyWith(
+                    fontSize: 10.5,
+                    letterSpacing: 0.6,
+                    color: AppColors.textMuted,
+                  ),
+          ),
+          const SizedBox(height: 6),
+          SelectableText(
+            report.description,
+            style: isDark
+                ? SupportWorkText.sans(
+                    fontSize: 14,
+                    height: 1.55,
+                    color: SupportWorkColors.text,
+                  )
+                : AppTextStyles.bodyMedium.copyWith(
+                    height: 1.55,
+                    color: AppColors.textPrimary,
+                  ),
+          ),
+        ],
       ),
     );
   }
@@ -221,7 +214,7 @@ class _CompactOrderRouteStrip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final isDark = isSupportWorkSurface(context);
     return Container(
       padding: const EdgeInsets.symmetric(
         horizontal: AppSpacing.md,
@@ -229,11 +222,11 @@ class _CompactOrderRouteStrip extends StatelessWidget {
       ),
       decoration: BoxDecoration(
         color: isDark
-            ? ReviewHudColors.bgDeep.withValues(alpha: 0.65)
+            ? SupportWorkColors.bgPage
             : AppColors.bgLight.withValues(alpha: 0.65),
-        borderRadius: AppRadius.md,
+        borderRadius: isDark ? SupportWorkRadius.controlBorder : AppRadius.md,
         border: Border.all(
-          color: isDark ? ReviewHudColors.borderSubtle : AppColors.border,
+          color: isDark ? SupportWorkColors.border : AppColors.border,
         ),
       ),
       child: Column(
@@ -242,7 +235,7 @@ class _CompactOrderRouteStrip extends StatelessWidget {
           if (order.pickupAddress.trim().isNotEmpty)
             _RoutePointRow(
               icon: Icons.radio_button_checked_rounded,
-              color: isDark ? ReviewHudColors.emerald : AppColors.markerPickup,
+              color: isDark ? SupportWorkColors.success : AppColors.markerPickup,
               label: 'Lấy hàng',
               address: order.pickupAddress,
             ),
@@ -252,7 +245,7 @@ class _CompactOrderRouteStrip extends StatelessWidget {
           if (order.deliveryAddress.trim().isNotEmpty)
             _RoutePointRow(
               icon: Icons.location_on_rounded,
-              color: isDark ? ReviewHudColors.cyan : AppColors.markerDrop,
+              color: isDark ? SupportWorkColors.cyan : AppColors.markerDrop,
               label: 'Giao hàng',
               address: order.deliveryAddress,
             ),
@@ -277,7 +270,7 @@ class _RoutePointRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final isDark = isSupportWorkSurface(context);
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -288,10 +281,16 @@ class _RoutePointRow extends StatelessWidget {
         const SizedBox(width: AppSpacing.sm),
         Text(
           '$label:',
-          style: AppTextStyles.labelSmall.copyWith(
-            color: isDark ? ReviewHudColors.textMuted : AppColors.textMuted,
-            fontWeight: FontWeight.w600,
-          ),
+          style: isDark
+              ? SupportWorkText.sans(
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w600,
+                  color: SupportWorkColors.textMuted,
+                )
+              : AppTextStyles.labelSmall.copyWith(
+                  color: AppColors.textMuted,
+                  fontWeight: FontWeight.w600,
+                ),
         ),
         const SizedBox(width: 6),
         Expanded(
@@ -299,11 +298,15 @@ class _RoutePointRow extends StatelessWidget {
             address,
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
-            style: AppTextStyles.bodySmall.copyWith(
-              color: isDark
-                  ? ReviewHudColors.textSecondary
-                  : AppColors.textPrimary,
-            ),
+            style: isDark
+                ? SupportWorkText.sans(
+                    fontSize: 13,
+                    color: SupportWorkColors.text,
+                    height: 1.4,
+                  )
+                : AppTextStyles.bodySmall.copyWith(
+                    color: AppColors.textPrimary,
+                  ),
           ),
         ),
       ],

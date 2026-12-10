@@ -155,6 +155,8 @@ thiết kế lại, đối chiếu hành vi với code và chọn bố cục the
 - Chi tiết đơn đưa trạng thái lên trước mã đơn và thời gian. Điểm giao và
   tổng tiền nằm trong khối tóm tắt. Các mục ảnh, thông tin và lịch sử mở riêng
   khi cần. Nút theo dõi dùng chữ navy trên nền cam, tăng chiều cao theo cỡ chữ.
+  Nút sao chép trong khối tóm tắt lấy mã vận đơn đầy đủ và hiện dấu tích trong
+  hai giây. Chỉ hiện nút khi đơn có mã vận đơn.
 - Danh sách đơn dùng thẻ gọn: mã/trạng thái, tên hàng, hai dòng địa chỉ và người nhận/tổng tiền.
   Ảnh và mô tả dài nằm trong chi tiết. Tải 5 đơn/trang từ backend, giữ thanh chuyển trang dưới danh sách.
   Nút **Chỉnh sửa** trong chi tiết chỉ mở trước khi tài xế nhận; đổi vị trí cần tính lại phí.

@@ -24,6 +24,7 @@ class SupportWorkToolbar extends StatefulWidget {
     this.onAcceptNext,
     this.acceptingNext = false,
     this.lastSync,
+    this.showHeader = true,
     super.key,
   });
 
@@ -41,6 +42,7 @@ class SupportWorkToolbar extends StatefulWidget {
   final VoidCallback? onAcceptNext;
   final bool acceptingNext;
   final DateTime? lastSync;
+  final bool showHeader;
 
   @override
   State<SupportWorkToolbar> createState() => _SupportWorkToolbarState();
@@ -89,120 +91,108 @@ class _SupportWorkToolbarState extends State<SupportWorkToolbar> {
         color: SupportWorkColors.panel,
         border: Border(bottom: BorderSide(color: SupportWorkColors.border)),
       ),
-      padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
+      padding: EdgeInsets.fromLTRB(14, widget.showHeader ? 14 : 12, 14, 12),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  SupportTicketStrings.workTitle,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: SupportWorkText.sans(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w700,
-                    color: SupportWorkColors.text,
+          if (widget.showHeader) ...[
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    SupportTicketStrings.workTitle,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: SupportWorkText.sans(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
+                      color: SupportWorkColors.text,
+                    ),
                   ),
                 ),
-              ),
-              if (widget.onOverview != null) ...[
-                _OverviewButton(onPressed: widget.onOverview!),
-                const SizedBox(width: 6),
+                if (widget.onOverview != null) ...[
+                  _OverviewButton(onPressed: widget.onOverview!),
+                  const SizedBox(width: 4),
+                ],
+                _SquareHudIconButton(
+                  tooltip: sync == null
+                      ? SupportTicketStrings.refreshQueue
+                      : '${SupportTicketStrings.refreshQueue} · ${SupportTicketStrings.workSyncedAt(SupportTicketUi.dateTimeLabel(sync))}',
+                  onPressed: widget.onRefresh,
+                  icon: CupertinoIcons.arrow_2_circlepath,
+                ),
+                const SizedBox(width: 4),
+                _SquareHudIconButton(
+                  buttonKey: const Key('create-support-ticket-button'),
+                  tooltip: SupportTicketStrings.createTicket,
+                  onPressed: widget.onCreate,
+                  icon: CupertinoIcons.plus,
+                ),
               ],
-              _SquareHudIconButton(
-                tooltip: sync == null
-                    ? SupportTicketStrings.refreshQueue
-                    : '${SupportTicketStrings.refreshQueue} · ${SupportTicketStrings.workSyncedAt(SupportTicketUi.dateTimeLabel(sync))}',
-                onPressed: widget.onRefresh,
-                icon: CupertinoIcons.arrow_2_circlepath,
-              ),
-              const SizedBox(width: 6),
-              _SquareHudIconButton(
-                buttonKey: const Key('create-support-ticket-button'),
-                tooltip: SupportTicketStrings.createTicket,
-                onPressed: widget.onCreate,
-                icon: CupertinoIcons.plus,
-              ),
-            ],
-          ),
-          const SizedBox(height: 10),
-          AnimatedContainer(
-            duration: supportWorkMotion(context, 120),
-            decoration: BoxDecoration(
-              color: SupportWorkColors.bgPage,
-              borderRadius: SupportWorkRadius.controlBorder,
-              boxShadow: _searchFocused
-                  ? const [
-                      BoxShadow(
-                        color: SupportWorkColors.cyanGlow,
-                        blurRadius: 8,
-                        spreadRadius: 0,
-                      ),
-                    ]
-                  : null,
             ),
-            child: TextField(
-              key: const Key('support-ticket-search'),
-              focusNode: _searchFocus,
-              controller: widget.search,
-              onChanged: widget.onSearch,
-              style: SupportWorkText.sans(
+            const SizedBox(height: 12),
+          ],
+          TextField(
+            key: const Key('support-ticket-search'),
+            focusNode: _searchFocus,
+            controller: widget.search,
+            onChanged: widget.onSearch,
+            style: SupportWorkText.sans(
+              fontSize: 13.5,
+              color: SupportWorkColors.text,
+            ),
+            decoration: InputDecoration(
+              isDense: true,
+              hintText: SupportTicketStrings.workSearchHint,
+              hintStyle: SupportWorkText.sans(
                 fontSize: 13,
-                color: SupportWorkColors.text,
+                color: SupportWorkColors.textMuted,
               ),
-              decoration: InputDecoration(
-                isDense: true,
-                hintText: SupportTicketStrings.workSearchHint,
-                hintStyle: SupportWorkText.sans(
-                  fontSize: 12.5,
-                  color: SupportWorkColors.textMuted,
-                ),
-                prefixIcon: const Icon(
-                  CupertinoIcons.search,
-                  size: 15,
-                  color: SupportWorkColors.cyan,
-                ),
-                prefixIconConstraints: const BoxConstraints(
-                  minWidth: 34,
-                  minHeight: 36,
-                ),
-                suffixIcon: widget.search.text.isEmpty
-                    ? null
-                    : IconButton(
-                        tooltip: SupportTicketStrings.clearSearch,
-                        onPressed: () {
-                          widget.search.clear();
-                          widget.onSearch('');
-                        },
-                        visualDensity: VisualDensity.compact,
-                        icon: const Icon(
-                          CupertinoIcons.xmark_circle_fill,
-                          size: 15,
-                          color: SupportWorkColors.cyan,
-                        ),
+              prefixIcon: Icon(
+                CupertinoIcons.search,
+                size: 15,
+                color: _searchFocused
+                    ? SupportWorkColors.cyan
+                    : SupportWorkColors.textMuted,
+              ),
+              prefixIconConstraints: const BoxConstraints(
+                minWidth: 36,
+                minHeight: 38,
+              ),
+              suffixIcon: widget.search.text.isEmpty
+                  ? null
+                  : IconButton(
+                      tooltip: SupportTicketStrings.clearSearch,
+                      onPressed: () {
+                        widget.search.clear();
+                        widget.onSearch('');
+                      },
+                      visualDensity: VisualDensity.compact,
+                      icon: const Icon(
+                        CupertinoIcons.xmark_circle_fill,
+                        size: 15,
+                        color: SupportWorkColors.textMuted,
                       ),
-                filled: true,
-                fillColor: SupportWorkColors.bgPage,
-                contentPadding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 9,
-                ),
-                border: const OutlineInputBorder(
-                  borderRadius: SupportWorkRadius.controlBorder,
-                  borderSide: BorderSide(color: SupportWorkColors.borderStrong),
-                ),
-                enabledBorder: const OutlineInputBorder(
-                  borderRadius: SupportWorkRadius.controlBorder,
-                  borderSide: BorderSide(color: SupportWorkColors.borderStrong),
-                ),
-                focusedBorder: const OutlineInputBorder(
-                  borderRadius: SupportWorkRadius.controlBorder,
-                  borderSide: BorderSide(
-                    color: SupportWorkColors.cyan,
-                    width: 1.5,
-                  ),
+                    ),
+              filled: true,
+              fillColor: SupportWorkColors.bgPage,
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: 10,
+                vertical: 10,
+              ),
+              border: const OutlineInputBorder(
+                borderRadius: SupportWorkRadius.controlBorder,
+                borderSide: BorderSide(color: SupportWorkColors.border),
+              ),
+              enabledBorder: const OutlineInputBorder(
+                borderRadius: SupportWorkRadius.controlBorder,
+                borderSide: BorderSide(color: SupportWorkColors.border),
+              ),
+              focusedBorder: const OutlineInputBorder(
+                borderRadius: SupportWorkRadius.controlBorder,
+                borderSide: BorderSide(
+                  color: SupportWorkColors.cyan,
+                  width: 1.5,
                 ),
               ),
             ),
@@ -231,7 +221,7 @@ class _SupportWorkToolbarState extends State<SupportWorkToolbar> {
                             child: Text(
                               _label(value),
                               style: SupportWorkText.sans(
-                                fontSize: 13,
+                                fontSize: 13.5,
                                 color: value == widget.scope
                                     ? SupportWorkColors.cyan
                                     : SupportWorkColors.text,
@@ -252,12 +242,12 @@ class _SupportWorkToolbarState extends State<SupportWorkToolbar> {
                     ),
                 ],
                 child: Container(
-                  height: 32,
+                  height: 34,
                   padding: const EdgeInsets.symmetric(horizontal: 10),
                   decoration: BoxDecoration(
-                    color: SupportWorkColors.cyanSoft,
+                    color: SupportWorkColors.panelElevated,
                     borderRadius: SupportWorkRadius.controlBorder,
-                    border: Border.all(color: SupportWorkColors.cyanBorder),
+                    border: Border.all(color: SupportWorkColors.border),
                   ),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
@@ -265,16 +255,16 @@ class _SupportWorkToolbarState extends State<SupportWorkToolbar> {
                       Text(
                         _label(widget.scope),
                         style: SupportWorkText.sans(
-                          fontSize: 12.5,
-                          fontWeight: FontWeight.w700,
-                          color: SupportWorkColors.cyan,
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                          color: SupportWorkColors.text,
                         ),
                       ),
-                      const SizedBox(width: 5),
+                      const SizedBox(width: 6),
                       const Icon(
                         CupertinoIcons.chevron_down,
                         size: 12,
-                        color: SupportWorkColors.cyan,
+                        color: SupportWorkColors.textMuted,
                       ),
                     ],
                   ),
@@ -282,13 +272,7 @@ class _SupportWorkToolbarState extends State<SupportWorkToolbar> {
               ),
               if (widget.onFilter != null)
                 SupportWorkFilterMenu<SupportWorkFilter>(
-                  items: const [
-                    SupportWorkFilter.all,
-                    SupportWorkFilter.overdue,
-                    SupportWorkFilter.unassigned,
-                    SupportWorkFilter.order,
-                    SupportWorkFilter.general,
-                  ],
+                  items: SupportWorkFilter.values,
                   selected: widget.filter,
                   onSelected: widget.onFilter!,
                   labelFor: (item) => item.label,
@@ -299,25 +283,50 @@ class _SupportWorkToolbarState extends State<SupportWorkToolbar> {
                   label: widget.filter.label,
                   foreground: SupportWorkColors.cyan,
                   background: SupportWorkColors.cyanSoft,
-                  border: SupportWorkColors.cyanBorder,
                 ),
               ?widget.sampleAction,
             ],
           ),
           if (widget.onAcceptNext != null || widget.acceptingNext) ...[
             const SizedBox(height: 10),
-            FilledButton.icon(
+            OutlinedButton.icon(
               key: const Key('support-accept-next-ticket'),
               onPressed: widget.acceptingNext ? null : widget.onAcceptNext,
-              style: FilledButton.styleFrom(
-                minimumSize: const Size(double.infinity, 36),
-                backgroundColor: SupportWorkColors.cyan,
-                foregroundColor: SupportWorkColors.textOnCyan,
-                shape: const RoundedRectangleBorder(
-                  borderRadius: SupportWorkRadius.controlBorder,
+              style: ButtonStyle(
+                minimumSize: WidgetStateProperty.all(
+                  const Size(double.infinity, 38),
+                ),
+                backgroundColor: WidgetStateProperty.resolveWith((states) {
+                  if (states.contains(WidgetState.hovered)) {
+                    return SupportWorkColors.cyan.withValues(alpha: 0.18);
+                  }
+                  return SupportWorkColors.cyanSoft;
+                }),
+                foregroundColor: WidgetStateProperty.all(
+                  SupportWorkColors.cyan,
+                ),
+                side: supportWorkFocusSide(
+                  SupportWorkColors.cyanBorder,
+                  hoverColor: SupportWorkColors.cyan,
+                ),
+                shape: WidgetStateProperty.all(
+                  const RoundedRectangleBorder(
+                    borderRadius: SupportWorkRadius.controlBorder,
+                  ),
+                ),
+                textStyle: WidgetStateProperty.all(
+                  SupportWorkText.sans(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    color: SupportWorkColors.cyan,
+                  ),
                 ),
               ),
-              icon: const Icon(CupertinoIcons.person_badge_plus, size: 15),
+              icon: const Icon(
+                CupertinoIcons.person_badge_plus,
+                size: 15,
+                color: SupportWorkColors.cyan,
+              ),
               label: const Text(SupportTicketStrings.acceptNextCase),
             ),
           ],
@@ -333,23 +342,20 @@ class _OverviewButton extends StatelessWidget {
   final VoidCallback onPressed;
 
   @override
-  Widget build(BuildContext context) => OutlinedButton.icon(
+  Widget build(BuildContext context) => TextButton.icon(
     onPressed: onPressed,
     style: ButtonStyle(
       foregroundColor: WidgetStateProperty.resolveWith(
         (states) => states.contains(WidgetState.hovered)
-            ? SupportWorkColors.cyan
+            ? SupportWorkColors.text
             : SupportWorkColors.textSecondary,
       ),
       backgroundColor: WidgetStateProperty.resolveWith(
         (states) => states.contains(WidgetState.hovered)
-            ? SupportWorkColors.cyanSoft
+            ? SupportWorkColors.panelElevated
             : Colors.transparent,
       ),
-      side: supportWorkFocusSide(
-        SupportWorkColors.border,
-        hoverColor: SupportWorkColors.cyanBorder,
-      ),
+      side: supportWorkFocusSide(Colors.transparent),
       minimumSize: WidgetStateProperty.all(const Size(0, 32)),
       padding: WidgetStateProperty.all(
         const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
@@ -360,13 +366,13 @@ class _OverviewButton extends StatelessWidget {
         ),
       ),
       textStyle: WidgetStateProperty.all(
-        SupportWorkText.sans(fontSize: 12, fontWeight: FontWeight.w600),
+        SupportWorkText.sans(fontSize: 12.5, fontWeight: FontWeight.w600),
       ),
     ),
     icon: const Icon(
       CupertinoIcons.square_grid_2x2,
-      size: 13.5,
-      color: SupportWorkColors.cyan,
+      size: 14,
+      color: SupportWorkColors.textSecondary,
     ),
     label: const Text(SupportTicketStrings.workOverview),
   );
@@ -401,7 +407,7 @@ class _SquareHudIconButtonState extends State<_SquareHudIconButton> {
       message: widget.tooltip,
       child: Material(
         key: widget.buttonKey,
-        color: highlight ? SupportWorkColors.cyanSoft : Colors.transparent,
+        color: highlight ? SupportWorkColors.panelElevated : Colors.transparent,
         borderRadius: SupportWorkRadius.controlBorder,
         child: InkWell(
           onTap: widget.onPressed,
@@ -414,21 +420,18 @@ class _SquareHudIconButtonState extends State<_SquareHudIconButton> {
             alignment: Alignment.center,
             decoration: BoxDecoration(
               borderRadius: SupportWorkRadius.controlBorder,
-              border: Border.all(
-                color: _focused
-                    ? SupportWorkColors.cyan
-                    : highlight
-                    ? SupportWorkColors.cyanBorder
-                    : SupportWorkColors.border,
-                width: _focused ? 2 : 1,
-              ),
+              border: _focused
+                  ? Border.all(color: SupportWorkColors.cyan, width: 2)
+                  : null,
             ),
             child: Icon(
               widget.icon,
-              size: 15.5,
+              size: 16,
               color: !enabled
                   ? SupportWorkColors.textMuted
-                  : SupportWorkColors.cyan,
+                  : highlight
+                  ? SupportWorkColors.text
+                  : SupportWorkColors.textSecondary,
             ),
           ),
         ),

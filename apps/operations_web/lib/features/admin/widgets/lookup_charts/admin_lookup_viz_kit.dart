@@ -48,7 +48,10 @@ class LookupKpiStrip extends StatelessWidget {
         runSpacing: gap,
         children: [
           for (final item in items)
-            SizedBox(width: width, child: _LookupKpiCard(item: item)),
+            SizedBox(
+              width: width,
+              child: _LookupKpiCard(item: item),
+            ),
         ],
       );
     },
@@ -63,7 +66,9 @@ class _LookupKpiCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = item.accent;
     return Material(
-      color: item.selected ? c.withValues(alpha: 0.12) : const Color(0xEB071428),
+      color: item.selected
+          ? c.withValues(alpha: 0.12)
+          : const Color(0xEB071428),
       borderRadius: BorderRadius.circular(8),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
@@ -92,7 +97,10 @@ class _LookupKpiCard extends StatelessWidget {
                 ),
               ),
               Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 10),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 13,
+                  vertical: 10,
+                ),
                 child: Row(
                   children: [
                     Expanded(
@@ -149,7 +157,8 @@ class _LookupKpiCard extends StatelessWidget {
                                 fontSize: 21,
                                 fontWeight: FontWeight.w800,
                                 height: 1.08,
-                                color: c == ReviewHudColors.red &&
+                                color:
+                                    c == ReviewHudColors.red &&
                                         item.value != '0' &&
                                         item.value != '—'
                                     ? ReviewHudColors.red
@@ -257,8 +266,7 @@ class LookupComboBarLineChart extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final hasAny =
-        barValues.any((v) => v > 0) || lineValues.any((v) => v > 0);
+    final hasAny = barValues.any((v) => v > 0) || lineValues.any((v) => v > 0);
     if (!hasAny || labels.isEmpty) {
       return SizedBox(
         height: height,
@@ -302,7 +310,9 @@ class LookupComboBarLineChart extends StatelessWidget {
                   textAlign: TextAlign.center,
                   style: AppTextStyles.mono.copyWith(
                     fontSize: 9,
-                    fontWeight: i == peakIdx ? FontWeight.w700 : FontWeight.w400,
+                    fontWeight: i == peakIdx
+                        ? FontWeight.w700
+                        : FontWeight.w400,
                     color: i == peakIdx
                         ? const Color(0xFFFFD166)
                         : ReviewHudColors.textMuted,
@@ -348,7 +358,10 @@ class _ComboPainter extends CustomPainter {
       final tp = TextPainter(
         text: TextSpan(
           text: '$v',
-          style: const TextStyle(fontSize: 8.5, color: ReviewHudColors.textMuted),
+          style: const TextStyle(
+            fontSize: 8.5,
+            color: ReviewHudColors.textMuted,
+          ),
         ),
         textDirection: TextDirection.ltr,
       )..layout();
@@ -365,7 +378,12 @@ class _ComboPainter extends CustomPainter {
       final bh = (bars[i] / peak) * (chartH - 4);
       if (bh > 1) {
         final isPeak = i == peakIndex;
-        final rect = Rect.fromLTWH(cx - barW / 2, topPad + chartH - bh, barW, bh);
+        final rect = Rect.fromLTWH(
+          cx - barW / 2,
+          topPad + chartH - bh,
+          barW,
+          bh,
+        );
         canvas.drawRRect(
           RRect.fromRectAndCorners(
             rect,
@@ -460,12 +478,14 @@ class LookupDonutChart extends StatelessWidget {
     required this.centerValue,
     required this.centerLabel,
     this.size = 128,
+    this.valueFormatter,
     super.key,
   });
 
   final List<LookupDonutSegment> segments;
   final String centerValue, centerLabel;
   final double size;
+  final String Function(int)? valueFormatter;
 
   @override
   Widget build(BuildContext context) {
@@ -546,12 +566,16 @@ class LookupDonutChart extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(width: 6),
-                  Text(
-                    '${seg.count}${total > 0 ? ' (${((seg.count / total) * 100).round()}%)' : ''}',
-                    style: AppTextStyles.mono.copyWith(
-                      fontSize: 10.5,
-                      fontWeight: FontWeight.w700,
-                      color: seg.color,
+                  Flexible(
+                    child: Text(
+                      '${valueFormatter?.call(seg.count) ?? seg.count}'
+                      '${total > 0 ? ' (${((seg.count / total) * 100).round()}%)' : ''}',
+                      textAlign: TextAlign.end,
+                      style: AppTextStyles.mono.copyWith(
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.w700,
+                        color: seg.color,
+                      ),
                     ),
                   ),
                 ],
@@ -564,13 +588,7 @@ class LookupDonutChart extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, constraints) {
         if (constraints.maxWidth < 250) {
-          return Column(
-            children: [
-              donut,
-              const SizedBox(height: 10),
-              legend,
-            ],
-          );
+          return Column(children: [donut, const SizedBox(height: 10), legend]);
         }
         return Row(
           children: [
@@ -1038,7 +1056,10 @@ class _WaveTelemetryPainter extends CustomPainter {
       final tp = TextPainter(
         text: TextSpan(
           text: '$v',
-          style: const TextStyle(fontSize: 8.5, color: ReviewHudColors.textMuted),
+          style: const TextStyle(
+            fontSize: 8.5,
+            color: ReviewHudColors.textMuted,
+          ),
         ),
         textDirection: TextDirection.ltr,
       )..layout();
@@ -1141,11 +1162,17 @@ class LookupPaginationBar extends StatelessWidget {
             OutlinedButton(
               onPressed: canPrevious ? onPrevious : null,
               style: OutlinedButton.styleFrom(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 6,
+                ),
                 minimumSize: Size.zero,
                 tapTargetSize: MaterialTapTargetSize.shrinkWrap,
               ),
-              child: Text(previousLabel, style: const TextStyle(fontSize: 11.5)),
+              child: Text(
+                previousLabel,
+                style: const TextStyle(fontSize: 11.5),
+              ),
             ),
             if (pageText != null)
               Container(
@@ -1169,7 +1196,10 @@ class LookupPaginationBar extends StatelessWidget {
             OutlinedButton(
               onPressed: canNext ? onNext : null,
               style: OutlinedButton.styleFrom(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 6,
+                ),
                 minimumSize: Size.zero,
                 tapTargetSize: MaterialTapTargetSize.shrinkWrap,
               ),

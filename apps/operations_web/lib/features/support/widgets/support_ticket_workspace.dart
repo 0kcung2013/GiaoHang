@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:giaohang_design/giaohang_design.dart';
 
@@ -64,63 +65,130 @@ class _SupportTicketWorkspaceState extends State<SupportTicketWorkspace> {
       return LayoutBuilder(
         builder: (context, constraints) {
           final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
-          // Dưới 1100px (detail < 760px khi có cột trái 288px) cột tra cứu thành lớp phủ bên phải.
+          // Dưới 1100px (detail < 760px khi có cột trái) cột tra cứu thành lớp phủ bên phải.
           final splitDesktop =
               constraints.maxWidth >= widget.desktopSplitBreakpoint * scale;
-          const lookupWidth = 340.0;
-          const gap = 10.0;
+          final chatWidth = (constraints.maxWidth * 0.36).clamp(340.0, 410.0);
           final showSideBySide = splitDesktop && widget.showContext;
           final showOverlay = !splitDesktop && widget.showContext;
-          final overlayWidth = math.min(lookupWidth, constraints.maxWidth);
+          final overlayWidth = math.min(380.0, constraints.maxWidth);
 
-          final chatPanel = SupportWorkPanel(
+          final chatPanel = DecoratedBox(
+            decoration: BoxDecoration(
+              color: SupportWorkColors.panel,
+              border: showSideBySide
+                  ? const Border(
+                      left: BorderSide(color: SupportWorkColors.border),
+                    )
+                  : null,
+            ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                widget.header,
-                ...widget.alerts,
+                if (showSideBySide)
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 10,
+                    ),
+                    decoration: const BoxDecoration(
+                      color: SupportWorkColors.panel,
+                      border: Border(
+                        bottom: BorderSide(color: SupportWorkColors.border),
+                      ),
+                    ),
+                    child: Row(
+                      children: [
+                        const Icon(
+                          CupertinoIcons.chat_bubble_2,
+                          size: 15,
+                          color: SupportWorkColors.textSecondary,
+                        ),
+                        const SizedBox(width: 7),
+                        Text(
+                          'Trao đổi trực tiếp',
+                          style: SupportWorkText.sans(
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.w700,
+                            color: SupportWorkColors.text,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
                 Expanded(child: widget.chat),
               ],
             ),
           );
 
-          final lookupPanel = SupportWorkPanel(
-            borderColor: showOverlay
-                ? SupportWorkColors.borderStrong
-                : SupportWorkColors.border,
+          final lookupPanel = DecoratedBox(
+            decoration: BoxDecoration(
+              color: SupportWorkColors.bgPage,
+              border: showOverlay
+                  ? const Border(
+                      left: BorderSide(color: SupportWorkColors.borderStrong),
+                    )
+                  : null,
+              boxShadow: showOverlay
+                  ? const [
+                      BoxShadow(
+                        color: Color(0x1F0F172A),
+                        blurRadius: 24,
+                        offset: Offset(-6, 0),
+                      ),
+                    ]
+                  : null,
+            ),
             child: widget.contextPanel,
           );
 
-          return Stack(
-            children: [
-              Positioned.fill(
-                key: const ValueKey('work-chat-slot'),
-                right: showSideBySide ? lookupWidth + gap : 0,
-                child: chatPanel,
-              ),
-              if (showOverlay)
-                Positioned.fill(
-                  key: const ValueKey('work-lookup-scrim'),
-                  child: GestureDetector(
-                    behavior: HitTestBehavior.opaque,
-                    onTap: () => widget.onContextChanged(false),
-                    child: const ColoredBox(color: Color(0x8A020812)),
+          return ColoredBox(
+            color: SupportWorkColors.bgPage,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                widget.header,
+                ...widget.alerts,
+                Expanded(
+                  child: Stack(
+                    children: [
+                      Positioned(
+                        key: const ValueKey('work-chat-slot'),
+                        top: 0,
+                        bottom: 0,
+                        right: 0,
+                        left: showSideBySide ? null : 0,
+                        width: showSideBySide ? chatWidth : null,
+                        child: chatPanel,
+                      ),
+                      if (showOverlay)
+                        Positioned.fill(
+                          key: const ValueKey('work-lookup-scrim'),
+                          child: GestureDetector(
+                            behavior: HitTestBehavior.opaque,
+                            onTap: () => widget.onContextChanged(false),
+                            child: const ColoredBox(color: Color(0x4D0F172A)),
+                          ),
+                        ),
+                      if (_contextOpened)
+                        Positioned(
+                          key: const ValueKey('work-lookup-slot'),
+                          top: 0,
+                          bottom: 0,
+                          left: showSideBySide ? 0 : null,
+                          right: showSideBySide ? chatWidth : 0,
+                          width: showSideBySide ? null : overlayWidth,
+                          child: Visibility(
+                            visible: widget.showContext,
+                            maintainState: true,
+                            child: lookupPanel,
+                          ),
+                        ),
+                    ],
                   ),
                 ),
-              if (_contextOpened)
-                Positioned(
-                  key: const ValueKey('work-lookup-slot'),
-                  top: 0,
-                  bottom: 0,
-                  right: 0,
-                  width: showSideBySide ? lookupWidth : overlayWidth,
-                  child: Visibility(
-                    visible: widget.showContext,
-                    maintainState: true,
-                    child: lookupPanel,
-                  ),
-                ),
-            ],
+              ],
+            ),
           );
         },
       );

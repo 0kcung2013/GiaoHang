@@ -21,6 +21,15 @@ class OrderHelpOption {
   final SupportTicketPriority priority;
 }
 
+final customerMissingDeliveryOption = OrderHelpOption(
+  category: RiskCategory.cargoIssue,
+  channel: OrderHelpChannel.support,
+  label: SupportIssue.recipientDidNotReceive.subject,
+  description: 'Đơn hiển thị đã giao nhưng người nhận chưa có hàng.',
+  icon: Icons.inventory_2_outlined,
+  priority: SupportTicketPriority.high,
+);
+
 const customerOrderHelpOptions = [
   OrderHelpOption(
     category: RiskCategory.deliveryDelay,

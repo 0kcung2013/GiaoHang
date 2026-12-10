@@ -4,10 +4,13 @@ import 'package:flutter/material.dart';
 import 'package:giaohang_design/giaohang_design.dart';
 import 'package:giaohang_domain/giaohang_domain.dart' show formatVnd;
 
-import '../../support_reviews/twin/review_hud_theme.dart';
+import '../../support/widgets/support_work_theme.dart';
 import '../models/support_order.dart';
 import '../utils/support_order_ui.dart';
 import 'support_orders_hud.dart';
+
+const _stageBlue = Color(0xFF2563EB);
+const _stageViolet = Color(0xFF7C3AED);
 
 /// Bảng tổng quan biểu đồ tương tác hiển thị bên phải tab Tra cứu đơn
 /// khi chưa chọn một vận đơn cụ thể.
@@ -43,19 +46,19 @@ class SupportOrdersOverviewPanel extends StatelessWidget {
         scope: SupportOrderScope.active,
         label: 'Đang xử lý',
         count: activeCount,
-        tone: ReviewHudColors.amber,
+        tone: SupportWorkColors.warning,
       ),
       _DonutSegment(
         scope: SupportOrderScope.completed,
         label: 'Hoàn tất',
         count: completedCount,
-        tone: ReviewHudColors.emerald,
+        tone: SupportWorkColors.success,
       ),
       _DonutSegment(
         scope: SupportOrderScope.attention,
         label: 'Cần chú ý',
         count: attentionCount,
-        tone: ReviewHudColors.red,
+        tone: SupportWorkColors.error,
       ),
     ];
 
@@ -65,7 +68,7 @@ class SupportOrdersOverviewPanel extends StatelessWidget {
         count: orders
             .where((o) => o.status == 'pending' || o.status == 'confirmed')
             .length,
-        tone: ReviewHudColors.amber,
+        tone: SupportWorkColors.warning,
         scope: SupportOrderScope.active,
       ),
       _PipelineStage(
@@ -73,19 +76,19 @@ class SupportOrdersOverviewPanel extends StatelessWidget {
         count: orders
             .where((o) => o.status == 'assigned' || o.status == 'picking_up')
             .length,
-        tone: ReviewHudColors.blue,
+        tone: _stageBlue,
         scope: SupportOrderScope.active,
       ),
       _PipelineStage(
         label: 'Đang giao hàng',
         count: orders.where((o) => o.status == 'delivering').length,
-        tone: ReviewHudColors.cyan,
+        tone: SupportWorkColors.cyan,
         scope: SupportOrderScope.active,
       ),
       _PipelineStage(
         label: 'Hoàn tất (Giao / Hoàn)',
         count: completedCount,
-        tone: ReviewHudColors.emerald,
+        tone: SupportWorkColors.success,
         scope: SupportOrderScope.completed,
       ),
       _PipelineStage(
@@ -98,13 +101,13 @@ class SupportOrdersOverviewPanel extends StatelessWidget {
                   o.status == 'returning',
             )
             .length,
-        tone: ReviewHudColors.violet,
+        tone: _stageViolet,
         scope: SupportOrderScope.attention,
       ),
       _PipelineStage(
         label: 'Đã hủy',
         count: orders.where((o) => o.status == 'cancelled').length,
-        tone: ReviewHudColors.red,
+        tone: SupportWorkColors.error,
         scope: SupportOrderScope.attention,
       ),
     ];
@@ -154,15 +157,10 @@ class SupportOrdersOverviewPanel extends StatelessWidget {
         children: [
           Row(
             children: [
-              Container(
-                width: 6,
-                height: 6,
-                decoration: const BoxDecoration(
-                  color: ReviewHudColors.cyan,
-                  boxShadow: [
-                    BoxShadow(color: ReviewHudColors.cyan, blurRadius: 8),
-                  ],
-                ),
+              const Icon(
+                Icons.insights_rounded,
+                size: 18,
+                color: SupportWorkColors.cyan,
               ),
               const SizedBox(width: 8),
               Expanded(
@@ -171,17 +169,18 @@ class SupportOrdersOverviewPanel extends StatelessWidget {
                   children: [
                     Text(
                       'TỔNG QUAN PHÂN BỐ VẬN ĐƠN',
-                      style: AppTextStyles.labelLarge.copyWith(
-                        color: ReviewHudColors.text,
+                      style: SupportWorkText.sans(
+                        fontSize: 13.5,
+                        color: SupportWorkColors.text,
                         fontWeight: FontWeight.w700,
-                        letterSpacing: 0.7,
+                        letterSpacing: 0.3,
                       ),
                     ),
                     Text(
                       'Bấm vào biểu đồ hoặc thanh chặng để lọc nhanh danh sách · Bấm một đơn để xem chi tiết',
-                      style: AppTextStyles.bodySmall.copyWith(
-                        color: ReviewHudColors.textMuted,
-                        fontSize: 11.5,
+                      style: SupportWorkText.sans(
+                        color: SupportWorkColors.textMuted,
+                        fontSize: 12,
                       ),
                     ),
                   ],
@@ -250,24 +249,24 @@ class SupportOrdersOverviewPanel extends StatelessWidget {
                     _FinanceTile(
                       label: 'Tổng giá trị đơn',
                       value: formatVnd(sumTotal),
-                      tone: ReviewHudColors.cyan,
+                      tone: SupportWorkColors.cyan,
                     ),
                     _FinanceTile(
                       label: 'Tổng phí giao',
                       value: formatVnd(sumFee),
-                      tone: ReviewHudColors.emerald,
+                      tone: SupportWorkColors.success,
                     ),
                     _FinanceTile(
                       label: 'Tổng thu hộ COD',
                       value: formatVnd(sumCod),
-                      tone: ReviewHudColors.amber,
+                      tone: SupportWorkColors.warning,
                     ),
                     _FinanceTile(
                       label: 'Chưa có tài xế',
                       value: '$unassignedActive đơn',
                       tone: unassignedActive > 0
-                          ? ReviewHudColors.red
-                          : ReviewHudColors.slate,
+                          ? SupportWorkColors.error
+                          : SupportWorkColors.textMuted,
                     ),
                   ],
                 ),
@@ -289,7 +288,7 @@ class SupportOrdersOverviewPanel extends StatelessWidget {
                     if (i > 0)
                       const Divider(
                         height: 1,
-                        color: ReviewHudColors.borderSubtle,
+                        color: SupportWorkColors.border,
                       ),
                     _QuickOrderRow(
                       order: quickOrders[i],
@@ -321,25 +320,25 @@ class _OverviewCard extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.all(14),
     decoration: BoxDecoration(
-      color: ReviewHudColors.surfaceSubtle,
-      borderRadius: BorderRadius.circular(6),
-      border: Border.all(color: ReviewHudColors.border),
+      color: SupportWorkColors.bgPage,
+      borderRadius: SupportWorkRadius.controlBorder,
+      border: Border.all(color: SupportWorkColors.border),
     ),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Row(
           children: [
-            Icon(icon, size: 16, color: ReviewHudColors.cyan),
+            Icon(icon, size: 16, color: SupportWorkColors.cyan),
             const SizedBox(width: 7),
             Expanded(
               child: Text(
                 title,
-                style: AppTextStyles.labelSmall.copyWith(
-                  fontSize: 11,
+                style: SupportWorkText.sans(
+                  fontSize: 11.5,
                   fontWeight: FontWeight.w700,
-                  letterSpacing: 0.7,
-                  color: ReviewHudColors.textSecondary,
+                  letterSpacing: 0.4,
+                  color: SupportWorkColors.textSecondary,
                 ),
               ),
             ),
@@ -383,35 +382,33 @@ class _DonutBreakdown extends StatelessWidget {
   Widget build(BuildContext context) => Row(
     children: [
       SizedBox(
-        width: 126,
-        height: 126,
+        width: 124,
+        height: 124,
         child: Stack(
           alignment: Alignment.center,
           children: [
             CustomPaint(
-              size: const Size.square(126),
-              painter: _HudDonutPainter(total: total, segments: segments),
+              size: const Size.square(124),
+              painter: _LightDonutPainter(total: total, segments: segments),
             ),
             Column(
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(
                   '$total',
-                  style: AppTextStyles.mono.copyWith(
-                    fontSize: 24,
+                  style: SupportWorkText.mono(
+                    fontSize: 23,
                     fontWeight: FontWeight.w700,
-                    color: ReviewHudColors.cyan,
-                    shadows: const [
-                      Shadow(color: Color(0x6600E5FF), blurRadius: 12),
-                    ],
+                    color: SupportWorkColors.text,
                   ),
                 ),
                 Text(
                   'VẬN ĐƠN',
-                  style: AppTextStyles.labelSmall.copyWith(
+                  style: SupportWorkText.sans(
                     fontSize: 9.5,
-                    letterSpacing: 0.8,
-                    color: ReviewHudColors.textMuted,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 0.6,
+                    color: SupportWorkColors.textMuted,
                   ),
                 ),
               ],
@@ -460,19 +457,21 @@ class _DonutLegendItem extends StatelessWidget {
     final pct = total == 0 ? 0 : ((segment.count / total) * 100).round();
     return Material(
       color: selected
-          ? segment.tone.withValues(alpha: 0.18)
-          : ReviewHudColors.surface,
-      borderRadius: BorderRadius.circular(5),
+          ? segment.tone.withValues(alpha: 0.10)
+          : SupportWorkColors.panel,
+      borderRadius: SupportWorkRadius.controlBorder,
       child: InkWell(
         key: Key('overview-scope-${segment.scope.name}'),
         onTap: onTap,
-        borderRadius: BorderRadius.circular(5),
+        borderRadius: SupportWorkRadius.controlBorder,
+        hoverColor: SupportWorkColors.panelElevated,
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(5),
+            borderRadius: SupportWorkRadius.controlBorder,
             border: Border.all(
-              color: selected ? segment.tone : ReviewHudColors.borderSubtle,
+              color: selected ? segment.tone : SupportWorkColors.border,
+              width: selected ? 1.3 : 1,
             ),
           ),
           child: Row(
@@ -483,12 +482,6 @@ class _DonutLegendItem extends StatelessWidget {
                 decoration: BoxDecoration(
                   color: segment.tone,
                   shape: BoxShape.circle,
-                  boxShadow: [
-                    BoxShadow(
-                      color: segment.tone.withValues(alpha: 0.6),
-                      blurRadius: 6,
-                    ),
-                  ],
                 ),
               ),
               const SizedBox(width: 8),
@@ -497,16 +490,16 @@ class _DonutLegendItem extends StatelessWidget {
                   segment.label,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: AppTextStyles.labelSmall.copyWith(
-                    color: ReviewHudColors.text,
-                    fontSize: 11.5,
-                    letterSpacing: 0,
+                  style: SupportWorkText.sans(
+                    color: SupportWorkColors.text,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
               ),
               Text(
                 '${segment.count}',
-                style: AppTextStyles.mono.copyWith(
+                style: SupportWorkText.mono(
                   color: segment.tone,
                   fontWeight: FontWeight.w700,
                   fontSize: 12.5,
@@ -518,8 +511,8 @@ class _DonutLegendItem extends StatelessWidget {
                 child: Text(
                   '$pct%',
                   textAlign: TextAlign.right,
-                  style: AppTextStyles.mono.copyWith(
-                    color: ReviewHudColors.textMuted,
+                  style: SupportWorkText.mono(
+                    color: SupportWorkColors.textMuted,
                     fontSize: 11,
                   ),
                 ),
@@ -532,8 +525,8 @@ class _DonutLegendItem extends StatelessWidget {
   }
 }
 
-class _HudDonutPainter extends CustomPainter {
-  const _HudDonutPainter({required this.total, required this.segments});
+class _LightDonutPainter extends CustomPainter {
+  const _LightDonutPainter({required this.total, required this.segments});
 
   final int total;
   final List<_DonutSegment> segments;
@@ -545,9 +538,9 @@ class _HudDonutPainter extends CustomPainter {
     final rect = Rect.fromCircle(center: center, radius: radius);
 
     final track = Paint()
-      ..color = ReviewHudColors.borderSubtle
+      ..color = SupportWorkColors.border
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 14;
+      ..strokeWidth = 13;
     canvas.drawCircle(center, radius, track);
 
     if (total <= 0) return;
@@ -560,24 +553,18 @@ class _HudDonutPainter extends CustomPainter {
 
     for (final seg in nonZero) {
       final sweep = usable * (seg.count / total);
-      final glow = Paint()
-        ..color = seg.tone.withValues(alpha: 0.28)
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 18
-        ..strokeCap = StrokeCap.butt;
       final paint = Paint()
         ..color = seg.tone
         ..style = PaintingStyle.stroke
         ..strokeWidth = 13
         ..strokeCap = StrokeCap.butt;
-      canvas.drawArc(rect, startAngle, sweep, false, glow);
       canvas.drawArc(rect, startAngle, sweep, false, paint);
       startAngle += sweep + (nonZero.length > 1 ? gap : 0);
     }
   }
 
   @override
-  bool shouldRepaint(covariant _HudDonutPainter oldDelegate) =>
+  bool shouldRepaint(covariant _LightDonutPainter oldDelegate) =>
       oldDelegate.total != total || oldDelegate.segments != segments;
 }
 
@@ -620,8 +607,9 @@ class _PipelineBreakdown extends StatelessWidget {
             child: InkWell(
               onTap: () => onSelectScope(stage.scope),
               borderRadius: BorderRadius.circular(4),
+              hoverColor: SupportWorkColors.panelElevated,
               child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 2, horizontal: 2),
+                padding: const EdgeInsets.symmetric(vertical: 2, horizontal: 3),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
@@ -630,20 +618,20 @@ class _PipelineBreakdown extends StatelessWidget {
                         Expanded(
                           child: Text(
                             stage.label,
-                            style: AppTextStyles.bodySmall.copyWith(
-                              fontSize: 11.5,
-                              color: ReviewHudColors.textSecondary,
+                            style: SupportWorkText.sans(
+                              fontSize: 12,
+                              color: SupportWorkColors.textSecondary,
                             ),
                           ),
                         ),
                         Text(
                           '${stage.count}',
-                          style: AppTextStyles.mono.copyWith(
-                            fontSize: 11.5,
+                          style: SupportWorkText.mono(
+                            fontSize: 12,
                             fontWeight: FontWeight.w700,
                             color: stage.count > 0
                                 ? stage.tone
-                                : ReviewHudColors.textMuted,
+                                : SupportWorkColors.textMuted,
                           ),
                         ),
                         const SizedBox(width: 6),
@@ -654,9 +642,9 @@ class _PipelineBreakdown extends StatelessWidget {
                                 ? '0%'
                                 : '${((stage.count / total) * 100).round()}%',
                             textAlign: TextAlign.right,
-                            style: AppTextStyles.mono.copyWith(
+                            style: SupportWorkText.mono(
                               fontSize: 10.5,
-                              color: ReviewHudColors.textMuted,
+                              color: SupportWorkColors.textMuted,
                             ),
                           ),
                         ),
@@ -667,7 +655,7 @@ class _PipelineBreakdown extends StatelessWidget {
                       borderRadius: BorderRadius.circular(3),
                       child: Container(
                         height: 6,
-                        color: ReviewHudColors.surface,
+                        color: SupportWorkColors.panelElevated,
                         alignment: Alignment.centerLeft,
                         child: FractionallySizedBox(
                           widthFactor: stage.count == 0
@@ -675,12 +663,8 @@ class _PipelineBreakdown extends StatelessWidget {
                               : (stage.count / maxCount).clamp(0.06, 1.0),
                           child: Container(
                             decoration: BoxDecoration(
-                              gradient: LinearGradient(
-                                colors: [
-                                  stage.tone.withValues(alpha: 0.65),
-                                  stage.tone,
-                                ],
-                              ),
+                              color: stage.tone,
+                              borderRadius: BorderRadius.circular(3),
                             ),
                           ),
                         ),
@@ -710,11 +694,12 @@ class _FinanceTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
     constraints: const BoxConstraints(minWidth: 145),
-    padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 9),
+    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
     decoration: BoxDecoration(
-      color: ReviewHudColors.surface,
-      borderRadius: BorderRadius.circular(5),
-      border: Border.all(color: tone.withValues(alpha: 0.35)),
+      color: SupportWorkColors.panel,
+      borderRadius: SupportWorkRadius.controlBorder,
+      border: Border.all(color: SupportWorkColors.border),
+      boxShadow: SupportWorkColors.cardShadow,
     ),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -722,17 +707,17 @@ class _FinanceTile extends StatelessWidget {
       children: [
         Text(
           label,
-          style: AppTextStyles.labelSmall.copyWith(
-            fontSize: 10.5,
-            letterSpacing: 0,
-            color: ReviewHudColors.textMuted,
+          style: SupportWorkText.sans(
+            fontSize: 11,
+            fontWeight: FontWeight.w500,
+            color: SupportWorkColors.textMuted,
           ),
         ),
         const SizedBox(height: 3),
         Text(
           value,
-          style: AppTextStyles.mono.copyWith(
-            fontSize: 13.5,
+          style: SupportWorkText.mono(
+            fontSize: 14,
             fontWeight: FontWeight.w700,
             color: tone,
           ),
@@ -749,11 +734,11 @@ class _PaymentMixBar extends StatelessWidget {
   final Map<String, int> counts;
 
   static const _palette = [
-    ReviewHudColors.cyan,
-    ReviewHudColors.emerald,
-    ReviewHudColors.amber,
-    ReviewHudColors.violet,
-    ReviewHudColors.blue,
+    SupportWorkColors.cyan,
+    SupportWorkColors.success,
+    SupportWorkColors.warning,
+    _stageViolet,
+    _stageBlue,
   ];
 
   @override
@@ -764,7 +749,7 @@ class _PaymentMixBar extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         ClipRRect(
-          borderRadius: BorderRadius.circular(3),
+          borderRadius: BorderRadius.circular(4),
           child: SizedBox(
             height: 7,
             child: Row(
@@ -803,9 +788,9 @@ class _PaymentMixBar extends StatelessWidget {
                   const SizedBox(width: 5),
                   Text(
                     '${entries[i].key}: ${entries[i].value} (${total == 0 ? 0 : ((entries[i].value / total) * 100).round()}%)',
-                    style: AppTextStyles.bodySmall.copyWith(
-                      fontSize: 11,
-                      color: ReviewHudColors.textSecondary,
+                    style: SupportWorkText.sans(
+                      fontSize: 11.5,
+                      color: SupportWorkColors.textSecondary,
                     ),
                   ),
                 ],
@@ -828,17 +813,18 @@ class _QuickOrderRow extends StatelessWidget {
     final tone = orderStatusHudColor(order.status);
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(4),
+      borderRadius: SupportWorkRadius.controlBorder,
+      hoverColor: SupportWorkColors.panelElevated,
       child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
+        padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 6),
         child: Row(
           children: [
             Container(
-              width: 7,
-              height: 7,
+              width: 8,
+              height: 8,
               decoration: BoxDecoration(color: tone, shape: BoxShape.circle),
             ),
-            const SizedBox(width: 8),
+            const SizedBox(width: 9),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -847,20 +833,19 @@ class _QuickOrderRow extends StatelessWidget {
                     '${order.trackingCode} · ${SupportOrderUi.statusLabel(order.status)}',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: AppTextStyles.labelSmall.copyWith(
-                      fontSize: 11.5,
+                    style: SupportWorkText.sans(
+                      fontSize: 12,
                       fontWeight: FontWeight.w700,
-                      letterSpacing: 0,
-                      color: ReviewHudColors.text,
+                      color: SupportWorkColors.text,
                     ),
                   ),
                   Text(
                     '${order.pickupAddress} → ${order.deliveryAddress}',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: AppTextStyles.bodySmall.copyWith(
-                      fontSize: 11,
-                      color: ReviewHudColors.textMuted,
+                    style: SupportWorkText.sans(
+                      fontSize: 11.5,
+                      color: SupportWorkColors.textSecondary,
                     ),
                   ),
                 ],
@@ -870,7 +855,7 @@ class _QuickOrderRow extends StatelessWidget {
             const Icon(
               Icons.chevron_right_rounded,
               size: 18,
-              color: ReviewHudColors.cyan,
+              color: SupportWorkColors.cyan,
             ),
           ],
         ),

@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:giaohang_design/giaohang_design.dart';
@@ -17,6 +18,7 @@ import '../dialogs/support_ticket_detail_dialog.dart';
 import '../models/support_ticket.dart';
 import '../models/support_queue_scope.dart';
 import '../models/support_chat_category.dart';
+import '../utils/support_ticket_ui.dart';
 import '../widgets/admin_monitoring_incidents_view.dart';
 import '../widgets/support_chat_categories.dart';
 import '../widgets/support_ticket_card.dart';
@@ -24,6 +26,7 @@ import '../widgets/support_ticket_columns.dart';
 import '../widgets/support_queue_controls.dart';
 import '../widgets/support_ticket_header.dart';
 import '../widgets/support_ticket_states.dart';
+import '../widgets/support_work_filter_menu.dart';
 import '../widgets/support_work_queue.dart';
 import '../widgets/support_work_toolbar.dart';
 import '../widgets/support_work_dashboard.dart';
@@ -76,6 +79,7 @@ class _SupportHomeScreenState extends State<SupportHomeScreen>
   String? _appliedInitialTicketId;
   bool _showOverview = false;
   bool _acceptingNext = false;
+  SupportWorkCategory _workCategory = SupportWorkCategory.all;
   SupportWorkFilter _workFilter = SupportWorkFilter.all;
   List<SupportTicket> _tickets = const [];
   String _query = '';
@@ -104,6 +108,7 @@ class _SupportHomeScreenState extends State<SupportHomeScreen>
     final query = _query.trim().toLowerCase();
     final tickets = _sectionTickets.where((ticket) {
       if (!_scope.includes(ticket, _currentUserId)) return false;
+      if (widget.workQueue && !_workCategory.matches(ticket)) return false;
       if (widget.workQueue && !_workFilter.matches(ticket)) return false;
       if (query.isEmpty) return true;
       return ticket.subject.toLowerCase().contains(query) ||
@@ -421,31 +426,80 @@ class _SupportHomeScreenState extends State<SupportHomeScreen>
     final scopedTickets = _sectionTickets
         .where((ticket) => _scope.includes(ticket, _currentUserId))
         .toList();
-    final filterCounts = {
+    final categoryBase = scopedTickets
+        .where(_workFilter.matches)
+        .toList();
+    final categoryCounts = <SupportWorkCategory, int>{
+      for (final c in SupportWorkCategory.values)
+        c: categoryBase.where(c.matches).length,
+    };
+    final filterBase = scopedTickets
+        .where(_workCategory.matches)
+        .toList();
+    final filterCounts = <SupportWorkFilter, int>{
       for (final f in SupportWorkFilter.values)
-        f: scopedTickets.where(f.matches).length,
+        f: filterBase.where(f.matches).length,
     };
 
     final filtered = _filteredTickets;
     final selected = _selectedTicket;
+    final hasExtraFilter =
+        _workCategory != SupportWorkCategory.all ||
+        _workFilter != SupportWorkFilter.all;
     final showSampleRow =
         widget.showSampleInQueue &&
         _scope == SupportQueueScope.workInbox &&
-        _workFilter == SupportWorkFilter.all &&
+        !hasExtraFilter &&
         _query.trim().isEmpty;
     final showAcceptNext =
         _repository is SupportTicketQueueRepository &&
         _scope == SupportQueueScope.workInbox &&
-        _workFilter == SupportWorkFilter.all &&
+        !hasExtraFilter &&
         _query.trim().isEmpty;
     void closeDetail() => setState(() => _selectedTicket = null);
 
+    final sync = _lastSync;
     final queue = SupportWorkQueue(
       workHud: true,
+      topBar: SupportWorkCategoryBar<SupportWorkCategory>(
+        key: const Key('support-work-category-bar'),
+        title: SupportTicketStrings.workTitle,
+        items: SupportWorkCategory.values,
+        selected: _workCategory,
+        onSelected: (value) => setState(() => _workCategory = value),
+        labelFor: (item) => item.label,
+        iconFor: (item) => item.icon,
+        itemKeyBuilder: (item) => Key('support-work-category-${item.name}'),
+        counts: categoryCounts,
+        actions: [
+          if (widget.digitalTwin)
+            SupportWorkHeaderAction(
+              buttonKey: const Key('support-work-overview-button'),
+              tooltip: SupportTicketStrings.workOverview,
+              label: SupportTicketStrings.workOverview,
+              icon: CupertinoIcons.square_grid_2x2,
+              onPressed: () => setState(() => _showOverview = true),
+            ),
+          SupportWorkHeaderAction(
+            tooltip: sync == null
+                ? SupportTicketStrings.refreshQueue
+                : '${SupportTicketStrings.refreshQueue} · ${SupportTicketStrings.workSyncedAt(SupportTicketUi.dateTimeLabel(sync))}',
+            icon: CupertinoIcons.arrow_2_circlepath,
+            onPressed: _loading || _refreshing ? null : _refreshWorkQueue,
+          ),
+          SupportWorkHeaderAction(
+            buttonKey: const Key('create-support-ticket-button'),
+            tooltip: SupportTicketStrings.createTicket,
+            icon: CupertinoIcons.plus,
+            onPressed: _createTicket,
+          ),
+        ],
+      ),
       emptyDetail: const SupportWorkEmptyDetail(
         title: SupportTicketStrings.selectWork,
       ),
       toolbar: SupportWorkToolbar(
+        showHeader: false,
         onAcceptNext:
             showAcceptNext &&
                 !_acceptingNext &&
@@ -467,6 +521,7 @@ class _SupportHomeScreenState extends State<SupportHomeScreen>
         onSearch: (value) => setState(() => _query = value),
         onScope: (value) => setState(() {
           _scope = value;
+          _workCategory = SupportWorkCategory.all;
           _workFilter = SupportWorkFilter.all;
         }),
         onFilter: (value) => setState(() => _workFilter = value),
@@ -500,21 +555,16 @@ class _SupportHomeScreenState extends State<SupportHomeScreen>
       queue: CustomScrollView(
         key: const PageStorageKey('support-work-scroll'),
         slivers: [
-          const SliverToBoxAdapter(child: SizedBox(height: 6)),
           if (!showSampleRow &&
               filtered.isEmpty &&
               !_loading &&
               (_hasLoaded || _error == null))
             SliverToBoxAdapter(
               child: SupportTicketEmpty(
-                title:
-                    _query.trim().isEmpty &&
-                        _workFilter == SupportWorkFilter.all
+                title: _query.trim().isEmpty && !hasExtraFilter
                     ? SupportTicketStrings.queueEmpty
                     : SupportTicketStrings.noResults,
-                subtitle:
-                    _query.trim().isEmpty &&
-                        _workFilter == SupportWorkFilter.all
+                subtitle: _query.trim().isEmpty && !hasExtraFilter
                     ? SupportTicketStrings.queueEmptyHint
                     : SupportTicketStrings.noResultsHint,
               ),

@@ -1,26 +1,57 @@
+:root {
+  color-scheme: light;
+  --bg: #f6f8fb;
+  --panel: #ffffff;
+  --line: #e2e8f0;
+  --muted: #64748b;
+  --mint: #0284c7;
+  color: #0f172a;
+  background: var(--bg);
+}
+button,
+select {
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  color: #0f172a;
+}
+button:hover,
+select:hover {
+  border-color: var(--mint);
+  background: #f0f9ff;
+}
+button[aria-pressed="true"] {
+  background: #0284c7;
+  color: #ffffff;
+  border-color: #0284c7;
+}
+.panel {
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05), 0 4px 12px rgba(15, 23, 42, 0.03);
+}
 .work-header { margin-bottom: 14px; }
 .work-header .sync { justify-content: flex-end; }
 .work-kicker { color: var(--mint); font-size: 11px; font-weight: 700; letter-spacing: .12em; margin-bottom: 3px; }
 .work-metrics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 9px; margin-bottom: 13px; }
 .work-metric {
   display: grid; gap: 3px; min-width: 0; padding: 10px 14px; text-align: start;
-  border-color: var(--line); background: var(--panel); border-radius: 9px;
+  border-color: var(--line); background: var(--panel); border-radius: 10px;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
 }
-.work-metric span { color: #d1e1e5; font-size: 12px; }
-.work-metric strong { color: var(--tone, #ecf5f5); font-size: 29px; font-variant-numeric: tabular-nums; line-height: 1.12; }
-.work-metric[aria-pressed="true"] { color: inherit; background: #1b373d; border-color: var(--mint); }
-.tone-late { --tone: #ff9f8f; }
-.tone-wait { --tone: #ffd08f; }
-.tone-done { --tone: #83e3c4; }
+.work-metric span { color: #475569; font-size: 12px; }
+.work-metric strong { color: var(--tone, #0f172a); font-size: 29px; font-variant-numeric: tabular-nums; line-height: 1.12; }
+.work-metric[aria-pressed="true"] { color: inherit; background: #e0f2fe; border-color: var(--mint); }
+.tone-late { --tone: #dc2626; }
+.tone-wait { --tone: #d97706; }
+.tone-done { --tone: #16a34a; }
 
 .work-layout { display: grid; grid-template-columns: minmax(0, 2.15fr) minmax(285px, 1fr); gap: 13px; align-items: start; }
 .work-map-head { padding: 11px 14px; }
 .work-map-head h2 { margin-bottom: 3px; }
-.work-scene { height: clamp(310px, 46vh, 575px); }
+.work-scene { height: clamp(310px, 46vh, 575px); background: #eef4fa; }
 .work-legend {
   position: absolute; top: 12px; left: 12px; right: 12px; width: fit-content;
   display: flex; flex-wrap: wrap; gap: 6px 12px; padding: 6px 9px;
-  border: 1px solid #42606c; border-radius: 6px; background: #0b1a22ee;
+  border: 1px solid #cbd5e1; border-radius: 6px; background: rgba(255, 255, 255, 0.94);
+  color: #0f172a;
   pointer-events: none;
 }
 .work-legend span { display: flex; align-items: center; gap: 5px; font-size: 11px; }
@@ -31,36 +62,36 @@
 #clock { color: var(--mint); font-weight: 650; font-variant-numeric: tabular-nums; }
 .work-track { display: grid; gap: 0; margin-top: 10px; }
 .work-activity { height: 22px; display: grid; grid-template-columns: repeat(24, minmax(0, 1fr)); gap: 3px; align-items: end; }
-.work-activity i { height: var(--bar-height); border-radius: 2px 2px 0 0; background: #569e8b; }
+.work-activity i { height: var(--bar-height); border-radius: 2px 2px 0 0; background: #0284c7; }
 .work-track input { display: block; width: 100%; height: 24px; margin: 0; accent-color: var(--mint); cursor: pointer; }
 .work-time-labels { display: flex; justify-content: space-between; gap: 8px; color: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums; }
 #timeHint { display: block; margin-top: 5px; font-size: 11px; }
 
 .work-record-head { display: grid; gap: 9px; padding: 12px 13px 9px; }
-#count { color: var(--muted); padding: 2px 7px; background: #1b303b; border-radius: 4px; font-variant-numeric: tabular-nums; }
-#query { min-width: 0; padding: 7px 8px; min-height: 38px; color: inherit; font: inherit; background: #0b1a22; border: 1px solid #3c5561; border-radius: 6px; }
+#count { color: #0369a1; padding: 2px 7px; background: #e0f2fe; border-radius: 4px; font-variant-numeric: tabular-nums; }
+#query { min-width: 0; padding: 7px 8px; min-height: 38px; color: #0f172a; font: inherit; background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 6px; }
 #query::placeholder { color: var(--muted); opacity: 1; }
 .work-list { margin: 0; padding: 0; list-style: none; max-height: clamp(165px, 29vh, 310px); overflow: auto; }
 .work-list:empty { display: none; }
 .work-list li { border-top: 1px solid var(--line); }
-.work-item { display: grid; width: 100%; gap: 3px; border: 0; border-left: 3px solid var(--tone); border-radius: 0; padding: 8px 10px; text-align: start; background: var(--panel); }
-.work-item:hover { background: #19343e; }
-.work-item[aria-pressed="true"] { color: inherit; background: #1e3d43; border-left-color: var(--tone); }
+.work-item { display: grid; width: 100%; gap: 3px; border: 0; border-left: 3px solid var(--tone); border-radius: 0; padding: 8px 10px; text-align: start; background: var(--panel); color: #0f172a; }
+.work-item:hover { background: #f8fafc; }
+.work-item[aria-pressed="true"] { color: inherit; background: #f0f9ff; border-left-color: var(--tone); }
 .work-item:focus-visible { outline-offset: -4px; }
 .work-item strong, #focusSubject { overflow-wrap: anywhere; }
 .work-item small, #focusPlace { font-size: 11px; }
 .work-meta { display: flex; justify-content: space-between; align-items: start; flex-wrap: wrap; gap: 4px 7px; }
 .work-meta span:last-child { color: var(--tone); font-size: 11px; }
 .work-empty { padding: 10px 13px 15px; }
-.work-focus { padding: 11px 13px; border-top: 1px solid var(--line); background: #102029; }
+.work-focus { padding: 11px 13px; border-top: 1px solid var(--line); background: #f8fafc; }
 .work-focus h3 { font-size: 13px; margin: 0; }
 #focusCode { color: var(--mint); font-size: 12px; }
 #focusSubject { color: inherit; margin-top: 5px; font-weight: 600; }
 .work-milestones { margin: 8px 0 10px; padding: 0; list-style: none; font-size: 12px; }
 .work-milestones li { display: grid; grid-template-columns: 85px minmax(0, 1fr); gap: 7px; padding-block: 3px; }
 .work-milestones time { color: var(--muted); font-variant-numeric: tabular-nums; }
-.work-open { width: 100%; background: var(--mint); border-color: var(--mint); color: #092920; font-weight: 700; }
-.work-open:hover { background: #a4e9d5; }
+.work-open { width: 100%; background: var(--mint); border-color: var(--mint); color: #ffffff; font-weight: 700; }
+.work-open:hover { background: #0369a1; border-color: #0369a1; color: #ffffff; }
 
 @media (max-width: 780px) {
   .work-layout { grid-template-columns: minmax(0, 1fr); }

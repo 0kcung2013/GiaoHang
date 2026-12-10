@@ -60,13 +60,15 @@ class SupportTicketEmpty extends StatelessWidget {
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     return Center(
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 420),
-        child: Padding(
-          padding: const EdgeInsets.all(AppSpacing.xl2),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
+      child: SingleChildScrollView(
+        primary: false,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 420),
+          child: Padding(
+            padding: const EdgeInsets.all(AppSpacing.xl2),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
               if (isDark)
                 const SupportWorkIconBadge(
                   icon: CupertinoIcons.tray,
@@ -148,6 +150,7 @@ class SupportTicketEmpty extends StatelessWidget {
             ],
           ),
         ),
+      ),
       ),
     );
   }

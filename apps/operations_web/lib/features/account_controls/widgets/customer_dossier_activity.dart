@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../support/models/support_ticket.dart';
 import '../../support/utils/support_ticket_ui.dart';
+import '../../support/widgets/support_work_theme.dart';
 import '../../support_orders/data/support_order_repository.dart';
 import '../../support_orders/dialogs/support_order_detail_dialog.dart';
 import '../../support_orders/models/support_order.dart';
@@ -25,6 +26,8 @@ class CustomerDossierOrders extends StatelessWidget {
   final SupportOrderRepository orderRepository;
   Future<void> _open(BuildContext context, SupportOrder order) async {
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final asPanel =
+        isDark || Theme.of(context).colorScheme.primary == SupportWorkColors.cyan;
     try {
       final detail = await repository.order(order.id);
       if (!context.mounted) return;
@@ -32,7 +35,7 @@ class CustomerDossierOrders extends StatelessWidget {
         context,
         order: detail,
         repository: orderRepository,
-        asPanel: isDark,
+        asPanel: asPanel,
         darkHud: isDark,
       );
     } catch (_) {
@@ -53,21 +56,31 @@ class CustomerDossierOrders extends StatelessWidget {
         contentPadding: EdgeInsets.zero,
         title: Text(
           order.trackingCode,
-          style: AppTextStyles.labelLarge.copyWith(
-            color: isDark ? ReviewHudColors.cyan : AppColors.textPrimary,
-          ),
+          style: isDark
+              ? AppTextStyles.labelLarge.copyWith(color: ReviewHudColors.cyan)
+              : SupportWorkText.mono(
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w700,
+                  color: SupportWorkColors.cyan,
+                ),
         ),
         subtitle: Text(
           '${SupportOrderUi.statusLabel(order.status)}\n${order.pickupAddress}\n${order.deliveryAddress}',
-          style: AppTextStyles.bodySmall.copyWith(
-            color: isDark
-                ? ReviewHudColors.textSecondary
-                : AppColors.textSecondary,
-          ),
+          style: isDark
+              ? AppTextStyles.bodySmall.copyWith(
+                  color: ReviewHudColors.textSecondary,
+                )
+              : SupportWorkText.sans(
+                  fontSize: 12.5,
+                  color: SupportWorkColors.textSecondary,
+                  height: 1.4,
+                ),
         ),
         trailing: Icon(
           Icons.chevron_right_rounded,
-          color: isDark ? ReviewHudColors.textMuted : null,
+          color: isDark
+              ? ReviewHudColors.textMuted
+              : SupportWorkColors.textMuted,
         ),
         onTap: () => _open(context, order),
       ),
@@ -98,21 +111,30 @@ class CustomerDossierTickets extends StatelessWidget {
         ),
         title: Text(
           ticket.subject,
-          style: AppTextStyles.labelLarge.copyWith(
-            color: isDark ? ReviewHudColors.text : AppColors.textPrimary,
-          ),
+          style: isDark
+              ? AppTextStyles.labelLarge.copyWith(color: ReviewHudColors.text)
+              : SupportWorkText.sans(
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w600,
+                  color: SupportWorkColors.text,
+                ),
         ),
         subtitle: Text(
           '${SupportTicketUi.statusLabel(ticket.status)} · ${SupportTicketUi.dateTimeLabel(ticket.updatedAt)}',
-          style: AppTextStyles.bodySmall.copyWith(
-            color: isDark
-                ? ReviewHudColors.textSecondary
-                : AppColors.textSecondary,
-          ),
+          style: isDark
+              ? AppTextStyles.bodySmall.copyWith(
+                  color: ReviewHudColors.textSecondary,
+                )
+              : SupportWorkText.sans(
+                  fontSize: 12,
+                  color: SupportWorkColors.textSecondary,
+                ),
         ),
         trailing: Icon(
           Icons.chevron_right_rounded,
-          color: isDark ? ReviewHudColors.textMuted : null,
+          color: isDark
+              ? ReviewHudColors.textMuted
+              : SupportWorkColors.textMuted,
         ),
         onTap: () {
           final router = GoRouter.of(context);

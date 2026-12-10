@@ -8,6 +8,7 @@ import 'driver_home_banner.dart';
 import 'driver_home_layout.dart';
 import 'driver_priority_orders.dart';
 import 'driver_state_widgets.dart';
+import 'driver_weather_support_card.dart';
 import '../../../cancellation/driver_cancellation_providers.dart';
 import '../../../cancellation/driver_cancellation_strings.dart';
 import '../../../cancellation/widgets/driver_acceptance_lock_card.dart';
@@ -97,6 +98,8 @@ class DriverDashboardBody extends ConsumerWidget {
             if (hasActiveOrder) tasks,
             if (!acceptanceLocked)
               DriverHomeBanner(isOnline: driver.isAvailable),
+            if (!acceptanceLocked && driver.isAvailable)
+              DriverWeatherSupportCard(userId: userId),
             if (!hasActiveOrder && !acceptanceLocked) tasks,
           ],
         );

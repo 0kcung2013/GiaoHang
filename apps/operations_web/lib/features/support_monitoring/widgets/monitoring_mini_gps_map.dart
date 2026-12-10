@@ -8,7 +8,7 @@ import '../../support/widgets/support_work_theme.dart';
 import '../../support_orders/utils/support_order_ui.dart';
 import 'journey_map_tiles.dart';
 
-/// Bản đồ tối thu nhỏ + dòng "GPS cuối" cho cột GPS và đối soát trong chế độ Sự cố giám sát.
+/// Bản đồ thu nhỏ + dòng "GPS cuối" cho cột GPS và đối soát trong chế độ Sự cố giám sát.
 /// Chỉ dùng dữ liệu thật đang có trên `RiskOrderSummary`; nếu thiếu tọa độ hiển thị trạng thái rỗng.
 class MonitoringMiniGpsMap extends StatelessWidget {
   const MonitoringMiniGpsMap({
@@ -53,13 +53,14 @@ class MonitoringMiniGpsMap extends StatelessWidget {
 
     return Container(
       decoration: BoxDecoration(
-        color: SupportWorkColors.bgPage,
-        borderRadius: SupportWorkRadius.controlBorder,
+        color: SupportWorkColors.panel,
+        borderRadius: SupportWorkRadius.modalBorder,
         border: Border.all(
           color: gpsOverdue
               ? SupportWorkColors.errorBorder
               : SupportWorkColors.border,
         ),
+        boxShadow: SupportWorkColors.cardShadow,
       ),
       clipBehavior: Clip.antiAlias,
       child: Column(
@@ -115,14 +116,14 @@ class MonitoringMiniGpsMap extends StatelessWidget {
                             _marker(
                               pickup,
                               icon: CupertinoIcons.cube_box_fill,
-                              color: SupportWorkColors.cyan,
+                              color: SupportWorkColors.success,
                               tooltip: 'Điểm lấy hàng',
                             ),
                           if (drop != null)
                             _marker(
                               drop,
                               icon: CupertinoIcons.flag_fill,
-                              color: SupportWorkColors.cyan,
+                              color: SupportWorkColors.error,
                               tooltip: 'Điểm giao hàng',
                             ),
                           if (driver != null)
@@ -131,7 +132,7 @@ class MonitoringMiniGpsMap extends StatelessWidget {
                               icon: CupertinoIcons.location_fill,
                               color: gpsOverdue
                                   ? SupportWorkColors.error
-                                  : SupportWorkColors.success,
+                                  : SupportWorkColors.cyan,
                               tooltip: 'GPS gần nhất của tài xế',
                             ),
                         ],
@@ -242,9 +243,7 @@ class MonitoringMiniGpsMap extends StatelessWidget {
           color: SupportWorkColors.panel,
           shape: BoxShape.circle,
           border: Border.all(color: color, width: 2),
-          boxShadow: [
-            BoxShadow(color: color.withValues(alpha: 0.3), blurRadius: 6),
-          ],
+          boxShadow: SupportWorkColors.cardShadow,
         ),
         child: Icon(icon, size: 13.5, color: color),
       ),

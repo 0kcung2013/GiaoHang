@@ -48,6 +48,7 @@ class RiskReportDetailBody extends StatelessWidget {
     this.submitting = false,
     this.showOrderContext = false,
     this.showOrderJourney = true,
+    this.workbenchLayout = false,
     super.key,
   });
 
@@ -75,6 +76,7 @@ class RiskReportDetailBody extends StatelessWidget {
   final Future<void> Function(String body) onAddNote;
   final bool showOrderContext;
   final bool showOrderJourney;
+  final bool workbenchLayout;
 
   @override
   Widget build(BuildContext context) {
@@ -89,8 +91,9 @@ class RiskReportDetailBody extends StatelessWidget {
         RiskReportPolicy.hasPendingOrderWork(report, intervention?.state);
 
     return SingleChildScrollView(
-      padding: const EdgeInsets.all(AppSpacing.xl),
+      padding: const EdgeInsets.all(AppSpacing.lg),
       child: SupportRiskWorkspace(
+        workbenchLayout: workbenchLayout,
         summary: RiskReportSummary(report: report),
         preferOperation: preferOperation,
         preferConversation: canReply,

@@ -3,6 +3,7 @@ import 'package:giaohang_design/giaohang_design.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../support/widgets/support_lookup_panel.dart';
+import '../../support/widgets/support_work_theme.dart';
 import '../../support_reviews/twin/review_hud_theme.dart';
 import '../constants/account_strings.dart';
 import '../data/account_control_repository.dart';
@@ -85,12 +86,12 @@ class _AccountHistoryDialogState extends State<AccountHistoryDialog> {
           riskReportId: widget.riskReportId,
           ticketId: widget.ticketId,
         );
-        return isDark
-            ? Theme(
-                data: reviewHudThemeData(Theme.of(dialogContext)),
-                child: dialog,
-              )
-            : dialog;
+        return Theme(
+          data: isDark
+              ? reviewHudThemeData(Theme.of(dialogContext))
+              : supportWorkThemeData(Theme.of(dialogContext)),
+          child: dialog,
+        );
       },
     );
     if (!mounted) return;
@@ -114,22 +115,25 @@ class _AccountHistoryDialogState extends State<AccountHistoryDialog> {
   }
 
   Color _actionColor(String action, bool isDark) => switch (action) {
-    'disable' => isDark ? ReviewHudColors.red : AppColors.error,
-    'adjust' => isDark ? ReviewHudColors.amber : AppColors.warning,
-    'release' => isDark ? ReviewHudColors.emerald : AppColors.success,
-    _ => isDark ? ReviewHudColors.cyan : AppColors.primary,
+    'disable' => isDark ? ReviewHudColors.red : SupportWorkColors.error,
+    'adjust' => isDark ? ReviewHudColors.amber : SupportWorkColors.warning,
+    'release' => isDark ? ReviewHudColors.emerald : SupportWorkColors.success,
+    _ => isDark ? ReviewHudColors.cyan : SupportWorkColors.cyan,
   };
 
   @override
   Widget build(BuildContext context) {
     final isDark =
         widget.darkHud || Theme.of(context).brightness == Brightness.dark;
-    final textPrimary = isDark ? ReviewHudColors.text : AppColors.textPrimary;
+    final textPrimary = isDark ? ReviewHudColors.text : SupportWorkColors.text;
     final textSecondary = isDark
         ? ReviewHudColors.textSecondary
-        : AppColors.textSecondary;
-    final dividerColor = isDark ? ReviewHudColors.border : AppColors.border;
+        : SupportWorkColors.textSecondary;
+    final dividerColor = isDark
+        ? ReviewHudColors.border
+        : SupportWorkColors.border;
     final roleColor = accountRoleHudColor(widget.account.role);
+    final roleLight = accountRoleLightPalette(widget.account.role);
 
     final content = SingleChildScrollView(
       padding: EdgeInsets.all(widget.embedded ? AppSpacing.lg : AppSpacing.xl2),
@@ -139,30 +143,42 @@ class _AccountHistoryDialogState extends State<AccountHistoryDialog> {
         children: [
           Row(
             children: [
-              if (isDark) ...[
-                Container(
-                  width: 34,
-                  height: 34,
-                  decoration: BoxDecoration(
-                    color: roleColor.withValues(alpha: 0.14),
-                    borderRadius: BorderRadius.circular(6),
-                    border: Border.all(color: roleColor.withValues(alpha: 0.5)),
-                  ),
-                  child: Icon(
-                    accountRoleIcon(widget.account),
-                    size: 18,
-                    color: roleColor,
+              Container(
+                width: 34,
+                height: 34,
+                decoration: BoxDecoration(
+                  color: isDark
+                      ? roleColor.withValues(alpha: 0.14)
+                      : roleLight.bg,
+                  borderRadius: isDark
+                      ? BorderRadius.circular(6)
+                      : SupportWorkRadius.controlBorder,
+                  border: Border.all(
+                    color: isDark
+                        ? roleColor.withValues(alpha: 0.5)
+                        : roleLight.border,
                   ),
                 ),
-                const SizedBox(width: 10),
-              ],
+                child: Icon(
+                  accountRoleIcon(widget.account),
+                  size: 18,
+                  color: isDark ? roleColor : roleLight.fg,
+                ),
+              ),
+              const SizedBox(width: 10),
               Expanded(
                 child: Text(
                   AccountStrings.history,
-                  style: AppTextStyles.headingMedium.copyWith(
-                    color: textPrimary,
-                    fontSize: isDark ? 16 : null,
-                  ),
+                  style: isDark
+                      ? AppTextStyles.headingMedium.copyWith(
+                          color: textPrimary,
+                          fontSize: 16,
+                        )
+                      : SupportWorkText.sans(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w700,
+                          color: textPrimary,
+                        ),
                 ),
               ),
               IconButton(
@@ -170,53 +186,76 @@ class _AccountHistoryDialogState extends State<AccountHistoryDialog> {
                 onPressed: widget.onClose ?? () => Navigator.pop(context),
                 icon: Icon(
                   Icons.close_rounded,
-                  color: isDark ? ReviewHudColors.textSecondary : null,
+                  color: isDark
+                      ? ReviewHudColors.textSecondary
+                      : SupportWorkColors.textSecondary,
                 ),
               ),
             ],
           ),
-          const SizedBox(height: AppSpacing.sm),
+          const SizedBox(height: AppSpacing.md),
           Container(
-            padding: isDark ? const EdgeInsets.all(12) : EdgeInsets.zero,
-            decoration: isDark
-                ? BoxDecoration(
-                    color: ReviewHudColors.surfaceSubtle.withValues(alpha: 0.9),
-                    borderRadius: BorderRadius.circular(6),
-                    border: Border.all(color: ReviewHudColors.border),
-                  )
-                : null,
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: isDark
+                  ? ReviewHudColors.surfaceSubtle.withValues(alpha: 0.9)
+                  : SupportWorkColors.bgPage,
+              borderRadius: isDark
+                  ? BorderRadius.circular(6)
+                  : SupportWorkRadius.controlBorder,
+              border: Border.all(
+                color: isDark
+                    ? ReviewHudColors.border
+                    : SupportWorkColors.border,
+              ),
+            ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
                   widget.account.name,
-                  style: AppTextStyles.headingSmall.copyWith(
-                    color: textPrimary,
-                  ),
+                  style: isDark
+                      ? AppTextStyles.headingSmall.copyWith(color: textPrimary)
+                      : SupportWorkText.sans(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w700,
+                          color: textPrimary,
+                        ),
                 ),
                 const SizedBox(height: 2),
                 SelectableText(
                   widget.account.id,
-                  style: AppTextStyles.mono.copyWith(
-                    fontSize: 11.5,
-                    color: textSecondary,
-                  ),
+                  style: isDark
+                      ? AppTextStyles.mono.copyWith(
+                          fontSize: 11.5,
+                          color: textSecondary,
+                        )
+                      : SupportWorkText.mono(
+                          fontSize: 11.5,
+                          color: textSecondary,
+                        ),
                 ),
                 if (widget.account.email != null) ...[
                   const SizedBox(height: 4),
                   SelectableText(
                     widget.account.email!,
-                    style: AppTextStyles.bodyMedium.copyWith(
-                      color: textPrimary,
-                    ),
+                    style: isDark
+                        ? AppTextStyles.bodyMedium.copyWith(color: textPrimary)
+                        : SupportWorkText.sans(
+                            fontSize: 13,
+                            color: textPrimary,
+                          ),
                   ),
                 ],
                 if (widget.account.phone != null)
                   SelectableText(
                     widget.account.phone!,
-                    style: AppTextStyles.bodyMedium.copyWith(
-                      color: textPrimary,
-                    ),
+                    style: isDark
+                        ? AppTextStyles.bodyMedium.copyWith(color: textPrimary)
+                        : SupportWorkText.mono(
+                            fontSize: 12.5,
+                            color: textPrimary,
+                          ),
                   ),
                 const SizedBox(height: AppSpacing.md),
                 AccountStatus(account: widget.account),
@@ -225,11 +264,15 @@ class _AccountHistoryDialogState extends State<AccountHistoryDialog> {
                     padding: const EdgeInsets.only(top: AppSpacing.sm),
                     child: Text(
                       AccountStrings.activeOrders(widget.account.activeOrders),
-                      style: AppTextStyles.labelMedium.copyWith(
-                        color: isDark
-                            ? ReviewHudColors.amber
-                            : AppColors.textPrimary,
-                      ),
+                      style: isDark
+                          ? AppTextStyles.labelMedium.copyWith(
+                              color: ReviewHudColors.amber,
+                            )
+                          : SupportWorkText.sans(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
+                              color: SupportWorkColors.warning,
+                            ),
                     ),
                   ),
               ],
@@ -247,14 +290,17 @@ class _AccountHistoryDialogState extends State<AccountHistoryDialog> {
                     style: OutlinedButton.styleFrom(
                       foregroundColor: isDark
                           ? ReviewHudColors.red
-                          : AppColors.error,
+                          : SupportWorkColors.error,
+                      backgroundColor: isDark
+                          ? null
+                          : SupportWorkColors.errorSoft,
                       side: BorderSide(
                         color: isDark
                             ? ReviewHudColors.red.withValues(alpha: 0.65)
-                            : AppColors.error,
+                            : SupportWorkColors.errorBorder,
                       ),
                     ),
-                    icon: const Icon(Icons.lock_outline_rounded),
+                    icon: const Icon(Icons.lock_outline_rounded, size: 17),
                     label: Text(AccountStrings.action('disable')),
                   ),
                 if (widget.account.disabled && widget.isAdmin) ...[
@@ -267,10 +313,10 @@ class _AccountHistoryDialogState extends State<AccountHistoryDialog> {
                     style: FilledButton.styleFrom(
                       backgroundColor: isDark
                           ? ReviewHudColors.emerald
-                          : AppColors.primary,
+                          : SupportWorkColors.success,
                       foregroundColor: isDark
                           ? ReviewHudColors.bgBase
-                          : Colors.white,
+                          : SupportWorkColors.textOnCyan,
                     ),
                     child: Text(AccountStrings.action('release')),
                   ),
@@ -280,7 +326,9 @@ class _AccountHistoryDialogState extends State<AccountHistoryDialog> {
           else
             Text(
               AccountStrings.staffReadOnly,
-              style: AppTextStyles.bodySmall.copyWith(color: textSecondary),
+              style: isDark
+                  ? AppTextStyles.bodySmall.copyWith(color: textSecondary)
+                  : SupportWorkText.sans(fontSize: 12.5, color: textSecondary),
             ),
           Padding(
             padding: const EdgeInsets.symmetric(vertical: AppSpacing.xl),
@@ -290,18 +338,20 @@ class _AccountHistoryDialogState extends State<AccountHistoryDialog> {
             Padding(
               padding: const EdgeInsets.only(bottom: AppSpacing.md),
               child: Container(
-                padding: isDark
-                    ? const EdgeInsets.all(12)
-                    : const EdgeInsets.only(bottom: AppSpacing.md),
-                decoration: isDark
-                    ? BoxDecoration(
-                        color: ReviewHudColors.surfaceSubtle.withValues(
-                          alpha: 0.85,
-                        ),
-                        borderRadius: BorderRadius.circular(6),
-                        border: Border.all(color: ReviewHudColors.border),
-                      )
-                    : null,
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: isDark
+                      ? ReviewHudColors.surfaceSubtle.withValues(alpha: 0.85)
+                      : SupportWorkColors.bgPage,
+                  borderRadius: isDark
+                      ? BorderRadius.circular(6)
+                      : SupportWorkRadius.controlBorder,
+                  border: Border.all(
+                    color: isDark
+                        ? ReviewHudColors.border
+                        : SupportWorkColors.border,
+                  ),
+                ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -319,11 +369,15 @@ class _AccountHistoryDialogState extends State<AccountHistoryDialog> {
                         Expanded(
                           child: Text(
                             AccountStrings.action(event.action),
-                            style: AppTextStyles.labelLarge.copyWith(
-                              color: isDark
-                                  ? _actionColor(event.action, true)
-                                  : textPrimary,
-                            ),
+                            style: isDark
+                                ? AppTextStyles.labelLarge.copyWith(
+                                    color: _actionColor(event.action, true),
+                                  )
+                                : SupportWorkText.sans(
+                                    fontSize: 13.5,
+                                    fontWeight: FontWeight.w700,
+                                    color: _actionColor(event.action, false),
+                                  ),
                           ),
                         ),
                       ],
@@ -331,26 +385,43 @@ class _AccountHistoryDialogState extends State<AccountHistoryDialog> {
                     const SizedBox(height: 4),
                     Text(
                       '${AccountUi.date(event.createdAt)} · ${event.actorName ?? ''} · ${AccountStrings.role(event.actorRole)}',
-                      style: AppTextStyles.bodySmall.copyWith(
-                        color: textSecondary,
-                      ),
+                      style: isDark
+                          ? AppTextStyles.bodySmall.copyWith(
+                              color: textSecondary,
+                            )
+                          : SupportWorkText.sans(
+                              fontSize: 12,
+                              color: textSecondary,
+                            ),
                     ),
                     if (event.action != 'release')
                       Padding(
                         padding: const EdgeInsets.only(top: 2),
                         child: Text(
                           AccountUi.until(event.disabledUntil),
-                          style: AppTextStyles.labelMedium.copyWith(
-                            color: isDark ? ReviewHudColors.amber : textPrimary,
-                          ),
+                          style: isDark
+                              ? AppTextStyles.labelMedium.copyWith(
+                                  color: ReviewHudColors.amber,
+                                )
+                              : SupportWorkText.mono(
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.w600,
+                                  color: SupportWorkColors.warning,
+                                ),
                         ),
                       ),
                     const SizedBox(height: AppSpacing.sm),
                     SelectableText(
                       event.reason,
-                      style: AppTextStyles.bodyMedium.copyWith(
-                        color: textPrimary,
-                      ),
+                      style: isDark
+                          ? AppTextStyles.bodyMedium.copyWith(
+                              color: textPrimary,
+                            )
+                          : SupportWorkText.sans(
+                              fontSize: 13.5,
+                              color: textPrimary,
+                              height: 1.45,
+                            ),
                     ),
                     if (event.riskReportId != null || event.ticketId != null)
                       Wrap(
@@ -374,15 +445,25 @@ class _AccountHistoryDialogState extends State<AccountHistoryDialog> {
             ),
           if (_loading)
             LinearProgressIndicator(
-              color: isDark ? ReviewHudColors.cyan : AppColors.accent,
+              minHeight: 2,
+              color: isDark ? ReviewHudColors.cyan : SupportWorkColors.cyan,
+              backgroundColor: isDark
+                  ? ReviewHudColors.surfaceSubtle
+                  : SupportWorkColors.cyanSoft,
             )
           else if (_failed)
             Column(
               children: [
                 Text(
                   AccountStrings.error,
-                  style: AppTextStyles.bodyMedium.copyWith(color: textPrimary),
+                  style: isDark
+                      ? AppTextStyles.bodyMedium.copyWith(color: textPrimary)
+                      : SupportWorkText.sans(
+                          fontSize: 13.5,
+                          color: SupportWorkColors.error,
+                        ),
                 ),
+                const SizedBox(height: 8),
                 OutlinedButton(
                   onPressed: _load,
                   child: const Text(AccountStrings.retry),
@@ -392,7 +473,9 @@ class _AccountHistoryDialogState extends State<AccountHistoryDialog> {
           else if (_events.isEmpty)
             Text(
               AccountStrings.historyEmpty,
-              style: AppTextStyles.bodyMedium.copyWith(color: textSecondary),
+              style: isDark
+                  ? AppTextStyles.bodyMedium.copyWith(color: textSecondary)
+                  : SupportWorkText.sans(fontSize: 13.5, color: textSecondary),
             )
           else if (_hasMore)
             OutlinedButton(
@@ -418,12 +501,16 @@ class _AccountHistoryDialogState extends State<AccountHistoryDialog> {
     final dialog = Dialog(
       backgroundColor: isDark
           ? ReviewHudColors.surfaceStrong
-          : AppColors.bgCard,
+          : SupportWorkColors.panel,
       shape: RoundedRectangleBorder(
-        borderRadius: isDark ? BorderRadius.circular(10) : AppRadius.xl,
-        side: isDark
-            ? const BorderSide(color: ReviewHudColors.borderStrong)
-            : BorderSide.none,
+        borderRadius: isDark
+            ? BorderRadius.circular(10)
+            : SupportWorkRadius.modalBorder,
+        side: BorderSide(
+          color: isDark
+              ? ReviewHudColors.borderStrong
+              : SupportWorkColors.borderStrong,
+        ),
       ),
       insetPadding: const EdgeInsets.all(AppSpacing.lg),
       child: ConstrainedBox(
@@ -431,8 +518,11 @@ class _AccountHistoryDialogState extends State<AccountHistoryDialog> {
         child: content,
       ),
     );
-    return widget.darkHud
-        ? Theme(data: reviewHudThemeData(Theme.of(context)), child: dialog)
-        : dialog;
+    return Theme(
+      data: isDark
+          ? reviewHudThemeData(Theme.of(context))
+          : supportWorkThemeData(Theme.of(context)),
+      child: dialog,
+    );
   }
 }

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:giaohang_design/giaohang_design.dart';
 
+import '../../support/widgets/support_work_theme.dart';
 import 'review_ops_style.dart';
 
 class ReviewQueueEmptyState extends StatelessWidget {
@@ -24,9 +25,9 @@ class ReviewQueueEmptyState extends StatelessWidget {
             width: 64,
             height: 64,
             decoration: BoxDecoration(
-              color: ReviewOpsColors.accentSoft,
+              color: SupportWorkColors.cyanSoft,
               shape: BoxShape.circle,
-              border: Border.all(color: ReviewOpsColors.accentBorder),
+              border: Border.all(color: SupportWorkColors.cyanBorder),
             ),
             child: const Stack(
               alignment: Alignment.center,
@@ -34,20 +35,20 @@ class ReviewQueueEmptyState extends StatelessWidget {
                 Icon(
                   Icons.local_shipping_outlined,
                   size: 28,
-                  color: ReviewOpsColors.accentDark,
+                  color: SupportWorkColors.cyan,
                 ),
                 Positioned(
                   right: 12,
                   bottom: 12,
                   child: DecoratedBox(
                     decoration: BoxDecoration(
-                      color: ReviewOpsColors.cardBg,
+                      color: SupportWorkColors.panel,
                       shape: BoxShape.circle,
                     ),
                     child: Icon(
                       Icons.check_circle_rounded,
                       size: 16,
-                      color: ReviewOpsColors.successText,
+                      color: SupportWorkColors.success,
                     ),
                   ),
                 ),
@@ -58,8 +59,10 @@ class ReviewQueueEmptyState extends StatelessWidget {
           Text(
             'Không có đánh giá phù hợp',
             textAlign: TextAlign.center,
-            style: AppTextStyles.headingSmall.copyWith(
-              color: ReviewOpsColors.ink,
+            style: SupportWorkText.sans(
+              fontSize: 15,
+              fontWeight: FontWeight.w700,
+              color: SupportWorkColors.text,
             ),
           ),
           const SizedBox(height: AppSpacing.xs),
@@ -68,17 +71,18 @@ class ReviewQueueEmptyState extends StatelessWidget {
                 ? 'Không tìm thấy khiếu nại nào khớp với bộ lọc hiện tại.'
                 : 'Tất cả đánh giá xấu trong nhóm này đã được xử lý gọn gàng.',
             textAlign: TextAlign.center,
-            style: AppTextStyles.bodySmall.copyWith(
-              color: ReviewOpsColors.inkMuted,
+            style: SupportWorkText.sans(
+              fontSize: 13,
+              color: SupportWorkColors.textSecondary,
             ),
           ),
           const SizedBox(height: AppSpacing.lg),
           OutlinedButton.icon(
             onPressed: onClearFilters,
             style: OutlinedButton.styleFrom(
-              foregroundColor: ReviewOpsColors.accentDark,
-              side: const BorderSide(color: ReviewOpsColors.accentBorder),
-              backgroundColor: ReviewOpsColors.accentSoft,
+              foregroundColor: SupportWorkColors.cyan,
+              side: const BorderSide(color: SupportWorkColors.cyanBorder),
+              backgroundColor: SupportWorkColors.cyanSoft,
               minimumSize: const Size(0, 40),
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
             ),
@@ -96,7 +100,7 @@ class ReviewDetailEmptyState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ColoredBox(
-    color: ReviewOpsColors.workspaceBg,
+    color: SupportWorkColors.bgPage,
     child: Center(
       child: SingleChildScrollView(
         padding: const EdgeInsets.all(AppSpacing.xl2),
@@ -105,9 +109,10 @@ class ReviewDetailEmptyState extends StatelessWidget {
           child: Container(
             padding: const EdgeInsets.all(AppSpacing.xl2),
             decoration: BoxDecoration(
-              color: ReviewOpsColors.cardBg,
-              borderRadius: AppRadius.lg,
-              border: Border.all(color: ReviewOpsColors.cardBorder),
+              color: SupportWorkColors.panel,
+              borderRadius: SupportWorkRadius.modalBorder,
+              border: Border.all(color: SupportWorkColors.border),
+              boxShadow: SupportWorkColors.cardShadow,
             ),
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -118,14 +123,14 @@ class ReviewDetailEmptyState extends StatelessWidget {
                     width: 56,
                     height: 56,
                     decoration: BoxDecoration(
-                      color: ReviewOpsColors.accentSoft,
-                      borderRadius: AppRadius.lg,
-                      border: Border.all(color: ReviewOpsColors.accentBorder),
+                      color: SupportWorkColors.cyanSoft,
+                      borderRadius: SupportWorkRadius.modalBorder,
+                      border: Border.all(color: SupportWorkColors.cyanBorder),
                     ),
                     child: const Icon(
                       Icons.headset_mic_outlined,
                       size: 28,
-                      color: ReviewOpsColors.accentDark,
+                      color: SupportWorkColors.cyan,
                     ),
                   ),
                 ),
@@ -133,8 +138,9 @@ class ReviewDetailEmptyState extends StatelessWidget {
                 Text(
                   'Chọn một hồ sơ đánh giá xấu để xử lý',
                   textAlign: TextAlign.center,
-                  style: AppTextStyles.headingMedium.copyWith(
-                    color: ReviewOpsColors.ink,
+                  style: SupportWorkText.sans(
+                    fontSize: 16.5,
+                    color: SupportWorkColors.text,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
@@ -142,17 +148,18 @@ class ReviewDetailEmptyState extends StatelessWidget {
                 Text(
                   'Ưu tiên kiểm tra các đơn 1★ và cảnh báo SLA quá 20 phút ở cột danh sách bên trái.',
                   textAlign: TextAlign.center,
-                  style: AppTextStyles.bodySmall.copyWith(
-                    color: ReviewOpsColors.inkMuted,
+                  style: SupportWorkText.sans(
+                    fontSize: 13,
+                    color: SupportWorkColors.textSecondary,
                   ),
                 ),
                 const SizedBox(height: AppSpacing.lg),
                 Container(
                   padding: const EdgeInsets.all(AppSpacing.md),
                   decoration: BoxDecoration(
-                    color: ReviewOpsColors.workspaceBg,
-                    borderRadius: AppRadius.md,
-                    border: Border.all(color: ReviewOpsColors.cardBorder),
+                    color: SupportWorkColors.bgPage,
+                    borderRadius: SupportWorkRadius.controlBorder,
+                    border: Border.all(color: SupportWorkColors.border),
                   ),
                   child: const Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -219,14 +226,15 @@ class _SopStep extends StatelessWidget {
         width: 22,
         height: 22,
         alignment: Alignment.center,
-        decoration: BoxDecoration(
-          color: ReviewOpsColors.accent,
-          borderRadius: AppRadius.full,
+        decoration: const BoxDecoration(
+          color: SupportWorkColors.cyan,
+          borderRadius: SupportWorkRadius.pillBorder,
         ),
         child: Text(
           step,
-          style: AppTextStyles.labelSmall.copyWith(
-            color: Colors.white,
+          style: SupportWorkText.sans(
+            fontSize: 11.5,
+            color: SupportWorkColors.textOnCyan,
             fontWeight: FontWeight.w700,
           ),
         ),
@@ -238,14 +246,16 @@ class _SopStep extends StatelessWidget {
           children: [
             Text(
               title,
-              style: AppTextStyles.labelMedium.copyWith(
-                color: ReviewOpsColors.ink,
+              style: SupportWorkText.sans(
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
+                color: SupportWorkColors.text,
               ),
             ),
             Text(
               subtitle,
-              style: AppTextStyles.bodySmall.copyWith(
-                color: ReviewOpsColors.inkSecondary,
+              style: SupportWorkText.sans(
+                color: SupportWorkColors.textSecondary,
                 fontSize: 12.5,
               ),
             ),
@@ -269,18 +279,18 @@ class _ShortcutHint extends StatelessWidget {
       Container(
         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
         decoration: BoxDecoration(
-          color: ReviewOpsColors.subtleBg,
-          borderRadius: AppRadius.xs,
-          border: Border.all(color: ReviewOpsColors.cardBorder),
+          color: SupportWorkColors.panelElevated,
+          borderRadius: BorderRadius.circular(4),
+          border: Border.all(color: SupportWorkColors.border),
         ),
         child: Text(keys, style: reviewMonoStyle(fontSize: 11)),
       ),
       const SizedBox(width: 4),
       Text(
         label,
-        style: AppTextStyles.labelSmall.copyWith(
-          color: ReviewOpsColors.inkMuted,
-          letterSpacing: 0,
+        style: SupportWorkText.sans(
+          fontSize: 11.5,
+          color: SupportWorkColors.textMuted,
         ),
       ),
     ],

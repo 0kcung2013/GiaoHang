@@ -174,6 +174,8 @@ class Vietnam3DMapPainter extends CustomPainter {
     required this.selectedPoint,
     required this.isWide,
     this.isolateProvince = false,
+    this.neighborAlpha = 1.0,
+    this.focusProgress = 1.0,
   });
 
   final Map<String, VietnamProvinceStats> statsByCode;
@@ -184,15 +186,18 @@ class Vietnam3DMapPainter extends CustomPainter {
   final AdminTwinPoint? selectedPoint;
   final bool isWide;
   final bool isolateProvince;
+  final double neighborAlpha;
+  final double focusProgress;
 
   @override
   void paint(Canvas canvas, Size size) {
     final center = Offset(size.width * 0.48, size.height * 0.51);
     _paintHolographicBackdrop(canvas, size, center);
 
+    final hideNeighbors = isolateProvince && neighborAlpha <= 0.01;
     pathCache.ensureFor(
       projection,
-      scope: isolateProvince ? selectedCode : null,
+      scope: hideNeighbors ? selectedCode : null,
     );
     final provincePaths = pathCache.provincePaths;
     final nationwidePath = pathCache.nationwidePath;
@@ -218,39 +223,54 @@ class Vietnam3DMapPainter extends CustomPainter {
       _paintOuterNeonContour(canvas, nationwidePath, intensity: 1.0);
     }
 
-    for (final p in vietnamProvincesGeo) {
-      if (p.code == selectedCode) continue;
-      final path = provincePaths[p.code];
-      if (path == null) continue;
-      final stats = statsByCode[p.code]!;
-      _paintProvincePolygon(
-        canvas,
-        path,
-        stats: stats,
-        maxActivity: maxActivity,
-        dimmed: focused,
-      );
+    if (!hideNeighbors) {
+      final useSaveLayer = isolateProvince && neighborAlpha < 0.99;
+      if (useSaveLayer) {
+        canvas.saveLayer(
+          Offset.zero & size,
+          Paint()
+            ..color = Colors.white.withValues(
+              alpha: neighborAlpha.clamp(0.0, 1.0),
+            ),
+        );
+      }
+      for (final p in vietnamProvincesGeo) {
+        if (p.code == selectedCode) continue;
+        final path = provincePaths[p.code];
+        if (path == null) continue;
+        final stats = statsByCode[p.code]!;
+        _paintProvincePolygon(
+          canvas,
+          path,
+          stats: stats,
+          maxActivity: maxActivity,
+          dimmed: focused,
+        );
+      }
+      if (useSaveLayer) canvas.restore();
     }
 
     if (selectedCode != null && provincePaths.containsKey(selectedCode)) {
       final selPath = provincePaths[selectedCode]!;
+      final lift = -7.5 * focusProgress.clamp(0.0, 1.0);
       canvas.save();
-      canvas.translate(0, -7.5);
+      canvas.translate(0, lift);
       _paint3DExtrusion(
         canvas,
         selPath,
-        layers: 8,
-        stepX: 0.55,
-        stepY: 2.4,
+        layers: isolateProvince ? 10 : 8,
+        stepX: 0.62,
+        stepY: 2.35,
         brightTint: true,
       );
       _paintSelectedProvinceSurface(canvas, selPath);
-      _paintOuterNeonContour(canvas, selPath, intensity: 1.25);
+      _paintOuterNeonContour(canvas, selPath, intensity: 1.3);
       canvas.restore();
     }
 
     if (selectedCode case final code?) {
-      _paintFocusedProvincePoints(canvas, statsByCode[code]!, alpha: 1.0);
+      final pinAlpha = focusProgress.clamp(0.0, 1.0);
+      _paintFocusedProvincePoints(canvas, statsByCode[code]!, alpha: pinAlpha);
       if (!isolateProvince) _paintNeighborLabels(canvas, code, alpha: 0.85);
     } else {
       _paintArchipelagos(canvas, alpha: 1.0);
@@ -913,7 +933,9 @@ class Vietnam3DMapPainter extends CustomPainter {
   @override
   bool shouldRepaint(covariant Vietnam3DMapPainter old) =>
       old.isolateProvince != isolateProvince ||
-      (isolateProvince
+      (old.neighborAlpha - neighborAlpha).abs() > 1e-4 ||
+      (old.focusProgress - focusProgress).abs() > 1e-4 ||
+      (isolateProvince && neighborAlpha <= 0.01
           ? old.statsByCode[selectedCode] != statsByCode[selectedCode]
           : old.statsByCode != statsByCode) ||
       old.selectedCode != selectedCode ||

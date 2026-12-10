@@ -10,7 +10,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../constants/risk_report_strings.dart';
 import '../data/risk_report_repository.dart';
 import '../../returns/data/support_order_return_repository.dart';
-import '../../support_reviews/twin/review_hud_theme.dart';
+import '../../support/widgets/support_work_theme.dart';
 import '../models/risk_message_evidence.dart';
 import '../models/risk_report.dart';
 import '../models/risk_report_policy.dart';
@@ -441,11 +441,11 @@ class _RiskReportDetailDialogState extends State<RiskReportDetailDialog> {
                   _intervention?.state,
                 )));
     final screen = MediaQuery.sizeOf(context);
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final isDark = isSupportWorkSurface(context);
 
     final content = Material(
       color: isDark
-          ? ReviewHudColors.bgBase
+          ? SupportWorkColors.bgPage
           : widget.compactWorkspace
           ? SoftMinimalismColors.background
           : widget.isAdmin
@@ -501,11 +501,13 @@ class _RiskReportDetailDialogState extends State<RiskReportDetailDialog> {
                   horizontal: AppSpacing.xl,
                   vertical: AppSpacing.sm,
                 ),
-                color: AppColors.error.withValues(alpha: 0.1),
+                color: isDark
+                    ? SupportWorkColors.errorSoft
+                    : AppColors.error.withValues(alpha: 0.1),
                 child: Text(
                   _error!,
                   style: AppTextStyles.bodySmall.copyWith(
-                    color: isDark ? ReviewHudColors.red : AppColors.error,
+                    color: isDark ? SupportWorkColors.error : AppColors.error,
                   ),
                 ),
               ),
@@ -562,6 +564,7 @@ class _RiskReportDetailDialogState extends State<RiskReportDetailDialog> {
               }, closeAfter: false),
               showOrderContext:
                   widget.repository is SupabaseRiskReportRepository,
+              workbenchLayout: widget.compactWorkspace,
             ),
           ),
           RiskReportActionBar(

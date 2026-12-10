@@ -16,6 +16,7 @@ import '../../account_controls/screens/account_controls_screen.dart';
 import 'dashboard/admin_dashboard_screen.dart';
 import 'backup/admin_backup_screen.dart';
 import 'drivers/admin_drivers_screen.dart';
+import 'goods_recovery/admin_goods_recovery_screen.dart';
 import 'orders/admin_orders_screen.dart';
 import 'settings/admin_settings_screen.dart';
 import 'configuration/business_configuration_screen.dart';
@@ -115,6 +116,7 @@ class _AdminShellScreenState extends State<AdminShellScreen> {
         AdminSection.drivers => AdminDriversScreen(
           initialTab: widget.view == 'changes' ? 3 : 0,
         ),
+        AdminSection.goodsRecovery => const AdminGoodsRecoveryScreen(),
         AdminSection.reviews => const SupportReviewsScreen(admin: true),
         AdminSection.monitoring => const SupportHomeScreen(
           isAdmin: true,

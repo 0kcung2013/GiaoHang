@@ -3,7 +3,12 @@ import 'order_finance.dart';
 import 'order_route_distance.dart';
 import 'traffic_demo_clock.dart';
 import 'package:giaohang_domain/giaohang_domain.dart'
-    show parseCargoWeightKg, DriverMonitoring, BusinessSettings, CargoDetails;
+    show
+        parseCargoWeightKg,
+        DriverMonitoring,
+        BusinessSettings,
+        CargoDetails,
+        WeatherSupport;
 
 class OrderModel {
   const OrderModel({
@@ -53,6 +58,7 @@ class OrderModel {
     this.customerPlatformFeeRateBps = 0,
     this.customerPlatformFeeAmount = 0,
     this.driverNetEarning = 0,
+    this.weatherSupport,
     this.driverAdvanceAmount = 0,
     this.receiverCollectionAmount = 0,
     this.paidAt,
@@ -129,6 +135,19 @@ class OrderModel {
       ? driverNetEarning
       : deliveryFee.round();
   final int driverNetEarning;
+  final WeatherSupport? weatherSupport;
+
+  int get weatherSupportAmount {
+    final support = weatherSupport;
+    return support != null &&
+            support.driverId != null &&
+            support.driverId == (driverId ?? offeredDriverId)
+        ? support.amount
+        : 0;
+  }
+
+  int get offeredDriverIncome => driverNetEarning + weatherSupportAmount;
+
   final int driverAdvanceAmount;
   final int receiverCollectionAmount;
   final DateTime? paidAt;
@@ -233,6 +252,11 @@ class OrderModel {
       customerPlatformFeeAmount:
           _parseInt(json['customer_platform_fee_amount']) ?? 0,
       driverNetEarning: _parseInt(json['driver_net_earning']) ?? 0,
+      weatherSupport: json['weather_support'] is Map<String, dynamic>
+          ? WeatherSupport.fromJson(
+              json['weather_support'] as Map<String, dynamic>,
+            )
+          : null,
       driverAdvanceAmount: _parseInt(json['driver_advance_amount']) ?? 0,
       receiverCollectionAmount:
           _parseInt(json['receiver_collection_amount']) ?? 0,
@@ -339,6 +363,8 @@ class OrderModel {
       'customer_platform_fee_rate_bps': customerPlatformFeeRateBps,
       'customer_platform_fee_amount': customerPlatformFeeAmount,
       'driver_net_earning': driverNetEarning,
+      if (weatherSupport case final support?)
+        'weather_support': support.toJson(),
       'driver_advance_amount': driverAdvanceAmount,
       'receiver_collection_amount': receiverCollectionAmount,
       'paid_at': paidAt?.toIso8601String(),
@@ -489,6 +515,7 @@ class OrderModel {
       customerPlatformFeeAmount:
           customerPlatformFeeAmount ?? this.customerPlatformFeeAmount,
       driverNetEarning: driverNetEarning ?? this.driverNetEarning,
+      weatherSupport: weatherSupport,
       driverAdvanceAmount: driverAdvanceAmount ?? this.driverAdvanceAmount,
       receiverCollectionAmount:
           receiverCollectionAmount ?? this.receiverCollectionAmount,

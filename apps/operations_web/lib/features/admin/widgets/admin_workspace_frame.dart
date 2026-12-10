@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:giaohang_design/giaohang_design.dart';
 import '../../../core/widgets/admin_workspace_scope.dart';
+import '../../goods_recovery/admin_recovery_notice_bell.dart';
 import '../../support/widgets/support_workspace_theme.dart';
 import '../../support_reviews/twin/review_hud_theme.dart';
 import '../constants/admin_strings.dart';
@@ -134,6 +135,7 @@ class AdminWorkspaceFrame extends StatelessWidget {
                                     ],
                                   ),
                                 ),
+                                const AdminRecoveryNoticeBell(),
                                 const SizedBox(width: AppSpacing.sm),
                                 if (constraints.maxWidth > 800 && !largeText)
                                   _DarkCommandSearchButton(onPressed: onSearch)

@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:giaohang_design/giaohang_design.dart';
 
-import '../../support_reviews/twin/review_hud_theme.dart';
+import '../../support/widgets/support_work_theme.dart';
 import '../data/system_announcement_repository.dart';
 import '../models/system_announcement.dart';
 import '../system_announcement_strings.dart';
@@ -127,39 +127,40 @@ class _SystemAnnouncementsScreenState extends State<SystemAnnouncementsScreen> {
         // A single Flex keeps the draft mounted when the viewport changes.
         return SizedBox.expand(
           child: SingleChildScrollView(
-            padding: EdgeInsets.all(wide ? AppSpacing.lg : AppSpacing.md),
-            child: Align(
-              alignment: Alignment.topCenter,
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 1320),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    SystemAnnouncementTopHeader(
-                      totalCount: _items.length,
-                      customerCount: customerCount,
-                      driverCount: driverCount,
-                      totalRecipients: totalRecipients,
-                      onRefresh: _loading ? null : _load,
-                    ),
-                    const SizedBox(height: AppSpacing.md),
-                    Flex(
-                      direction: wide ? Axis.horizontal : Axis.vertical,
-                      crossAxisAlignment: wide
-                          ? CrossAxisAlignment.start
-                          : CrossAxisAlignment.stretch,
-                      children: [
-                        Flexible(flex: wide ? 10 : 0, child: composer),
-                        const SizedBox(
-                          width: AppSpacing.xl,
-                          height: AppSpacing.xl,
-                        ),
-                        Flexible(flex: wide ? 11 : 0, child: history),
-                      ],
-                    ),
-                  ],
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                SystemAnnouncementTopHeader(
+                  totalCount: _items.length,
+                  customerCount: customerCount,
+                  driverCount: driverCount,
+                  totalRecipients: totalRecipients,
+                  onRefresh: _loading ? null : _load,
                 ),
-              ),
+                Padding(
+                  padding: EdgeInsets.all(wide ? AppSpacing.lg : AppSpacing.md),
+                  child: Align(
+                    alignment: Alignment.topCenter,
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 1320),
+                      child: Flex(
+                        direction: wide ? Axis.horizontal : Axis.vertical,
+                        crossAxisAlignment: wide
+                            ? CrossAxisAlignment.start
+                            : CrossAxisAlignment.stretch,
+                        children: [
+                          Flexible(flex: wide ? 10 : 0, child: composer),
+                          const SizedBox(
+                            width: AppSpacing.xl,
+                            height: AppSpacing.xl,
+                          ),
+                          Flexible(flex: wide ? 11 : 0, child: history),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
         );
@@ -167,9 +168,9 @@ class _SystemAnnouncementsScreenState extends State<SystemAnnouncementsScreen> {
     );
 
     return Theme(
-      data: reviewHudThemeData(Theme.of(context)),
+      data: supportWorkThemeData(Theme.of(context)),
       child: SizedBox.expand(
-        child: RepaintBoundary(child: ReviewHudBackdrop(child: body)),
+        child: RepaintBoundary(child: SupportWorkBackdrop(child: body)),
       ),
     );
   }

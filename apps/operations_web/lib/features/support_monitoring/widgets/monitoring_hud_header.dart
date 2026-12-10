@@ -204,165 +204,99 @@ class _MonitoringKpiTileState extends State<_MonitoringKpiTile> {
         ? SupportWorkColors.borderStrong
         : SupportWorkColors.border;
     final bgColor = widget.selected
-        ? SupportWorkColors.panelElevated
+        ? SupportWorkColors.selectedRow
         : widget.danger
         ? Color.alphaBlend(
-            SupportWorkColors.errorSoft,
+            SupportWorkColors.errorSoft.withValues(alpha: 0.55),
             SupportWorkColors.panel,
           )
         : SupportWorkColors.panel;
 
     return Container(
       decoration: BoxDecoration(
-        borderRadius: SupportWorkRadius.controlBorder,
-        boxShadow: [
-          // Đế khối 3D isometric tạo độ nổi cho thẻ KPI.
-          BoxShadow(
-            color: (widget.danger
-                    ? SupportWorkColors.error
-                    : widget.selected
-                    ? SupportWorkColors.cyan
-                    : const Color(0xFF020712))
-                .withValues(alpha: widget.danger || widget.selected ? 0.28 : 0.72),
-            offset: const Offset(0, 3),
-            blurRadius: 0,
-          ),
-          if (widget.danger || widget.selected)
-            BoxShadow(
-              color: tone.withValues(alpha: 0.16),
-              blurRadius: 12,
-              offset: const Offset(0, 4),
-            ),
-        ],
+        color: bgColor,
+        borderRadius: SupportWorkRadius.modalBorder,
+        boxShadow: SupportWorkColors.cardShadow,
       ),
-      child: CustomPaint(
-        foregroundPainter: _SmallHudCornerPainter(color: tone),
-        child: Material(
-          color: bgColor,
-          borderRadius: SupportWorkRadius.controlBorder,
-          clipBehavior: Clip.antiAlias,
-          child: InkWell(
-            onTap: widget.onTap,
-            onHover: (v) => setState(() => _hovered = v),
-            onFocusChange: (v) => setState(() => _focused = v),
-            hoverColor: SupportWorkColors.panelElevated,
-            focusColor: SupportWorkColors.cyanSoft,
-            child: Container(
-              constraints: BoxConstraints(minHeight: widget.compact ? 54 : 66),
-              padding: EdgeInsets.symmetric(
-                horizontal: widget.compact ? 10 : 12,
-                vertical: widget.compact ? 6 : 8,
+      child: Material(
+        color: bgColor,
+        borderRadius: SupportWorkRadius.modalBorder,
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: widget.onTap,
+          onHover: (v) => setState(() => _hovered = v),
+          onFocusChange: (v) => setState(() => _focused = v),
+          hoverColor: SupportWorkColors.panelElevated,
+          focusColor: SupportWorkColors.cyanSoft,
+          child: Container(
+            constraints: BoxConstraints(minHeight: widget.compact ? 54 : 66),
+            padding: EdgeInsets.symmetric(
+              horizontal: widget.compact ? 10 : 12,
+              vertical: widget.compact ? 6 : 8,
+            ),
+            decoration: BoxDecoration(
+              borderRadius: SupportWorkRadius.modalBorder,
+              border: Border.all(
+                color: borderColor,
+                width: _focused ? 2 : (widget.selected ? 1.5 : 1),
               ),
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: [
-                    Color.alphaBlend(
-                      tone.withValues(
-                        alpha: widget.selected ? 0.12 : 0.05,
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisAlignment: MainAxisAlignment.center,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Row(
+                  children: [
+                    Icon(widget.icon, size: 13, color: tone),
+                    const SizedBox(width: 5),
+                    Expanded(
+                      child: Text(
+                        widget.label,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: SupportWorkText.sans(
+                          fontSize: widget.compact ? 11.5 : 12,
+                          fontWeight: FontWeight.w600,
+                          color: SupportWorkColors.textSecondary,
+                          height: 1.2,
+                        ),
                       ),
-                      bgColor,
                     ),
-                    bgColor,
                   ],
                 ),
-                borderRadius: SupportWorkRadius.controlBorder,
-                border: Border.all(
-                  color: borderColor,
-                  width: _focused ? 2 : 1,
-                ),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisAlignment: MainAxisAlignment.center,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Row(
-                    children: [
-                      Icon(widget.icon, size: 12.5, color: tone),
-                      const SizedBox(width: 5),
-                      Expanded(
-                        child: Text(
-                          widget.label,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: SupportWorkText.sans(
-                            fontSize: widget.compact ? 11.5 : 12,
-                            fontWeight: FontWeight.w600,
-                            color: SupportWorkColors.textSecondary,
-                            height: 1.2,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 3),
-                  if (widget.value == null)
-                    Container(
-                      width: 44,
-                      height: 20,
-                      decoration: BoxDecoration(
-                        color: SupportWorkColors.panelElevated,
-                        borderRadius: BorderRadius.circular(4),
-                      ),
-                    )
-                  else
-                    FittedBox(
-                      fit: BoxFit.scaleDown,
-                      alignment: Alignment.centerLeft,
-                      child: Text(
-                        widget.value!,
-                        maxLines: 1,
-                        style: SupportWorkText.mono(
-                          fontSize: widget.compact ? 20 : 24,
-                          fontWeight: FontWeight.w700,
-                          color: tone,
-                          height: 1.05,
-                        ),
+                const SizedBox(height: 3),
+                if (widget.value == null)
+                  Container(
+                    width: 44,
+                    height: 20,
+                    decoration: BoxDecoration(
+                      color: SupportWorkColors.panelElevated,
+                      borderRadius: BorderRadius.circular(4),
+                    ),
+                  )
+                else
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      widget.value!,
+                      maxLines: 1,
+                      style: SupportWorkText.mono(
+                        fontSize: widget.compact ? 20 : 24,
+                        fontWeight: FontWeight.w700,
+                        color: tone,
+                        height: 1.05,
                       ),
                     ),
-                ],
-              ),
+                  ),
+              ],
             ),
           ),
         ),
       ),
     );
   }
-}
-
-class _SmallHudCornerPainter extends CustomPainter {
-  const _SmallHudCornerPainter({required this.color});
-
-  final Color color;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()
-      ..color = color
-      ..strokeWidth = 2
-      ..style = PaintingStyle.stroke
-      ..strokeCap = StrokeCap.square;
-    const len = 8.0;
-    canvas.drawPath(
-      Path()
-        ..moveTo(0, len)
-        ..lineTo(0, 0)
-        ..lineTo(len, 0),
-      paint,
-    );
-    canvas.drawPath(
-      Path()
-        ..moveTo(size.width - len, size.height)
-        ..lineTo(size.width, size.height)
-        ..lineTo(size.width, size.height - len),
-      paint,
-    );
-  }
-
-  @override
-  bool shouldRepaint(covariant _SmallHudCornerPainter old) => old.color != color;
 }
 
 class _ModeSegmentedControl extends StatelessWidget {
@@ -378,6 +312,7 @@ class _ModeSegmentedControl extends StatelessWidget {
       color: SupportWorkColors.panel,
       borderRadius: SupportWorkRadius.controlBorder,
       border: Border.all(color: SupportWorkColors.border),
+      boxShadow: SupportWorkColors.cardShadow,
     ),
     child: Wrap(
       spacing: 4,
@@ -452,7 +387,13 @@ class _SegmentButtonState extends State<_SegmentButton> {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(widget.icon, size: 14, color: SupportWorkColors.cyan),
+              Icon(
+                widget.icon,
+                size: 14,
+                color: widget.selected
+                    ? SupportWorkColors.cyan
+                    : SupportWorkColors.textSecondary,
+              ),
               const SizedBox(width: 6),
               Text(
                 widget.label,
@@ -474,7 +415,7 @@ class _SegmentButtonState extends State<_SegmentButton> {
   );
 }
 
-/// Khung skeleton tối gọn gàng cho trạng thái đang tải (không dùng spinner lớn).
+/// Khung skeleton gọn gàng cho trạng thái đang tải (không dùng spinner lớn).
 class MonitoringSkeletonList extends StatelessWidget {
   const MonitoringSkeletonList({
     this.count = 5,
@@ -498,7 +439,7 @@ class MonitoringSkeletonList extends StatelessWidget {
       itemBuilder: (_, index) => Container(
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
-          color: SupportWorkColors.bgPage.withValues(alpha: 0.65),
+          color: SupportWorkColors.panel,
           borderRadius: SupportWorkRadius.controlBorder,
           border: Border.all(color: SupportWorkColors.border),
         ),

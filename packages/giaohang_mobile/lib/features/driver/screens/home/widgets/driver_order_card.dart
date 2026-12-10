@@ -99,6 +99,7 @@ class _DriverOrderCardState extends ConsumerState<DriverOrderCard> {
     final openAccepted = prepareDriverAcceptedOrderNavigation(
       context,
       widget.order.id,
+      driverUserId: driverId,
     );
     setState(() => _isAccepting = true);
     try {

@@ -1,10 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:giaohang_design/giaohang_design.dart';
 
-import '../../support_reviews/twin/review_hud_theme.dart';
+import '../../support/widgets/support_work_theme.dart';
 import '../constants/account_strings.dart';
 import '../models/staff_account.dart';
-import 'account_iso_models_painter.dart';
 
 /// 4 nhóm người dùng chính trong khu vực quản lý tài khoản CSKH.
 enum AccountUserGroup { individual, business, unclassified, driver }
@@ -41,10 +39,24 @@ extension AccountUserGroupMeta on AccountUserGroup {
   };
 
   Color get color => switch (this) {
-    AccountUserGroup.individual => ReviewHudColors.cyan,
-    AccountUserGroup.business => ReviewHudColors.emerald,
-    AccountUserGroup.unclassified => ReviewHudColors.violet,
-    AccountUserGroup.driver => ReviewHudColors.amber,
+    AccountUserGroup.individual => SupportWorkColors.cyan,
+    AccountUserGroup.business => SupportWorkColors.success,
+    AccountUserGroup.unclassified => const Color(0xFF7C3AED),
+    AccountUserGroup.driver => SupportWorkColors.warning,
+  };
+
+  Color get softColor => switch (this) {
+    AccountUserGroup.individual => SupportWorkColors.cyanSoft,
+    AccountUserGroup.business => SupportWorkColors.successSoft,
+    AccountUserGroup.unclassified => const Color(0xFFF3E8FF),
+    AccountUserGroup.driver => SupportWorkColors.warningSoft,
+  };
+
+  Color get borderColor => switch (this) {
+    AccountUserGroup.individual => SupportWorkColors.cyanBorder,
+    AccountUserGroup.business => SupportWorkColors.successBorder,
+    AccountUserGroup.unclassified => const Color(0xFFD8B4FE),
+    AccountUserGroup.driver => SupportWorkColors.warningBorder,
   };
 
   Key get nodeKey => Key('account-group-node-$name');
@@ -116,9 +128,8 @@ class AccountGroupStats {
   }
 }
 
-/// Sân khấu mô hình giả lập 4D (3D isometric + chuyển động thời gian thực):
-/// 4 khối mô hình 3D tương ứng 4 nhóm người dùng nối mạch năng lượng tới lõi trung tâm.
-class AccountGroupHubCanvas extends StatefulWidget {
+/// Lưới thẻ phân bổ 4 nhóm người dùng sạch, rõ ràng theo Light Operations UI.
+class AccountGroupHubCanvas extends StatelessWidget {
   const AccountGroupHubCanvas({
     required this.totalAccounts,
     required this.activeAccounts,
@@ -139,380 +150,175 @@ class AccountGroupHubCanvas extends StatefulWidget {
   final ValueChanged<AccountUserGroup> onSelectGroup;
 
   @override
-  State<AccountGroupHubCanvas> createState() => _AccountGroupHubCanvasState();
-}
-
-class _AccountGroupHubCanvasState extends State<AccountGroupHubCanvas>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _anim;
-  AccountUserGroup? _hoveredGroup;
-
-  @override
-  void initState() {
-    super.initState();
-    _anim = AnimationController(
-      vsync: this,
-      duration: const Duration(seconds: 6),
-      value: 0.32,
-    );
-    // Chỉ chạy vòng lặp 4D liên tục trong ứng dụng thực; giữ pha tĩnh khi chạy
-    // widget test để `pumpAndSettle()` không bị timeout.
-    if (WidgetsBinding.instance is WidgetsFlutterBinding) {
-      _anim.repeat();
-    }
-  }
-
-  @override
-  void dispose() {
-    _anim.dispose();
-    super.dispose();
-  }
-
-  @override
   Widget build(BuildContext context) {
-    final activeRatio = widget.totalAccounts == 0
+    final activeRatio = totalAccounts == 0
         ? 0.0
-        : (widget.activeAccounts / widget.totalAccounts).clamp(0.0, 1.0);
+        : (activeAccounts / totalAccounts).clamp(0.0, 1.0);
     final activePct = (activeRatio * 100).round();
 
     return Container(
+      padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: ReviewHudColors.bgDeep.withValues(alpha: 0.94),
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: ReviewHudColors.borderStrong),
-        boxShadow: const [
-          BoxShadow(color: Color(0x2800E5FF), blurRadius: 22, spreadRadius: -4),
-        ],
+        color: SupportWorkColors.bgPage,
+        borderRadius: SupportWorkRadius.modalBorder,
+        border: Border.all(color: SupportWorkColors.border),
       ),
-      clipBehavior: Clip.antiAlias,
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          final wideHub = constraints.maxWidth >= 620;
-          if (!wideHub) {
-            return _buildCompactGrid(activePct);
-          }
-          const stageHeight = 368.0;
-          final stageSize = Size(constraints.maxWidth, stageHeight);
-
-          return SizedBox(
-            height: stageHeight,
-            child: Stack(
-              children: [
-                // 1. Sân khấu 4D toàn cảnh (3D isometric + chuyển động hạt năng lượng)
-                Positioned.fill(
-                  child: AnimatedBuilder(
-                    animation: _anim,
-                    builder: (context, _) => CustomPaint(
-                      painter: AccountIso4DPainter(
-                        phase: _anim.value,
-                        selectedGroup: widget.selectedGroup,
-                        hoveredGroup: _hoveredGroup,
-                        activeRatio: activeRatio,
-                      ),
-                    ),
-                  ),
-                ),
-                // 2. Nhãn thông số nổi ngay dưới lõi trung tâm
-                Positioned(
-                  left: stageSize.width * 0.5 - 54,
-                  top: stageSize.height * 0.52 + 34,
-                  width: 108,
-                  child: IgnorePointer(
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 8,
-                            vertical: 2,
-                          ),
-                          decoration: BoxDecoration(
-                            color: const Color(0xE6040E20),
-                            borderRadius: BorderRadius.circular(12),
-                            border: Border.all(
-                              color:
-                                  (widget.selectedGroup?.color ??
-                                          ReviewHudColors.cyan)
-                                      .withValues(alpha: 0.65),
-                            ),
-                          ),
-                          child: Text(
-                            '${widget.totalAccounts} TK · $activePct%',
-                            textAlign: TextAlign.center,
-                            style: AppTextStyles.mono.copyWith(
-                              fontSize: 10.5,
-                              fontWeight: FontWeight.w700,
-                              color: Colors.white,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-                // 3. Nhãn trạng thái 4D nhỏ ở góc trên giữa
-                Positioned(
-                  top: 8,
-                  left: 0,
-                  right: 0,
-                  child: IgnorePointer(
-                    child: Center(
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 3,
-                        ),
-                        decoration: BoxDecoration(
-                          color: const Color(0xCC040D1E),
-                          borderRadius: BorderRadius.circular(20),
-                          border: Border.all(color: ReviewHudColors.border),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Container(
-                              width: 6,
-                              height: 6,
-                              decoration: const BoxDecoration(
-                                color: ReviewHudColors.emerald,
-                                shape: BoxShape.circle,
-                              ),
-                            ),
-                            const SizedBox(width: 6),
-                            Text(
-                              '4D DIGITAL TWIN · MÔ HÌNH 4 NHÓM NGƯỜI DÙNG',
-                              style: AppTextStyles.mono.copyWith(
-                                fontSize: 9.5,
-                                letterSpacing: 0.8,
-                                color: ReviewHudColors.textSecondary,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-                // 4. Vùng tương tác + thẻ callout nổi bám sát 4 bệ mô hình 3D
-                for (final group in AccountUserGroup.values)
-                  ..._buildInteractiveModelZone(group, stageSize),
-              ],
-            ),
-          );
-        },
-      ),
-    );
-  }
-
-  List<Widget> _buildInteractiveModelZone(
-    AccountUserGroup group,
-    Size stageSize,
-  ) {
-    final pos = accountGroupPlatformCenter(group, stageSize);
-    final stats = widget.statsByGroup[group]!;
-    final isSelected = widget.selectedGroup == group;
-    final isHovered = _hoveredGroup == group;
-    final isFiltered = group.isServerFiltered(
-      activeRole: widget.activeRole,
-      activeCustomerType: widget.activeCustomerType,
-    );
-    final isLeftSide =
-        group == AccountUserGroup.individual ||
-        group == AccountUserGroup.unclassified;
-    final cardWidth = accountGroupCalloutWidth(stageSize);
-
-    // Đặt thẻ callout gọn sát mép ngoài bệ 3D, kết nối bằng đường chỉ dẫn neon
-    final double left = isLeftSide ? 10.0 : stageSize.width - cardWidth - 10.0;
-    final double top = (pos.dy - 46).clamp(32.0, stageSize.height - 96.0);
-
-    return [
-      // Hitbox bao quanh chính mô hình 3D isometric (nhấn thẳng vào mô hình để chọn)
-      Positioned(
-        left: pos.dx - kAccountIsoPadRx - 6,
-        top: pos.dy - 54,
-        width: (kAccountIsoPadRx + 6) * 2,
-        height: 100,
-        child: MouseRegion(
-          cursor: SystemMouseCursors.click,
-          onEnter: (_) => setState(() => _hoveredGroup = group),
-          onExit: (_) {
-            if (_hoveredGroup == group) {
-              setState(() => _hoveredGroup = null);
-            }
-          },
-          child: GestureDetector(
-            behavior: HitTestBehavior.translucent,
-            onTap: () => widget.onSelectGroup(group),
-          ),
-        ),
-      ),
-      // Thẻ HUD callout nổi (giống các bảng chú thích trong ảnh mẫu)
-      Positioned(
-        left: left,
-        top: top,
-        width: cardWidth,
-        child: MouseRegion(
-          cursor: SystemMouseCursors.click,
-          onEnter: (_) => setState(() => _hoveredGroup = group),
-          onExit: (_) {
-            if (_hoveredGroup == group) {
-              setState(() => _hoveredGroup = null);
-            }
-          },
-          child: _FloatingModelCallout(
-            key: group.nodeKey,
-            stats: stats,
-            selected: isSelected,
-            hovered: isHovered,
-            serverFiltered: isFiltered,
-            onTap: () => widget.onSelectGroup(group),
-          ),
-        ),
-      ),
-    ];
-  }
-
-  Widget _buildCompactGrid(int activePct) => Padding(
-    padding: const EdgeInsets.all(12),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
-          decoration: BoxDecoration(
-            color: ReviewHudColors.surfaceSubtle,
-            borderRadius: BorderRadius.circular(6),
-            border: Border.all(color: ReviewHudColors.borderStrong),
-          ),
-          child: Row(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
             children: [
               const Icon(
-                Icons.view_in_ar_rounded,
+                Icons.pie_chart_outline_rounded,
                 size: 16,
-                color: ReviewHudColors.cyan,
+                color: SupportWorkColors.cyan,
               ),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
-                  '4D DIGITAL TWIN · 4 NHÓM NGƯỜI DÙNG',
+                  'Phân bổ 4 nhóm tài khoản trên trang hiện tại',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: AppTextStyles.mono.copyWith(
-                    fontSize: 10.5,
-                    fontWeight: FontWeight.w700,
-                    color: ReviewHudColors.text,
+                  style: SupportWorkText.sans(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w600,
+                    color: SupportWorkColors.text,
                   ),
-                ),
-              ),
-              Text(
-                '${widget.totalAccounts} TK · $activePct%',
-                style: AppTextStyles.mono.copyWith(
-                  fontSize: 10.5,
-                  color: ReviewHudColors.cyan,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 10),
-        for (final pair in const [
-          (AccountUserGroup.individual, AccountUserGroup.business),
-          (AccountUserGroup.unclassified, AccountUserGroup.driver),
-        ]) ...[
-          Row(
-            children: [
-              Expanded(
-                child: _FloatingModelCallout(
-                  key: pair.$1.nodeKey,
-                  stats: widget.statsByGroup[pair.$1]!,
-                  selected: widget.selectedGroup == pair.$1,
-                  hovered: _hoveredGroup == pair.$1,
-                  serverFiltered: pair.$1.isServerFiltered(
-                    activeRole: widget.activeRole,
-                    activeCustomerType: widget.activeCustomerType,
-                  ),
-                  onTap: () => widget.onSelectGroup(pair.$1),
                 ),
               ),
               const SizedBox(width: 8),
-              Expanded(
-                child: _FloatingModelCallout(
-                  key: pair.$2.nodeKey,
-                  stats: widget.statsByGroup[pair.$2]!,
-                  selected: widget.selectedGroup == pair.$2,
-                  hovered: _hoveredGroup == pair.$2,
-                  serverFiltered: pair.$2.isServerFiltered(
-                    activeRole: widget.activeRole,
-                    activeCustomerType: widget.activeCustomerType,
-                  ),
-                  onTap: () => widget.onSelectGroup(pair.$2),
-                ),
+              SupportWorkTag(
+                label: '$totalAccounts TK · $activePct% hoạt động',
+                foreground: SupportWorkColors.cyan,
+                background: SupportWorkColors.cyanSoft,
+                border: SupportWorkColors.cyanBorder,
+                mono: true,
               ),
             ],
           ),
-          if (pair.$1 == AccountUserGroup.individual) const SizedBox(height: 8),
+          const SizedBox(height: 10),
+          ClipRRect(
+            borderRadius: SupportWorkRadius.pillBorder,
+            child: SizedBox(
+              height: 8,
+              child: Row(
+                children: [
+                  if (totalAccounts == 0)
+                    Expanded(
+                      child: Container(color: SupportWorkColors.border),
+                    )
+                  else
+                    for (final group in AccountUserGroup.values)
+                      if ((statsByGroup[group]?.total ?? 0) > 0)
+                        Expanded(
+                          flex: statsByGroup[group]!.total,
+                          child: Container(color: group.color),
+                        ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final twoColumns = constraints.maxWidth >= 420;
+              Widget cardFor(AccountUserGroup group) => _GroupOverviewCard(
+                key: group.nodeKey,
+                stats: statsByGroup[group]!,
+                totalLoaded: totalAccounts,
+                selected: selectedGroup == group,
+                serverFiltered: group.isServerFiltered(
+                  activeRole: activeRole,
+                  activeCustomerType: activeCustomerType,
+                ),
+                onTap: () => onSelectGroup(group),
+              );
+
+              if (!twoColumns) {
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    for (var i = 0; i < AccountUserGroup.values.length; i++) ...[
+                      if (i > 0) const SizedBox(height: 8),
+                      cardFor(AccountUserGroup.values[i]),
+                    ],
+                  ],
+                );
+              }
+
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(child: cardFor(AccountUserGroup.individual)),
+                      const SizedBox(width: 10),
+                      Expanded(child: cardFor(AccountUserGroup.business)),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(child: cardFor(AccountUserGroup.unclassified)),
+                      const SizedBox(width: 10),
+                      Expanded(child: cardFor(AccountUserGroup.driver)),
+                    ],
+                  ),
+                ],
+              );
+            },
+          ),
         ],
-      ],
-    ),
-  );
+      ),
+    );
+  }
 }
 
-/// Thẻ chú thích kính tối nổi bên cạnh từng mô hình 3D (độ tương phản cao, không bị chói/chìm chữ).
-class _FloatingModelCallout extends StatelessWidget {
-  const _FloatingModelCallout({
+class _GroupOverviewCard extends StatelessWidget {
+  const _GroupOverviewCard({
     required this.stats,
+    required this.totalLoaded,
     required this.selected,
-    required this.hovered,
     required this.serverFiltered,
     required this.onTap,
     super.key,
   });
 
   final AccountGroupStats stats;
+  final int totalLoaded;
   final bool selected;
-  final bool hovered;
   final bool serverFiltered;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final group = stats.group;
-    final color = group.color;
+    final sharePct = totalLoaded == 0
+        ? 0
+        : ((stats.total / totalLoaded) * 100).round();
 
     return Material(
-      color: Colors.transparent,
+      color: selected ? SupportWorkColors.selectedRow : SupportWorkColors.panel,
+      borderRadius: SupportWorkRadius.modalBorder,
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(6),
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 160),
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+        borderRadius: SupportWorkRadius.modalBorder,
+        hoverColor: SupportWorkColors.selectedRow,
+        child: Container(
+          padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
-            // Giữ nền kính navy tối sâu kể cả khi chọn để chữ trắng & màu nhấn luôn sắc nét 100%
-            color: selected
-                ? const Color(0xF207162E)
-                : hovered
-                ? const Color(0xEB081A35)
-                : const Color(0xD9051022),
-            borderRadius: BorderRadius.circular(6),
+            borderRadius: SupportWorkRadius.modalBorder,
             border: Border.all(
               color: selected
-                  ? color
-                  : (hovered || serverFiltered)
-                  ? color.withValues(alpha: 0.72)
-                  : ReviewHudColors.border,
-              width: selected ? 1.5 : 1.0,
+                  ? group.color
+                  : serverFiltered
+                  ? group.borderColor
+                  : SupportWorkColors.border,
+              width: selected ? 1.5 : 1,
             ),
-            boxShadow: selected
-                ? [
-                    BoxShadow(
-                      color: color.withValues(alpha: 0.35),
-                      blurRadius: 16,
-                      spreadRadius: -3,
-                    ),
-                  ]
-                : null,
+            boxShadow: SupportWorkColors.cardShadow,
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -521,89 +327,102 @@ class _FloatingModelCallout extends StatelessWidget {
               Row(
                 children: [
                   Container(
-                    width: 7,
-                    height: 7,
+                    width: 30,
+                    height: 30,
+                    alignment: Alignment.center,
                     decoration: BoxDecoration(
-                      color: color,
-                      shape: BoxShape.circle,
-                      boxShadow: [
-                        BoxShadow(
-                          color: color.withValues(alpha: 0.8),
-                          blurRadius: 6,
-                        ),
-                      ],
+                      color: group.softColor,
+                      borderRadius: SupportWorkRadius.controlBorder,
+                      border: Border.all(color: group.borderColor),
                     ),
+                    child: Icon(group.icon, size: 16, color: group.color),
                   ),
-                  const SizedBox(width: 6),
+                  const SizedBox(width: 8),
                   Expanded(
                     child: Text(
                       group.title,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: AppTextStyles.labelMedium.copyWith(
-                        fontSize: 12,
+                      style: SupportWorkText.sans(
+                        fontSize: 13,
                         fontWeight: FontWeight.w700,
-                        color: Colors.white,
+                        color: SupportWorkColors.text,
                       ),
                     ),
                   ),
-                  Icon(group.icon, size: 14, color: color),
+                  if (serverFiltered)
+                    SupportWorkTag(
+                      label: 'Đang lọc',
+                      foreground: group.color,
+                      background: group.softColor,
+                      border: group.borderColor,
+                    )
+                  else
+                    Text(
+                      '$sharePct%',
+                      style: SupportWorkText.mono(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w600,
+                        color: SupportWorkColors.textMuted,
+                      ),
+                    ),
                 ],
               ),
-              const SizedBox(height: 5),
+              const SizedBox(height: 10),
               Row(
                 crossAxisAlignment: CrossAxisAlignment.baseline,
                 textBaseline: TextBaseline.alphabetic,
                 children: [
                   Text(
                     '${stats.total}',
-                    style: AppTextStyles.mono.copyWith(
-                      fontSize: 16,
+                    style: SupportWorkText.mono(
+                      fontSize: 22,
                       fontWeight: FontWeight.w700,
-                      color: color,
+                      color: group.color,
                     ),
                   ),
                   const SizedBox(width: 4),
                   Text(
                     'TK',
-                    style: AppTextStyles.mono.copyWith(
-                      fontSize: 10,
-                      color: ReviewHudColors.textSecondary,
+                    style: SupportWorkText.sans(
+                      fontSize: 11.5,
+                      color: SupportWorkColors.textMuted,
                     ),
                   ),
                   const Spacer(),
                   if (stats.disabledCount > 0)
-                    Text(
-                      '${stats.disabledCount} khóa',
-                      style: AppTextStyles.mono.copyWith(
-                        fontSize: 10,
-                        fontWeight: FontWeight.w700,
-                        color: ReviewHudColors.red,
-                      ),
+                    SupportWorkTag(
+                      label: '${stats.disabledCount} khóa',
+                      foreground: SupportWorkColors.error,
+                      background: SupportWorkColors.errorSoft,
+                      border: SupportWorkColors.errorBorder,
                     )
                   else
-                    Text(
-                      '${stats.activeCount} hoạt động',
-                      style: AppTextStyles.mono.copyWith(
-                        fontSize: 10,
-                        fontWeight: FontWeight.w600,
-                        color: ReviewHudColors.emerald,
-                      ),
+                    SupportWorkTag(
+                      label: '${stats.activeCount} hoạt động',
+                      foreground: SupportWorkColors.success,
+                      background: SupportWorkColors.successSoft,
+                      border: SupportWorkColors.successBorder,
                     ),
                 ],
               ),
-              if (stats.activeOrdersCount > 0) ...[
-                const SizedBox(height: 3),
-                Text(
-                  AccountStrings.activeOrders(stats.activeOrdersCount),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppTextStyles.mono.copyWith(
-                    fontSize: 9.5,
-                    color: ReviewHudColors.amber,
-                  ),
+              const SizedBox(height: 6),
+              Text(
+                stats.activeOrdersCount > 0
+                    ? AccountStrings.activeOrders(stats.activeOrdersCount)
+                    : group.subtitle,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: SupportWorkText.sans(
+                  fontSize: 11.5,
+                  color: stats.activeOrdersCount > 0
+                      ? SupportWorkColors.warning
+                      : SupportWorkColors.textSecondary,
+                  fontWeight: stats.activeOrdersCount > 0
+                      ? FontWeight.w600
+                      : FontWeight.w400,
                 ),
-              ],
+              ),
             ],
           ),
         ),

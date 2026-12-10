@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:giaohang_design/giaohang_design.dart';
 
 import '../../../core/widgets/stored_media_image.dart';
-import '../../support_reviews/twin/review_hud_theme.dart';
+import '../../support/widgets/support_work_theme.dart';
 import '../models/risk_report.dart';
 import '../constants/risk_report_strings.dart';
 import '../utils/risk_report_ui.dart';
@@ -114,7 +114,7 @@ class _RiskCaseConversationState extends State<RiskCaseConversation> {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final isDark = isSupportWorkSurface(context);
     final cleanRecipientName = widget.recipientName?.trim();
     final sortedMessages = widget.messages == null
         ? null
@@ -124,12 +124,12 @@ class _RiskCaseConversationState extends State<RiskCaseConversation> {
 
     return Container(
       decoration: BoxDecoration(
-        color: isDark ? ReviewHudColors.surface : AppColors.bgCard,
-        borderRadius: AppRadius.lg,
+        color: isDark ? SupportWorkColors.panel : AppColors.bgCard,
+        borderRadius: isDark ? SupportWorkRadius.modalBorder : AppRadius.lg,
         border: Border.all(
-          color: isDark ? ReviewHudColors.border : AppColors.border,
+          color: isDark ? SupportWorkColors.border : AppColors.border,
         ),
-        boxShadow: isDark ? null : AppShadow.subtle,
+        boxShadow: isDark ? SupportWorkColors.cardShadow : AppShadow.subtle,
       ),
       clipBehavior: Clip.antiAlias,
       child: Column(
@@ -142,13 +142,11 @@ class _RiskCaseConversationState extends State<RiskCaseConversation> {
             ),
             decoration: BoxDecoration(
               color: isDark
-                  ? ReviewHudColors.surfaceStrong
+                  ? SupportWorkColors.panel
                   : AppColors.bgLight.withValues(alpha: 0.7),
               border: Border(
                 bottom: BorderSide(
-                  color: isDark
-                      ? ReviewHudColors.borderSubtle
-                      : AppColors.border,
+                  color: isDark ? SupportWorkColors.border : AppColors.border,
                 ),
               ),
             ),
@@ -157,7 +155,9 @@ class _RiskCaseConversationState extends State<RiskCaseConversation> {
                 Icon(
                   Icons.forum_outlined,
                   size: 18,
-                  color: isDark ? ReviewHudColors.cyan : AppColors.accent,
+                  color: isDark
+                      ? SupportWorkColors.textSecondary
+                      : AppColors.accent,
                 ),
                 const SizedBox(width: AppSpacing.sm),
                 Expanded(
@@ -170,22 +170,29 @@ class _RiskCaseConversationState extends State<RiskCaseConversation> {
                         widget.allowInternal
                             ? 'Trao đổi hồ sơ'
                             : 'Trao đổi với ${widget.publicRecipient}',
-                        style: AppTextStyles.labelMedium.copyWith(
-                          color: isDark
-                              ? ReviewHudColors.cyan
-                              : AppColors.textPrimary,
-                          fontWeight: FontWeight.w700,
-                        ),
+                        style: isDark
+                            ? SupportWorkText.sans(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w700,
+                                color: SupportWorkColors.text,
+                              )
+                            : AppTextStyles.labelMedium.copyWith(
+                                color: AppColors.textPrimary,
+                                fontWeight: FontWeight.w700,
+                              ),
                       ),
                       if (cleanRecipientName != null &&
                           cleanRecipientName.isNotEmpty)
                         Text(
                           '· $cleanRecipientName',
-                          style: AppTextStyles.bodySmall.copyWith(
-                            color: isDark
-                                ? ReviewHudColors.textSecondary
-                                : AppColors.textSecondary,
-                          ),
+                          style: isDark
+                              ? SupportWorkText.sans(
+                                  fontSize: 13,
+                                  color: SupportWorkColors.textSecondary,
+                                )
+                              : AppTextStyles.bodySmall.copyWith(
+                                  color: AppColors.textSecondary,
+                                ),
                         ),
                     ],
                   ),
@@ -196,24 +203,31 @@ class _RiskCaseConversationState extends State<RiskCaseConversation> {
                     vertical: 2,
                   ),
                   decoration: BoxDecoration(
-                    color: (isDark ? ReviewHudColors.cyan : AppColors.accent)
-                        .withValues(alpha: 0.14),
+                    color: isDark
+                        ? SupportWorkColors.panelElevated
+                        : AppColors.accent.withValues(alpha: 0.14),
                     borderRadius: AppRadius.full,
                   ),
                   child: Text(
                     '$count tin',
-                    style: AppTextStyles.labelSmall.copyWith(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w700,
-                      color: isDark ? ReviewHudColors.cyan : AppColors.accent,
-                    ),
+                    style: isDark
+                        ? SupportWorkText.mono(
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w600,
+                            color: SupportWorkColors.textSecondary,
+                          )
+                        : AppTextStyles.labelSmall.copyWith(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.accent,
+                          ),
                   ),
                 ),
               ],
             ),
           ),
           Padding(
-            padding: const EdgeInsets.all(AppSpacing.lg),
+            padding: EdgeInsets.all(isDark ? 12 : AppSpacing.lg),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -227,12 +241,14 @@ class _RiskCaseConversationState extends State<RiskCaseConversation> {
                     padding: const EdgeInsets.all(AppSpacing.md),
                     decoration: BoxDecoration(
                       color: isDark
-                          ? ReviewHudColors.surfaceSubtle
+                          ? SupportWorkColors.bgPage
                           : AppColors.bgLight,
-                      borderRadius: AppRadius.md,
+                      borderRadius: isDark
+                          ? SupportWorkRadius.controlBorder
+                          : AppRadius.md,
                       border: Border.all(
                         color: isDark
-                            ? ReviewHudColors.borderSubtle
+                            ? SupportWorkColors.border
                             : AppColors.border,
                       ),
                     ),
@@ -242,18 +258,22 @@ class _RiskCaseConversationState extends State<RiskCaseConversation> {
                           Icons.chat_bubble_outline_rounded,
                           size: 18,
                           color: isDark
-                              ? ReviewHudColors.textMuted
+                              ? SupportWorkColors.textMuted
                               : AppColors.textMuted,
                         ),
                         const SizedBox(width: AppSpacing.sm),
                         Expanded(
                           child: Text(
                             'Chưa có trao đổi trong hồ sơ này. Gửi tin nhắn trực tiếp bên dưới để làm rõ và xử lý sự cố.',
-                            style: AppTextStyles.bodySmall.copyWith(
-                              color: isDark
-                                  ? ReviewHudColors.textSecondary
-                                  : AppColors.textSecondary,
-                            ),
+                            style: isDark
+                                ? SupportWorkText.sans(
+                                    fontSize: 13,
+                                    color: SupportWorkColors.textSecondary,
+                                    height: 1.45,
+                                  )
+                                : AppTextStyles.bodySmall.copyWith(
+                                    color: AppColors.textSecondary,
+                                  ),
                           ),
                         ),
                       ],
@@ -261,7 +281,9 @@ class _RiskCaseConversationState extends State<RiskCaseConversation> {
                   )
                 else
                   ConstrainedBox(
-                    constraints: const BoxConstraints(maxHeight: 340),
+                    constraints: BoxConstraints(
+                      maxHeight: isDark ? 260 : 360,
+                    ),
                     child: ListView.builder(
                       key: const Key('risk-case-message-list'),
                       controller: _scrollController,
@@ -284,14 +306,16 @@ class _RiskCaseConversationState extends State<RiskCaseConversation> {
                       vertical: AppSpacing.sm,
                     ),
                     decoration: BoxDecoration(
-                      color:
-                          (isDark ? ReviewHudColors.amber : AppColors.warning)
-                              .withValues(alpha: isDark ? 0.1 : 0.08),
-                      borderRadius: AppRadius.md,
+                      color: isDark
+                          ? SupportWorkColors.warningSoft
+                          : AppColors.warning.withValues(alpha: 0.08),
+                      borderRadius: isDark
+                          ? SupportWorkRadius.controlBorder
+                          : AppRadius.md,
                       border: Border.all(
-                        color:
-                            (isDark ? ReviewHudColors.amber : AppColors.warning)
-                                .withValues(alpha: 0.35),
+                        color: isDark
+                            ? SupportWorkColors.warningBorder
+                            : AppColors.warning.withValues(alpha: 0.35),
                       ),
                     ),
                     child: Row(
@@ -300,7 +324,7 @@ class _RiskCaseConversationState extends State<RiskCaseConversation> {
                           Icons.info_outline_rounded,
                           size: 17,
                           color: isDark
-                              ? ReviewHudColors.amber
+                              ? SupportWorkColors.warning
                               : AppColors.warning,
                         ),
                         const SizedBox(width: AppSpacing.sm),
@@ -308,11 +332,14 @@ class _RiskCaseConversationState extends State<RiskCaseConversation> {
                           child: Text(
                             widget.lockedMessage ??
                                 RiskReportStrings.acceptBeforeReply,
-                            style: AppTextStyles.bodySmall.copyWith(
-                              color: isDark
-                                  ? ReviewHudColors.text
-                                  : AppColors.textPrimary,
-                            ),
+                            style: isDark
+                                ? SupportWorkText.sans(
+                                    fontSize: 13,
+                                    color: SupportWorkColors.text,
+                                  )
+                                : AppTextStyles.bodySmall.copyWith(
+                                    color: AppColors.textPrimary,
+                                  ),
                           ),
                         ),
                       ],
@@ -348,7 +375,9 @@ class _RiskCaseConversationState extends State<RiskCaseConversation> {
                       child: Text(
                         'Ghi chú nội bộ. Trao đổi với khách/tài xế qua yêu cầu liên quan.',
                         style: AppTextStyles.bodySmall.copyWith(
-                          color: isDark ? ReviewHudColors.textSecondary : null,
+                          color: isDark
+                              ? SupportWorkColors.textSecondary
+                              : null,
                         ),
                       ),
                     ),
@@ -360,8 +389,9 @@ class _RiskCaseConversationState extends State<RiskCaseConversation> {
                     maxLines: 5,
                     maxLength: 4000,
                     style: isDark
-                        ? AppTextStyles.bodyMedium.copyWith(
-                            color: ReviewHudColors.text,
+                        ? SupportWorkText.sans(
+                            fontSize: 14,
+                            color: SupportWorkColors.text,
                           )
                         : null,
                     decoration: InputDecoration(
@@ -369,33 +399,51 @@ class _RiskCaseConversationState extends State<RiskCaseConversation> {
                           ? 'Ghi chú chỉ Support/Admin nhìn thấy'
                           : 'Nhắn cho ${widget.publicRecipient} để xác minh hoặc hướng dẫn xử lý...',
                       hintStyle: isDark
-                          ? AppTextStyles.bodySmall.copyWith(
-                              color: ReviewHudColors.textMuted,
+                          ? SupportWorkText.sans(
+                              fontSize: 13.5,
+                              color: SupportWorkColors.textMuted,
                             )
                           : null,
+                      counterText: '',
                       errorText: _error,
                       filled: true,
                       fillColor: isDark
-                          ? ReviewHudColors.surfaceSubtle
+                          ? SupportWorkColors.bgPage
                           : AppColors.bgLight,
                       border: OutlineInputBorder(
-                        borderRadius: AppRadius.md,
+                        borderRadius: isDark
+                            ? SupportWorkRadius.controlBorder
+                            : AppRadius.md,
                         borderSide: BorderSide(
                           color: isDark
-                              ? ReviewHudColors.border
+                              ? SupportWorkColors.border
                               : AppColors.border,
                         ),
                       ),
                       enabledBorder: OutlineInputBorder(
-                        borderRadius: AppRadius.md,
+                        borderRadius: isDark
+                            ? SupportWorkRadius.controlBorder
+                            : AppRadius.md,
                         borderSide: BorderSide(
                           color: isDark
-                              ? ReviewHudColors.border
+                              ? SupportWorkColors.border
                               : AppColors.border,
+                        ),
+                      ),
+                      focusedBorder: OutlineInputBorder(
+                        borderRadius: isDark
+                            ? SupportWorkRadius.controlBorder
+                            : AppRadius.md,
+                        borderSide: BorderSide(
+                          color: isDark
+                              ? SupportWorkColors.cyan
+                              : AppColors.borderFocus,
+                          width: 1.5,
                         ),
                       ),
                     ),
                   ),
+                  const SizedBox(height: 10),
                   Align(
                     alignment: Alignment.centerRight,
                     child: FilledButton.icon(
@@ -403,9 +451,17 @@ class _RiskCaseConversationState extends State<RiskCaseConversation> {
                       onPressed: _sending || widget.submitting ? null : _send,
                       style: isDark
                           ? FilledButton.styleFrom(
-                              backgroundColor: ReviewHudColors.cyan,
-                              foregroundColor: const Color(0xFF03101E),
-                              minimumSize: const Size(48, 44),
+                              backgroundColor: SupportWorkColors.cyan,
+                              foregroundColor: SupportWorkColors.textOnCyan,
+                              minimumSize: const Size(48, 40),
+                              shape: const RoundedRectangleBorder(
+                                borderRadius: SupportWorkRadius.controlBorder,
+                              ),
+                              textStyle: SupportWorkText.sans(
+                                fontSize: 13.5,
+                                fontWeight: FontWeight.w700,
+                                color: SupportWorkColors.textOnCyan,
+                              ),
                             )
                           : FilledButton.styleFrom(
                               minimumSize: const Size(48, 44),
@@ -415,7 +471,7 @@ class _RiskCaseConversationState extends State<RiskCaseConversation> {
                               dimension: 16,
                               child: CircularProgressIndicator(strokeWidth: 2),
                             )
-                          : const Icon(Icons.send_rounded, size: 17),
+                          : const Icon(Icons.send_rounded, size: 16),
                       label: Text(
                         widget.claimOnReply
                             ? RiskReportStrings.claimAndReply
@@ -441,22 +497,40 @@ class _MessageBubble extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final color = message.isInternal
-        ? (isDark ? ReviewHudColors.amber : AppColors.warning)
-        : (isDark ? ReviewHudColors.cyan : AppColors.accent);
+    final isDark = isSupportWorkSurface(context);
+    final onOwnBubble = isDark && mine && !message.isInternal;
+    final accent = message.isInternal
+        ? (isDark ? SupportWorkColors.warning : AppColors.warning)
+        : onOwnBubble
+        ? Colors.white70
+        : (isDark ? SupportWorkColors.textSecondary : AppColors.accent);
+    final bubbleColor = isDark
+        ? (message.isInternal
+              ? SupportWorkColors.warningSoft
+              : mine
+              ? SupportWorkColors.ownBubble
+              : SupportWorkColors.bgPage)
+        : accent.withValues(alpha: mine ? 0.16 : 0.09);
+    final bubbleBorder = isDark
+        ? (message.isInternal
+              ? SupportWorkColors.warningBorder
+              : mine
+              ? SupportWorkColors.ownBubbleBorder
+              : SupportWorkColors.border)
+        : accent.withValues(alpha: 0.2);
+
     return Align(
       alignment: mine ? Alignment.centerRight : Alignment.centerLeft,
       child: Container(
         constraints: const BoxConstraints(maxWidth: 560),
-        margin: const EdgeInsets.only(bottom: AppSpacing.sm),
-        padding: const EdgeInsets.all(AppSpacing.md),
+        margin: const EdgeInsets.only(bottom: 10),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
         decoration: BoxDecoration(
-          color: color.withValues(alpha: mine ? 0.16 : 0.09),
-          borderRadius: AppRadius.md,
-          border: Border.all(
-            color: color.withValues(alpha: isDark ? 0.35 : 0.2),
+          color: bubbleColor,
+          borderRadius: BorderRadius.circular(
+            isDark ? SupportWorkRadius.bubble : 12,
           ),
+          border: Border.all(color: bubbleBorder),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -466,28 +540,47 @@ class _MessageBubble extends StatelessWidget {
               children: [
                 Text(
                   _roleLabel(message.senderRole),
-                  style: AppTextStyles.labelSmall.copyWith(color: color),
+                  style: isDark
+                      ? SupportWorkText.sans(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          color: accent,
+                        )
+                      : AppTextStyles.labelSmall.copyWith(color: accent),
                 ),
                 if (message.isInternal) ...[
                   const SizedBox(width: AppSpacing.xs),
-                  Icon(Icons.lock_outline_rounded, size: 14, color: color),
+                  Icon(Icons.lock_outline_rounded, size: 14, color: accent),
                 ],
               ],
             ),
-            const SizedBox(height: AppSpacing.xs),
+            const SizedBox(height: 4),
             _messageContent(
               message.body,
-              AppTextStyles.bodySmall.copyWith(
-                color: isDark ? ReviewHudColors.text : null,
-              ),
+              isDark
+                  ? SupportWorkText.sans(
+                      fontSize: 14,
+                      color: onOwnBubble
+                          ? SupportWorkColors.textOnCyan
+                          : SupportWorkColors.text,
+                      height: 1.5,
+                    )
+                  : AppTextStyles.bodySmall,
               isDark: isDark,
             ),
-            const SizedBox(height: AppSpacing.xs),
+            const SizedBox(height: 5),
             Text(
               RiskReportUi.formatDateTime(message.createdAt),
-              style: AppTextStyles.labelSmall.copyWith(
-                color: isDark ? ReviewHudColors.textMuted : AppColors.textMuted,
-              ),
+              style: isDark
+                  ? SupportWorkText.mono(
+                      fontSize: 11.5,
+                      color: onOwnBubble
+                          ? Colors.white70
+                          : SupportWorkColors.textMuted,
+                    )
+                  : AppTextStyles.labelSmall.copyWith(
+                      color: AppColors.textMuted,
+                    ),
             ),
           ],
         ),
@@ -522,7 +615,7 @@ Widget _messageContent(
         child: Icon(
           Icons.broken_image_outlined,
           color: isDark
-              ? ReviewHudColors.textSecondary
+              ? SupportWorkColors.textSecondary
               : AppColors.textSecondary,
         ),
       ),

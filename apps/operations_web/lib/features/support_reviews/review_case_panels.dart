@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:giaohang_design/giaohang_design.dart';
 import 'package:giaohang_domain/giaohang_domain.dart';
 
+import '../support/widgets/support_work_theme.dart';
 import 'support_review_labels.dart';
 import 'support_review_repository.dart';
 import 'twin/review_hud_theme.dart';
@@ -216,15 +217,16 @@ class ReviewCasePanel extends StatelessWidget {
         p.isDarkHud || Theme.of(context).brightness == Brightness.dark;
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xEB071428) : AppColors.bgCard,
-        borderRadius: AppRadius.lg,
+        color: isDark ? const Color(0xEB071428) : SupportWorkColors.panel,
+        borderRadius: isDark ? AppRadius.lg : SupportWorkRadius.modalBorder,
         border: Border.all(
-          color: isDark ? ReviewHudColors.border : AppColors.border,
+          color: isDark ? ReviewHudColors.border : SupportWorkColors.border,
         ),
+        boxShadow: isDark ? null : SupportWorkColors.cardShadow,
       ),
       child: DefaultTextStyle.merge(
         style: TextStyle(
-          color: isDark ? ReviewHudColors.text : AppColors.textPrimary,
+          color: isDark ? ReviewHudColors.text : SupportWorkColors.text,
         ),
         child: Padding(
           padding: const EdgeInsets.all(AppSpacing.lg),
@@ -233,9 +235,13 @@ class ReviewCasePanel extends StatelessWidget {
             children: [
               Text(
                 title,
-                style: AppTextStyles.headingMedium.copyWith(
-                  color: isDark ? Colors.white : null,
-                ),
+                style: isDark
+                    ? AppTextStyles.headingMedium.copyWith(color: Colors.white)
+                    : SupportWorkText.sans(
+                        fontSize: 15.5,
+                        fontWeight: FontWeight.w700,
+                        color: SupportWorkColors.text,
+                      ),
               ),
               const SizedBox(height: AppSpacing.md),
               ...children,
@@ -253,7 +259,9 @@ class ReviewCaseEvent extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final p = ReviewOpsPalette.of(context);
+    final isDark =
+        p.isDarkHud || Theme.of(context).brightness == Brightness.dark;
     final detail = event['detail'] as Map;
     return Padding(
       padding: const EdgeInsets.only(bottom: AppSpacing.md),
@@ -262,36 +270,64 @@ class ReviewCaseEvent extends StatelessWidget {
         children: [
           Text(
             '${reviewEvents[event['action']] ?? 'Cập nhật'} · ${event['actor_name'] ?? '—'}',
-            style: AppTextStyles.labelMedium.copyWith(
-              color: isDark ? ReviewHudColors.text : null,
-            ),
+            style: isDark
+                ? AppTextStyles.labelMedium.copyWith(
+                    color: ReviewHudColors.text,
+                  )
+                : SupportWorkText.sans(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    color: SupportWorkColors.text,
+                  ),
           ),
           Text(
             reviewDate(event['created_at']),
-            style: AppTextStyles.bodySmall.copyWith(
-              color: isDark ? ReviewHudColors.textMuted : null,
-            ),
+            style: isDark
+                ? AppTextStyles.bodySmall.copyWith(
+                    color: ReviewHudColors.textMuted,
+                  )
+                : SupportWorkText.mono(
+                    fontSize: 11.5,
+                    color: SupportWorkColors.textMuted,
+                  ),
           ),
           if (detail['reason'] != null)
             SelectableText(
               detail['reason'].toString(),
-              style: AppTextStyles.bodySmall.copyWith(
-                color: isDark ? ReviewHudColors.textSecondary : null,
-              ),
+              style: isDark
+                  ? AppTextStyles.bodySmall.copyWith(
+                      color: ReviewHudColors.textSecondary,
+                    )
+                  : SupportWorkText.sans(
+                      fontSize: 12.5,
+                      color: SupportWorkColors.textSecondary,
+                    ),
             ),
           if (detail['from_points'] != detail['to_points'])
             Text(
               'Điểm: ${detail['from_points'] ?? '—'} → ${detail['to_points'] ?? '—'}',
-              style: AppTextStyles.bodySmall.copyWith(
-                color: isDark ? ReviewHudColors.amber : null,
-              ),
+              style: isDark
+                  ? AppTextStyles.bodySmall.copyWith(
+                      color: ReviewHudColors.amber,
+                    )
+                  : SupportWorkText.sans(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      color: SupportWorkColors.warning,
+                    ),
             ),
           if (detail['from_state'] != detail['to_state'])
             Text(
               '${reviewStates[detail['from_state']]} → ${reviewStates[detail['to_state']]}',
-              style: AppTextStyles.bodySmall.copyWith(
-                color: isDark ? ReviewHudColors.cyan : null,
-              ),
+              style: isDark
+                  ? AppTextStyles.bodySmall.copyWith(
+                      color: ReviewHudColors.cyan,
+                    )
+                  : SupportWorkText.sans(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      color: SupportWorkColors.cyan,
+                    ),
             ),
         ],
       ),

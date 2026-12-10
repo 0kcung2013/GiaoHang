@@ -72,6 +72,21 @@ void main() {
     expect(js, contains('createCommandCenterSearch'));
     expect(webFrame, contains("case 'search_orders':"));
 
+    // Isolated 3D province mode + 6-KPI & multi-chart provincial analytics
+    expect(html, contains('id="kpiActiveDrivers"'));
+    expect(html, contains('id="kpiOnTimeRate"'));
+    expect(html, contains('id="comboPeakChart"'));
+    expect(html, contains('id="radarQualityCanvas"'));
+    expect(html, contains('id="gaugeSlaCanvas"'));
+    expect(html, contains('id="gaugeFleetCanvas"'));
+    expect(charts, contains('renderComboPeak'));
+    expect(charts, contains('renderRadarAndGauges'));
+    expect(mapJs, contains('drawSelectedProvince3D'));
+    expect(mapJs, contains('drawIsolatedInsets'));
+    expect(mapJs, contains('neighborAlpha'));
+    expect(js, contains('computeScopedBundle'));
+    expect(js, contains('applyAnalyticsScope'));
+
     // PII columns must not appear in overview table header
     final theadMatch = RegExp(
       r'<thead>[\s\S]*?</thead>',

@@ -2,7 +2,6 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:giaohang_design/giaohang_design.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
-import '../../../goods_recovery/goods_recovery_entries.dart';
 import '../../../support_orders/data/support_order_repository.dart';
 import '../../../support_orders/models/support_order.dart';
 import '../../../support_orders/utils/support_order_ui.dart';
@@ -203,14 +202,6 @@ class _AdminOrdersScreenState extends State<AdminOrdersScreen> {
                 ),
               ],
             ),
-            if (widget.repository == null)
-              const Padding(
-                padding: EdgeInsets.only(top: 4),
-                child: Align(
-                  alignment: Alignment.centerLeft,
-                  child: GoodsRecoveryEntry(),
-                ),
-              ),
             const SizedBox(height: 10),
             AdminOrdersAnalytics(
               orders: _orders,

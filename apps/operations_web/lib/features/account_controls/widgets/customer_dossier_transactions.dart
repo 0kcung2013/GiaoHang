@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:giaohang_design/giaohang_design.dart';
 
+import '../../support/widgets/support_work_theme.dart';
 import '../../support_orders/data/support_order_repository.dart';
 import '../../support_reviews/twin/review_hud_theme.dart';
 import '../../support_transactions/data/transaction_repository.dart';
@@ -75,10 +76,12 @@ class _CustomerDossierTransactionsState
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final textPrimary = isDark ? ReviewHudColors.text : AppColors.textPrimary;
+    final asPanel =
+        isDark || Theme.of(context).colorScheme.primary == SupportWorkColors.cyan;
+    final textPrimary = isDark ? ReviewHudColors.text : SupportWorkColors.text;
     final textSecondary = isDark
         ? ReviewHudColors.textSecondary
-        : AppColors.textSecondary;
+        : SupportWorkColors.textSecondary;
     return RefreshIndicator(
       onRefresh: _load,
       child: ListView(
@@ -90,7 +93,12 @@ class _CustomerDossierTransactionsState
             children: [
               Text(
                 CustomerDossierStrings.transactionHint,
-                style: AppTextStyles.bodySmall.copyWith(color: textSecondary),
+                style: isDark
+                    ? AppTextStyles.bodySmall.copyWith(color: textSecondary)
+                    : SupportWorkText.sans(
+                        fontSize: 12.5,
+                        color: textSecondary,
+                      ),
               ),
               const SizedBox(height: AppSpacing.md),
               Wrap(
@@ -103,24 +111,34 @@ class _CustomerDossierTransactionsState
                       selected: _group == group,
                       backgroundColor: isDark
                           ? ReviewHudColors.surfaceSubtle
-                          : null,
+                          : SupportWorkColors.bgPage,
                       selectedColor: isDark
                           ? const Color(0x3000E5FF)
-                          : AppColors.accentLight,
-                      side: isDark
-                          ? BorderSide(
-                              color: _group == group
+                          : SupportWorkColors.cyanSoft,
+                      side: BorderSide(
+                        color: _group == group
+                            ? (isDark
                                   ? ReviewHudColors.cyan
-                                  : ReviewHudColors.border,
-                            )
-                          : null,
+                                  : SupportWorkColors.cyan)
+                            : (isDark
+                                  ? ReviewHudColors.border
+                                  : SupportWorkColors.borderStrong),
+                      ),
                       labelStyle: isDark
                           ? AppTextStyles.labelSmall.copyWith(
                               color: _group == group
                                   ? ReviewHudColors.cyan
                                   : ReviewHudColors.text,
                             )
-                          : null,
+                          : SupportWorkText.sans(
+                              fontSize: 12.5,
+                              fontWeight: _group == group
+                                  ? FontWeight.w600
+                                  : FontWeight.w500,
+                              color: _group == group
+                                  ? SupportWorkColors.cyan
+                                  : SupportWorkColors.textSecondary,
+                            ),
                       onSelected: (_) {
                         if (_group == group) return;
                         setState(() {
@@ -138,12 +156,21 @@ class _CustomerDossierTransactionsState
           const SizedBox(height: AppSpacing.lg),
           if (_loading)
             LinearProgressIndicator(
-              color: isDark ? ReviewHudColors.cyan : AppColors.accent,
+              minHeight: 2,
+              color: isDark ? ReviewHudColors.cyan : SupportWorkColors.cyan,
+              backgroundColor: isDark
+                  ? ReviewHudColors.surfaceSubtle
+                  : SupportWorkColors.cyanSoft,
             ),
           if (_failed) ...[
             Text(
               CustomerDossierStrings.error,
-              style: AppTextStyles.bodyMedium.copyWith(color: textPrimary),
+              style: isDark
+                  ? AppTextStyles.bodyMedium.copyWith(color: textPrimary)
+                  : SupportWorkText.sans(
+                      fontSize: 13.5,
+                      color: SupportWorkColors.error,
+                    ),
             ),
             TextButton(
               onPressed: () => _load(more: _rows.isNotEmpty),
@@ -153,21 +180,41 @@ class _CustomerDossierTransactionsState
           if (!_loading && !_failed && _rows.isEmpty)
             Text(
               CustomerDossierStrings.empty,
-              style: AppTextStyles.bodyMedium.copyWith(color: textSecondary),
+              style: isDark
+                  ? AppTextStyles.bodyMedium.copyWith(color: textSecondary)
+                  : SupportWorkText.sans(
+                      fontSize: 13.5,
+                      color: textSecondary,
+                    ),
             ),
           for (final transaction in _rows)
             ListTile(
+              contentPadding: EdgeInsets.zero,
               title: Text(
                 TransactionUi.kind(transaction),
-                style: AppTextStyles.labelLarge.copyWith(color: textPrimary),
+                style: isDark
+                    ? AppTextStyles.labelLarge.copyWith(color: textPrimary)
+                    : SupportWorkText.sans(
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w600,
+                        color: textPrimary,
+                      ),
               ),
               subtitle: Text(
                 '${TransactionUi.money(transaction.amount)} · ${TransactionUi.status(transaction.status)}\n${transaction.displayReference}',
-                style: AppTextStyles.bodySmall.copyWith(color: textSecondary),
+                style: isDark
+                    ? AppTextStyles.bodySmall.copyWith(color: textSecondary)
+                    : SupportWorkText.sans(
+                        fontSize: 12.5,
+                        color: textSecondary,
+                        height: 1.4,
+                      ),
               ),
               trailing: Icon(
                 Icons.chevron_right_rounded,
-                color: isDark ? ReviewHudColors.textMuted : null,
+                color: isDark
+                    ? ReviewHudColors.textMuted
+                    : SupportWorkColors.textMuted,
               ),
               onTap: () => showDialog<void>(
                 context: context,
@@ -176,7 +223,7 @@ class _CustomerDossierTransactionsState
                   repository: widget.transactionRepository,
                   orderRepository: widget.orderRepository,
                   serverNow: _serverNow!,
-                  asPanel: isDark,
+                  asPanel: asPanel,
                   darkHud: isDark,
                 ),
               ),

@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:giaohang_design/giaohang_design.dart';
 
-import '../widgets/review_ops_style.dart';
+import '../../support/widgets/support_work_theme.dart';
 import 'review_hud_theme.dart';
 
 /// Thanh chuyển chế độ (Mô hình 3D | Danh sách); ở chế độ 3D hiển thị thanh
@@ -23,26 +23,54 @@ class ReviewViewSwitch extends StatelessWidget {
     if (!twin) {
       return Container(
         width: double.infinity,
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
         decoration: const BoxDecoration(
-          color: ReviewOpsColors.cardBg,
-          border: Border(bottom: BorderSide(color: ReviewOpsColors.cardBorder)),
+          color: SupportWorkColors.panel,
+          border: Border(bottom: BorderSide(color: SupportWorkColors.border)),
         ),
         child: Align(
           alignment: Alignment.centerLeft,
           child: SegmentedButton<bool>(
             key: const Key('review-view-switch'),
             showSelectedIcon: false,
-            style: const ButtonStyle(visualDensity: VisualDensity.compact),
+            style: ButtonStyle(
+              visualDensity: VisualDensity.compact,
+              backgroundColor: WidgetStateProperty.resolveWith((states) {
+                if (states.contains(WidgetState.selected)) {
+                  return SupportWorkColors.cyan;
+                }
+                if (states.contains(WidgetState.hovered)) {
+                  return SupportWorkColors.panelElevated;
+                }
+                return SupportWorkColors.bgPage;
+              }),
+              foregroundColor: WidgetStateProperty.resolveWith((states) {
+                if (states.contains(WidgetState.selected)) {
+                  return SupportWorkColors.textOnCyan;
+                }
+                return SupportWorkColors.textSecondary;
+              }),
+              side: WidgetStateProperty.all(
+                const BorderSide(color: SupportWorkColors.borderStrong),
+              ),
+              shape: WidgetStateProperty.all(
+                const RoundedRectangleBorder(
+                  borderRadius: SupportWorkRadius.controlBorder,
+                ),
+              ),
+              textStyle: WidgetStateProperty.all(
+                SupportWorkText.sans(fontSize: 12.5, fontWeight: FontWeight.w600),
+              ),
+            ),
             segments: const [
               ButtonSegment(
                 value: false,
-                icon: Icon(Icons.view_list_rounded, size: 18),
+                icon: Icon(Icons.view_list_rounded, size: 17),
                 label: Text('Danh sách'),
               ),
               ButtonSegment(
                 value: true,
-                icon: Icon(Icons.view_in_ar_rounded, size: 18),
+                icon: Icon(Icons.view_in_ar_rounded, size: 17),
                 label: Text('Mô hình 3D'),
               ),
             ],

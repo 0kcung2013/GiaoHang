@@ -87,8 +87,10 @@ class DriverWorkingOrderCard extends ConsumerWidget {
             ),
           ),
           onPressed: () {
+            final driverId = order.driverId;
+            if (driverId == null) return;
             ref.read(driverPriorityOrderIdProvider.notifier).state = order.id;
-            openDriverAcceptedOrder(context, order.id);
+            openDriverAcceptedOrder(context, order.id, driverUserId: driverId);
           },
           icon: const Icon(Icons.navigation_outlined),
           label: const Text('Tiếp tục đơn hàng'),

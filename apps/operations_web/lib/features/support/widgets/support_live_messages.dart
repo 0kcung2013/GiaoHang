@@ -58,33 +58,51 @@ class SupportLiveMessages extends StatelessWidget {
                       key: const Key('support-conversation-list'),
                       controller: scrollController,
                       padding: EdgeInsets.fromLTRB(
-                        workQueue ? 16 : AppSpacing.xl2,
+                        workQueue ? 14 : AppSpacing.xl2,
+                        14,
+                        workQueue ? 14 : AppSpacing.xl2,
                         16,
-                        workQueue ? 16 : AppSpacing.xl2,
-                        20,
                       ),
                       itemCount: items.length,
-                      itemBuilder: (context, index) => Column(
-                        children: [
-                          if (_startsNewDay(items, index))
-                            _DateDivider(
-                              date: items[index].createdAt,
+                      itemBuilder: (context, index) {
+                        final startsDay = _startsNewDay(items, index);
+                        final groupedWithPrev =
+                            workQueue &&
+                            !startsDay &&
+                            _isSameGroup(items[index - 1], items[index]);
+                        final groupedWithNext =
+                            workQueue &&
+                            index < items.length - 1 &&
+                            !_startsNewDay(items, index + 1) &&
+                            _isSameGroup(items[index], items[index + 1]);
+                        return Column(
+                          children: [
+                            if (startsDay)
+                              _DateDivider(
+                                date: items[index].createdAt,
+                                darkHud: darkHud,
+                                workQueue: workQueue,
+                              ),
+                            _MessageBubble(
+                              message: items[index],
+                              mine:
+                                  !items[index].isSystem &&
+                                  items[index].senderId == currentUserId,
+                              maxWidth: maxBubbleWidth,
                               darkHud: darkHud,
                               workQueue: workQueue,
+                              showSender: !groupedWithPrev,
+                              showTimestamp: !groupedWithNext,
                             ),
-                          _MessageBubble(
-                            message: items[index],
-                            mine:
-                                !items[index].isSystem &&
-                                items[index].senderId == currentUserId,
-                            maxWidth: maxBubbleWidth,
-                            darkHud: darkHud,
-                            workQueue: workQueue,
-                          ),
-                          if (index < items.length - 1)
-                            SizedBox(height: workQueue ? 12 : AppSpacing.sm),
-                        ],
-                      ),
+                            if (index < items.length - 1)
+                              SizedBox(
+                                height: workQueue
+                                    ? (groupedWithNext ? 6 : 16)
+                                    : AppSpacing.sm,
+                              ),
+                          ],
+                        );
+                      },
                     );
                   },
                 ),
@@ -100,6 +118,16 @@ class SupportLiveMessages extends StatelessWidget {
     return current.year != previous.year ||
         current.month != previous.month ||
         current.day != previous.day;
+  }
+
+  static bool _isSameGroup(CaseMessage prev, CaseMessage next) {
+    if (prev.isInternal || next.isInternal || prev.isSystem || next.isSystem) {
+      return false;
+    }
+    if (prev.senderId != next.senderId || prev.senderRole != next.senderRole) {
+      return false;
+    }
+    return next.createdAt.difference(prev.createdAt).inMinutes.abs() <= 5;
   }
 }
 
@@ -163,6 +191,8 @@ class _MessageBubble extends StatelessWidget {
     required this.maxWidth,
     this.darkHud = false,
     this.workQueue = false,
+    this.showSender = true,
+    this.showTimestamp = true,
   });
 
   final CaseMessage message;
@@ -170,6 +200,8 @@ class _MessageBubble extends StatelessWidget {
   final double maxWidth;
   final bool darkHud;
   final bool workQueue;
+  final bool showSender;
+  final bool showTimestamp;
 
   @override
   Widget build(BuildContext context) {
@@ -185,7 +217,7 @@ class _MessageBubble extends StatelessWidget {
     }
 
     final bubbleColor = workQueue
-        ? (mine ? SupportWorkColors.cyan : SupportWorkColors.panelElevated)
+        ? (mine ? SupportWorkColors.ownBubble : SupportWorkColors.panel)
         : darkHud
         ? (mine ? const Color(0xFF0B4F71) : ReviewHudColors.surfaceSubtle)
         : (mine ? AppColors.primary : AppColors.bgCard);
@@ -197,7 +229,7 @@ class _MessageBubble extends StatelessWidget {
         ? AppColors.textOnAccent
         : AppColors.textPrimary;
     final bubbleBorder = workQueue
-        ? (mine ? null : Border.all(color: SupportWorkColors.borderStrong))
+        ? (mine ? null : Border.all(color: SupportWorkColors.border))
         : darkHud
         ? Border.all(
             color: mine ? ReviewHudColors.borderStrong : ReviewHudColors.border,
@@ -215,26 +247,28 @@ class _MessageBubble extends StatelessWidget {
               ? CrossAxisAlignment.end
               : CrossAxisAlignment.start,
           children: [
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 4),
-              child: Text(
-                mine ? 'Bạn' : supportRoleLabel(message.senderRole),
-                style: workQueue
-                    ? SupportWorkText.sans(
-                        fontSize: 11.5,
-                        fontWeight: FontWeight.w600,
-                        color: SupportWorkColors.textSecondary,
-                      )
-                    : AppTextStyles.labelSmall.copyWith(
-                        color: darkHud
-                            ? ReviewHudColors.textMuted
-                            : message.isSystem
-                            ? AppColors.textSecondary
-                            : AppColors.textMuted,
-                      ),
+            if (showSender) ...[
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 4),
+                child: Text(
+                  mine ? 'Bạn' : supportRoleLabel(message.senderRole),
+                  style: workQueue
+                      ? SupportWorkText.sans(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          color: SupportWorkColors.textSecondary,
+                        )
+                      : AppTextStyles.labelSmall.copyWith(
+                          color: darkHud
+                              ? ReviewHudColors.textMuted
+                              : message.isSystem
+                              ? AppColors.textSecondary
+                              : AppColors.textMuted,
+                        ),
+                ),
               ),
-            ),
-            const SizedBox(height: 4),
+              const SizedBox(height: 5),
+            ],
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
               decoration: BoxDecoration(
@@ -250,39 +284,48 @@ class _MessageBubble extends StatelessWidget {
                   ),
                 ),
                 border: bubbleBorder,
+                boxShadow: workQueue && !mine
+                    ? SupportWorkColors.cardShadow
+                    : null,
               ),
               child: _messageContent(
+                context,
                 message.body,
                 workQueue
                     ? SupportWorkText.sans(
-                        fontSize: 13.5,
-                        fontWeight: mine ? FontWeight.w500 : FontWeight.w400,
+                        fontSize: 14,
+                        fontWeight: FontWeight.w400,
                         color: bubbleTextColor,
-                        height: 1.45,
+                        height: 1.5,
                       )
                     : AppTextStyles.bodyMedium.copyWith(
                         color: bubbleTextColor,
                         height: 1.45,
                       ),
+                workQueue: workQueue,
               ),
             ),
-            const SizedBox(height: 4),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 4),
-              child: Text(
-                SupportTicketUi.dateTimeLabel(message.createdAt),
-                style: workQueue
-                    ? SupportWorkText.mono(
-                        fontSize: 12,
-                        color: SupportWorkColors.textMuted,
-                      )
-                    : AppTextStyles.labelSmall.copyWith(
-                        color: darkHud
-                            ? ReviewHudColors.textMuted
-                            : AppColors.textMuted,
-                      ),
+            if (showTimestamp) ...[
+              const SizedBox(height: 4),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 4),
+                child: Text(
+                  workQueue
+                      ? _timeOnlyLabel(message.createdAt)
+                      : SupportTicketUi.dateTimeLabel(message.createdAt),
+                  style: workQueue
+                      ? SupportWorkText.mono(
+                          fontSize: 11.5,
+                          color: SupportWorkColors.textMuted,
+                        )
+                      : AppTextStyles.labelSmall.copyWith(
+                          color: darkHud
+                              ? ReviewHudColors.textMuted
+                              : AppColors.textMuted,
+                        ),
+                ),
               ),
-            ),
+            ],
           ],
         ),
       ),
@@ -325,12 +368,14 @@ class _SystemMessage extends StatelessWidget {
                   ),
                   const SizedBox(height: 4),
                   _messageContent(
+                    context,
                     message.body,
                     SupportWorkText.sans(
-                      fontSize: 13,
+                      fontSize: 13.5,
                       color: SupportWorkColors.textSecondary,
                       height: 1.45,
                     ),
+                    workQueue: true,
                   ),
                 ],
               ),
@@ -338,9 +383,9 @@ class _SystemMessage extends StatelessWidget {
           ),
           const SizedBox(height: 4),
           Text(
-            SupportTicketUi.dateTimeLabel(message.createdAt),
+            _timeOnlyLabel(message.createdAt),
             style: SupportWorkText.mono(
-              fontSize: 12,
+              fontSize: 11.5,
               color: SupportWorkColors.textMuted,
             ),
           ),
@@ -448,10 +493,11 @@ class _InternalMessage extends StatelessWidget {
                 ),
                 const SizedBox(height: 4),
                 _messageContent(
+                  context,
                   message.body,
                   workQueue
                       ? SupportWorkText.sans(
-                          fontSize: 13,
+                          fontSize: 13.5,
                           color: SupportWorkColors.text,
                           height: 1.45,
                         )
@@ -459,6 +505,7 @@ class _InternalMessage extends StatelessWidget {
                           color: darkHud ? ReviewHudColors.text : null,
                           height: 1.45,
                         ),
+                  workQueue: workQueue,
                 ),
               ],
             ),
@@ -469,20 +516,127 @@ class _InternalMessage extends StatelessWidget {
   );
 }
 
-Widget _messageContent(String body, TextStyle style) {
+Widget _messageContent(
+  BuildContext context,
+  String body,
+  TextStyle style, {
+  bool workQueue = false,
+}) {
   final content = CaseMessageContent.decode(body);
-  return ChatMessageBody(
-    text: content.text,
-    images: content.images,
-    textStyle: style,
-    imageBuilder: (uri, fit) => StoredMediaImage(
-      storedValue: uri,
-      fit: fit,
-      semanticLabel: 'Ảnh đính kèm',
-      fallback: const Center(
-        child: Icon(
-          Icons.broken_image_outlined,
-          color: SupportWorkColors.textSecondary,
+  if (!workQueue || content.images.isEmpty) {
+    return ChatMessageBody(
+      text: content.text,
+      images: content.images,
+      textStyle: style,
+      imageBuilder: (uri, fit) => _storedAttachmentImage(uri, fit),
+    );
+  }
+  return Column(
+    mainAxisSize: MainAxisSize.min,
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      if (content.text.isNotEmpty) Text(content.text, style: style),
+      if (content.text.isNotEmpty) const SizedBox(height: 10),
+      Wrap(
+        spacing: 8,
+        runSpacing: 8,
+        children: [
+          for (var index = 0; index < content.images.length; index++)
+            Semantics(
+              label: 'Xem ảnh đính kèm ${index + 1}',
+              button: true,
+              child: Material(
+                color: SupportWorkColors.panel,
+                borderRadius: BorderRadius.circular(10),
+                clipBehavior: Clip.antiAlias,
+                child: InkWell(
+                  key: ValueKey('chat-image-$index'),
+                  onTap: () => _openAttachment(context, content.images[index]),
+                  child: Container(
+                    width: 132,
+                    height: 132,
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(color: SupportWorkColors.borderStrong),
+                    ),
+                    clipBehavior: Clip.antiAlias,
+                    child: Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        _storedAttachmentImage(
+                          content.images[index],
+                          BoxFit.cover,
+                        ),
+                        Positioned(
+                          right: 6,
+                          bottom: 6,
+                          child: Container(
+                            padding: const EdgeInsets.all(4),
+                            decoration: BoxDecoration(
+                              color: SupportWorkColors.bgPage.withValues(
+                                alpha: 0.78,
+                              ),
+                              borderRadius: BorderRadius.circular(6),
+                            ),
+                            child: const Icon(
+                              CupertinoIcons.zoom_in,
+                              size: 13,
+                              color: SupportWorkColors.text,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
+    ],
+  );
+}
+
+Widget _storedAttachmentImage(String uri, BoxFit fit) => StoredMediaImage(
+  storedValue: uri,
+  fit: fit,
+  semanticLabel: 'Ảnh đính kèm',
+  fallback: const Center(
+    child: Icon(
+      Icons.broken_image_outlined,
+      color: SupportWorkColors.textSecondary,
+    ),
+  ),
+);
+
+void _openAttachment(BuildContext context, String value) {
+  showDialog<void>(
+    context: context,
+    barrierColor: SupportWorkColors.modalOverlay,
+    builder: (context) => Dialog.fullscreen(
+      backgroundColor: SupportWorkColors.bgPage,
+      child: SafeArea(
+        child: Column(
+          children: [
+            Align(
+              alignment: Alignment.centerRight,
+              child: IconButton(
+                tooltip: 'Đóng ảnh',
+                color: SupportWorkColors.text,
+                onPressed: () => Navigator.pop(context),
+                icon: const Icon(CupertinoIcons.xmark),
+              ),
+            ),
+            Expanded(
+              child: InteractiveViewer(
+                minScale: 0.5,
+                maxScale: 5,
+                child: SizedBox.expand(
+                  child: _storedAttachmentImage(value, BoxFit.contain),
+                ),
+              ),
+            ),
+          ],
         ),
       ),
     ),
@@ -602,10 +756,20 @@ String supportRoleLabel(String role) => switch (role) {
 };
 
 String _dateLabel(DateTime date) {
-  final now = DateTime.now();
-  if (date.year == now.year && date.month == now.month && date.day == now.day) {
+  final local = VietnamTime.toWallClock(date);
+  final now = VietnamTime.toWallClock(DateTime.now());
+  if (local.year == now.year &&
+      local.month == now.month &&
+      local.day == now.day) {
     return 'Hôm nay';
   }
-  return '${date.day.toString().padLeft(2, '0')}/'
-      '${date.month.toString().padLeft(2, '0')}/${date.year}';
+  return '${local.day.toString().padLeft(2, '0')}/'
+      '${local.month.toString().padLeft(2, '0')}/${local.year}';
+}
+
+String _timeOnlyLabel(DateTime date) {
+  final local = VietnamTime.toWallClock(date);
+  final h = local.hour.toString().padLeft(2, '0');
+  final m = local.minute.toString().padLeft(2, '0');
+  return '$h:$m';
 }

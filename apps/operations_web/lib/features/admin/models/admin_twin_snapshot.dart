@@ -81,11 +81,14 @@ class AdminTwinFeedItem {
     this.status,
     this.level,
     this.at,
+    this.lat,
+    this.lng,
     this.slaOverdue = false,
   });
   final String kind, id, title;
   final String? orderId, code, status, level;
   final DateTime? at;
+  final double? lat, lng;
   final bool slaOverdue;
 }
 
@@ -99,11 +102,14 @@ class AdminTwinAlert {
     this.code,
     this.driverCode,
     this.at,
+    this.lat,
+    this.lng,
     this.isAuto = false,
   });
   final String type, severity, message;
   final String? entityId, orderId, code, driverCode;
   final DateTime? at;
+  final double? lat, lng;
   final bool isAuto;
 
   int get rank => switch (severity) {
@@ -266,6 +272,8 @@ class AdminTwinSnapshot {
             status: _str(row['status']),
             level: _str(row['level']),
             at: _date(row['at']),
+            lat: _dbl(row['lat']),
+            lng: _dbl(row['lng']),
             slaOverdue: row['sla_overdue'] == true,
           ),
       ],
@@ -306,6 +314,8 @@ class AdminTwinSnapshot {
       code: _str(row['code']),
       driverCode: _str(row['driver_code']),
       at: at,
+      lat: _dbl(row['lat']),
+      lng: _dbl(row['lng']),
       isAuto: isAuto,
     );
   }

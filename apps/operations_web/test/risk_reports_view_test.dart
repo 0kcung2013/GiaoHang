@@ -355,6 +355,48 @@ void main() {
 
     expect(repository.fetchCount, 2);
   });
+
+  testWidgets('filters support reports by any of the 9 risk categories', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1440, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final repository = _FakeRiskReportRepository([
+      _sampleReport, // suspiciousAddress
+      _normalSortReport, // deliveryDelay
+    ]);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: RiskReportsView(
+            isAdmin: false,
+            repository: repository,
+            currentUserId: 'staff-2',
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('risk-category-bar')), findsOneWidget);
+    for (final category in RiskCategory.values) {
+      expect(find.byKey(Key('risk-category-${category.name}')), findsOneWidget);
+    }
+
+    await tester.tap(find.byKey(const Key('risk-category-deliveryDelay')));
+    await tester.pumpAndSettle();
+    expect(find.text('Normal report'), findsOneWidget);
+    expect(find.text('Địa chỉ nhận bất thường'), findsNothing);
+
+    await tester.tap(find.byKey(const Key('risk-category-all')));
+    await tester.pumpAndSettle();
+    expect(find.text('Normal report'), findsOneWidget);
+    expect(find.text('Địa chỉ nhận bất thường'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
 }
 
 final _sampleReport = RiskReport(

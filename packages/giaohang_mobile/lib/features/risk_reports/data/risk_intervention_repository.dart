@@ -2,8 +2,8 @@ import 'package:giaohang_domain/giaohang_domain.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 abstract interface class RiskInterventionRepository {
-  Future<RiskIntervention?> fetchForOrder(String orderId);
-  Stream<RiskIntervention?> watchForOrder(String orderId);
+  Future<List<RiskIntervention>> fetchForOrder(String orderId);
+  Stream<List<RiskIntervention>> watchForOrder(String orderId);
   Future<void> confirmCustodyResolved(String reportId, {String? note});
 }
 
@@ -14,28 +14,22 @@ class SupabaseRiskInterventionRepository implements RiskInterventionRepository {
   final SupabaseClient _client;
 
   @override
-  Future<RiskIntervention?> fetchForOrder(String orderId) async {
+  Future<List<RiskIntervention>> fetchForOrder(String orderId) async {
     final rows = await _client
         .from('risk_report_interventions')
         .select()
         .eq('order_id', orderId)
         .limit(20);
-    return selectCurrentRiskInterventionForDriver(
-      List<Map<String, dynamic>>.from(rows).map(RiskIntervention.fromJson),
-    );
+    return rows.map(RiskIntervention.fromJson).toList();
   }
 
   @override
-  Stream<RiskIntervention?> watchForOrder(String orderId) {
+  Stream<List<RiskIntervention>> watchForOrder(String orderId) {
     return _client
         .from('risk_report_interventions')
         .stream(primaryKey: ['risk_report_id'])
         .eq('order_id', orderId)
-        .map(
-          (rows) => selectCurrentRiskInterventionForDriver(
-            rows.map(RiskIntervention.fromJson),
-          ),
-        );
+        .map((rows) => rows.map(RiskIntervention.fromJson).toList());
   }
 
   @override
@@ -48,9 +42,16 @@ class SupabaseRiskInterventionRepository implements RiskInterventionRepository {
 }
 
 RiskIntervention? selectCurrentRiskInterventionForDriver(
-  Iterable<RiskIntervention> values,
-) {
-  final interventions = values.toList();
+  Iterable<RiskIntervention> values, {
+  DateTime? assignmentAcceptedAt,
+}) {
+  // Lọc trước khi xếp ưu tiên để thu hồi cũ không che chỉ dẫn hiện tại.
+  final interventions = values.where((intervention) {
+    final releasedAt = intervention.driverReleasedAt;
+    return assignmentAcceptedAt == null ||
+        releasedAt == null ||
+        !releasedAt.isBefore(assignmentAcceptedAt);
+  }).toList();
   if (interventions.isEmpty) return null;
   interventions.sort(
     (left, right) =>

@@ -109,7 +109,12 @@ class SupportLiveComposer extends StatelessWidget {
                   ? AppColors.warning.withValues(alpha: .06)
                   : SoftMinimalismColors.surface,
             ),
-      padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
+      padding: EdgeInsets.fromLTRB(
+        workQueue ? 12 : 12,
+        workQueue ? 10 : 10,
+        workQueue ? 12 : 12,
+        workQueue ? 10 : 12,
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -175,12 +180,12 @@ class SupportLiveComposer extends StatelessWidget {
             ActionChip(
               onPressed: sending ? null : () => _fillTemplate(replies[i].body),
               materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-              visualDensity: const VisualDensity(horizontal: -2, vertical: -3),
+              visualDensity: const VisualDensity(horizontal: -1, vertical: -2),
               backgroundColor: SupportWorkColors.panelElevated,
               side: const BorderSide(color: SupportWorkColors.border),
               shape: const StadiumBorder(),
               labelStyle: SupportWorkText.sans(
-                fontSize: 11.5,
+                fontSize: 12.5,
                 fontWeight: FontWeight.w500,
                 color: SupportWorkColors.textSecondary,
               ),
@@ -242,14 +247,14 @@ class SupportLiveComposer extends StatelessWidget {
       height: 40,
       alignment: Alignment.center,
       decoration: BoxDecoration(
-        color: SupportWorkColors.bgPage,
+        color: SupportWorkColors.panelElevated,
         borderRadius: SupportWorkRadius.controlBorder,
-        border: Border.all(color: SupportWorkColors.borderStrong),
+        border: Border.all(color: SupportWorkColors.border),
       ),
       child: const Icon(
         CupertinoIcons.bolt,
-        size: 17,
-        color: SupportWorkColors.cyan,
+        size: 16,
+        color: SupportWorkColors.textSecondary,
       ),
     ),
   );
@@ -265,8 +270,10 @@ class SupportLiveComposer extends StatelessWidget {
     children: [
       Icon(
         _internal ? CupertinoIcons.lock_fill : CupertinoIcons.arrow_turn_up_right,
-        size: 13,
-        color: _internal ? SupportWorkColors.warning : SupportWorkColors.cyan,
+        size: 13.5,
+        color: _internal
+            ? SupportWorkColors.warning
+            : SupportWorkColors.textMuted,
       ),
       const SizedBox(width: 6),
       Expanded(
@@ -281,7 +288,7 @@ class SupportLiveComposer extends StatelessWidget {
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
             style: SupportWorkText.sans(
-              fontSize: 12,
+              fontSize: 12.5,
               fontWeight: FontWeight.w600,
               color: _internal
                   ? SupportWorkColors.warning
@@ -291,7 +298,7 @@ class SupportLiveComposer extends StatelessWidget {
         ),
       ),
       if (!claimOnReply) ...[
-        const SizedBox(width: 6),
+        const SizedBox(width: 8),
         Tooltip(
           message: _internal
               ? SupportTicketStrings.sendReply
@@ -299,7 +306,7 @@ class SupportLiveComposer extends StatelessWidget {
           child: Material(
             color: _internal
                 ? SupportWorkColors.warningSoft
-                : Colors.transparent,
+                : SupportWorkColors.panelElevated,
             borderRadius: SupportWorkRadius.controlBorder,
             child: InkWell(
               borderRadius: SupportWorkRadius.controlBorder,
@@ -312,8 +319,8 @@ class SupportLiveComposer extends StatelessWidget {
                           : CaseMessageVisibility.internal,
                     ),
               child: Container(
-                width: 28,
                 height: 28,
+                padding: const EdgeInsets.symmetric(horizontal: 8),
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
                   borderRadius: SupportWorkRadius.controlBorder,
@@ -323,12 +330,32 @@ class SupportLiveComposer extends StatelessWidget {
                         : SupportWorkColors.border,
                   ),
                 ),
-                child: Icon(
-                  _internal ? CupertinoIcons.lock_fill : CupertinoIcons.lock,
-                  size: 14,
-                  color: _internal
-                      ? SupportWorkColors.warning
-                      : SupportWorkColors.cyan,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      _internal
+                          ? CupertinoIcons.lock_fill
+                          : CupertinoIcons.lock,
+                      size: 13,
+                      color: _internal
+                          ? SupportWorkColors.warning
+                          : SupportWorkColors.textSecondary,
+                    ),
+                    const SizedBox(width: 5),
+                    Text(
+                      _internal
+                          ? SupportTicketStrings.sendReply
+                          : SupportTicketStrings.internalNote,
+                      style: SupportWorkText.sans(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w600,
+                        color: _internal
+                            ? SupportWorkColors.warning
+                            : SupportWorkColors.textSecondary,
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ),
@@ -380,10 +407,10 @@ class SupportLiveComposer extends StatelessWidget {
     autofocus: workQueue && MediaQuery.sizeOf(context).width >= 960,
     enabled: !sending,
     minLines: 1,
-    maxLines: 3,
+    maxLines: 4,
     maxLength: 4000,
     style: workQueue
-        ? SupportWorkText.sans(fontSize: 13.5, color: SupportWorkColors.text)
+        ? SupportWorkText.sans(fontSize: 14, color: SupportWorkColors.text)
         : AppTextStyles.bodyMedium.copyWith(
             color: darkHud ? ReviewHudColors.text : null,
           ),
@@ -397,7 +424,7 @@ class SupportLiveComposer extends StatelessWidget {
           : SupportTicketStrings.replyHint,
       hintStyle: workQueue
           ? SupportWorkText.sans(
-              fontSize: 13,
+              fontSize: 13.5,
               color: SupportWorkColors.textMuted,
             )
           : darkHud
@@ -482,7 +509,7 @@ class SupportLiveComposer extends StatelessWidget {
           ),
           textStyle: WidgetStateProperty.all(
             SupportWorkText.sans(
-              fontSize: 13,
+              fontSize: 13.5,
               fontWeight: FontWeight.w700,
               color: SupportWorkColors.textOnCyan,
             ),

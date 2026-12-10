@@ -16,8 +16,10 @@ class OrderQuoteStep extends StatelessWidget {
     required this.pickupAddress,
     required this.deliveryAddress,
     this.isTrafficDemo = false,
+    this.demoPickupMinutes,
   });
 
+  final int? demoPickupMinutes;
   final DeliveryFeeEstimate quote;
   final String pickupAddress;
   final String deliveryAddress;
@@ -37,6 +39,12 @@ class OrderQuoteStep extends StatelessWidget {
             AppSpacing.xl2,
           ),
           children: [
+            if (demoPickupMinutes case final minutes?)
+              Text(
+                'ETA demo đến điểm giao: ${(5 + minutes + quote.eta.calibratedTravelMinutes).ceil()} phút'
+                '\nĐến kho 5 phút (giả định) · Lấy hàng $minutes phút · '
+                'Đi giao ${quote.eta.calibratedTravelMinutes.ceil()} phút',
+              ),
             _PriceCard(quote: quote, isTrafficDemo: isTrafficDemo),
             if (quote.settings != null &&
                 CargoPricingPolicy.enabled(quote.settings!))

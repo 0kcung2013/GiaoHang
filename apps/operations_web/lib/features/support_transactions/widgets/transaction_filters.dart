@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:giaohang_design/giaohang_design.dart';
 
+import '../../support/widgets/support_work_theme.dart';
 import '../../support_reviews/twin/review_hud_theme.dart';
 import '../constants/transaction_strings.dart';
 import '../data/transaction_controller.dart';
@@ -70,20 +71,23 @@ class _TransactionFiltersState extends State<TransactionFilters> {
           onChanged: controller.changeSearch,
           style: isDark
               ? AppTextStyles.bodySmall.copyWith(color: ReviewHudColors.text)
-              : null,
+              : SupportWorkText.sans(fontSize: 13, color: SupportWorkColors.text),
           decoration: InputDecoration(
-            isDense: isDark,
+            isDense: true,
             hintText: TransactionStrings.search,
             hintStyle: isDark
                 ? AppTextStyles.bodySmall.copyWith(
                     color: ReviewHudColors.textMuted,
                   )
-                : null,
+                : SupportWorkText.sans(
+                    fontSize: 13,
+                    color: SupportWorkColors.textMuted,
+                  ),
             counterText: '',
             prefixIcon: Icon(
               Icons.search_rounded,
               size: 18,
-              color: isDark ? ReviewHudColors.cyan : null,
+              color: isDark ? ReviewHudColors.cyan : SupportWorkColors.textMuted,
             ),
             suffixIcon: widget.searchController.text.isEmpty
                 ? null
@@ -96,16 +100,54 @@ class _TransactionFiltersState extends State<TransactionFilters> {
                     icon: Icon(
                       Icons.close_rounded,
                       size: 17,
-                      color: isDark ? ReviewHudColors.textSecondary : null,
+                      color: isDark
+                          ? ReviewHudColors.textSecondary
+                          : SupportWorkColors.textSecondary,
                     ),
                   ),
-            filled: isDark,
-            fillColor: isDark ? ReviewHudColors.surfaceSubtle : null,
-            focusColor: isDark ? ReviewHudColors.surfaceSubtle : null,
-            hoverColor: isDark ? const Color(0xFF0A1D3D) : null,
-            contentPadding: isDark
-                ? const EdgeInsets.symmetric(horizontal: 10, vertical: 10)
-                : null,
+            filled: true,
+            fillColor: isDark
+                ? ReviewHudColors.surfaceSubtle
+                : SupportWorkColors.bgPage,
+            focusColor: isDark
+                ? ReviewHudColors.surfaceSubtle
+                : SupportWorkColors.bgPage,
+            hoverColor: isDark
+                ? const Color(0xFF0A1D3D)
+                : SupportWorkColors.panelElevated,
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 10,
+              vertical: 10,
+            ),
+            border: OutlineInputBorder(
+              borderRadius: isDark
+                  ? BorderRadius.circular(5)
+                  : SupportWorkRadius.controlBorder,
+              borderSide: BorderSide(
+                color: isDark
+                    ? ReviewHudColors.border
+                    : SupportWorkColors.borderStrong,
+              ),
+            ),
+            enabledBorder: OutlineInputBorder(
+              borderRadius: isDark
+                  ? BorderRadius.circular(5)
+                  : SupportWorkRadius.controlBorder,
+              borderSide: BorderSide(
+                color: isDark
+                    ? ReviewHudColors.border
+                    : SupportWorkColors.borderStrong,
+              ),
+            ),
+            focusedBorder: OutlineInputBorder(
+              borderRadius: isDark
+                  ? BorderRadius.circular(5)
+                  : SupportWorkRadius.controlBorder,
+              borderSide: BorderSide(
+                color: isDark ? ReviewHudColors.cyan : SupportWorkColors.cyan,
+                width: 1.5,
+              ),
+            ),
           ),
         ),
         const SizedBox(height: 8),

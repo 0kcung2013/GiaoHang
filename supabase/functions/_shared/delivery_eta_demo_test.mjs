@@ -14,6 +14,40 @@ const convert=r=>({distance_meters:r.distance,osrm_seconds:r.duration,points:r.g
 const getRoute=async(from,to)=>convert(routes[to[0]===order.pickup_lng?'driver_to_pickup':'cmt8_pham_van_dong']);
 const forecast=key=>calculateEta({order:{...order,traffic_demo_key:key},driver,assignedAt,now,getRoute});
 
+test('warehouse ML sets both pickup minutes and the predicted delivery time', async () => {
+  const demoOrder = { ...order, traffic_demo_key: 'off_peak',
+    delivery_lat: 10.8867033446086, delivery_lng: 106.696797467404 };
+  const estimate = (overrides, getPickupPrediction) => calculateEta({
+    order: { ...demoOrder, ...overrides }, driver, assignedAt, now,
+    getRoute: async () => ({ distance_meters: 300, osrm_seconds: 45 }),
+    predict: () => 0.75,
+    getPickupPrediction,
+  });
+  for (const [pickup_lat, pickup_lng, expected] of [
+    [10.8909426410856, 106.701318121305, 3],
+    [10.89104, 106.70141, 10],
+  ]) {
+    const pins = { pickup_lat, pickup_lng };
+    const predictPickup = (candidate, arrival) => {
+      assert.equal(candidate.pickup_lat, pickup_lat);
+      assert.equal(candidate.pickup_lng, pickup_lng);
+      assert.equal(Date.parse(arrival), now + 45000);
+      return { pickup_minutes: expected, sample_source: 'synthetic', sample_count: 24 };
+    };
+    const eta = await estimate(pins, predictPickup);
+    assert.equal(eta.pickup_minutes, expected);
+    assert.equal(eta.pickup_duration_source, 'warehouse_pickup_regression_v1');
+    assert.equal(eta.pickup_sample_source, 'synthetic');
+    assert.equal(eta.pickup_sample_count, 24);
+    assert.equal(eta.initial_total_minutes, expected + 6.5);
+    assert.equal(Date.parse(eta.predicted_at), now + (expected + 6.5) * 60000);
+    assert.equal(eta.ai_clock_at, '2020-12-16T05:00:00.000Z');
+    assert.equal((await estimate(pins, () => null)).pickup_minutes, 5);
+    assert.equal((await estimate({ ...pins, delivery_eta: { ...eta, pickup_minutes: 5 } }, predictPickup)).pickup_minutes, 5);
+  }
+  assert.equal((await estimate({})).pickup_minutes, 5);
+});
+
 test('same driver and route: peak is slower, with a later real-world timestamp',async()=>{
   const peak=await forecast('peak'), off=await forecast('off_peak');
   assert.deepEqual(peak.approach.route_points,off.approach.route_points);

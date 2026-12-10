@@ -11,6 +11,8 @@ import '../../../core/models/notification_model.dart';
 import '../../../core/providers/customer_providers.dart';
 import '../../../core/services/notification_service.dart';
 import '../../../core/theme/mobile_ui_style.dart';
+import '../../driver/violations/driver_goods_recovery_notices.dart';
+import '../../driver/violations/driver_violation_repository.dart';
 import '../controllers/support_chat_bubble_controller.dart';
 import '../notification_strings.dart';
 import 'notification_case_link.dart';
@@ -43,7 +45,8 @@ class InAppNotificationHost extends StatefulWidget {
   State<InAppNotificationHost> createState() => _InAppNotificationHostState();
 }
 
-class _InAppNotificationHostState extends State<InAppNotificationHost> {
+class _InAppNotificationHostState extends State<InAppNotificationHost>
+    with WidgetsBindingObserver {
   static const double _bubbleDimension = 56;
   static const double _edgeMargin = 12;
   static const double _hideTargetWidth = 124;
@@ -53,6 +56,7 @@ class _InAppNotificationHostState extends State<InAppNotificationHost> {
   StreamSubscription<AuthState>? _authSubscription;
   StreamSubscription<NotificationModel>? _testStreamSubscription;
   RealtimeChannel? _channel;
+  DriverGoodsRecoveryNotices? _recoveryNotices;
   String? _subscribedUserId;
   bool _opening = false;
   bool _isDragging = false;
@@ -109,6 +113,21 @@ class _InAppNotificationHostState extends State<InAppNotificationHost> {
     } catch (_) {
       return;
     }
+    if (widget.onOpenGoodsRecovery case final open?) {
+      final service = NotificationService(client: client);
+      final violations = DriverViolationRepository(client);
+      _recoveryNotices = DriverGoodsRecoveryNotices(
+        navigatorKey: widget.navigatorKey,
+        loadUnread: service.getUnreadGoodsRecoveryNotices,
+        loadCase: (id) async =>
+            (await violations.fetch(id: id)).items.firstOrNull,
+        acknowledge: (ids, user) async {
+          await _markAsRead(ids, user);
+        },
+        openCase: open,
+      );
+      WidgetsBinding.instance.addObserver(this);
+    }
     _syncUserSubscription(client, client.auth.currentUser?.id);
     _authSubscription = client.auth.onAuthStateChange.listen((state) {
       if (!mounted) return;
@@ -120,6 +139,7 @@ class _InAppNotificationHostState extends State<InAppNotificationHost> {
     if (_subscribedUserId == userId) return;
     _unsubscribeChannel(client);
     _subscribedUserId = userId;
+    _recoveryNotices?.setUser(userId);
     _controller.resetSessionState();
     if (userId == null || userId.isEmpty) return;
 
@@ -145,34 +165,23 @@ class _InAppNotificationHostState extends State<InAppNotificationHost> {
               Map<String, dynamic>.from(record),
             );
             _controller.handleNotificationEvent(notification);
-            if (payload.eventType == PostgresChangeEvent.insert &&
-                notification.goodsRecoveryId != null &&
-                widget.onOpenGoodsRecovery != null) {
-              _showGoodsRecoveryNotice(notification, userId);
-            }
+            _recoveryNotices?.receive(notification);
           },
         )
-        .subscribe();
+        .subscribe((status, _) {
+          if (mounted &&
+              _subscribedUserId == userId &&
+              status == RealtimeSubscribeStatus.subscribed) {
+            unawaited(_recoveryNotices?.refresh());
+          }
+        });
   }
 
-  void _showGoodsRecoveryNotice(NotificationModel notice, String userId) {
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted || _subscribedUserId != userId) return;
-      final messenger = ScaffoldMessenger.maybeOf(context);
-      messenger?.showSnackBar(
-        SnackBar(
-          behavior: SnackBarBehavior.floating,
-          content: Text(notice.title),
-          action: SnackBarAction(
-            label: 'Xem hồ sơ',
-            onPressed: () {
-              widget.onOpenGoodsRecovery?.call(notice.goodsRecoveryId!);
-            },
-          ),
-        ),
-      );
-    });
-    WidgetsBinding.instance.ensureVisualUpdate();
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (DriverGoodsRecoveryNotices.isVisible(state)) {
+      unawaited(_recoveryNotices?.refresh());
+    }
   }
 
   Future<void> _loadExistingUnread(SupabaseClient client, String userId) async {
@@ -293,6 +302,8 @@ class _InAppNotificationHostState extends State<InAppNotificationHost> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _recoveryNotices?.dispose();
     _controller.removeListener(_onControllerChanged);
     _controller.dispose();
     unawaited(_authSubscription?.cancel());

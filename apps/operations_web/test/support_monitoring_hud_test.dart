@@ -133,10 +133,20 @@ void main() {
         find.byKey(const Key('monitoring-iso-radar-banner')),
         findsOneWidget,
       );
-      expect(find.byKey(const Key('monitoring-contact-hub')), findsOneWidget);
-      expect(find.text('0909111222'), findsOneWidget);
-      expect(find.text('0908333444'), findsOneWidget);
-      expect(find.text('0907555666'), findsOneWidget);
+      final contactHub = find.byKey(const Key('monitoring-contact-hub'));
+      expect(contactHub, findsOneWidget);
+      expect(
+        find.descendant(of: contactHub, matching: find.text('0909111222')),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: contactHub, matching: find.text('0908333444')),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: contactHub, matching: find.text('0907555666')),
+        findsOneWidget,
+      );
       expect(
         find.byKey(const ValueKey('monitoring-call-driver')),
         findsOneWidget,

@@ -145,46 +145,76 @@ class _DriverViolationsContentState
   }
 
   @override
-  Widget build(BuildContext context) => RefreshIndicator(
-    onRefresh: _reload,
-    child: FutureBuilder(
-      future: _future,
-      builder: (context, snapshot) => ListView(
-        physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.all(AppSpacing.lg),
+  Widget build(BuildContext context) => FutureBuilder(
+    future: _future,
+    builder: (context, snapshot) {
+      final row = widget.id == null ? null : snapshot.data?.items.firstOrNull;
+      final showAppeal =
+          snapshot.connectionState == ConnectionState.done &&
+          row?['recovery'] != null &&
+          row?['can_appeal'] == true;
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 680),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
+          Expanded(
+            child: RefreshIndicator(
+              onRefresh: _reload,
+              child: ListView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                padding: const EdgeInsets.all(AppSpacing.lg),
                 children: [
-                  if (snapshot.connectionState != ConnectionState.done)
-                    const LinearProgressIndicator()
-                  else if (snapshot.hasError)
-                    OutlinedButton(
-                      onPressed: _reload,
-                      child: const Text('Không tải được. Thử lại'),
-                    )
-                  else if (widget.id != null && snapshot.data!.items.isEmpty)
-                    const _Surface(
-                      children: [Text('Không tìm thấy quyết định vi phạm.')],
-                    )
-                  else if (widget.id != null)
-                    _detail(snapshot.data!.items.single)
-                  else
-                    ..._list(
-                      snapshot.data!.items,
-                      snapshot.data!.points,
-                      snapshot.data!.total,
+                  Center(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 680),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          if (snapshot.connectionState != ConnectionState.done)
+                            const LinearProgressIndicator()
+                          else if (snapshot.hasError)
+                            OutlinedButton(
+                              onPressed: _reload,
+                              child: const Text('Không tải được. Thử lại'),
+                            )
+                          else if (widget.id != null &&
+                              snapshot.data!.items.isEmpty)
+                            const _Surface(
+                              children: [
+                                Text('Không tìm thấy quyết định vi phạm.'),
+                              ],
+                            )
+                          else if (widget.id != null)
+                            _detail(snapshot.data!.items.single)
+                          else
+                            ..._list(
+                              snapshot.data!.items,
+                              snapshot.data!.points,
+                              snapshot.data!.total,
+                            ),
+                        ],
+                      ),
                     ),
+                  ),
                 ],
               ),
             ),
           ),
+          if (showAppeal)
+            Material(
+              color: DriverColors.bgCard,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.lg,
+                  AppSpacing.sm,
+                  AppSpacing.lg,
+                  AppSpacing.md,
+                ),
+                child: _appealButton(row!),
+              ),
+            ),
         ],
-      ),
-    ),
+      );
+    },
   );
 
   List<Widget> _list(List<ViolationRow> items, int points, int total) => [
@@ -266,45 +296,40 @@ class _DriverViolationsContentState
     final recovery = row['recovery'] as Map?;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: AppSpacing.md,
       children: [
-        _Surface(
-          children: [
-            Text(
-              'Đơn ${row['tracking_code'] ?? '—'}',
-              style: AppTextStyles.headingLarge,
-            ),
-            Text(violationStatus(row), style: AppTextStyles.labelLarge),
-            if (recovery != null)
+        if (recovery != null)
+          DriverGoodsRecoverySummary(row: row)
+        else
+          _Surface(
+            children: [
               Text(
-                goodsRecoveryCategories[recovery['category']] ??
-                    'Truy thu hàng hóa',
-                style: AppTextStyles.labelLarge,
+                'Đơn ${row['tracking_code'] ?? '—'}',
+                style: AppTextStyles.headingLarge,
               ),
-            Text(row['reason'] as String? ?? '—'),
-            Text(
-              '${row['active'] == true ? row['points'] : 0} điểm còn hiệu lực',
-            ),
-            if (expires != null)
+              Text(violationStatus(row), style: AppTextStyles.labelLarge),
+              Text(row['reason'] as String? ?? '—'),
               Text(
-                'Hết hiệu lực ${expires.day}/${expires.month}/${expires.year}',
+                '${row['active'] == true ? row['points'] : 0} điểm còn hiệu lực',
               ),
-            if (row['point_note'] != null)
-              Text('Điều chỉnh điểm: ${row['point_note']}'),
-            if (charge != null)
-              Text(
-                withdrawn
-                    ? 'Đã hoàn khoản trừ ví ${formatVnd(charge)}'
-                    : 'Đã ghi nợ bồi hoàn ${formatVnd(charge)} · Chờ chi trả',
-              ),
-            if (charge == null &&
-                recovery == null &&
-                (row['loss_amount'] as int? ?? 0) > 0 &&
-                !withdrawn)
-              const Text('Giá trị hàng đã được bù theo sổ COD/sự cố.'),
-            if (recovery != null) DriverGoodsRecoverySummary(row: row),
-          ],
-        ),
-        const SizedBox(height: AppSpacing.md),
+              if (expires != null)
+                Text(
+                  'Hết hiệu lực ${expires.day}/${expires.month}/${expires.year}',
+                ),
+              if (row['point_note'] != null)
+                Text('Điều chỉnh điểm: ${row['point_note']}'),
+              if (charge != null)
+                Text(
+                  withdrawn
+                      ? 'Đã hoàn khoản trừ ví ${formatVnd(charge)}'
+                      : 'Đã ghi nợ bồi hoàn ${formatVnd(charge)} · Chờ chi trả',
+                ),
+              if (charge == null &&
+                  (row['loss_amount'] as int? ?? 0) > 0 &&
+                  !withdrawn)
+                const Text('Giá trị hàng đã được bù theo sổ COD/sự cố.'),
+            ],
+          ),
         if (violationRows(row['proofs']).isNotEmpty)
           _Surface(
             children: [
@@ -316,6 +341,9 @@ class _DriverViolationsContentState
                   for (final proof in violationRows(row['proofs']))
                     OutlinedButton.icon(
                       onPressed: () => showDriverReviewProof(context, proof),
+                      style: OutlinedButton.styleFrom(
+                        minimumSize: const Size(48, 48),
+                      ),
                       icon: const Icon(Icons.image_outlined),
                       label: Text(proofStageLabel(proof['stage'])),
                     ),
@@ -324,7 +352,6 @@ class _DriverViolationsContentState
             ],
           ),
         if (row['appeal_state'] != null) ...[
-          const SizedBox(height: AppSpacing.md),
           _Surface(
             children: [
               Text(
@@ -360,20 +387,20 @@ class _DriverViolationsContentState
             ],
           ),
         ],
-        if (row['can_appeal'] == true) ...[
-          const SizedBox(height: AppSpacing.lg),
-          FilledButton(
-            onPressed: () => _appeal(row),
-            style: FilledButton.styleFrom(
-              backgroundColor: DriverColors.accent,
-              minimumSize: const Size(48, 52),
-            ),
-            child: const Text('Gửi kháng cáo'),
-          ),
-        ],
+        if (recovery == null && row['can_appeal'] == true) _appealButton(row),
       ],
     );
   }
+
+  Widget _appealButton(ViolationRow row) => FilledButton(
+    onPressed: () => _appeal(row),
+    style: FilledButton.styleFrom(
+      backgroundColor: DriverColors.accent,
+      foregroundColor: DriverColors.textOnAccent,
+      minimumSize: const Size(48, 52),
+    ),
+    child: const Text('Gửi kháng cáo'),
+  );
 }
 
 class _Surface extends StatelessWidget {

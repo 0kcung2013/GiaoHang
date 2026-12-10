@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../support/widgets/support_lookup_rows.dart';
+import '../support/widgets/support_work_theme.dart';
 import '../support/widgets/support_workspace_scaffold.dart';
 import '../support_orders/data/support_order_repository.dart';
 import '../support_orders/dialogs/support_order_detail_dialog.dart';
@@ -278,7 +279,13 @@ class _SupportReviewCaseScreenState extends State<SupportReviewCaseScreen> {
     return SupportWorkspaceScaffold(
       activeSection: SupportWorkspaceSection.reviews,
       body: !widget.admin
-          ? _compactCase()
+          ? Theme(
+              data: supportWorkThemeData(Theme.of(context)),
+              child: ReviewOpsTheme(
+                palette: ReviewOpsPalette.light,
+                child: SupportWorkBackdrop(child: _compactCase()),
+              ),
+            )
           : ReviewOpsTheme(
               palette: ReviewOpsPalette.commandHud,
               child: ReviewHudBackdrop(

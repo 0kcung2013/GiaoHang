@@ -5,6 +5,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../admin/widgets/admin_isometric_reveal.dart';
 import '../../admin/widgets/admin_surface.dart';
 import '../../support/widgets/support_lookup_panel.dart';
+import '../../support/widgets/support_work_theme.dart';
 import '../../support/widgets/support_workspace_scaffold.dart';
 import '../../support_reviews/twin/review_hud_theme.dart';
 import '../constants/account_strings.dart';
@@ -94,7 +95,7 @@ class _AccountControlsScreenState extends State<AccountControlsScreen> {
               riskReportId: widget.riskReportId,
               ticketId: widget.ticketId,
               asPanel: !widget.isAdmin,
-              darkHud: true,
+              darkHud: widget.isAdmin,
             )
           : AccountHistoryDialog(
               account: account,
@@ -103,7 +104,7 @@ class _AccountControlsScreenState extends State<AccountControlsScreen> {
               riskReportId: widget.riskReportId,
               ticketId: widget.ticketId,
               asPanel: !widget.isAdmin,
-              darkHud: true,
+              darkHud: widget.isAdmin,
             ),
     );
     if (!mounted) return;
@@ -127,9 +128,9 @@ class _AccountControlsScreenState extends State<AccountControlsScreen> {
     return SupportWorkspaceScaffold(
       activeSection: SupportWorkspaceSection.accounts,
       body: Theme(
-        data: reviewHudThemeData(Theme.of(context)),
+        data: supportWorkThemeData(Theme.of(context)),
         child: SizedBox.expand(
-          child: ReviewHudBackdrop(
+          child: SupportWorkBackdrop(
             child: AnimatedBuilder(
               animation: _controller,
               builder: (context, _) => _buildSupportHudBody(context),
@@ -139,6 +140,17 @@ class _AccountControlsScreenState extends State<AccountControlsScreen> {
       ),
     );
   }
+
+  Widget _lightCard({required Widget child}) => Container(
+    decoration: BoxDecoration(
+      color: SupportWorkColors.panel,
+      borderRadius: SupportWorkRadius.modalBorder,
+      border: Border.all(color: SupportWorkColors.border),
+      boxShadow: SupportWorkColors.cardShadow,
+    ),
+    clipBehavior: Clip.antiAlias,
+    child: child,
+  );
 
   Widget _buildSupportHudBody(BuildContext context) {
     final rows = _controller.rows;
@@ -170,44 +182,24 @@ class _AccountControlsScreenState extends State<AccountControlsScreen> {
                 crossAxisAlignment: WrapCrossAlignment.center,
                 alignment: WrapAlignment.spaceBetween,
                 children: [
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Container(
-                        width: 6,
-                        height: 6,
-                        decoration: const BoxDecoration(
-                          color: ReviewHudColors.cyan,
-                          boxShadow: [
-                            BoxShadow(
-                              color: ReviewHudColors.cyan,
-                              blurRadius: 8,
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Flexible(
-                        child: Text(
-                          AccountStrings.title,
-                          style: AppTextStyles.labelLarge.copyWith(
-                            color: ReviewHudColors.text,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                      ),
-                    ],
+                  Text(
+                    AccountStrings.title,
+                    style: SupportWorkText.sans(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w700,
+                      color: SupportWorkColors.text,
+                    ),
                   ),
                   Text(
                     '${rows.length} tài khoản · ${AccountStrings.page(_controller.page + 1)}',
-                    style: AppTextStyles.mono.copyWith(
-                      fontSize: 10.5,
-                      color: ReviewHudColors.textMuted,
+                    style: SupportWorkText.mono(
+                      fontSize: 11.5,
+                      color: SupportWorkColors.textMuted,
                     ),
                   ),
                 ],
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: 10),
               AccountHudFilters(
                 controller: _controller,
                 searchController: _search,
@@ -223,8 +215,10 @@ class _AccountControlsScreenState extends State<AccountControlsScreen> {
             children: [
               Text(
                 AccountStrings.error,
-                style: AppTextStyles.bodyMedium.copyWith(
-                  color: ReviewHudColors.red,
+                style: SupportWorkText.sans(
+                  fontSize: 13.5,
+                  color: SupportWorkColors.error,
+                  fontWeight: FontWeight.w500,
                 ),
               ),
               const SizedBox(height: 8),
@@ -249,29 +243,32 @@ class _AccountControlsScreenState extends State<AccountControlsScreen> {
                 width: 52,
                 height: 52,
                 decoration: BoxDecoration(
-                  color: const Color(0x1F00E5FF),
-                  borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: ReviewHudColors.borderStrong),
+                  color: SupportWorkColors.cyanSoft,
+                  borderRadius: SupportWorkRadius.modalBorder,
+                  border: Border.all(color: SupportWorkColors.cyanBorder),
                 ),
                 child: const Icon(
                   Icons.people_outline_rounded,
                   size: 26,
-                  color: ReviewHudColors.cyan,
+                  color: SupportWorkColors.cyan,
                 ),
               ),
               const SizedBox(height: AppSpacing.md),
               Text(
                 AccountStrings.empty,
-                style: AppTextStyles.headingSmall.copyWith(
-                  color: ReviewHudColors.text,
+                style: SupportWorkText.sans(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w700,
+                  color: SupportWorkColors.text,
                 ),
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: AppSpacing.xs),
               Text(
                 AccountStrings.supportHint,
-                style: AppTextStyles.bodySmall.copyWith(
-                  color: ReviewHudColors.textSecondary,
+                style: SupportWorkText.sans(
+                  fontSize: 13,
+                  color: SupportWorkColors.textSecondary,
                 ),
                 textAlign: TextAlign.center,
               ),
@@ -297,9 +294,9 @@ class _AccountControlsScreenState extends State<AccountControlsScreen> {
                     ),
                     Text(
                       AccountStrings.page(_controller.page + 1),
-                      style: AppTextStyles.mono.copyWith(
-                        fontSize: 11.5,
-                        color: ReviewHudColors.textSecondary,
+                      style: SupportWorkText.mono(
+                        fontSize: 12,
+                        color: SupportWorkColors.textSecondary,
                       ),
                     ),
                     OutlinedButton(
@@ -347,7 +344,7 @@ class _AccountControlsScreenState extends State<AccountControlsScreen> {
                 SliverToBoxAdapter(
                   child: Padding(
                     padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
-                    child: ReviewHudPanel(
+                    child: _lightCard(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
@@ -355,8 +352,8 @@ class _AccountControlsScreenState extends State<AccountControlsScreen> {
                           if (_controller.loading)
                             const LinearProgressIndicator(
                               minHeight: 2,
-                              color: ReviewHudColors.cyan,
-                              backgroundColor: ReviewHudColors.surfaceSubtle,
+                              color: SupportWorkColors.cyan,
+                              backgroundColor: SupportWorkColors.cyanSoft,
                             ),
                           if (_controller.failed) errorView,
                           if (!_controller.loading &&
@@ -369,7 +366,7 @@ class _AccountControlsScreenState extends State<AccountControlsScreen> {
                   ),
                 ),
                 SliverPadding(
-                  padding: const EdgeInsets.symmetric(horizontal: 4),
+                  padding: const EdgeInsets.symmetric(horizontal: 2),
                   sliver: SliverList.builder(
                     itemCount: rows.length,
                     itemBuilder: (context, index) => AccountHudRow(
@@ -397,20 +394,20 @@ class _AccountControlsScreenState extends State<AccountControlsScreen> {
                   children: [
                     SizedBox(
                       width: (constraints.maxWidth * 0.43).clamp(390.0, 510.0),
-                      child: ReviewHudPanel(
+                      child: _lightCard(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
                             toolbar,
                             const Divider(
                               height: 1,
-                              color: ReviewHudColors.border,
+                              color: SupportWorkColors.border,
                             ),
                             if (_controller.loading)
                               const LinearProgressIndicator(
                                 minHeight: 2,
-                                color: ReviewHudColors.cyan,
-                                backgroundColor: ReviewHudColors.surfaceSubtle,
+                                color: SupportWorkColors.cyan,
+                                backgroundColor: SupportWorkColors.cyanSoft,
                               ),
                             Expanded(
                               child: _controller.failed
@@ -443,7 +440,7 @@ class _AccountControlsScreenState extends State<AccountControlsScreen> {
                             if (showPager) ...[
                               const Divider(
                                 height: 1,
-                                color: ReviewHudColors.border,
+                                color: SupportWorkColors.border,
                               ),
                               pager,
                             ],
@@ -453,7 +450,7 @@ class _AccountControlsScreenState extends State<AccountControlsScreen> {
                     ),
                     const SizedBox(width: 12),
                     Expanded(
-                      child: ReviewHudPanel(
+                      child: _lightCard(
                         child: activeSelected == null
                             ? AccountOverviewPanel(
                                 accounts: rows,
@@ -480,7 +477,7 @@ class _AccountControlsScreenState extends State<AccountControlsScreen> {
                                 riskReportId: widget.riskReportId,
                                 ticketId: widget.ticketId,
                                 embedded: true,
-                                darkHud: true,
+                                darkHud: false,
                                 onClose: () => setState(() => _selected = null),
                                 onChanged: _reloadAndSyncSelected,
                               )
@@ -494,7 +491,7 @@ class _AccountControlsScreenState extends State<AccountControlsScreen> {
                                 riskReportId: widget.riskReportId,
                                 ticketId: widget.ticketId,
                                 embedded: true,
-                                darkHud: true,
+                                darkHud: false,
                                 onClose: () => setState(() => _selected = null),
                                 onChanged: _reloadAndSyncSelected,
                               ),

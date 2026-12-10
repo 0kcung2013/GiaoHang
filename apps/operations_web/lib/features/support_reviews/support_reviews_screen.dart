@@ -8,6 +8,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../support/widgets/support_lookup_rows.dart';
 import '../support/widgets/support_work_queue.dart';
+import '../support/widgets/support_work_theme.dart';
 import '../support/widgets/support_workspace_scaffold.dart';
 import 'support_review_case_screen.dart';
 import 'support_review_labels.dart';
@@ -191,22 +192,23 @@ class _SupportReviewsScreenState extends State<SupportReviewsScreen> {
     return TextField(
       controller: _search,
       maxLength: 120,
-      style: AppTextStyles.bodySmall.copyWith(
-        color: darkAdmin ? ReviewHudColors.text : ReviewOpsColors.ink,
-      ),
+      style: darkAdmin
+          ? AppTextStyles.bodySmall.copyWith(color: ReviewHudColors.text)
+          : SupportWorkText.sans(fontSize: 13, color: SupportWorkColors.text),
       decoration: InputDecoration(
         isDense: !darkAdmin,
         labelText: darkAdmin ? _searchHint : null,
         hintText: darkAdmin ? null : _searchHint,
-        hintStyle: AppTextStyles.bodySmall.copyWith(
-          color: darkAdmin
-              ? ReviewHudColors.textMuted
-              : ReviewOpsColors.inkMuted,
-        ),
+        hintStyle: darkAdmin
+            ? AppTextStyles.bodySmall.copyWith(color: ReviewHudColors.textMuted)
+            : SupportWorkText.sans(
+                fontSize: 13,
+                color: SupportWorkColors.textMuted,
+              ),
         prefixIcon: Icon(
           Icons.search_rounded,
           size: 18,
-          color: darkAdmin ? ReviewHudColors.cyan : ReviewOpsColors.inkMuted,
+          color: darkAdmin ? ReviewHudColors.cyan : SupportWorkColors.textMuted,
         ),
         suffixIcon: _search.text.isEmpty
             ? null
@@ -219,26 +221,36 @@ class _SupportReviewsScreenState extends State<SupportReviewsScreen> {
         filled: true,
         fillColor: darkAdmin
             ? ReviewHudColors.surfaceSubtle
-            : ReviewOpsColors.subtleBg,
+            : SupportWorkColors.bgPage,
         contentPadding: darkAdmin
             ? null
             : const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
         border: OutlineInputBorder(
-          borderRadius: AppRadius.sm,
+          borderRadius: darkAdmin
+              ? AppRadius.sm
+              : SupportWorkRadius.controlBorder,
           borderSide: BorderSide(
-            color: darkAdmin ? ReviewHudColors.border : Colors.transparent,
+            color: darkAdmin
+                ? ReviewHudColors.border
+                : SupportWorkColors.borderStrong,
           ),
         ),
         enabledBorder: OutlineInputBorder(
-          borderRadius: AppRadius.sm,
+          borderRadius: darkAdmin
+              ? AppRadius.sm
+              : SupportWorkRadius.controlBorder,
           borderSide: BorderSide(
-            color: darkAdmin ? ReviewHudColors.border : Colors.transparent,
+            color: darkAdmin
+                ? ReviewHudColors.border
+                : SupportWorkColors.borderStrong,
           ),
         ),
         focusedBorder: OutlineInputBorder(
-          borderRadius: AppRadius.sm,
+          borderRadius: darkAdmin
+              ? AppRadius.sm
+              : SupportWorkRadius.controlBorder,
           borderSide: BorderSide(
-            color: darkAdmin ? ReviewHudColors.cyan : ReviewOpsColors.accent,
+            color: darkAdmin ? ReviewHudColors.cyan : SupportWorkColors.cyan,
             width: 1.5,
           ),
         ),
@@ -315,17 +327,25 @@ class _SupportReviewsScreenState extends State<SupportReviewsScreen> {
         ),
       );
     }
-    return Column(
-      children: [
-        ReviewViewSwitch(
-          twin: false,
-          onChanged: (value) => setState(() {
-            _twin = value;
-            if (!value) _load();
-          }),
+    return Theme(
+      data: supportWorkThemeData(Theme.of(context)),
+      child: ReviewOpsTheme(
+        palette: ReviewOpsPalette.light,
+        child: SupportWorkBackdrop(
+          child: Column(
+            children: [
+              ReviewViewSwitch(
+                twin: false,
+                onChanged: (value) => setState(() {
+                  _twin = value;
+                  if (!value) _load();
+                }),
+              ),
+              Expanded(child: _supportListView()),
+            ],
+          ),
         ),
-        Expanded(child: _supportListView()),
-      ],
+      ),
     );
   }
 
@@ -462,7 +482,7 @@ class _SupportReviewsScreenState extends State<SupportReviewsScreen> {
         ),
         syncStatus: const SizedBox.shrink(),
         queue: ColoredBox(
-          color: ReviewOpsColors.cardBg,
+          color: SupportWorkColors.panel,
           child: FutureBuilder<ReviewPage>(
             future: _page,
             builder: (_, snapshot) {
@@ -471,7 +491,7 @@ class _SupportReviewsScreenState extends State<SupportReviewsScreen> {
                   alignment: Alignment.topCenter,
                   child: LinearProgressIndicator(
                     minHeight: 2,
-                    color: ReviewOpsColors.accent,
+                    color: SupportWorkColors.cyan,
                   ),
                 );
               }
@@ -601,26 +621,40 @@ class _Filter extends StatelessWidget {
               ? (value != null
                     ? ReviewHudColors.cyan.withValues(alpha: 0.16)
                     : ReviewHudColors.surfaceSubtle)
-              : null,
-          side: isDark
-              ? BorderSide(
-                  color: value != null
+              : (value != null
+                    ? SupportWorkColors.cyanSoft
+                    : SupportWorkColors.panel),
+          side: BorderSide(
+            color: isDark
+                ? (value != null
                       ? ReviewHudColors.cyan
-                      : ReviewHudColors.border,
-                )
-              : null,
+                      : ReviewHudColors.border)
+                : (value != null
+                      ? SupportWorkColors.cyanBorder
+                      : SupportWorkColors.borderStrong),
+          ),
           labelStyle: isDark
               ? AppTextStyles.labelSmall.copyWith(
                   color: value != null
                       ? ReviewHudColors.cyan
                       : ReviewHudColors.textSecondary,
                 )
-              : null,
+              : SupportWorkText.sans(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  color: value != null
+                      ? SupportWorkColors.cyan
+                      : SupportWorkColors.textSecondary,
+                ),
           label: Text(options[value] ?? label),
           avatar: Icon(
             Icons.expand_more_rounded,
             size: 16,
-            color: isDark ? ReviewHudColors.cyan : null,
+            color: isDark
+                ? ReviewHudColors.cyan
+                : (value != null
+                      ? SupportWorkColors.cyan
+                      : SupportWorkColors.textMuted),
           ),
         ),
       ),

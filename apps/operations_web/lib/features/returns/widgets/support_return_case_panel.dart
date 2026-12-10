@@ -3,10 +3,10 @@ import 'package:giaohang_design/giaohang_design.dart';
 import 'package:giaohang_domain/giaohang_domain.dart';
 
 import '../../support/utils/support_ticket_ui.dart';
+import '../../support/widgets/support_work_theme.dart';
 import '../../support_orders/data/support_order_repository.dart';
 import '../../support_orders/utils/support_order_ui.dart';
 import '../../support_orders/widgets/support_order_proofs.dart';
-import '../../support_reviews/twin/review_hud_theme.dart';
 import '../constants/support_returns_strings.dart';
 import '../models/support_return_record.dart';
 import 'support_return_progress.dart';
@@ -36,36 +36,41 @@ class SupportReturnCasePanel extends StatelessWidget {
   Widget build(BuildContext context) {
     final mission = record.mission;
     return ColoredBox(
-      color: ReviewHudColors.surfaceSubtle,
+      color: SupportWorkColors.bgPage,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 8, 8),
+          Container(
+            color: SupportWorkColors.panel,
+            padding: const EdgeInsets.fromLTRB(16, 10, 8, 10),
             child: Row(
               children: [
-                const Icon(
-                  Icons.assignment_return_outlined,
-                  color: ReviewHudColors.cyan,
+                const SupportWorkIconBadge(
+                  icon: Icons.assignment_return_outlined,
+                  size: 32,
+                  iconSize: 16,
                 ),
                 const SizedBox(width: AppSpacing.sm),
                 Expanded(
                   child: Text(
                     record.order.trackingCode,
-                    style: AppTextStyles.headingSmall.copyWith(
-                      color: ReviewHudColors.text,
+                    style: SupportWorkText.mono(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w700,
+                      color: SupportWorkColors.text,
                     ),
                   ),
                 ),
                 IconButton(
                   tooltip: SupportReturnsStrings.close,
                   onPressed: onClose,
+                  color: SupportWorkColors.textSecondary,
                   icon: const Icon(Icons.close_rounded),
                 ),
               ],
             ),
           ),
-          const Divider(height: 1, color: ReviewHudColors.borderSubtle),
+          const Divider(height: 1, color: SupportWorkColors.border),
           Expanded(
             child: SingleChildScrollView(
               key: ValueKey('return-detail-${mission.id}'),
@@ -78,7 +83,7 @@ class SupportReturnCasePanel extends StatelessWidget {
                   FilledButton.icon(
                     key: const Key('create-return-dispute'),
                     onPressed: onCreateDispute,
-                    icon: const Icon(Icons.add_comment_outlined),
+                    icon: const Icon(Icons.add_comment_outlined, size: 18),
                     label: const Text(SupportReturnsStrings.createDispute),
                   ),
                   const SizedBox(height: AppSpacing.md),
@@ -106,7 +111,13 @@ class SupportReturnCasePanel extends StatelessWidget {
                   const SizedBox(height: AppSpacing.lg),
                   _section(SupportReturnsStrings.disputeSubject, [
                     if (record.disputes.isEmpty)
-                      const Text(SupportReturnsStrings.noDisputes)
+                      Text(
+                        SupportReturnsStrings.noDisputes,
+                        style: SupportWorkText.sans(
+                          fontSize: 13,
+                          color: SupportWorkColors.textSecondary,
+                        ),
+                      )
                     else
                       for (final ticket in record.disputes)
                         ListTile(
@@ -117,29 +128,48 @@ class SupportReturnCasePanel extends StatelessWidget {
                                 ? Icons.task_alt_rounded
                                 : Icons.forum_outlined,
                             color: ticket.status.isClosed
-                                ? ReviewHudColors.emerald
-                                : ReviewHudColors.amber,
+                                ? SupportWorkColors.success
+                                : SupportWorkColors.warning,
                           ),
                           title: Text(
                             ticket.message,
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
+                            style: SupportWorkText.sans(
+                              fontSize: 13.5,
+                              fontWeight: FontWeight.w600,
+                              color: SupportWorkColors.text,
+                            ),
                           ),
                           subtitle: Text(
                             '${SupportTicketUi.statusLabel(ticket.status)} · ${ticket.requesterRole == 'driver' ? SupportReturnsStrings.driver : SupportReturnsStrings.customer}${ticket.requesterName == null ? '' : ' · ${ticket.requesterName}'}',
+                            style: SupportWorkText.sans(
+                              fontSize: 12.5,
+                              color: SupportWorkColors.textSecondary,
+                            ),
                           ),
                           trailing: const Icon(
                             Icons.open_in_new_rounded,
                             size: 18,
+                            color: SupportWorkColors.textMuted,
                           ),
                           onTap: () => onOpenTicket(ticket),
                         ),
                   ]),
-                  SupportOrderProofs(
-                    includeReturnEvidence: true,
-                    key: ValueKey('${mission.id}:${mission.updatedAt}'),
-                    orderId: record.order.id,
-                    repository: proofRepository,
+                  Container(
+                    padding: const EdgeInsets.all(AppSpacing.md),
+                    decoration: BoxDecoration(
+                      color: SupportWorkColors.panel,
+                      borderRadius: SupportWorkRadius.modalBorder,
+                      border: Border.all(color: SupportWorkColors.border),
+                      boxShadow: SupportWorkColors.cardShadow,
+                    ),
+                    child: SupportOrderProofs(
+                      includeReturnEvidence: true,
+                      key: ValueKey('${mission.id}:${mission.updatedAt}'),
+                      orderId: record.order.id,
+                      repository: proofRepository,
+                    ),
                   ),
                   const SizedBox(height: AppSpacing.lg),
                   if (record.relatedTickets.isNotEmpty)
@@ -147,14 +177,29 @@ class SupportReturnCasePanel extends StatelessWidget {
                       for (final ticket in record.relatedTickets)
                         ListTile(
                           contentPadding: EdgeInsets.zero,
-                          leading: const Icon(Icons.forum_outlined),
-                          title: Text(ticket.subject),
+                          leading: const Icon(
+                            Icons.forum_outlined,
+                            color: SupportWorkColors.cyan,
+                          ),
+                          title: Text(
+                            ticket.subject,
+                            style: SupportWorkText.sans(
+                              fontSize: 13.5,
+                              fontWeight: FontWeight.w600,
+                              color: SupportWorkColors.text,
+                            ),
+                          ),
                           subtitle: Text(
                             SupportTicketUi.statusLabel(ticket.status),
+                            style: SupportWorkText.sans(
+                              fontSize: 12.5,
+                              color: SupportWorkColors.textSecondary,
+                            ),
                           ),
                           trailing: const Icon(
                             Icons.open_in_new_rounded,
                             size: 18,
+                            color: SupportWorkColors.textMuted,
                           ),
                           onTap: () => onOpenTicket(ticket),
                         ),
@@ -205,19 +250,30 @@ class SupportReturnCasePanel extends StatelessWidget {
     );
   }
 
-  Widget _section(String title, List<Widget> children) => Padding(
-    padding: const EdgeInsets.only(bottom: AppSpacing.lg),
+  Widget _section(String title, List<Widget> children) => Container(
+    margin: const EdgeInsets.only(bottom: AppSpacing.lg),
+    padding: const EdgeInsets.all(AppSpacing.lg),
+    decoration: BoxDecoration(
+      color: SupportWorkColors.panel,
+      borderRadius: SupportWorkRadius.modalBorder,
+      border: Border.all(color: SupportWorkColors.border),
+      boxShadow: SupportWorkColors.cardShadow,
+    ),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(
           title,
-          style: AppTextStyles.labelLarge.copyWith(color: ReviewHudColors.text),
+          style: SupportWorkText.sans(
+            fontSize: 14,
+            fontWeight: FontWeight.w700,
+            color: SupportWorkColors.text,
+          ),
         ),
         const SizedBox(height: AppSpacing.sm),
-        ...children,
+        const Divider(height: 1, color: SupportWorkColors.border),
         const SizedBox(height: AppSpacing.sm),
-        const Divider(height: 1, color: ReviewHudColors.borderSubtle),
+        ...children,
       ],
     ),
   );
@@ -229,8 +285,10 @@ class SupportReturnCasePanel extends StatelessWidget {
       children: [
         Text(
           label,
-          style: AppTextStyles.labelSmall.copyWith(
-            color: ReviewHudColors.textSecondary,
+          style: SupportWorkText.sans(
+            fontSize: 12,
+            fontWeight: FontWeight.w500,
+            color: SupportWorkColors.textMuted,
           ),
         ),
         const SizedBox(height: 2),
@@ -238,7 +296,11 @@ class SupportReturnCasePanel extends StatelessWidget {
           value?.trim().isNotEmpty == true
               ? value!
               : SupportReturnsStrings.unrecorded,
-          style: AppTextStyles.bodyMedium.copyWith(color: ReviewHudColors.text),
+          style: SupportWorkText.sans(
+            fontSize: 13.5,
+            fontWeight: FontWeight.w500,
+            color: SupportWorkColors.text,
+          ),
         ),
       ],
     ),

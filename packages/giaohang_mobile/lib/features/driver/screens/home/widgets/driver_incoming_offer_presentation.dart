@@ -111,7 +111,7 @@ class DriverIncomingOfferPresentation extends StatelessWidget {
                             ),
                             const SizedBox(height: AppSpacing.sm),
                             Text(
-                              formatVnd(order.driverNetEarning),
+                              formatVnd(order.offeredDriverIncome),
                               key: const ValueKey(
                                 'driver-incoming-offer-earning',
                               ),

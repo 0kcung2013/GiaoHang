@@ -26,102 +26,66 @@ class JourneyFilters extends StatefulWidget {
 }
 
 class _JourneyFiltersState extends State<JourneyFilters> {
-  final _focus = FocusNode();
-  bool _focused = false;
-
-  @override
-  void initState() {
-    super.initState();
-    _focus.addListener(_onFocus);
-  }
-
-  void _onFocus() {
-    if (mounted && _focused != _focus.hasFocus) {
-      setState(() => _focused = _focus.hasFocus);
-    }
-  }
-
-  @override
-  void dispose() {
-    _focus
-      ..removeListener(_onFocus)
-      ..dispose();
-    super.dispose();
-  }
-
   @override
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      AnimatedContainer(
-        duration: supportWorkMotion(context, 120),
-        decoration: BoxDecoration(
-          color: SupportWorkColors.bgPage,
-          borderRadius: SupportWorkRadius.controlBorder,
-          boxShadow: _focused
-              ? const [
-                  BoxShadow(color: SupportWorkColors.cyanGlow, blurRadius: 8),
-                ]
-              : null,
+      TextField(
+        key: const Key('journey-search'),
+        controller: widget.controller,
+        onChanged: widget.onQuery,
+        style: SupportWorkText.sans(
+          fontSize: 13,
+          color: SupportWorkColors.text,
         ),
-        child: TextField(
-          key: const Key('journey-search'),
-          focusNode: _focus,
-          controller: widget.controller,
-          onChanged: widget.onQuery,
-          style: SupportWorkText.sans(
-            fontSize: 13,
-            color: SupportWorkColors.text,
+        decoration: InputDecoration(
+          isDense: true,
+          hintText: JourneyStrings.search,
+          hintStyle: SupportWorkText.sans(
+            fontSize: 12.5,
+            color: SupportWorkColors.textMuted,
           ),
-          decoration: InputDecoration(
-            isDense: true,
-            hintText: JourneyStrings.search,
-            hintStyle: SupportWorkText.sans(
-              fontSize: 12.5,
-              color: SupportWorkColors.textMuted,
-            ),
-            prefixIcon: const Icon(
-              CupertinoIcons.search,
-              size: 15,
-              color: SupportWorkColors.cyan,
-            ),
-            prefixIconConstraints: const BoxConstraints(
-              minWidth: 34,
-              minHeight: 36,
-            ),
-            suffixIcon: widget.controller.text.isEmpty
-                ? null
-                : IconButton(
-                    tooltip: JourneyStrings.clear,
-                    onPressed: () {
-                      widget.controller.clear();
-                      widget.onQuery('');
-                    },
-                    visualDensity: VisualDensity.compact,
-                    icon: const Icon(
-                      CupertinoIcons.xmark_circle_fill,
-                      size: 14.5,
-                      color: SupportWorkColors.cyan,
-                    ),
+          prefixIcon: const Icon(
+            CupertinoIcons.search,
+            size: 15,
+            color: SupportWorkColors.cyan,
+          ),
+          prefixIconConstraints: const BoxConstraints(
+            minWidth: 34,
+            minHeight: 36,
+          ),
+          suffixIcon: widget.controller.text.isEmpty
+              ? null
+              : IconButton(
+                  tooltip: JourneyStrings.clear,
+                  onPressed: () {
+                    widget.controller.clear();
+                    widget.onQuery('');
+                  },
+                  visualDensity: VisualDensity.compact,
+                  icon: const Icon(
+                    CupertinoIcons.xmark_circle_fill,
+                    size: 14.5,
+                    color: SupportWorkColors.textSecondary,
                   ),
-            filled: true,
-            fillColor: SupportWorkColors.bgPage,
-            contentPadding: const EdgeInsets.symmetric(
-              horizontal: 10,
-              vertical: 9,
-            ),
-            border: const OutlineInputBorder(
-              borderRadius: SupportWorkRadius.controlBorder,
-              borderSide: BorderSide(color: SupportWorkColors.borderStrong),
-            ),
-            enabledBorder: const OutlineInputBorder(
-              borderRadius: SupportWorkRadius.controlBorder,
-              borderSide: BorderSide(color: SupportWorkColors.borderStrong),
-            ),
-            focusedBorder: const OutlineInputBorder(
-              borderRadius: SupportWorkRadius.controlBorder,
-              borderSide: BorderSide(color: SupportWorkColors.cyan, width: 1.5),
-            ),
+                ),
+          filled: true,
+          fillColor: SupportWorkColors.bgPage,
+          contentPadding: const EdgeInsets.symmetric(
+            horizontal: 10,
+            vertical: 9,
+          ),
+          border: const OutlineInputBorder(
+            borderRadius: SupportWorkRadius.controlBorder,
+            borderSide: BorderSide(color: SupportWorkColors.borderStrong),
+          ),
+          enabledBorder: const OutlineInputBorder(
+            borderRadius: SupportWorkRadius.controlBorder,
+            borderSide: BorderSide(color: SupportWorkColors.borderStrong),
+          ),
+          focusedBorder: const OutlineInputBorder(
+            borderRadius: SupportWorkRadius.controlBorder,
+            borderSide: BorderSide(color: SupportWorkColors.cyan, width: 1.5),
           ),
         ),
       ),

@@ -8,7 +8,7 @@ import '../../returns/data/support_order_return_repository.dart';
 import '../../returns/dialogs/support_return_approval_dialog.dart';
 import '../../returns/services/return_route_quote_service.dart';
 import '../../returns/widgets/support_return_progress.dart';
-import '../../support_reviews/twin/review_hud_theme.dart';
+import '../../support/widgets/support_work_theme.dart';
 import '../dialogs/risk_operation_dialogs.dart';
 import '../models/risk_report.dart';
 import '../constants/risk_report_strings.dart';
@@ -68,39 +68,40 @@ class _RiskInterventionPanelState extends State<RiskInterventionPanel> {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final isDark = isSupportWorkSurface(context);
+    final highlightDecision = isDark && widget.canManage;
     return Container(
-      padding: const EdgeInsets.all(AppSpacing.lg),
+      padding: EdgeInsets.all(isDark ? 14 : AppSpacing.lg),
       decoration: BoxDecoration(
-        color: isDark ? ReviewHudColors.surface : AppColors.bgCard,
-        borderRadius: AppRadius.lg,
+        color: highlightDecision
+            ? SupportWorkColors.selectedRow
+            : isDark
+            ? SupportWorkColors.panel
+            : AppColors.bgCard,
+        borderRadius: isDark ? SupportWorkRadius.modalBorder : AppRadius.lg,
         border: Border.all(
-          color: isDark ? ReviewHudColors.border : AppColors.border,
+          color: highlightDecision
+              ? SupportWorkColors.cyanBorder
+              : isDark
+              ? SupportWorkColors.border
+              : AppColors.border,
+          width: highlightDecision ? 1.2 : 1,
         ),
-        boxShadow: isDark ? null : AppShadow.subtle,
+        boxShadow: isDark ? SupportWorkColors.cardShadow : AppShadow.subtle,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              Container(
-                width: 30,
-                height: 30,
-                decoration: BoxDecoration(
-                  color: (isDark ? ReviewHudColors.cyan : AppColors.accent)
-                      .withValues(alpha: isDark ? 0.14 : 0.1),
-                  borderRadius: AppRadius.sm,
-                  border: Border.all(
-                    color: (isDark ? ReviewHudColors.cyan : AppColors.accent)
-                        .withValues(alpha: isDark ? 0.35 : 0.2),
-                  ),
-                ),
-                child: Icon(
-                  Icons.gavel_rounded,
-                  size: 16,
-                  color: isDark ? ReviewHudColors.cyan : AppColors.accent,
-                ),
+              Icon(
+                Icons.gavel_rounded,
+                size: 18,
+                color: highlightDecision
+                    ? SupportWorkColors.cyan
+                    : isDark
+                    ? SupportWorkColors.textSecondary
+                    : AppColors.accent,
               ),
               const SizedBox(width: AppSpacing.sm),
               Expanded(
@@ -111,21 +112,31 @@ class _RiskInterventionPanelState extends State<RiskInterventionPanel> {
                       widget.showInternalNotes
                           ? 'Xác minh đơn hàng'
                           : RiskReportStrings.supportOperation,
-                      style: AppTextStyles.headingSmall.copyWith(
-                        color: isDark ? ReviewHudColors.cyan : null,
-                      ),
+                      style: isDark
+                          ? SupportWorkText.sans(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w700,
+                              color: SupportWorkColors.text,
+                            )
+                          : AppTextStyles.headingSmall,
                     ),
                     if (!widget.showInternalNotes &&
                         widget.canManage &&
                         widget.intervention.state ==
                             RiskInterventionState.awaitingTriage)
-                      Text(
-                        'Đối chiếu lộ trình và liên hệ trước khi chọn quyết định.',
-                        style: AppTextStyles.bodySmall.copyWith(
-                          fontSize: 12,
-                          color: isDark
-                              ? ReviewHudColors.textMuted
-                              : AppColors.textSecondary,
+                      Padding(
+                        padding: const EdgeInsets.only(top: 2),
+                        child: Text(
+                          'Đối chiếu lộ trình và liên hệ trước khi chọn quyết định.',
+                          style: isDark
+                              ? SupportWorkText.sans(
+                                  fontSize: 12.5,
+                                  color: SupportWorkColors.textSecondary,
+                                )
+                              : AppTextStyles.bodySmall.copyWith(
+                                  fontSize: 12,
+                                  color: AppColors.textSecondary,
+                                ),
                         ),
                       ),
                   ],
@@ -139,7 +150,7 @@ class _RiskInterventionPanelState extends State<RiskInterventionPanel> {
               RiskReportStrings.verifyBeforeDecision,
               style: AppTextStyles.bodySmall.copyWith(
                 color: isDark
-                    ? ReviewHudColors.textSecondary
+                    ? SupportWorkColors.textSecondary
                     : AppColors.textSecondary,
               ),
             ),
@@ -413,12 +424,16 @@ class _InfoText extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final isDark = isSupportWorkSurface(context);
     return Text(
       text,
-      style: AppTextStyles.bodySmall.copyWith(
-        color: isDark ? ReviewHudColors.textSecondary : AppColors.textSecondary,
-      ),
+      style: isDark
+          ? SupportWorkText.sans(
+              fontSize: 13.5,
+              color: SupportWorkColors.textSecondary,
+              height: 1.45,
+            )
+          : AppTextStyles.bodySmall.copyWith(color: AppColors.textSecondary),
     );
   }
 }
@@ -460,26 +475,32 @@ class _PanelButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final isDark = isSupportWorkSurface(context);
     return FilledButton.icon(
       onPressed: onTap,
       style: FilledButton.styleFrom(
-        minimumSize: const Size(48, 48),
+        minimumSize: const Size(48, 42),
         backgroundColor: secondary
-            ? (isDark ? ReviewHudColors.surfaceSubtle : AppColors.bgCard)
-            : (isDark ? ReviewHudColors.cyan : AppColors.accent),
+            ? (isDark ? SupportWorkColors.panelElevated : AppColors.bgCard)
+            : (isDark ? SupportWorkColors.cyan : AppColors.accent),
         foregroundColor: secondary
-            ? (isDark ? ReviewHudColors.cyan : AppColors.accent)
-            : (isDark ? const Color(0xFF03101E) : AppColors.textOnAccent),
+            ? (isDark ? SupportWorkColors.text : AppColors.accent)
+            : (isDark ? SupportWorkColors.textOnCyan : AppColors.textOnAccent),
         side: secondary
             ? BorderSide(
-                color: isDark ? ReviewHudColors.borderStrong : AppColors.border,
+                color: isDark
+                    ? SupportWorkColors.borderStrong
+                    : AppColors.border,
               )
             : null,
-        shape: const RoundedRectangleBorder(borderRadius: AppRadius.md),
-        textStyle: AppTextStyles.labelMedium,
+        shape: RoundedRectangleBorder(
+          borderRadius: isDark ? SupportWorkRadius.controlBorder : AppRadius.md,
+        ),
+        textStyle: isDark
+            ? SupportWorkText.sans(fontSize: 13.5, fontWeight: FontWeight.w600)
+            : AppTextStyles.labelMedium,
       ),
-      icon: Icon(icon, size: 19),
+      icon: Icon(icon, size: 18),
       label: Text(label),
     );
   }

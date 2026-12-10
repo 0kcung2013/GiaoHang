@@ -26,6 +26,7 @@ class FreePickMapCanvas extends StatelessWidget {
     required this.onRadiusDecrease,
     this.minimumRadiusMeters = freePickDefaultRadiusMeters,
     this.maximumRadiusMeters = freePickMaximumRadiusMeters,
+    this.showSearchRadius = true,
     this.showBaseMap = true,
   });
 
@@ -44,10 +45,17 @@ class FreePickMapCanvas extends StatelessWidget {
   final VoidCallback onLocate;
   final VoidCallback onRadiusIncrease;
   final VoidCallback onRadiusDecrease;
+  final bool showSearchRadius;
   final bool showBaseMap;
 
   @override
   Widget build(BuildContext context) {
+    final shouldShowRadius =
+        showSearchRadius &&
+        driverPosition != null &&
+        searchRadiusMeters.isFinite &&
+        searchRadiusMeters > 0;
+
     return Stack(
       children: [
         FlutterMap(
@@ -73,9 +81,7 @@ class FreePickMapCanvas extends StatelessWidget {
                 userAgentPackageName: 'com.datn.giaohang',
                 maxNativeZoom: 19,
               ),
-            if (driverPosition != null &&
-                searchRadiusMeters.isFinite &&
-                searchRadiusMeters > 0)
+            if (shouldShowRadius)
               CircleLayer(
                 circles: [
                   CircleMarker(
@@ -114,9 +120,10 @@ class FreePickMapCanvas extends StatelessWidget {
             message: FreePickStrings.currentLocation,
             child: Semantics(
               button: true,
-              label:
-                  '${FreePickStrings.currentLocation}. '
-                  '${FreePickStrings.radiusSemantics(searchRadiusMeters)}',
+              label: shouldShowRadius
+                  ? '${FreePickStrings.currentLocation}. '
+                        '${FreePickStrings.radiusSemantics(searchRadiusMeters)}'
+                  : FreePickStrings.currentLocation,
               child: Material(
                 color: DriverColors.info,
                 shape: const CircleBorder(),
@@ -137,7 +144,7 @@ class FreePickMapCanvas extends StatelessWidget {
             ),
           ),
         ),
-        if (driverPosition != null)
+        if (shouldShowRadius)
           Positioned(
             left: AppSpacing.md,
             top: AppSpacing.xl5 * 2,
@@ -149,7 +156,7 @@ class FreePickMapCanvas extends StatelessWidget {
               onDecrease: onRadiusDecrease,
             ),
           ),
-        if (driverPosition != null)
+        if (shouldShowRadius)
           Positioned(
             left: AppSpacing.md,
             bottom: AppSpacing.xl2 + 6,

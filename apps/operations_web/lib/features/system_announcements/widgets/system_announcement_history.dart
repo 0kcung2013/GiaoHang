@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:giaohang_design/giaohang_design.dart';
 
-import '../../support_reviews/twin/review_hud_theme.dart';
+import '../../support/widgets/support_work_theme.dart';
 import '../models/system_announcement.dart';
 import '../system_announcement_strings.dart';
 import 'system_announcement_hud.dart';
@@ -56,7 +56,6 @@ class _SystemAnnouncementHistoryState extends State<SystemAnnouncementHistory> {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
     final filtered = _filteredItems;
     final customerCount = widget.items
         .where((item) => item.target == AnnouncementTarget.customer)
@@ -68,6 +67,12 @@ class _SystemAnnouncementHistoryState extends State<SystemAnnouncementHistory> {
         .where((item) => item.target == AnnouncementTarget.all)
         .length;
 
+    final customerPalette = announcementTargetPalette(
+      AnnouncementTarget.customer,
+    );
+    final driverPalette = announcementTargetPalette(AnnouncementTarget.driver);
+    final allPalette = announcementTargetPalette(AnnouncementTarget.all);
+
     return SystemAnnouncementPanel(
       title: SystemAnnouncementStrings.history,
       subtitle: widget.items.isEmpty
@@ -76,7 +81,7 @@ class _SystemAnnouncementHistoryState extends State<SystemAnnouncementHistory> {
       action: IconButton(
         tooltip: SystemAnnouncementStrings.refresh,
         onPressed: widget.loading ? null : widget.onRefresh,
-        color: isDark ? ReviewHudColors.cyan : null,
+        color: SupportWorkColors.textSecondary,
         icon: const Icon(Icons.refresh_rounded),
       ),
       child: Column(
@@ -87,44 +92,37 @@ class _SystemAnnouncementHistoryState extends State<SystemAnnouncementHistory> {
               key: const Key('announcement-history-search'),
               controller: _search,
               onChanged: (value) => setState(() => _query = value),
-              style: AppTextStyles.bodySmall.copyWith(
-                color: isDark ? ReviewHudColors.text : null,
+              style: SupportWorkText.sans(
+                fontSize: 13,
+                color: SupportWorkColors.text,
               ),
               decoration: InputDecoration(
                 isDense: true,
                 hintText: 'Tìm tiêu đề, nội dung hoặc người gửi...',
-                hintStyle: AppTextStyles.bodySmall.copyWith(
-                  color: isDark ? ReviewHudColors.textMuted : null,
+                hintStyle: SupportWorkText.sans(
+                  fontSize: 13,
+                  color: SupportWorkColors.textMuted,
                 ),
-                prefixIcon: Icon(
+                prefixIcon: const Icon(
                   Icons.search_rounded,
                   size: 18,
-                  color: isDark ? ReviewHudColors.cyan : AppColors.textMuted,
+                  color: SupportWorkColors.textMuted,
                 ),
                 filled: true,
-                fillColor: isDark
-                    ? ReviewHudColors.surfaceSubtle
-                    : SoftMinimalismColors.background,
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(5),
-                  borderSide: BorderSide(
-                    color: isDark
-                        ? ReviewHudColors.border
-                        : SoftMinimalismColors.outline,
-                  ),
+                fillColor: SupportWorkColors.bgPage,
+                border: const OutlineInputBorder(
+                  borderRadius: SupportWorkRadius.controlBorder,
+                  borderSide: BorderSide(color: SupportWorkColors.borderStrong),
                 ),
-                enabledBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(5),
-                  borderSide: BorderSide(
-                    color: isDark
-                        ? ReviewHudColors.border
-                        : SoftMinimalismColors.outline,
-                  ),
+                enabledBorder: const OutlineInputBorder(
+                  borderRadius: SupportWorkRadius.controlBorder,
+                  borderSide: BorderSide(color: SupportWorkColors.borderStrong),
                 ),
-                focusedBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(5),
+                focusedBorder: const OutlineInputBorder(
+                  borderRadius: SupportWorkRadius.controlBorder,
                   borderSide: BorderSide(
-                    color: isDark ? ReviewHudColors.cyan : AppColors.accent,
+                    color: SupportWorkColors.cyan,
+                    width: 1.5,
                   ),
                 ),
                 contentPadding: const EdgeInsets.symmetric(
@@ -141,18 +139,17 @@ class _SystemAnnouncementHistoryState extends State<SystemAnnouncementHistory> {
                 _HistoryFilterChip(
                   label: 'Tất cả · ${widget.items.length}',
                   selected: _targetFilter == null,
-                  tone: isDark ? ReviewHudColors.cyan : AppColors.primary,
-                  isDark: isDark,
+                  foreground: SupportWorkColors.cyan,
+                  background: SupportWorkColors.cyanSoft,
+                  border: SupportWorkColors.cyanBorder,
                   onTap: () => setState(() => _targetFilter = null),
                 ),
                 _HistoryFilterChip(
                   label: 'Khách hàng · $customerCount',
                   selected: _targetFilter == AnnouncementTarget.customer,
-                  tone: announcementTargetColor(
-                    AnnouncementTarget.customer,
-                    isDark: isDark,
-                  ),
-                  isDark: isDark,
+                  foreground: customerPalette.fg,
+                  background: customerPalette.bg,
+                  border: customerPalette.border,
                   onTap: () => setState(
                     () => _targetFilter =
                         _targetFilter == AnnouncementTarget.customer
@@ -163,11 +160,9 @@ class _SystemAnnouncementHistoryState extends State<SystemAnnouncementHistory> {
                 _HistoryFilterChip(
                   label: 'Tài xế · $driverCount',
                   selected: _targetFilter == AnnouncementTarget.driver,
-                  tone: announcementTargetColor(
-                    AnnouncementTarget.driver,
-                    isDark: isDark,
-                  ),
-                  isDark: isDark,
+                  foreground: driverPalette.fg,
+                  background: driverPalette.bg,
+                  border: driverPalette.border,
                   onTap: () => setState(
                     () => _targetFilter =
                         _targetFilter == AnnouncementTarget.driver
@@ -178,11 +173,9 @@ class _SystemAnnouncementHistoryState extends State<SystemAnnouncementHistory> {
                 _HistoryFilterChip(
                   label: 'Cả hai · $bothCount',
                   selected: _targetFilter == AnnouncementTarget.all,
-                  tone: announcementTargetColor(
-                    AnnouncementTarget.all,
-                    isDark: isDark,
-                  ),
-                  isDark: isDark,
+                  foreground: allPalette.fg,
+                  background: allPalette.bg,
+                  border: allPalette.border,
                   onTap: () => setState(
                     () =>
                         _targetFilter = _targetFilter == AnnouncementTarget.all
@@ -195,17 +188,19 @@ class _SystemAnnouncementHistoryState extends State<SystemAnnouncementHistory> {
             const SizedBox(height: 12),
           ],
           if (widget.loading)
-            LinearProgressIndicator(
-              color: isDark ? ReviewHudColors.cyan : null,
-              backgroundColor: isDark ? ReviewHudColors.surfaceSubtle : null,
+            const LinearProgressIndicator(
+              minHeight: 2,
+              color: SupportWorkColors.cyan,
+              backgroundColor: SupportWorkColors.cyanSoft,
             ),
           if (widget.items.isEmpty && !widget.loading && !widget.failed)
             Padding(
               padding: const EdgeInsets.symmetric(vertical: AppSpacing.lg),
               child: Text(
                 SystemAnnouncementStrings.empty,
-                style: AppTextStyles.bodyMedium.copyWith(
-                  color: isDark ? ReviewHudColors.textSecondary : null,
+                style: SupportWorkText.sans(
+                  fontSize: 13.5,
+                  color: SupportWorkColors.textSecondary,
                 ),
               ),
             )
@@ -214,8 +209,9 @@ class _SystemAnnouncementHistoryState extends State<SystemAnnouncementHistory> {
               padding: const EdgeInsets.symmetric(vertical: AppSpacing.lg),
               child: Text(
                 'Không có thông báo phù hợp bộ lọc.',
-                style: AppTextStyles.bodyMedium.copyWith(
-                  color: isDark ? ReviewHudColors.textSecondary : null,
+                style: SupportWorkText.sans(
+                  fontSize: 13.5,
+                  color: SupportWorkColors.textSecondary,
                 ),
               ),
             ),
@@ -237,8 +233,9 @@ class _SystemAnnouncementHistoryState extends State<SystemAnnouncementHistory> {
                 children: [
                   Text(
                     SystemAnnouncementStrings.loadFailed,
-                    style: AppTextStyles.bodyMedium.copyWith(
-                      color: isDark ? ReviewHudColors.red : null,
+                    style: SupportWorkText.sans(
+                      fontSize: 13.5,
+                      color: SupportWorkColors.error,
                     ),
                   ),
                   TextButton(
@@ -266,51 +263,38 @@ class _HistoryFilterChip extends StatelessWidget {
   const _HistoryFilterChip({
     required this.label,
     required this.selected,
-    required this.tone,
-    required this.isDark,
+    required this.foreground,
+    required this.background,
+    required this.border,
     required this.onTap,
   });
 
   final String label;
   final bool selected;
-  final Color tone;
-  final bool isDark;
+  final Color foreground;
+  final Color background;
+  final Color border;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) => Material(
-    color: selected
-        ? tone.withValues(alpha: isDark ? 0.2 : 0.14)
-        : (isDark
-              ? ReviewHudColors.surfaceSubtle
-              : SoftMinimalismColors.background),
-    borderRadius: BorderRadius.circular(4),
+    color: selected ? background : SupportWorkColors.panel,
+    borderRadius: SupportWorkRadius.pillBorder,
     child: InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(4),
+      borderRadius: SupportWorkRadius.pillBorder,
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(4),
-          border: Border.all(
-            color: selected
-                ? tone
-                : (isDark
-                      ? ReviewHudColors.borderSubtle
-                      : SoftMinimalismColors.outline),
-          ),
+          borderRadius: SupportWorkRadius.pillBorder,
+          border: Border.all(color: selected ? border : SupportWorkColors.border),
         ),
         child: Text(
           label,
-          style: AppTextStyles.labelSmall.copyWith(
-            fontSize: 11,
+          style: SupportWorkText.sans(
+            fontSize: 11.5,
             fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
-            letterSpacing: 0,
-            color: selected
-                ? tone
-                : (isDark
-                      ? ReviewHudColors.textSecondary
-                      : AppColors.textSecondary),
+            color: selected ? foreground : SupportWorkColors.textSecondary,
           ),
         ),
       ),
@@ -326,8 +310,7 @@ class _HistoryEntry extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final tone = announcementTargetColor(item.target, isDark: isDark);
+    final palette = announcementTargetPalette(item.target);
     final date = item.createdAt.toLocal();
     final localization = MaterialLocalizations.of(context);
     final dateLabel = localization.formatShortDate(date);
@@ -335,33 +318,31 @@ class _HistoryEntry extends StatelessWidget {
       TimeOfDay.fromDateTime(date),
       alwaysUse24HourFormat: true,
     );
-    final metaStyle = AppTextStyles.bodySmall.copyWith(
-      color: isDark ? ReviewHudColors.textMuted : SoftMinimalismColors.muted,
+    final metaStyle = SupportWorkText.sans(
+      fontSize: 12,
+      color: SupportWorkColors.textMuted,
     );
 
     return Container(
       decoration: BoxDecoration(
-        color: isDark ? ReviewHudColors.surfaceSubtle : AppColors.bgLight,
-        borderRadius: BorderRadius.circular(6),
-        border: Border.all(
-          color: isDark
-              ? ReviewHudColors.borderSubtle
-              : SoftMinimalismColors.outline,
-        ),
+        color: SupportWorkColors.bgPage,
+        borderRadius: SupportWorkRadius.controlBorder,
+        border: Border.all(color: SupportWorkColors.border),
       ),
       clipBehavior: Clip.antiAlias,
       child: ExpansionTile(
         tilePadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
         childrenPadding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
         expandedCrossAxisAlignment: CrossAxisAlignment.stretch,
-        iconColor: isDark ? ReviewHudColors.cyan : null,
-        collapsedIconColor: isDark ? ReviewHudColors.textMuted : null,
+        iconColor: SupportWorkColors.cyan,
+        collapsedIconColor: SupportWorkColors.textMuted,
         shape: const Border(),
         collapsedShape: const Border(),
         title: Text(
           item.title,
-          style: AppTextStyles.labelLarge.copyWith(
-            color: isDark ? ReviewHudColors.text : null,
+          style: SupportWorkText.sans(
+            fontSize: 13.5,
+            color: SupportWorkColors.text,
             fontWeight: FontWeight.w700,
           ),
         ),
@@ -375,34 +356,17 @@ class _HistoryEntry extends StatelessWidget {
                 runSpacing: 4,
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 7,
-                      vertical: 2,
-                    ),
-                    decoration: BoxDecoration(
-                      color: tone.withValues(alpha: isDark ? 0.16 : 0.12),
-                      borderRadius: BorderRadius.circular(4),
-                      border: Border.all(
-                        color: tone.withValues(alpha: isDark ? 0.45 : 0.35),
-                      ),
-                    ),
-                    child: Text(
-                      item.target.label,
-                      style: AppTextStyles.labelSmall.copyWith(
-                        fontSize: 10.5,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: 0,
-                        color: tone,
-                      ),
-                    ),
+                  SupportWorkTag(
+                    label: item.target.label,
+                    foreground: palette.fg,
+                    background: palette.bg,
+                    border: palette.border,
                   ),
                   Text(
                     SystemAnnouncementStrings.recipients(item.recipientCount),
-                    style: metaStyle.copyWith(
-                      color: isDark
-                          ? ReviewHudColors.textSecondary
-                          : SoftMinimalismColors.muted,
+                    style: SupportWorkText.sans(
+                      fontSize: 12,
+                      color: SupportWorkColors.textSecondary,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
@@ -417,16 +381,13 @@ class _HistoryEntry extends StatelessWidget {
           ),
         ),
         children: [
-          Divider(
-            height: 16,
-            color: isDark
-                ? ReviewHudColors.border
-                : SoftMinimalismColors.outline,
-          ),
+          const Divider(height: 16, color: SupportWorkColors.border),
           SelectableText(
             item.body,
-            style: AppTextStyles.bodyMedium.copyWith(
-              color: isDark ? ReviewHudColors.textSecondary : null,
+            style: SupportWorkText.sans(
+              fontSize: 13.5,
+              color: SupportWorkColors.textSecondary,
+              height: 1.5,
             ),
           ),
           if (onReuse != null) ...[
@@ -436,9 +397,7 @@ class _HistoryEntry extends StatelessWidget {
               child: TextButton.icon(
                 onPressed: () => onReuse!(item),
                 style: TextButton.styleFrom(
-                  foregroundColor: isDark
-                      ? ReviewHudColors.cyan
-                      : AppColors.primary,
+                  foregroundColor: SupportWorkColors.cyan,
                 ),
                 icon: const Icon(Icons.copy_all_rounded, size: 16),
                 label: const Text('Soạn lại từ mẫu này'),

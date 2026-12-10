@@ -5,6 +5,15 @@ abstract final class FreePickStrings {
   static const decreaseRadius = 'Giảm giới hạn đường đi 500 m';
   static const currentLocation = 'Về vị trí hiện tại';
   static const expandToFindOrders = 'Nhấn + để mở rộng phạm vi tìm đơn';
+  static const disabledDefault =
+      'Cần online, không có đơn hoặc lời mời đang chạy';
+  static const offlineStatus = 'Đang offline • Bật online để tìm đơn';
+  static const busyStatus =
+      'Hoàn tất đơn hoặc lời mời hiện tại để dùng FreePick';
+  static const goOnlineHint =
+      'Bật trực tuyến để hiển thị vòng bán kính và tìm đơn FreePick.';
+  static const goOnlineAction = 'Bật trực tuyến';
+  static const goingOnlineAction = 'Đang bật trực tuyến…';
 
   static String radiusValue(double radiusMeters) =>
       formatFreePickRadius(radiusMeters);

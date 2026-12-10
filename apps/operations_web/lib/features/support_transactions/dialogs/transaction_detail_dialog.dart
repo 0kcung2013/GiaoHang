@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:giaohang_design/giaohang_design.dart';
 import '../../support/widgets/support_lookup_panel.dart';
+import '../../support/widgets/support_work_theme.dart';
 import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../support_orders/data/support_order_repository.dart';
@@ -85,7 +86,7 @@ class _TransactionDetailDialogState extends State<TransactionDetailDialog> {
         repository:
             widget.orderRepository ??
             SupabaseSupportOrderRepository(Supabase.instance.client),
-        asPanel: isDark,
+        asPanel: true,
         darkHud: isDark,
       );
     } catch (_) {
@@ -131,13 +132,14 @@ class _TransactionDetailDialogState extends State<TransactionDetailDialog> {
     final tx = widget.transaction;
     final isDark =
         widget.darkHud || Theme.of(context).brightness == Brightness.dark;
-    final tone = isDark
-        ? transactionStatusHudColor(tx.status)
-        : AppColors.accent;
+    final lightTone = transactionStatusLightTone(tx.status);
+    final tone = isDark ? transactionStatusHudColor(tx.status) : lightTone.fg;
     final content = Column(
       children: [
         Container(
-          color: isDark ? ReviewHudColors.surfaceStrong : null,
+          color: isDark
+              ? ReviewHudColors.surfaceStrong
+              : SupportWorkColors.panel,
           padding: const EdgeInsets.fromLTRB(
             AppSpacing.xl,
             AppSpacing.md,
@@ -150,11 +152,17 @@ class _TransactionDetailDialogState extends State<TransactionDetailDialog> {
                 width: 40,
                 height: 40,
                 decoration: BoxDecoration(
-                  color: tone.withValues(alpha: isDark ? 0.16 : 0.10),
-                  borderRadius: AppRadius.md,
-                  border: isDark
-                      ? Border.all(color: tone.withValues(alpha: 0.45))
-                      : null,
+                  color: isDark
+                      ? tone.withValues(alpha: 0.16)
+                      : lightTone.bg,
+                  borderRadius: isDark
+                      ? AppRadius.md
+                      : SupportWorkRadius.controlBorder,
+                  border: Border.all(
+                    color: isDark
+                        ? tone.withValues(alpha: 0.45)
+                        : lightTone.border,
+                  ),
                 ),
                 child: Icon(Icons.receipt_long_outlined, color: tone),
               ),
@@ -165,15 +173,26 @@ class _TransactionDetailDialogState extends State<TransactionDetailDialog> {
                   children: [
                     Text(
                       TransactionStrings.detail,
-                      style: AppTextStyles.headingSmall.copyWith(
-                        color: isDark ? ReviewHudColors.text : null,
-                      ),
+                      style: isDark
+                          ? AppTextStyles.headingSmall.copyWith(
+                              color: ReviewHudColors.text,
+                            )
+                          : SupportWorkText.sans(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w700,
+                              color: SupportWorkColors.text,
+                            ),
                     ),
                     Text(
                       TransactionUi.kind(tx),
-                      style: AppTextStyles.bodySmall.copyWith(
-                        color: isDark ? ReviewHudColors.textSecondary : null,
-                      ),
+                      style: isDark
+                          ? AppTextStyles.bodySmall.copyWith(
+                              color: ReviewHudColors.textSecondary,
+                            )
+                          : SupportWorkText.sans(
+                              fontSize: 12.5,
+                              color: SupportWorkColors.textSecondary,
+                            ),
                     ),
                   ],
                 ),
@@ -181,7 +200,9 @@ class _TransactionDetailDialogState extends State<TransactionDetailDialog> {
               IconButton(
                 tooltip: TransactionStrings.close,
                 onPressed: _close,
-                color: isDark ? ReviewHudColors.textSecondary : null,
+                color: isDark
+                    ? ReviewHudColors.textSecondary
+                    : SupportWorkColors.textSecondary,
                 icon: const Icon(Icons.close_rounded),
               ),
             ],
@@ -189,7 +210,7 @@ class _TransactionDetailDialogState extends State<TransactionDetailDialog> {
         ),
         Divider(
           height: 1,
-          color: isDark ? ReviewHudColors.border : AppColors.border,
+          color: isDark ? ReviewHudColors.border : SupportWorkColors.border,
         ),
         Expanded(
           child: SingleChildScrollView(
@@ -204,9 +225,13 @@ class _TransactionDetailDialogState extends State<TransactionDetailDialog> {
                   children: [
                     Text(
                       TransactionUi.money(tx.amount),
-                      style: AppTextStyles.displayMedium.copyWith(
-                        color: isDark ? tone : null,
-                      ),
+                      style: isDark
+                          ? AppTextStyles.displayMedium.copyWith(color: tone)
+                          : SupportWorkText.mono(
+                              fontSize: 24,
+                              fontWeight: FontWeight.w700,
+                              color: tone,
+                            ),
                     ),
                     TransactionStatus(tx.status),
                   ],
@@ -237,7 +262,9 @@ class _TransactionDetailDialogState extends State<TransactionDetailDialog> {
                   Padding(
                     padding: const EdgeInsets.only(top: AppSpacing.md),
                     child: LinearProgressIndicator(
-                      color: isDark ? ReviewHudColors.cyan : AppColors.accent,
+                      color: isDark
+                          ? ReviewHudColors.cyan
+                          : SupportWorkColors.cyan,
                     ),
                   ),
                 if (_error != null)
@@ -245,17 +272,28 @@ class _TransactionDetailDialogState extends State<TransactionDetailDialog> {
                     padding: const EdgeInsets.only(top: AppSpacing.md),
                     child: Text(
                       _error!,
-                      style: AppTextStyles.bodySmall.copyWith(
-                        color: isDark ? ReviewHudColors.red : AppColors.error,
-                      ),
+                      style: isDark
+                          ? AppTextStyles.bodySmall.copyWith(
+                              color: ReviewHudColors.red,
+                            )
+                          : SupportWorkText.sans(
+                              fontSize: 12.5,
+                              color: SupportWorkColors.error,
+                            ),
                     ),
                   ),
                 const SizedBox(height: AppSpacing.xl),
                 Text(
                   TransactionStrings.requests,
-                  style: AppTextStyles.headingSmall.copyWith(
-                    color: isDark ? ReviewHudColors.text : null,
-                  ),
+                  style: isDark
+                      ? AppTextStyles.headingSmall.copyWith(
+                          color: ReviewHudColors.text,
+                        )
+                      : SupportWorkText.sans(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w700,
+                          color: SupportWorkColors.text,
+                        ),
                 ),
                 const SizedBox(height: AppSpacing.sm),
                 FutureBuilder<List<TransactionRequest>?>(
@@ -263,7 +301,9 @@ class _TransactionDetailDialogState extends State<TransactionDetailDialog> {
                   builder: (context, snapshot) {
                     if (snapshot.connectionState != ConnectionState.done) {
                       return LinearProgressIndicator(
-                        color: isDark ? ReviewHudColors.cyan : AppColors.accent,
+                        color: isDark
+                            ? ReviewHudColors.cyan
+                            : SupportWorkColors.cyan,
                       );
                     }
                     if (snapshot.hasError || snapshot.data == null) {
@@ -279,9 +319,14 @@ class _TransactionDetailDialogState extends State<TransactionDetailDialog> {
                     if (requests.isEmpty) {
                       return Text(
                         TransactionStrings.noRequests,
-                        style: AppTextStyles.bodySmall.copyWith(
-                          color: isDark ? ReviewHudColors.textMuted : null,
-                        ),
+                        style: isDark
+                            ? AppTextStyles.bodySmall.copyWith(
+                                color: ReviewHudColors.textMuted,
+                              )
+                            : SupportWorkText.sans(
+                                fontSize: 12.5,
+                                color: SupportWorkColors.textMuted,
+                              ),
                       );
                     }
                     return Column(
@@ -291,13 +336,21 @@ class _TransactionDetailDialogState extends State<TransactionDetailDialog> {
                             contentPadding: EdgeInsets.zero,
                             leading: Icon(
                               Icons.forum_outlined,
-                              color: isDark ? ReviewHudColors.cyan : null,
+                              color: isDark
+                                  ? ReviewHudColors.cyan
+                                  : SupportWorkColors.cyan,
                             ),
                             title: Text(
                               request.subject,
-                              style: AppTextStyles.labelMedium.copyWith(
-                                color: isDark ? ReviewHudColors.text : null,
-                              ),
+                              style: isDark
+                                  ? AppTextStyles.labelMedium.copyWith(
+                                      color: ReviewHudColors.text,
+                                    )
+                                  : SupportWorkText.sans(
+                                      fontSize: 13.5,
+                                      fontWeight: FontWeight.w600,
+                                      color: SupportWorkColors.text,
+                                    ),
                             ),
                             subtitle: Text(
                               TransactionUi.status(request.status),
@@ -305,11 +358,16 @@ class _TransactionDetailDialogState extends State<TransactionDetailDialog> {
                                   ? AppTextStyles.bodySmall.copyWith(
                                       color: ReviewHudColors.textSecondary,
                                     )
-                                  : null,
+                                  : SupportWorkText.sans(
+                                      fontSize: 12,
+                                      color: SupportWorkColors.textSecondary,
+                                    ),
                             ),
                             trailing: Icon(
                               Icons.chevron_right_rounded,
-                              color: isDark ? ReviewHudColors.cyan : null,
+                              color: isDark
+                                  ? ReviewHudColors.cyan
+                                  : SupportWorkColors.textMuted,
                             ),
                             onTap: () {
                               final router = GoRouter.of(context);
@@ -333,8 +391,17 @@ class _TransactionDetailDialogState extends State<TransactionDetailDialog> {
     }
     return Dialog(
       insetPadding: const EdgeInsets.all(AppSpacing.lg),
-      backgroundColor: isDark ? ReviewHudColors.bgBase : AppColors.bgCard,
-      shape: const RoundedRectangleBorder(borderRadius: AppRadius.xl),
+      backgroundColor: isDark
+          ? ReviewHudColors.bgBase
+          : SupportWorkColors.panel,
+      shape: RoundedRectangleBorder(
+        borderRadius: isDark ? AppRadius.xl : SupportWorkRadius.modalBorder,
+        side: BorderSide(
+          color: isDark
+              ? ReviewHudColors.borderStrong
+              : SupportWorkColors.borderStrong,
+        ),
+      ),
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 860, maxHeight: 800),
         child: content,

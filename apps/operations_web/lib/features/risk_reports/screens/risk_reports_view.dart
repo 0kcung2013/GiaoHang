@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:giaohang_design/giaohang_design.dart';
@@ -20,10 +21,10 @@ import '../widgets/risk_work_hud.dart';
 import '../../support/constants/support_ticket_strings.dart';
 import '../../support/demo/support_sample_button.dart';
 import '../../support/widgets/support_queue_controls.dart';
-import '../../support/widgets/support_lookup_rows.dart';
+import '../../support/widgets/support_ticket_states.dart';
+import '../../support/widgets/support_work_filter_menu.dart';
 import '../../support/widgets/support_work_queue.dart';
-import '../../support/widgets/support_work_hud.dart';
-import '../../support_reviews/twin/review_hud_theme.dart';
+import '../../support/widgets/support_work_theme.dart';
 
 class RiskReportsView extends StatefulWidget {
   const RiskReportsView({
@@ -54,6 +55,7 @@ class _RiskReportsViewState extends State<RiskReportsView> {
   StreamSubscription<void>? _reportChangesSubscription;
   List<RiskReport> _reports = const [];
   RiskQueueScope _scope = RiskQueueScope.newReports;
+  RiskCategoryFilter _categoryFilter = RiskCategoryFilter.all;
   RiskWorkFilter _workFilter = RiskWorkFilter.all;
   String _query = '';
   bool _loading = true;
@@ -78,7 +80,11 @@ class _RiskReportsViewState extends State<RiskReportsView> {
 
   List<RiskReport> get _filteredReports {
     final filtered = _scopedReports
-        .where((report) => widget.isAdmin || _workFilter.matches(report))
+        .where(
+          (report) =>
+              widget.isAdmin ||
+              (_categoryFilter.matches(report) && _workFilter.matches(report)),
+        )
         .toList();
     if (widget.isAdmin) {
       filtered.sort((left, right) => right.updatedAt.compareTo(left.updatedAt));
@@ -347,38 +353,79 @@ class _RiskReportsViewState extends State<RiskReportsView> {
     final scoped = _scopedReports;
     final items = _filteredReports;
     final selected = _selected;
+    final hasExtraFilter =
+        _categoryFilter != RiskCategoryFilter.all ||
+        _workFilter != RiskWorkFilter.all;
     final showSampleRow =
         widget.showSampleInQueue &&
         _scope == RiskQueueScope.active &&
-        _workFilter == RiskWorkFilter.all &&
+        !hasExtraFilter &&
         _query.trim().isEmpty &&
         _error == null;
+    final categoryBase = scoped.where(_workFilter.matches).toList();
+    final categoryCounts = <RiskCategoryFilter, int>{
+      for (final item in RiskCategoryFilter.values)
+        item: categoryBase.where(item.matches).length,
+    };
+    final filterBase = scoped.where(_categoryFilter.matches).toList();
     final filterCounts = <RiskWorkFilter, int>{
       for (final item in RiskWorkFilter.values)
-        item: scoped.where(item.matches).length,
+        item: filterBase.where(item.matches).length,
     };
     void close() => setState(() {
       _selected = null;
       _selectedDetails = null;
     });
     return Theme(
-      data: reviewHudThemeData(Theme.of(context)),
-      child: ReviewHudBackdrop(
+      data: supportWorkThemeData(Theme.of(context)),
+      child: SupportWorkBackdrop(
         child: SupportWorkQueue(
-          darkHud: true,
+          workHud: true,
+          topBar: SupportWorkCategoryBar<RiskCategoryFilter>(
+            key: const Key('risk-category-bar'),
+            title: 'HÀNG ĐỢI SỰ CỐ',
+            items: RiskCategoryFilter.values,
+            selected: _categoryFilter,
+            onSelected: (category) =>
+                setState(() => _categoryFilter = category),
+            labelFor: (item) => item.label,
+            iconFor: (item) => item.icon,
+            itemKeyBuilder: (item) => Key('risk-category-${item.name}'),
+            counts: categoryCounts,
+            actions: [
+              SupportWorkHeaderAction(
+                tooltip: 'Làm mới',
+                icon: CupertinoIcons.arrow_2_circlepath,
+                onPressed: _loading ? null : _loadReports,
+              ),
+              SupportWorkHeaderAction(
+                buttonKey: const Key('support-create-risk-button'),
+                tooltip: 'Tạo báo cáo sự cố',
+                icon: CupertinoIcons.plus,
+                onPressed: _createReport,
+              ),
+            ],
+          ),
           onBack: close,
           backLabel: 'Về danh sách sự cố',
-          emptyDetail: const SupportWorkHudEmptyDetail(
-            label: RiskReportStrings.selectReport,
+          emptyDetail: const SupportWorkEmptyDetail(
+            title: RiskReportStrings.selectReport,
+            subtitle:
+                'Chọn một báo cáo sự cố ở danh sách bên trái để xác minh, trao đổi và can thiệp đơn hàng.',
           ),
           toolbar: RiskWorkHudToolbar(
+            showHeader: false,
             sampleAction: showSampleRow
                 ? null
                 : const SupportSampleButton(kind: SupportSampleKind.incident),
             searchController: _searchController,
             onSearchChanged: (value) => setState(() => _query = value),
             scope: _scope,
-            onScopeChanged: (scope) => setState(() => _scope = scope),
+            onScopeChanged: (scope) => setState(() {
+              _scope = scope;
+              _categoryFilter = RiskCategoryFilter.all;
+              _workFilter = RiskWorkFilter.all;
+            }),
             filter: _workFilter,
             filterCounts: filterCounts,
             onFilterChanged: (filter) => setState(() => _workFilter = filter),
@@ -388,17 +435,24 @@ class _RiskReportsViewState extends State<RiskReportsView> {
           syncStatus: _loading
               ? const LinearProgressIndicator(
                   minHeight: 2,
-                  color: ReviewHudColors.cyan,
-                  backgroundColor: ReviewHudColors.surfaceSubtle,
+                  color: SupportWorkColors.cyan,
+                  backgroundColor: Colors.transparent,
                 )
               : const SizedBox.shrink(),
           queue: _error != null
-              ? SupportLookupState(_error!, onRetry: _loadReports)
+              ? SupportTicketEmpty(
+                  title: _error!,
+                  subtitle: 'Kiểm tra kết nối và quyền truy cập rồi thử lại.',
+                  onRetry: _loadReports,
+                )
               : items.isEmpty && !_loading && !showSampleRow
-              ? SupportLookupState(
-                  _query.trim().isNotEmpty || _workFilter != RiskWorkFilter.all
+              ? SupportTicketEmpty(
+                  title: _query.trim().isNotEmpty || hasExtraFilter
                       ? RiskReportStrings.noResults
                       : SupportTicketStrings.queueEmpty,
+                  subtitle: _query.trim().isNotEmpty || hasExtraFilter
+                      ? SupportTicketStrings.noResultsHint
+                      : SupportTicketStrings.queueEmptyHint,
                 )
               : ListView.builder(
                   key: const PageStorageKey('support-risk-inbox'),
@@ -487,15 +541,17 @@ class _RiskReportsViewState extends State<RiskReportsView> {
               RiskReportDetailHeader(report: selected, onClose: close),
               if (snapshot.hasError)
                 Expanded(
-                  child: SupportLookupState(
-                    'Không tải được hồ sơ sự cố',
+                  child: SupportTicketEmpty(
+                    title: 'Không tải được hồ sơ sự cố',
+                    subtitle: 'Kiểm tra kết nối rồi thử lại.',
                     onRetry: () => _selectReport(selected),
                   ),
                 )
               else
                 const LinearProgressIndicator(
                   minHeight: 2,
-                  color: ReviewHudColors.cyan,
+                  color: SupportWorkColors.cyan,
+                  backgroundColor: Colors.transparent,
                 ),
             ],
           );

@@ -25,6 +25,7 @@ abstract final class DriverOrderPresentationStrings {
   static const back = 'Quay lại';
   static const retry = 'Thử lại';
   static const loadError = 'Chưa tải được đơn đã nhận';
+  static const assignmentChanged = 'Đơn không còn được phân công cho bạn';
   static const viewPhoto = 'Xem ảnh hàng hóa';
   static const closePhoto = 'Đóng ảnh';
   static const freePickAccept = 'Nhận đơn FreePick';

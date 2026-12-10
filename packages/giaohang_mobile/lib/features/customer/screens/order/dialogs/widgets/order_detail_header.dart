@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import 'package:giaohang_design/giaohang_design.dart';
 import '../../../../../../core/models/order_model.dart';
@@ -57,8 +60,9 @@ class OrderDetailSummaryCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final deliveredAt = order.actualDeliveredAt;
-    final displayId = order.trackingCode.trim().isNotEmpty
-        ? order.trackingCode.trim()
+    final trackingCode = order.trackingCode.trim();
+    final displayId = trackingCode.isNotEmpty
+        ? trackingCode
         : '#${order.id.substring(0, order.id.length >= 8 ? 8 : order.id.length)}';
 
     return Container(
@@ -116,6 +120,13 @@ class OrderDetailSummaryCard extends StatelessWidget {
                   ],
                 ),
               ),
+              if (trackingCode.isNotEmpty) ...[
+                const SizedBox(width: AppSpacing.sm),
+                _CopyOrderCodeButton(
+                  key: ValueKey(trackingCode),
+                  trackingCode: trackingCode,
+                ),
+              ],
             ],
           ),
           if (order.status != 'delivered' &&
@@ -189,6 +200,63 @@ class OrderDetailSummaryCard extends StatelessWidget {
       ),
     );
   }
+}
+
+class _CopyOrderCodeButton extends StatefulWidget {
+  const _CopyOrderCodeButton({super.key, required this.trackingCode});
+
+  final String trackingCode;
+
+  @override
+  State<_CopyOrderCodeButton> createState() => _CopyOrderCodeButtonState();
+}
+
+class _CopyOrderCodeButtonState extends State<_CopyOrderCodeButton> {
+  Timer? _resetFeedback;
+  bool _copied = false;
+
+  Future<void> _copy() async {
+    try {
+      await Clipboard.setData(ClipboardData(text: widget.trackingCode));
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text(OrderDetailStrings.copyOrderCodeFailed)),
+        );
+      }
+      return;
+    }
+    if (!mounted) return;
+    _resetFeedback?.cancel();
+    setState(() => _copied = true);
+    _resetFeedback = Timer(const Duration(seconds: 2), () {
+      setState(() => _copied = false);
+    });
+  }
+
+  @override
+  void dispose() {
+    _resetFeedback?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    liveRegion: _copied,
+    child: IconButton(
+      onPressed: _copy,
+      tooltip: _copied
+          ? OrderDetailStrings.orderCodeCopied
+          : OrderDetailStrings.copyOrderCode,
+      style: IconButton.styleFrom(
+        backgroundColor: AppColors.bgCard,
+        foregroundColor: AppColors.primary,
+        minimumSize: const Size.square(48),
+        side: const BorderSide(color: AppColors.border),
+      ),
+      icon: Icon(_copied ? Icons.check_rounded : Icons.copy_rounded, size: 18),
+    ),
+  );
 }
 
 class OrderDetailCargoCard extends StatelessWidget {

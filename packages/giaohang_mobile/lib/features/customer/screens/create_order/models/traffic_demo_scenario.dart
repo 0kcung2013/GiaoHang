@@ -11,6 +11,7 @@ class TrafficDemoScenario {
     required this.deliveryAddress,
     required this.delivery,
     required this.isCongested,
+    this.swipes = const [],
   });
 
   final String id;
@@ -21,6 +22,36 @@ class TrafficDemoScenario {
   final String deliveryAddress;
   final LatLng delivery;
   final bool isCongested;
+
+  // Synthetic pairs of arrival and collection times, minutes since midnight.
+  final List<(int, int)> swipes;
+  int get pickupMinutes {
+    final waits = swipes.map((pair) => pair.$2 - pair.$1).toList()..sort();
+    return waits[waits.length ~/ 2];
+  }
+
+  static const warehouse1 = TrafficDemoScenario(
+    id: 'warehouse_1',
+    title: 'Kho hàng 1',
+    subtitle: 'Lịch sử mẫu',
+    pickupAddress: 'Kho hàng 1 · TP.HCM',
+    pickup: _samplePickup,
+    deliveryAddress: _sampleDeliveryAddress,
+    delivery: _sampleDelivery,
+    isCongested: false,
+    swipes: [(540, 542), (600, 603), (660, 665), (720, 723), (780, 784)],
+  );
+  static const warehouse2 = TrafficDemoScenario(
+    id: 'warehouse_2',
+    title: 'Kho hàng 2',
+    subtitle: 'Lịch sử mẫu',
+    pickupAddress: 'Kho hàng 2 · TP.HCM',
+    pickup: LatLng(10.89104, 106.70141),
+    deliveryAddress: _sampleDeliveryAddress,
+    delivery: _sampleDelivery,
+    isCongested: false,
+    swipes: [(540, 548), (600, 613), (660, 670), (720, 729), (780, 791)],
+  );
 
   /// Comparison hours; operational assignment clocks remain real.
   String get key =>

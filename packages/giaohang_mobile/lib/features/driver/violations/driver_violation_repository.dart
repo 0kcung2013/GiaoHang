@@ -60,6 +60,25 @@ class DriverViolationRepository {
     );
   }
 
+  Future<void> appealWithImages(
+    ViolationRow row, {
+    required String reason,
+    required List<String> proofs,
+    required List<String> images,
+  }) async {
+    final recovery = row['recovery'] as Map?;
+    await _client.rpc(
+      'submit_driver_appeal_with_images',
+      params: {
+        'p_case': row['review_id'],
+        'p_recovery_version': recovery?['version'],
+        'p_reason': reason,
+        'p_proofs': proofs,
+        'p_images': images,
+      },
+    );
+  }
+
   RealtimeChannel? watchRecoveries(void Function() refresh) {
     final user = _client.auth.currentUser?.id;
     if (user == null) return null;

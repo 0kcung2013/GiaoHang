@@ -137,7 +137,7 @@ GoRouter createOperationsRouter() {
         builder: (_, _) => const UnauthorizedScreen(),
       ),
       ShellRoute(
-        builder: (_, _, child) => GoodsRecoveryAlertsHost(child: child),
+        builder: (_, _, child) => child,
         routes: [
           GoRoute(
             path: '/admin-review/:id',
@@ -205,7 +205,7 @@ GoRouter createOperationsRouter() {
           ),
           GoRoute(
             path: '/support-reviews',
-            builder: (_, _) => const SupportReviewsScreen(),
+            builder: (_, _) => const SupportReviewsScreen(initialTwin: false),
           ),
           GoRoute(
             path: '/support-review/:id',

@@ -46,6 +46,16 @@ function createCommandCenterMap(callbacks) {
   let drag = null;
   let moved = false;
   let frameId = 0;
+  let fullProvinceExtent = false;
+  let neighborAlpha = 1;
+  let animFromBounds = null;
+  let animToBounds = null;
+  let animFromNeighbor = 1;
+  let animToNeighbor = 1;
+  let animStartMs = 0;
+  let miniNationalRect = null;
+  let detachedInsetRect = null;
+  const TRANSITION_MS = 420;
 
   let provinceCounts = new Array(provinces.length).fill(0);
   let provinceTicketCounts = new Array(provinces.length).fill(0);
@@ -67,14 +77,16 @@ function createCommandCenterMap(callbacks) {
         })
       : null;
 
-  // Tính sẵn vị trí nhãn trên đa giác đất liền lớn nhất của từng tỉnh/thành.
+  // Tính sẵn vị trí nhãn, khung đất liền chính & phần hải đảo xa bờ của từng tỉnh/thành.
   const provinceAnchors = provinces.map((p, idx) => {
     let bestBox = [106, 16, 106, 16];
     let bestArea = -1;
     let totalW = Infinity, totalS = Infinity, totalE = -Infinity, totalN = -Infinity;
+    const polyBoxes = [];
     for (const poly of p.polys) {
       const box = bounds(poly[0]);
       const area = (box[2] - box[0]) * (box[3] - box[1]);
+      polyBoxes.push({ poly, box, area });
       if (area > bestArea) {
         bestArea = area;
         bestBox = box;
@@ -84,12 +96,39 @@ function createCommandCenterMap(callbacks) {
       if (box[2] > totalE) totalE = box[2];
       if (box[3] > totalN) totalN = box[3];
     }
+    const padNear = 0.3 * Math.max(bestBox[2] - bestBox[0], bestBox[3] - bestBox[1]);
+    let mainW = bestBox[0], mainS = bestBox[1], mainE = bestBox[2], mainN = bestBox[3];
+    let offW = Infinity, offS = Infinity, offE = -Infinity, offN = -Infinity;
+    const detachedPolys = [];
+    for (const item of polyBoxes) {
+      const b = item.box;
+      const overlapsNear =
+        !(b[2] < bestBox[0] - padNear ||
+          b[0] > bestBox[2] + padNear ||
+          b[3] < bestBox[1] - padNear ||
+          b[1] > bestBox[3] + padNear);
+      if (overlapsNear) {
+        if (b[0] < mainW) mainW = b[0];
+        if (b[1] < mainS) mainS = b[1];
+        if (b[2] > mainE) mainE = b[2];
+        if (b[3] > mainN) mainN = b[3];
+      } else {
+        detachedPolys.push(item.poly);
+        if (b[0] < offW) offW = b[0];
+        if (b[1] < offS) offS = b[1];
+        if (b[2] > offE) offE = b[2];
+        if (b[3] > offN) offN = b[3];
+      }
+    }
     const cityGeo = idx < GEO.cities.length ? GEO.cities[idx] : null;
     return {
       lng: cityGeo ? cityGeo.lon : (bestBox[0] + bestBox[2]) / 2,
       lat: cityGeo ? cityGeo.lat : (bestBox[1] + bestBox[3]) / 2,
       box: bestBox,
+      mainBox: [mainW, mainS, mainE, mainN],
       totalBox: [totalW, totalS, totalE, totalN],
+      detachedPolys,
+      detachedBox: detachedPolys.length ? [offW, offS, offE, offN] : null,
       isMajorCity: idx < urbanCodes.length,
     };
   });
@@ -138,8 +177,21 @@ function createCommandCenterMap(callbacks) {
     return [w, s, e, n];
   }
 
+  function padGeoBox([w, s, e, n], ratio = 0.14) {
+    const sw = Math.max(0.28, e - w);
+    const sh = Math.max(0.28, n - s);
+    return [w - sw * ratio, s - sh * ratio, e + sw * ratio, n + sh * ratio];
+  }
+
   function defaultBounds() {
     if (selectedZone >= 0 && selectedZone < outsideZone) {
+      const anchor = provinceAnchors[selectedZone];
+      if (anchor) {
+        return padGeoBox(
+          fullProvinceExtent ? anchor.totalBox : anchor.mainBox,
+          0.14,
+        );
+      }
       return provinceBounds([selectedZone]);
     }
     if (macro === "all") return MAINLAND_BOUNDS;
@@ -150,6 +202,27 @@ function createCommandCenterMap(callbacks) {
     return provinceBounds(matching);
   }
 
+  function interpolatedBounds() {
+    const target = viewBounds || defaultBounds();
+    if (!animStartMs || !animFromBounds || !animToBounds) return target;
+    const elapsed = performance.now() - animStartMs;
+    const raw = Math.max(0, Math.min(1, elapsed / TRANSITION_MS));
+    const t = 1 - Math.pow(1 - raw, 3);
+    neighborAlpha = animFromNeighbor + (animToNeighbor - animFromNeighbor) * t;
+    if (raw >= 1) {
+      animStartMs = 0;
+      neighborAlpha = animToNeighbor;
+      return animToBounds;
+    }
+    scheduleDraw();
+    return [
+      animFromBounds[0] + (animToBounds[0] - animFromBounds[0]) * t,
+      animFromBounds[1] + (animToBounds[1] - animFromBounds[1]) * t,
+      animFromBounds[2] + (animToBounds[2] - animFromBounds[2]) * t,
+      animFromBounds[3] + (animToBounds[3] - animFromBounds[3]) * t,
+    ];
+  }
+
   function computeQuantiles(counts) {
     const nonZero = counts.filter((v) => v > 0).sort((a, b) => a - b);
     if (!nonZero.length) return [0, 0, 0, 0];
@@ -158,12 +231,12 @@ function createCommandCenterMap(callbacks) {
   }
 
   function colorForCount(v, translucent) {
-    if (!v || v <= 0) return translucent ? "rgba(10, 34, 68, 0.24)" : "#0a2244";
+    if (!v || v <= 0) return translucent ? "rgba(226, 236, 245, 0.36)" : "#e2ecf5";
     const [q1, q2, q3] = quantiles;
-    if (v >= q3 && q3 > 0) return translucent ? "rgba(27, 164, 207, 0.36)" : "#1ba4cf";
-    if (v >= q2 && q2 > 0) return translucent ? "rgba(18, 128, 173, 0.32)" : "#1280ad";
-    if (v >= q1 && q1 > 0) return translucent ? "rgba(15, 95, 140, 0.28)" : "#0f5f8c";
-    return translucent ? "rgba(13, 61, 104, 0.26)" : "#0d3d68";
+    if (v >= q3 && q3 > 0) return translucent ? "rgba(2, 132, 199, 0.42)" : "#0284c7";
+    if (v >= q2 && q2 > 0) return translucent ? "rgba(14, 165, 233, 0.36)" : "#38bdf8";
+    if (v >= q1 && q1 > 0) return translucent ? "rgba(56, 189, 248, 0.3)" : "#7dd3fc";
+    return translucent ? "rgba(125, 211, 252, 0.28)" : "#bae6fd";
   }
 
   function updateLegend() {
@@ -280,14 +353,35 @@ function createCommandCenterMap(callbacks) {
     draw();
   }
 
+  function startCameraTransition(prevBounds, prevNeighbor, nextSelected) {
+    const nextNeighbor =
+      nextSelected >= 0 && nextSelected < outsideZone ? 0 : 1;
+    animFromBounds = prevBounds;
+    animToBounds = defaultBounds();
+    animFromNeighbor = prevNeighbor;
+    animToNeighbor = nextNeighbor;
+    animStartMs = performance.now();
+  }
+
   function setSelectedZone(zoneIndex, options = {}) {
     const changed = zoneIndex !== selectedZone;
+    const prevBounds = interpolatedBounds();
+    const prevNeighbor = neighborAlpha;
     selectedZone = zoneIndex;
+    if (changed) fullProvinceExtent = false;
     if ((changed && !options.preserveCamera) || options.forceReset) {
       viewBounds = null;
       zoom = 1;
       panX = 0;
       panY = 0;
+      if (width > 0 && height > 0) {
+        startCameraTransition(prevBounds, prevNeighbor, selectedZone);
+      } else {
+        neighborAlpha =
+          selectedZone >= 0 && selectedZone < outsideZone ? 0 : 1;
+      }
+    } else if (!animStartMs) {
+      neighborAlpha = selectedZone >= 0 && selectedZone < outsideZone ? 0 : 1;
     }
     draw();
   }
@@ -371,7 +465,7 @@ function createCommandCenterMap(callbacks) {
     ctx.textBaseline = "middle";
     ctx.lineJoin = "round";
     ctx.lineWidth = 3.2;
-    ctx.strokeStyle = "rgba(4, 12, 29, 0.92)";
+    ctx.strokeStyle = "rgba(255, 255, 255, 0.9)";
     ctx.strokeText(text, x, y);
     ctx.fillStyle = fill;
     ctx.fillText(text, x, y);
@@ -380,10 +474,10 @@ function createCommandCenterMap(callbacks) {
 
   function drawGraticule() {
     ctx.save();
-    ctx.strokeStyle = "rgba(0, 212, 255, 0.065)";
+    ctx.strokeStyle = "rgba(15, 23, 42, 0.06)";
     ctx.lineWidth = 0.7;
     ctx.font = '500 9.5px "JetBrains Mono", Consolas, monospace';
-    ctx.fillStyle = "rgba(111, 148, 184, 0.55)";
+    ctx.fillStyle = "rgba(100, 116, 139, 0.72)";
 
     for (let lon = 100; lon <= 116; lon += 2) {
       const [x1, y1] = currentProject([lon, 6]);
@@ -448,7 +542,7 @@ function createCommandCenterMap(callbacks) {
           text,
           x,
           y,
-          isArchipelago ? "rgba(126, 214, 245, 0.72)" : "rgba(116, 152, 186, 0.52)",
+          isArchipelago ? "rgba(3, 105, 161, 0.8)" : "rgba(100, 116, 139, 0.65)",
           isArchipelago
             ? '600 9.5px "Inter", "Segoe UI", sans-serif'
             : '700 10px "Chakra Petch", "Segoe UI", sans-serif',
@@ -513,14 +607,14 @@ function createCommandCenterMap(callbacks) {
           ? '600 10.5px "Inter", "Segoe UI", sans-serif'
           : '500 10px "Inter", "Segoe UI", sans-serif';
       const fill = c.isSelected
-        ? "#ffffff"
+        ? "#0f172a"
         : !c.inMacro
-          ? "rgba(136, 168, 198, 0.55)"
+          ? "rgba(100, 116, 139, 0.55)"
           : c.count > 0
-            ? "#dff9ff"
+            ? "#0f172a"
             : c.isMajorCity
-              ? "#a9d6f5"
-              : "rgba(168, 199, 226, 0.8)";
+              ? "#1e293b"
+              : "rgba(51, 65, 85, 0.82)";
 
       tryPlace(
         labelText,
@@ -530,8 +624,219 @@ function createCommandCenterMap(callbacks) {
         font,
         4,
         2,
-        c.isMajorCity && !zoomedIn ? "#38f5ff" : null,
+        c.isMajorCity && !zoomedIn ? "#0284c7" : null,
       );
+    }
+  }
+
+  function drawIsolatedRadarPedestal() {
+    const cx = width * 0.49;
+    const cy = height * 0.54;
+    const maxR = Math.min(width, height) * 0.44;
+    ctx.save();
+    ctx.translate(cx, cy + 12);
+    ctx.scale(1, 0.74);
+    [maxR * 0.46, maxR * 0.74, maxR].forEach((r, idx) => {
+      ctx.beginPath();
+      ctx.arc(0, 0, r, 0, Math.PI * 2);
+      ctx.strokeStyle =
+        idx === 1 ? "rgba(2, 132, 199, 0.22)" : "rgba(2, 132, 199, 0.1)";
+      ctx.lineWidth = idx === 1 ? 1.4 : 0.9;
+      ctx.stroke();
+    });
+    ctx.restore();
+  }
+
+  function drawSelectedProvince3D(p) {
+    const lift = Math.max(0, 1 - neighborAlpha) * 6;
+    const traceAll = (dx, dy) => {
+      ctx.beginPath();
+      for (const rings of p.polys) {
+        for (const ring of rings) {
+          ring.forEach((pt, idx) => {
+            const [x, y] = currentProject(pt);
+            if (idx === 0) ctx.moveTo(x + dx, y + dy);
+            else ctx.lineTo(x + dx, y + dy);
+          });
+          ctx.closePath();
+        }
+      }
+    };
+
+    ctx.save();
+    traceAll(8, 20 - lift);
+    ctx.fillStyle = "rgba(15, 23, 42, 0.14)";
+    ctx.fill("evenodd");
+    ctx.restore();
+
+    const layers = 8;
+    for (let i = layers; i >= 1; i--) {
+      const t = 1 - i / layers;
+      traceAll(i * 0.65, i * 2.0 - lift);
+      ctx.fillStyle =
+        "rgb(" +
+        Math.round(14 + t * 18) +
+        "," +
+        Math.round(116 + t * 50) +
+        "," +
+        Math.round(176 + t * 50) +
+        ")";
+      ctx.fill("evenodd");
+    }
+
+    traceAll(0, -lift);
+    const grad = ctx.createRadialGradient(
+      width * 0.45,
+      height * 0.42,
+      20,
+      width * 0.5,
+      height * 0.5,
+      Math.max(140, Math.min(width, height) * 0.48),
+    );
+    grad.addColorStop(0, streetBasemap ? "rgba(56, 189, 248, 0.34)" : "#7dd3fc");
+    grad.addColorStop(0.55, streetBasemap ? "rgba(14, 165, 233, 0.3)" : "#38bdf8");
+    grad.addColorStop(1, streetBasemap ? "rgba(2, 132, 199, 0.28)" : "#0284c7");
+    ctx.fillStyle = grad;
+    ctx.fill("evenodd");
+
+    if (!streetBasemap) {
+      ctx.save();
+      traceAll(0, -lift);
+      ctx.clip("evenodd");
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.22)";
+      ctx.lineWidth = 0.75;
+      for (let x = 0; x < width; x += 22) {
+        ctx.beginPath();
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x, height);
+        ctx.stroke();
+      }
+      for (let y = 0; y < height; y += 22) {
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(width, y);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    [
+      [6.5, "rgba(2, 132, 199, 0.16)"],
+      [2.6, "rgba(2, 132, 199, 0.72)"],
+      [1.2, "#ffffff"],
+    ].forEach(([lw, col]) => {
+      traceAll(0, -lift);
+      ctx.strokeStyle = col;
+      ctx.lineWidth = lw;
+      ctx.lineJoin = "round";
+      ctx.stroke();
+    });
+  }
+
+  function drawIsolatedInsets() {
+    miniNationalRect = null;
+    detachedInsetRect = null;
+    if (
+      selectedZone < 0 ||
+      selectedZone >= outsideZone ||
+      streetBasemap ||
+      neighborAlpha > 0.25 ||
+      width < 340 ||
+      height < 240
+    ) {
+      return;
+    }
+
+    const mw = 82, mh = 110, mx = 10, my = height - mh - 26;
+    miniNationalRect = { x: mx, y: my, w: mw, h: mh };
+    ctx.save();
+    ctx.fillStyle = "rgba(255, 255, 255, 0.94)";
+    ctx.strokeStyle = "#cbd5e1";
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.roundRect(mx, my, mw, mh, 6);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = "#475569";
+    ctx.font = '700 8.5px "JetBrains Mono", Consolas, monospace';
+    ctx.textAlign = "center";
+    ctx.fillText("TOÀN QUỐC", mx + mw / 2, my + 12);
+
+    const [nwx0, nwy0, nwx1, nwy1] = worldBounds(MAINLAND_BOUNDS);
+    const ms = Math.min((mw - 12) / (nwx1 - nwx0), (mh - 22) / (nwy1 - nwy0));
+    const mox = mx + mw / 2 - ((nwx0 + nwx1) / 2) * ms;
+    const moy = my + 16 + (mh - 20) / 2 - ((nwy0 + nwy1) / 2) * ms;
+
+    for (let i = 0; i < provinces.length; i++) {
+      const isSel = i === selectedZone;
+      for (const rings of provinces[i].polys) {
+        ctx.beginPath();
+        rings[0].forEach((pt, k) => {
+          const [wx, wy] = ccWorldPoint(pt);
+          const px = mox + wx * ms, py = moy + wy * ms;
+          if (k === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        });
+        ctx.closePath();
+        ctx.fillStyle = isSel ? "#d97706" : "rgba(148, 163, 184, 0.45)";
+        ctx.strokeStyle = isSel ? "#ffffff" : "rgba(100, 116, 139, 0.35)";
+        ctx.lineWidth = isSel ? 1.1 : 0.35;
+        ctx.fill();
+        ctx.stroke();
+      }
+    }
+    ctx.restore();
+
+    const anchor = provinceAnchors[selectedZone];
+    if (anchor?.detachedPolys?.length && anchor.detachedBox) {
+      const dw = 104, dh = 70, dx = width - dw - 48, dy = height - dh - 26;
+      detachedInsetRect = { x: dx, y: dy, w: dw, h: dh };
+      ctx.save();
+      ctx.fillStyle = "rgba(255, 255, 255, 0.95)";
+      ctx.strokeStyle = "#cbd5e1";
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.roundRect(dx, dy, dw, dh, 6);
+      ctx.fill();
+      ctx.stroke();
+
+      if (!fullProvinceExtent) {
+        const [owx0, owy0, owx1, owy1] = worldBounds(
+          padGeoBox(anchor.detachedBox, 0.12),
+        );
+        const os = Math.min(
+          (dw - 16) / Math.max(1e-5, owx1 - owx0),
+          (dh - 24) / Math.max(1e-5, owy1 - owy0),
+        );
+        const oox = dx + dw / 2 - ((owx0 + owx1) / 2) * os;
+        const ooy = dy + 8 + (dh - 22) / 2 - ((owy0 + owy1) / 2) * os;
+        for (const poly of anchor.detachedPolys) {
+          ctx.beginPath();
+          poly[0].forEach((pt, k) => {
+            const [wx, wy] = ccWorldPoint(pt);
+            const px = oox + wx * os, py = ooy + wy * os;
+            if (k === 0) ctx.moveTo(px, py);
+            else ctx.lineTo(px, py);
+          });
+          ctx.closePath();
+          ctx.fillStyle = "#38bdf8";
+          ctx.strokeStyle = "#0284c7";
+          ctx.lineWidth = 1.2;
+          ctx.fill();
+          ctx.stroke();
+        }
+      }
+
+      ctx.fillStyle = "#0369a1";
+      ctx.font = '700 8.5px "Inter", "Segoe UI", sans-serif';
+      ctx.textAlign = "center";
+      ctx.fillText(
+        fullProvinceExtent ? "Thu về vùng chính" : "Toàn địa giới / Đảo",
+        dx + dw / 2,
+        dy + dh - 7,
+      );
+      ctx.restore();
     }
   }
 
@@ -540,7 +845,13 @@ function createCommandCenterMap(callbacks) {
     ctx.clearRect(0, 0, width, height);
     pinTargets = [];
 
-    const activeBounds = viewBounds || defaultBounds();
+    const isIsolated = selectedZone >= 0 && selectedZone < outsideZone;
+    const legendEl = document.getElementById("mapLegend");
+    if (legendEl) {
+      legendEl.hidden = isIsolated && !streetBasemap && neighborAlpha <= 0.15;
+    }
+
+    const activeBounds = interpolatedBounds();
     const [wx0, wy0, wx1, wy1] = worldBounds(activeBounds);
     vietnamBaseScale = scaleForBounds(VIETNAM_BOUNDS);
     currentBaseScale = scaleForBounds(activeBounds);
@@ -564,96 +875,111 @@ function createCommandCenterMap(callbacks) {
     if (streetBasemap && tileLayer) {
       tileStatus = tileLayer.draw(ctx, { ox, oy, pixelScale, width, height });
     } else {
-      // Nền địa giới: lưới kinh vĩ độ + quốc gia lân cận + đường bao quốc gia & hải đảo
       drawGraticule();
+      if (isIsolated) drawIsolatedRadarPedestal();
 
-      for (const r of GEO.near) {
-        if (!r.length) continue;
-        ctx.beginPath();
-        tracePolygon(r);
-        ctx.closePath();
-        ctx.fillStyle = "#07162b";
-        ctx.strokeStyle = "rgba(44, 96, 148, 0.48)";
-        ctx.lineWidth = 0.75;
-        ctx.fill();
-        ctx.stroke();
+      if (neighborAlpha > 0.01) {
+        ctx.save();
+        ctx.globalAlpha = neighborAlpha;
+        for (const r of GEO.near) {
+          if (!r.length) continue;
+          ctx.beginPath();
+          tracePolygon(r);
+          ctx.closePath();
+          ctx.fillStyle = "#e2e8f0";
+          ctx.strokeStyle = "rgba(148, 163, 184, 0.55)";
+          ctx.lineWidth = 0.75;
+          ctx.fill();
+          ctx.stroke();
+        }
+
+        for (const r of GEO.land) {
+          if (!r.length) continue;
+          ctx.beginPath();
+          tracePolygon(r);
+          ctx.closePath();
+          ctx.fillStyle = "#e2ecf5";
+          ctx.strokeStyle = "rgba(2, 132, 199, 0.18)";
+          ctx.lineWidth = 4.0;
+          ctx.fill();
+          ctx.stroke();
+        }
+        ctx.restore();
       }
+    }
 
-      // Hào quang biên giới quốc gia + hải đảo (Phú Quốc, Côn Đảo, Hoàng Sa, Trường Sa)
+    const counts = activeCounts();
+    if (neighborAlpha > 0.01 || streetBasemap) {
       ctx.save();
+      if (!streetBasemap) ctx.globalAlpha = neighborAlpha;
+      for (let i = 0; i < provinces.length; i++) {
+        if (i === selectedZone) continue;
+        const p = provinces[i];
+        const inMacro = macro === "all" || macroOfCode(p.code) === macro;
+        const isHovered = i === hoveredZone && !isIsolated;
+        const count = counts[i] || 0;
+
+        for (const rings of p.polys) {
+          ctx.beginPath();
+          for (const ring of rings) {
+            tracePolygon(ring);
+            ctx.closePath();
+          }
+          ctx.fillStyle = isHovered
+            ? "rgba(2, 132, 199, 0.18)"
+            : !inMacro || isIsolated
+              ? streetBasemap
+                ? "rgba(241, 245, 249, 0.52)"
+                : "rgba(226, 232, 240, 0.65)"
+              : colorForCount(count, streetBasemap);
+          ctx.strokeStyle = isHovered
+            ? "#0284c7"
+            : inMacro && !isIsolated
+              ? streetBasemap
+                ? "rgba(2, 132, 199, 0.65)"
+                : "rgba(255, 255, 255, 0.92)"
+              : "rgba(148, 163, 184, 0.45)";
+          ctx.lineWidth = isHovered ? 1.6 : streetBasemap ? 1.1 : 0.95;
+          ctx.fill("evenodd");
+          ctx.stroke();
+        }
+      }
+      ctx.restore();
+    }
+
+    if (isIsolated && provinces[selectedZone]) {
+      drawSelectedProvince3D(provinces[selectedZone]);
+    }
+
+    if (!streetBasemap && neighborAlpha > 0.01) {
+      ctx.save();
+      ctx.globalAlpha = neighborAlpha;
       for (const r of GEO.land) {
         if (!r.length) continue;
         ctx.beginPath();
         tracePolygon(r);
         ctx.closePath();
-        ctx.fillStyle = "#0a2244";
-        ctx.strokeStyle = "rgba(0, 229, 255, 0.24)";
-        ctx.lineWidth = 4.5;
-        ctx.fill();
+        ctx.strokeStyle = "rgba(2, 132, 199, 0.58)";
+        ctx.lineWidth = 1.2;
         ctx.stroke();
       }
       ctx.restore();
     }
 
-    // 34 tỉnh/thành địa giới hành chính
-    const counts = activeCounts();
-    for (let i = 0; i < provinces.length; i++) {
-      const p = provinces[i];
-      const inMacro = macro === "all" || macroOfCode(p.code) === macro;
-      const isSelected = i === selectedZone;
-      const isHovered = i === hoveredZone;
-      const count = counts[i] || 0;
-
-      for (const rings of p.polys) {
-        ctx.beginPath();
-        for (const ring of rings) {
-          tracePolygon(ring);
-          ctx.closePath();
-        }
-        ctx.fillStyle = isSelected
-          ? "rgba(0, 229, 255, 0.24)"
-          : isHovered
-            ? "rgba(56, 245, 255, 0.16)"
-            : !inMacro
-              ? streetBasemap
-                ? "rgba(5, 13, 31, 0.35)"
-                : "rgba(7, 20, 42, 0.55)"
-              : colorForCount(count, streetBasemap);
-        ctx.strokeStyle = isSelected
-          ? "#72f7ff"
-          : isHovered
-            ? "#38f5ff"
-            : inMacro
-              ? streetBasemap
-                ? "rgba(103, 232, 249, 0.72)"
-                : "rgba(122, 214, 255, 0.62)"
-              : "rgba(64, 114, 160, 0.32)";
-        ctx.lineWidth = isSelected ? 2.2 : isHovered ? 1.6 : streetBasemap ? 1.1 : 0.95;
-        if (isSelected) {
-          ctx.shadowColor = "rgba(0, 229, 255, 0.55)";
-          ctx.shadowBlur = 12;
-        }
-        ctx.fill("evenodd");
-        ctx.stroke();
-        ctx.shadowBlur = 0;
-      }
+    if (!isIsolated || streetBasemap) {
+      drawAdministrativeLabels(counts);
+    } else if (provinces[selectedZone]) {
+      const anchor = provinceAnchors[selectedZone];
+      const [lx, ly] = currentProject([anchor.lng, anchor.lat]);
+      const pName = (cities[selectedZone]?.name || provinces[selectedZone].name).toUpperCase();
+      drawHaloText(
+        pName,
+        lx,
+        ly - 14,
+        "#0f172a",
+        '700 13px "Inter", "Segoe UI", sans-serif',
+      );
     }
-
-    // Viền quốc gia và quần đảo sắc nét đè trên lớp tô tỉnh
-    if (!streetBasemap) {
-      for (const r of GEO.land) {
-        if (!r.length) continue;
-        ctx.beginPath();
-        tracePolygon(r);
-        ctx.closePath();
-        ctx.strokeStyle = "rgba(110, 231, 255, 0.78)";
-        ctx.lineWidth = 1.2;
-        ctx.stroke();
-      }
-    }
-
-    // Nhãn địa giới hành chính 34 tỉnh/thành & vùng lân cận
-    drawAdministrativeLabels(counts);
 
     // Chấm dữ liệu lớp đang chọn (cluster theo lưới màn hình)
     const rows = (
@@ -679,24 +1005,24 @@ function createCommandCenterMap(callbacks) {
       const isTicket = layer === "tickets";
       const hasAlert = items.some((it) => it.late || it.overdue);
       const color = hasAlert
-        ? "#ff4d6a"
+        ? "#dc2626"
         : isDriver
-          ? "#10e89b"
+          ? "#16a34a"
           : isTicket
-            ? "#f59e0b"
-            : "#00e5ff";
+            ? "#d97706"
+            : "#0284c7";
       const r = items.length > 1 ? Math.min(13, 6 + Math.log2(items.length) * 2.2) : 4.5;
 
       ctx.beginPath();
       ctx.arc(x, y, r + 4, 0, Math.PI * 2);
-      ctx.fillStyle = color + "33";
+      ctx.fillStyle = color + "2b";
       ctx.fill();
 
       ctx.beginPath();
       ctx.arc(x, y, r, 0, Math.PI * 2);
       ctx.fillStyle = color;
-      ctx.strokeStyle = "#040c1d";
-      ctx.lineWidth = 1.4;
+      ctx.strokeStyle = "#ffffff";
+      ctx.lineWidth = 1.6;
       ctx.fill();
       ctx.stroke();
 
@@ -704,7 +1030,7 @@ function createCommandCenterMap(callbacks) {
         ctx.font = '700 10px "JetBrains Mono", Consolas, monospace';
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
-        ctx.fillStyle = "#040c1d";
+        ctx.fillStyle = "#ffffff";
         ctx.fillText(String(items.length), x, y + 0.5);
         ctx.textBaseline = "alphabetic";
       }
@@ -721,11 +1047,12 @@ function createCommandCenterMap(callbacks) {
             : "Chưa có đơn hàng có tọa độ trong kỳ này.",
         width / 2,
         height - 34,
-        "#9bc1e2",
+        "#475569",
         '600 12px "Inter", "Segoe UI", sans-serif',
       );
     }
 
+    drawIsolatedInsets();
     updateAttribution(tileStatus);
   }
 
@@ -811,6 +1138,24 @@ function createCommandCenterMap(callbacks) {
       return;
     }
 
+    if (selectedZone >= 0 && selectedZone < outsideZone && !streetBasemap) {
+      const inMini =
+        miniNationalRect &&
+        x >= miniNationalRect.x &&
+        x <= miniNationalRect.x + miniNationalRect.w &&
+        y >= miniNationalRect.y &&
+        y <= miniNationalRect.y + miniNationalRect.h;
+      const inDetached =
+        detachedInsetRect &&
+        x >= detachedInsetRect.x &&
+        x <= detachedInsetRect.x + detachedInsetRect.w &&
+        y >= detachedInsetRect.y &&
+        y <= detachedInsetRect.y + detachedInsetRect.h;
+      canvas.style.cursor = inMini || inDetached ? "pointer" : "grab";
+      tooltip.hidden = true;
+      return;
+    }
+
     const [lng, lat] = currentUnproject(x, y);
     const idx = provinceAt(lng, lat);
     if (idx !== hoveredZone) {
@@ -861,6 +1206,12 @@ function createCommandCenterMap(callbacks) {
       case "-":
         zoomBy(1 / 1.3);
         break;
+      case "Escape":
+        if (selectedZone >= 0 && callbacks.onSelectZone) {
+          callbacks.onSelectZone(-1);
+          break;
+        }
+        return;
       case "Home":
         resetView();
         break;
@@ -891,6 +1242,35 @@ function createCommandCenterMap(callbacks) {
     const rect = canvas.getBoundingClientRect();
     const x = e.clientX - rect.left;
     const y = e.clientY - rect.top;
+
+    if (
+      miniNationalRect &&
+      x >= miniNationalRect.x &&
+      x <= miniNationalRect.x + miniNationalRect.w &&
+      y >= miniNationalRect.y &&
+      y <= miniNationalRect.y + miniNationalRect.h
+    ) {
+      callbacks.onSelectZone?.(-1);
+      return;
+    }
+    if (
+      detachedInsetRect &&
+      x >= detachedInsetRect.x &&
+      x <= detachedInsetRect.x + detachedInsetRect.w &&
+      y >= detachedInsetRect.y &&
+      y <= detachedInsetRect.y + detachedInsetRect.h
+    ) {
+      const prevBounds = interpolatedBounds();
+      fullProvinceExtent = !fullProvinceExtent;
+      viewBounds = null;
+      zoom = 1;
+      panX = 0;
+      panY = 0;
+      startCameraTransition(prevBounds, neighborAlpha, selectedZone);
+      draw();
+      return;
+    }
+
     const pin = findPinAt(x, y);
     if (pin) {
       if (pin.items.length === 1) {
@@ -904,6 +1284,12 @@ function createCommandCenterMap(callbacks) {
     }
     const [lng, lat] = currentUnproject(x, y);
     const idx = provinceAt(lng, lat);
+    if (selectedZone >= 0 && selectedZone < outsideZone && !streetBasemap) {
+      if (idx !== selectedZone && callbacks.onSelectZone) {
+        callbacks.onSelectZone(-1);
+      }
+      return;
+    }
     if (idx >= 0 && idx !== selectedZone && callbacks.onSelectZone) {
       callbacks.onSelectZone(idx);
     }

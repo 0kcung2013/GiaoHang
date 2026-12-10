@@ -231,9 +231,22 @@
       badge.hidden = true;
       return;
     }
-    const count = taggedOrders.filter((o) => o.zone === selectedZone).length;
+    const oCount = taggedOrders.filter((o) => o.zone === selectedZone).length;
+    const dCount = taggedDrivers.filter((d) => d.zone === selectedZone).length;
+    const tCount = taggedTickets.filter((t) => t.zone === selectedZone).length;
     const name = cities[selectedZone]?.name || "Chưa có tọa độ";
-    $("mapSelectionText").textContent = name + " · " + fmt(count) + " đơn";
+    const isolatedNote =
+      selectedZone < outsideZone ? " · Địa giới độc lập (ẩn 33 tỉnh)" : "";
+    $("mapSelectionText").textContent =
+      name +
+      " · " +
+      fmt(oCount) +
+      " đơn · " +
+      fmt(dCount) +
+      " TX · " +
+      fmt(tCount) +
+      " CSKH" +
+      isolatedNote;
     badge.hidden = false;
   }
 
@@ -294,11 +307,139 @@
     return { ...row, zone: zone({ lat: row.lat, lng: row.lng }) };
   }
 
-  function renderKpis(kpis) {
+  function computeScopedBundle(zoneIdx) {
+    const orders = taggedOrders.filter((o) => o.zone === zoneIdx);
+    const drivers = taggedDrivers.filter((d) => d.zone === zoneIdx);
+    const tickets = taggedTickets.filter((t) => t.zone === zoneIdx);
+    const zoneName = cities[zoneIdx]?.name || "Tỉnh đang chọn";
+
+    let delivered = 0,
+      waiting = 0,
+      inProgress = 0,
+      cancelled = 0,
+      late = 0;
+    const hourlyOrders = new Array(24).fill(0);
+    const hourlyTickets = new Array(24).fill(0);
+    const cargoMap = new Map();
+    const statusMap = new Map();
+
+    const vnHourOf = (iso) => {
+      if (!iso) return null;
+      const ms = Date.parse(iso);
+      if (Number.isNaN(ms)) return null;
+      return new Date(ms + 7 * 3600 * 1000).getUTCHours();
+    };
+
+    for (const o of orders) {
+      if (o.late) late++;
+      const grp = STATUS_META[o.status]?.group || "in_progress";
+      if (grp === "delivered") delivered++;
+      else if (grp === "waiting_pickup") waiting++;
+      else if (grp === "cancelled_returned") cancelled++;
+      else inProgress++;
+
+      statusMap.set(grp, (statusMap.get(grp) || 0) + 1);
+      const hr = vnHourOf(o.created_at);
+      if (hr != null) hourlyOrders[hr]++;
+      const cat = o.item_category || "unclassified";
+      cargoMap.set(cat, (cargoMap.get(cat) || 0) + 1);
+    }
+
+    let readyDrivers = 0,
+      busyDrivers = 0;
+    const vehicleMap = new Map();
+    for (const d of drivers) {
+      if (d.ready) readyDrivers++;
+      if (d.busy) busyDrivers++;
+      const v = d.vehicle_type || "Xe máy";
+      vehicleMap.set(v, (vehicleMap.get(v) || 0) + 1);
+    }
+
+    let overdueTickets = 0;
+    const riskMap = new Map();
+    for (const t of tickets) {
+      if (t.overdue) overdueTickets++;
+      const hr = vnHourOf(t.created_at);
+      if (hr != null) hourlyTickets[hr]++;
+      const pri = t.priority || (t.overdue ? "high" : "normal");
+      riskMap.set(pri, (riskMap.get(pri) || 0) + 1);
+    }
+
+    const toSortedList = (m) =>
+      [...m.entries()]
+        .map(([key, count]) => ({ key, count }))
+        .sort((a, b) => b.count - a.count);
+
+    const terminal = delivered + cancelled;
+    const successPct = terminal > 0 ? (delivered * 100) / terminal : null;
+    const onTimePct =
+      orders.length > 0
+        ? (Math.max(0, orders.length - late) * 100) / orders.length
+        : null;
+    const fleetPct =
+      drivers.length > 0 ? (readyDrivers * 100) / drivers.length : null;
+    const slaPct =
+      tickets.length > 0
+        ? (Math.max(0, tickets.length - overdueTickets) * 100) / tickets.length
+        : 100;
+
+    return {
+      zoneName,
+      ordersCount: orders.length,
+      driversCount: drivers.length,
+      readyDrivers,
+      busyDrivers,
+      ticketsCount: tickets.length,
+      overdueTickets,
+      kpis: {
+        total_orders: orders.length,
+        live_open_human_tickets: tickets.length,
+        live_overdue_human_tickets: overdueTickets,
+        open_auto_tickets: 0,
+        terminal_orders: terminal,
+        delivered_count: delivered,
+        success_rate_pct: successPct,
+        delivered_late_count: late,
+        active_overdue_orders: 0,
+        delivered_with_deadline: orders.length,
+      },
+      onTimePct,
+      fleetPct,
+      slaPct,
+      statusCounts: {
+        waiting_pickup: waiting,
+        in_progress: inProgress,
+        delivered,
+        late,
+        cancelled_returned: cancelled,
+      },
+      hourly: Array.from({ length: 24 }, (_, hour) => ({
+        hour,
+        orders: hourlyOrders[hour],
+        human_tickets: hourlyTickets[hour],
+      })),
+      donuts: {
+        risk_categories: toSortedList(riskMap),
+        payments: toSortedList(statusMap),
+        vehicles: toSortedList(vehicleMap),
+      },
+      topCargo: toSortedList(cargoMap).slice(0, 5),
+      points: [...orders, ...drivers, ...tickets],
+    };
+  }
+
+  function renderKpis(kpis, extra = {}) {
     const total = kpis?.total_orders ?? 0;
     $("kpiTotalOrders").textContent = fmt(total);
     $("kpiTotalOrdersSub").textContent =
-      "Kỳ: " + (RANGE_LABELS[currentRange] || currentRange);
+      extra.scopeSub || "Kỳ: " + (RANGE_LABELS[currentRange] || currentRange);
+
+    if ($("kpiActiveDrivers")) {
+      $("kpiActiveDrivers").textContent =
+        extra.activeDrivers == null ? "—" : fmt(extra.activeDrivers);
+      $("kpiActiveDriversSub").textContent =
+        extra.driversSub || "GPS hợp lệ ≤ 3 phút";
+    }
 
     const openHuman = kpis?.live_open_human_tickets ?? kpis?.open_human_tickets ?? 0;
     const overdueHuman =
@@ -327,6 +468,27 @@
     const lateCount =
       (kpis?.delivered_late_count ?? 0) + (kpis?.active_overdue_orders ?? 0);
     const deadlineSample = kpis?.delivered_with_deadline ?? 0;
+
+    if ($("kpiOnTimeRate")) {
+      const onTimePct =
+        extra.onTimePct != null
+          ? extra.onTimePct
+          : total > 0
+            ? (Math.max(0, total - lateCount) * 100) / total
+            : null;
+      $("kpiOnTimeRate").textContent =
+        onTimePct == null
+          ? "—"
+          : onTimePct.toLocaleString("vi-VN", {
+              minimumFractionDigits: 1,
+              maximumFractionDigits: 1,
+            }) + "%";
+      $("kpiOnTimeSample").textContent =
+        total > 0
+          ? fmt(Math.max(0, total - lateCount)) + "/" + fmt(total) + " đúng hạn"
+          : "Chưa có đơn trong kỳ";
+    }
+
     $("kpiLateOrders").textContent = fmt(lateCount);
     $("kpiLateSample").textContent =
       deadlineSample > 0
@@ -335,10 +497,26 @@
         : "Chưa có đơn có hạn giao · Quá hạn SLA: " + fmt(overdueHuman);
   }
 
-  function renderOverview(ov) {
+  function renderOverview(ov, scoped = null) {
+    if (scoped) {
+      if ($("ovPanelTitle")) $("ovPanelTitle").textContent = "Đội xe & Nguồn lực tỉnh";
+      if ($("ovPanelMeta")) $("ovPanelMeta").textContent = scoped.zoneName;
+      $("ovApprovedDrivers").textContent = fmt(scoped.driversCount);
+      if ($("ovApprovedDriversLabel")) $("ovApprovedDriversLabel").textContent = "Tài xế phát GPS";
+      $("ovBusinessCustomers").textContent = fmt(scoped.readyDrivers);
+      if ($("ovBusinessCustomersLabel")) $("ovBusinessCustomersLabel").textContent = "Sẵn sàng nhận";
+      $("ovSupportStaff").textContent = fmt(scoped.busyDrivers);
+      if ($("ovSupportStaffLabel")) $("ovSupportStaffLabel").textContent = "Đang giữ đơn";
+      return;
+    }
+    if ($("ovPanelTitle")) $("ovPanelTitle").textContent = "Tổng quan nguồn lực";
+    if ($("ovPanelMeta")) $("ovPanelMeta").textContent = "Hiện hành";
     $("ovApprovedDrivers").textContent = fmt(ov?.approved_drivers ?? 0);
+    if ($("ovApprovedDriversLabel")) $("ovApprovedDriversLabel").textContent = "Tài xế đã duyệt";
     $("ovBusinessCustomers").textContent = fmt(ov?.business_customers ?? 0);
+    if ($("ovBusinessCustomersLabel")) $("ovBusinessCustomersLabel").textContent = "Doanh nghiệp";
     $("ovSupportStaff").textContent = fmt(ov?.support_staff ?? 0);
+    if ($("ovSupportStaffLabel")) $("ovSupportStaffLabel").textContent = "Nhân sự CSKH";
   }
 
   function renderHexStatuses(sc) {
@@ -365,7 +543,82 @@
     $("reviewPendingCases").textContent = fmt(rev?.pending_review_cases ?? 0);
   }
 
-  function renderTopRegions() {
+  function renderTopRegions(scoped = null) {
+    const list = $("topRegionsList");
+    const empty = $("topRegionsEmpty");
+    $("btnClearRegion").hidden = selectedZone < 0;
+
+    if (scoped && selectedZone >= 0 && selectedZone < outsideZone) {
+      if ($("topRegionsTitle")) {
+        $("topRegionsTitle").textContent = "Mật độ cụm · " + scoped.zoneName;
+      }
+      const cGeo = GEO.cities[selectedZone];
+      const cLng = cGeo ? cGeo.lon : 106.7;
+      const cLat = cGeo ? cGeo.lat : 10.8;
+      const subBuckets = new Map();
+      for (const p of scoped.points) {
+        if (!hasPoint(p)) continue;
+        const dLng = p.lng - cLng;
+        const dLat = p.lat - cLat;
+        const key =
+          dLng * dLng + dLat * dLat <= 0.014
+            ? "Vùng lõi trung tâm"
+            : dLat >= 0
+              ? dLng >= 0
+                ? "Cụm Đông Bắc"
+                : "Cụm Tây Bắc"
+              : dLng >= 0
+                ? "Cụm Đông Nam"
+                : "Cụm Tây Nam";
+        subBuckets.set(key, (subBuckets.get(key) || 0) + 1);
+      }
+      const subRows = [...subBuckets.entries()]
+        .map(([name, count]) => ({ name, count }))
+        .sort((a, b) => b.count - a.count);
+
+      if (!subRows.length) {
+        list.replaceChildren();
+        list.hidden = true;
+        empty.hidden = false;
+        return;
+      }
+      list.hidden = false;
+      empty.hidden = true;
+      const maxSub = Math.max(1, ...subRows.map((r) => r.count));
+      list.replaceChildren(
+        ...subRows.map((row, idx) => {
+          const li = document.createElement("li");
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "cc-rank-item" + (idx === 0 ? " is-rank-1" : idx === 1 ? " is-rank-2" : "");
+          btn.onclick = () => map.resetView();
+          const badge = document.createElement("span");
+          badge.className = "cc-rank-badge";
+          badge.textContent = "C" + (idx + 1);
+          const body = document.createElement("div");
+          body.className = "cc-rank-body";
+          const name = document.createElement("span");
+          name.className = "cc-rank-name";
+          name.textContent = row.name;
+          const track = document.createElement("div");
+          track.className = "cc-rank-track";
+          const fill = document.createElement("span");
+          fill.className = "cc-rank-fill";
+          fill.style.width = Math.max(8, Math.round((row.count / maxSub) * 100)) + "%";
+          track.append(fill);
+          body.append(name, track);
+          const val = document.createElement("span");
+          val.className = "cc-rank-count";
+          val.textContent = fmt(row.count);
+          btn.append(badge, body, val);
+          li.append(btn);
+          return li;
+        }),
+      );
+      return;
+    }
+
+    if ($("topRegionsTitle")) $("topRegionsTitle").textContent = "Top khu vực";
     const counts = new Map();
     for (const o of taggedOrders) {
       counts.set(o.zone, (counts.get(o.zone) || 0) + 1);
@@ -379,10 +632,6 @@
       }))
       .sort((a, b) => Number(a.isUnknown) - Number(b.isUnknown) || b.count - a.count)
       .slice(0, 10);
-
-    const list = $("topRegionsList");
-    const empty = $("topRegionsEmpty");
-    $("btnClearRegion").hidden = selectedZone < 0;
 
     if (!rows.length) {
       list.replaceChildren();
@@ -781,14 +1030,84 @@
     renderFeed();
   }
 
+  function applyAnalyticsScope() {
+    if (!snapshot) return;
+    const isScoped = selectedZone >= 0 && selectedZone < outsideZone;
+    if (isScoped) {
+      const b = computeScopedBundle(selectedZone);
+      const totalSnapOrders = Math.max(1, taggedOrders.length);
+      const share = ((b.ordersCount * 100) / totalSnapOrders).toFixed(1).replace(".", ",");
+      renderKpis(b.kpis, {
+        scopeSub: b.zoneName + " · " + share + "% bản chụp",
+        activeDrivers: b.driversCount,
+        driversSub: fmt(b.readyDrivers) + " rảnh · " + fmt(b.busyDrivers) + " bận",
+        onTimePct: b.onTimePct,
+      });
+      renderOverview(snapshot.overview, b);
+      renderHexStatuses(b.statusCounts);
+      charts.renderHourly(b.hourly);
+      charts.renderComboPeak(b.hourly);
+      charts.renderDonut(b.donuts, donutMode, { scoped: true });
+      charts.renderTopCargo(b.topCargo);
+      charts.renderRadarAndGauges({
+        successPct: b.kpis.success_rate_pct,
+        onTimePct: b.onTimePct,
+        rating: snapshot.reviews_summary?.avg_rating ?? null,
+        fleetPct: b.fleetPct,
+        slaPct: b.slaPct,
+        scopeLabel: b.zoneName,
+      });
+      renderTopRegions(b);
+      return;
+    }
+
+    const kpis = snapshot.kpis || {};
+    const ov = snapshot.overview || {};
+    const totalOrd = kpis.total_orders ?? 0;
+    const lateOrd = (kpis.delivered_late_count ?? 0) + (kpis.active_overdue_orders ?? 0);
+    const onTimeNat = totalOrd > 0 ? (Math.max(0, totalOrd - lateOrd) * 100) / totalOrd : null;
+    const appDrv = ov.approved_drivers ?? 0;
+    const onlDrv = ov.online_drivers ?? taggedDrivers.length;
+    const rdyDrv = ov.ready_drivers_3m ?? 0;
+    const fleetNat = appDrv > 0 ? (onlDrv * 100) / appDrv : null;
+    const openTkt = kpis.live_open_human_tickets ?? 0;
+    const overTkt = kpis.live_overdue_human_tickets ?? 0;
+    const slaNat = openTkt > 0 ? (Math.max(0, openTkt - overTkt) * 100) / openTkt : 100;
+
+    renderKpis(kpis, {
+      activeDrivers: taggedDrivers.length,
+      driversSub: "Sẵn sàng ≤3p: " + fmt(rdyDrv),
+      onTimePct: onTimeNat,
+    });
+    renderOverview(ov, null);
+    renderHexStatuses(snapshot.status_counts);
+    charts.renderHourly(snapshot.hourly);
+    charts.renderComboPeak(snapshot.hourly);
+    charts.renderDonut(snapshot.donuts, donutMode, { scoped: false });
+    charts.renderTopCargo(snapshot.top_cargo);
+    charts.renderRadarAndGauges({
+      successPct: kpis.success_rate_pct ?? null,
+      onTimePct: onTimeNat,
+      rating: snapshot.reviews_summary?.avg_rating ?? null,
+      fleetPct: fleetNat,
+      slaPct: slaNat,
+      scopeLabel: "Toàn quốc",
+    });
+    renderTopRegions(null);
+  }
+
   function renderRegionalViews() {
     const select = $("provinceSelect");
     if (select) {
       select.value = String(selectedZone);
       select.classList.toggle("is-active", selectedZone >= 0);
     }
+    $("ccApp")?.classList.toggle(
+      "is-province-focused",
+      selectedZone >= 0 && selectedZone < outsideZone,
+    );
     renderMapSelectionBadge();
-    renderTopRegions();
+    applyAnalyticsScope();
     renderFeed();
     renderAlerts();
   }
@@ -807,13 +1126,7 @@
     taggedDrivers = (snapshot.map_data?.drivers || []).map(tagPoint);
     taggedTickets = (snapshot.map_data?.tickets || []).map(tagPoint);
 
-    renderKpis(snapshot.kpis);
-    renderOverview(snapshot.overview);
-    renderHexStatuses(snapshot.status_counts);
     renderReviews(snapshot.reviews_summary);
-    charts.renderHourly(snapshot.hourly);
-    charts.renderDonut(snapshot.donuts, donutMode);
-    charts.renderTopCargo(snapshot.top_cargo);
     map.setData({
       orders: taggedOrders,
       drivers: taggedDrivers,
@@ -913,7 +1226,19 @@
       b.classList.toggle("is-active", active);
       b.setAttribute("aria-pressed", String(active));
     });
-    if (snapshot) charts.renderDonut(snapshot.donuts, donutMode);
+    if (snapshot) {
+      applyAnalyticsScope();
+    }
+  });
+
+  window.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") {
+      if (!$("detailDrawer").hidden) {
+        closeDrawer();
+      } else if (selectedZone >= 0) {
+        selectZone(-1);
+      }
+    }
   });
 
   $("btnDrawerClose").onclick = closeDrawer;
@@ -928,7 +1253,7 @@
   };
 
   window.addEventListener("resize", () => {
-    if (snapshot) charts.renderHourly(snapshot.hourly);
+    if (snapshot) applyAnalyticsScope();
   });
 
   // Receive live data from Flutter TwinFrame

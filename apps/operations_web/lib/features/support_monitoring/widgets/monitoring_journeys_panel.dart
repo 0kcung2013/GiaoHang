@@ -11,7 +11,7 @@ import 'journey_filters.dart';
 import 'journey_order_card.dart';
 import 'monitoring_hud_header.dart';
 
-/// Chế độ "Hành trình GPS" (lưu trữ 14 ngày): layout 2 cột Dark HUD
+/// Chế độ "Hành trình GPS" (lưu trữ 14 ngày): layout 2 cột Light Operations
 /// (danh sách đơn theo ngày 320px | bản đồ phát lại & mốc trạng thái).
 class MonitoringJourneysPanel extends StatelessWidget {
   const MonitoringJourneysPanel({

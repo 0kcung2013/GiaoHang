@@ -5,6 +5,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:giaohang_domain/giaohang_domain.dart'
+    show WeatherCondition, WeatherSupport;
 import 'package:giaohang_mobile/core/models/order_model.dart';
 import 'package:giaohang_mobile/core/models/order_route_distance.dart';
 import 'package:giaohang_mobile/core/utils/money_formatter.dart';
@@ -53,6 +55,14 @@ void main() {
           estimatedDeliveryAt: DateTime.utc(2026, 10, 17, 9, 10),
           deliveryFee: 140000,
           driverNetEarning: 126800,
+          weatherSupport: config.$3 == '390' || config.$3 == '320-large'
+              ? const WeatherSupport(
+                  condition: WeatherCondition.rain,
+                  amount: 5000,
+                  driverId: 'driver-1',
+                  state: 'offered',
+                )
+              : null,
           codCollectionAmount: 620000,
           driverAdvanceAmount: 620000,
           serviceType: 'standard',
@@ -104,8 +114,18 @@ void main() {
                 find.byKey(const ValueKey('driver-incoming-offer-earning')),
               )
               .data,
-          formatVnd(order.driverNetEarning),
+          formatVnd(
+            order.driverNetEarning + (order.weatherSupport?.amount ?? 0),
+          ),
         );
+        if (order.weatherSupport != null) {
+          expect(find.text('Hỗ trợ mưa từ sàn'), findsOneWidget);
+          expect(find.text('+5.000đ'), findsOneWidget);
+          expect(
+            order.copyWith(offeredDriverId: 'driver-2').weatherSupportAmount,
+            0,
+          );
+        }
         expect(find.text(DriverHomeStrings.incomingOfferCod), findsOneWidget);
         expect(
           find.text(formatVnd(order.codCollectionAmount)),

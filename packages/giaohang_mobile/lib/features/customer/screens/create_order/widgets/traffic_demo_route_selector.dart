@@ -21,8 +21,8 @@ class TrafficDemoRouteSelector extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scenarios = [
-      TrafficDemoScenario.hcmHistoricCongestion,
-      TrafficDemoScenario.hcmHistoricClearTraffic,
+      TrafficDemoScenario.warehouse1,
+      TrafficDemoScenario.warehouse2,
     ];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,

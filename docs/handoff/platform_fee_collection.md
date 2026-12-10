@@ -129,7 +129,7 @@ toán hoàn tất, snapshot tiền trên đơn và phiên thanh toán, loại tr
 làm tin và phí hoàn hàng. Đây là báo cáo nghiệp vụ trong hệ thống. Đối soát
 thực nhận từ VNPAY vẫn dùng dữ liệu của nhà cung cấp.
 
-Áp dụng migration `20261208065059_admin_platform_fee_report.sql` sau các
+Áp dụng migration `20261208111444_admin_platform_fee_report.sql` sau các
 migration ví và đơn hàng hiện có, rồi phát hành Operations Web. Migration thêm
 RPC chỉ đọc và chỉ mục trên các bảng hiện có. RPC yêu cầu vai trò `admin`
 trong `public.users`. Không cần dependency, biến môi trường hay secret mới.

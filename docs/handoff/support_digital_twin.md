@@ -37,11 +37,7 @@ Dashboard dùng RPC chỉ-đọc `public.support_dashboard_snapshot(p_range)` (`
 - Đơn chờ nhận đã đủ điều kiện thanh toán, chưa có tài xế và còn trong hạn
   tìm tài xế. Một người có
   thể giữ nhiều đơn nên số đơn có tài xế được đếm riêng với số tài xế bận.
-- Bấm vào vùng trên bản đồ toàn quốc hoặc chọn một trong 34 tỉnh, thành để xem
-  toàn bộ địa giới, kể cả các phần rời và đảo có trong dữ liệu. Đơn hàng
-  phân theo điểm lấy, tài xế theo GPS cuối. Dashboard kiểm tra điểm nằm trong
-  đa giác đã giản lược; điểm sát biên có thể được phân khác bản đồ gốc.
-  Điểm ngoài địa giới và bản ghi thiếu tọa độ có nhóm riêng.
+- Bấm vào vùng trên bản đồ toàn quốc hoặc chọn một trong 34 tỉnh, thành để chuyển sang **chế độ tách riêng địa giới tỉnh**: camera phóng mượt ~420 ms vào vùng đất liền chính, làm mờ rồi ẩn sạch 33 tỉnh/thành còn lại và đùn nổi khối địa giới 3D của tỉnh được chọn, kèm ô định vị **Toàn quốc** góc trái dưới và ô **Toàn địa giới / Đảo** góc phải dưới khi tỉnh có hải đảo xa bờ (ví dụ Côn Đảo của TP. Hồ Chí Minh). Đồng thời, **dải 6 KPI đầu trang và toàn bộ các biểu đồ xung quanh** (nguồn lực đội xe tỉnh, sóng kép 24h, cột & đường xu hướng khung giờ cao điểm, mật độ cụm nội tỉnh, 5 huy hiệu lục giác trạng thái, vòng Donut cơ cấu 3 chế độ, Radar chất lượng 5 trục & đồng hồ vòng cung SLA/Đội xe, Top 5 loại hàng, bảng đơn/hồ sơ và cảnh báo trực tiếp) tự động tính lại theo các bản ghi thuộc tỉnh trong bản chụp. Bấm **← Toàn quốc (Esc)**, ô mini-map, vùng trống ngoài địa giới hoặc phím `Esc` để quay về toàn quốc. Đơn hàng phân theo điểm lấy, tài xế theo GPS cuối. Dashboard kiểm tra điểm nằm trong đa giác đã giản lược; điểm sát biên có thể được phân khác bản đồ gốc. Điểm ngoài địa giới và bản ghi thiếu tọa độ có nhóm riêng.
 - Nút **Bản đồ 3D** mở toàn địa giới của tỉnh, thành đã chọn. Dữ liệu đường, nước
   và công trình được tải theo khung nhìn và mức zoom từ OpenFreeMap. Công trình
   hiện ở mức zoom chi tiết tùy dữ liệu OpenStreetMap. Các KPI tiếp tục lọc theo tỉnh.

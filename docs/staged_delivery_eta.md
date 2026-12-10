@@ -15,7 +15,10 @@ Với mỗi chặng:
 
 `T_chặng = OSRM.distance_meters / 1000 / 25 × 60 × K_LightGBM`
 
-`T_ban_đầu = T_tài_xế_đến_lấy + 5 phút nhận hàng + T_lấy_đến_giao + 5 phút bàn giao`
+`T_ban_đầu = T_tài_xế_đến_lấy + T_nhận_hàng + T_lấy_đến_giao + 5 phút bàn giao`
+
+Thời gian nhận hàng mặc định là 5 phút. Hai điểm lấy đã cấu hình có dự báo
+theo kho và giờ đến dự kiến từ mô hình hồi quy trong PostgreSQL.
 
 `Giờ_giao_ban_đầu = giờ nhận đơn trên server + T_ban_đầu`
 
@@ -25,7 +28,7 @@ thời điểm nhận đơn, không chuyển thành “giờ mở màn hình + t
 
 | Sự kiện | Hành vi ETA |
 | --- | --- |
-| Chờ sau khi nhận đơn | Giữ nguyên 5 phút nhận hàng, 5 phút bàn giao và thời gian hai chặng đã tính (`preparation_minutes = 0`). Chỉ số phút còn lại giảm theo thời gian thực. |
+| Chờ sau khi nhận đơn | Giữ nguyên thời gian nhận hàng, 5 phút bàn giao và thời gian hai chặng đã tính (`preparation_minutes = 0`). Chỉ số phút còn lại giảm theo thời gian thực. |
 | GPS xác nhận xuất phát (đơn mới) | Chỉ ghi `departed_at`, không trừ thêm 5 phút khỏi mốc dự kiến ban đầu (vì không còn cộng 5 phút chuẩn bị). Snapshot cũ trước ngày 06/12/2026 có `preparation_minutes = 5` vẫn giữ tương thích trừ 5 phút một lần nếu xuất phát trong 5 phút đầu. |
 | Đến lấy, nhận hàng, đến giao, chờ lấy/giao | Không bỏ thành phần đã hoàn thành, không tính lại tuyến/model, không tự thêm thời gian. |
 | Mở lại app, chuyển màn hình | Đọc lại dự báo đã lưu; không bắt đầu một phép tính mới. |
@@ -128,3 +131,37 @@ Lượt điều chỉnh bỏ thời gian chuẩn bị xuất phát (06/12/2026):
   `delivery_eta.mjs`, deploy lại 2 Edge Functions (hàm SQL
   `apply_fixed_eta_departure` tự đọc `preparation_minutes` từ snapshot nên tự
   tương thích cả 0 và 5 phút).
+
+### Dự đoán thời gian lấy hàng theo kho
+
+`private.warehouse_pickup_samples` lưu hai mốc giờ server từ “Đã đến nơi
+lấy hàng” đến “Đã lấy hàng”. Trigger trên `orders` ghi một mẫu hợp lệ mỗi
+lần phân công, dùng `order_id` và `delivery_eta.assigned_at` để chống trùng.
+Hai mã kho được đối chiếu với tọa độ điểm lấy mẫu bằng
+`private.warehouse_pickup_key`. Nếu đổi tọa độ demo, cập nhật cả hàm nhận
+diện kho trong migration mới và `traffic_demo_scenario.dart`.
+
+Migration tạo 24 cặp mốc mô phỏng cho mỗi kho, có nhãn `synthetic`. RPC
+`predict_warehouse_pickup_minutes` khớp hồi quy tuyến tính theo kho với
+biến cao điểm 07–09h và 17–19h theo giờ Việt Nam. Khi một kho có từ 5 mẫu
+`observed`, RPC dùng tối đa 200 mẫu thật gần nhất ở kho đó. Nếu một
+nhóm giờ có ít hơn 2 mẫu, dùng trung bình của tập đang xét. Thời gian dự
+báo được làm tròn đến phút và giới hạn từ 1 đến 60 phút. Các lượt thiếu mốc
+hoặc chờ hơn 60 phút không được dùng để huấn luyện.
+
+Hai Edge Functions lấy giờ dự kiến đến kho từ thời gian nhận đơn và
+chặng đi lấy, gọi RPC bằng quyền server rồi lưu số phút cùng nguồn và số
+mẫu vào `orders.delivery_eta`. Mặc định 5 phút khi RPC lỗi hoặc điểm lấy
+nằm ngoài hai kho. Màn Theo dõi hiển thị số phút đã lưu trong ETA của lần
+phân công. Bản xem trước báo giá vẫn là demo với 5 phút giả định đến kho
+và thời gian nhận hàng mô phỏng.
+
+Áp dụng migration `20261209040354_warehouse_pickup_duration_training.sql`
+trước khi deploy `accept-driver-order` và `refresh-order-eta`. Dùng cấu hình
+Supabase và OSRM hiện có. Kiểm tra bằng `delivery_eta_demo_test.mjs`,
+`supabase/tests/warehouse_pickup_duration_training.sql` và
+`supabase/tests/staged_delivery_eta.sql`. Trên app, tạo một đơn mới ở mỗi
+kho, cho tài xế nhận đơn và mở “Chi tiết thời gian” trên màn Theo dõi.
+Để quay lại bản trước, triển khai lại hai Edge Functions của bản trước.
+Dữ liệu đã thu có thể tiếp tục lưu trong bảng. Nếu cần dừng thu mẫu, gỡ
+trigger qua migration hoàn tác.

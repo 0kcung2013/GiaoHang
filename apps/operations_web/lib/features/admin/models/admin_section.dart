@@ -1,11 +1,18 @@
 import 'package:flutter/material.dart';
 
 import '../../discounts/delivery_coupon_strings.dart';
+import '../../goods_recovery/goods_recovery_strings.dart';
 import '../../system_announcements/system_announcement_strings.dart';
 
 enum AdminSection {
   overview('overview', 'Tổng quan', Icons.space_dashboard_rounded, 'Điều hành'),
   drivers('drivers', 'Phê duyệt tài xế', Icons.badge_rounded, 'Cần Admin'),
+  goodsRecovery(
+    'goods-recovery',
+    GoodsRecoveryStrings.title,
+    Icons.fact_check_outlined,
+    'Cần Admin',
+  ),
   accounts('accounts', 'Người dùng', Icons.people_alt_rounded, 'Quản trị'),
   backups('backups', 'Sao lưu & khôi phục', Icons.backup_outlined, 'Quản trị'),
   configuration(
@@ -57,6 +64,7 @@ enum AdminSection {
   static const primary = [
     overview,
     drivers,
+    goodsRecovery,
     accounts,
     configuration,
     announcements,

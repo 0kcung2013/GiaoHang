@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:giaohang_design/giaohang_design.dart';
 import 'package:giaohang_domain/giaohang_domain.dart';
 
-import '../../support_reviews/twin/review_hud_theme.dart';
+import '../../support/widgets/support_work_theme.dart';
 
 class SupportReturnProgress extends StatelessWidget {
   const SupportReturnProgress({
@@ -16,7 +16,6 @@ class SupportReturnProgress extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
     final item = mission;
     final label = switch (item?.status) {
       OrderReturnStatus.approved => 'Đã gửi lệnh cho tài xế',
@@ -25,22 +24,37 @@ class SupportReturnProgress extends StatelessWidget {
       OrderReturnStatus.cancelled => 'Đã hủy hoàn để giao lại cho khách',
       null => 'Đang đồng bộ nhiệm vụ hoàn đơn',
     };
+    final (Color accent, Color background, Color borderColor) =
+        switch (item?.status) {
+          OrderReturnStatus.returned => (
+            SupportWorkColors.success,
+            SupportWorkColors.successSoft,
+            SupportWorkColors.successBorder,
+          ),
+          OrderReturnStatus.cancelled => (
+            SupportWorkColors.error,
+            SupportWorkColors.errorSoft,
+            SupportWorkColors.errorBorder,
+          ),
+          OrderReturnStatus.approved ||
+          OrderReturnStatus.returning ||
+          null => (
+            SupportWorkColors.cyan,
+            SupportWorkColors.cyanSoft,
+            SupportWorkColors.cyanBorder,
+          ),
+        };
     return Container(
       padding: const EdgeInsets.all(AppSpacing.md),
       decoration: BoxDecoration(
-        color: isDark
-            ? ReviewHudColors.cyan.withValues(alpha: 0.12)
-            : AppColors.accentLight,
-        borderRadius: AppRadius.md,
-        border: isDark ? Border.all(color: ReviewHudColors.border) : null,
+        color: background,
+        borderRadius: SupportWorkRadius.modalBorder,
+        border: Border.all(color: borderColor),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(
-            Icons.route_rounded,
-            color: isDark ? ReviewHudColors.cyan : AppColors.accent,
-          ),
+          Icon(Icons.route_rounded, color: accent, size: 20),
           const SizedBox(width: AppSpacing.sm),
           Expanded(
             child: Column(
@@ -48,8 +62,9 @@ class SupportReturnProgress extends StatelessWidget {
               children: [
                 Text(
                   label,
-                  style: AppTextStyles.labelMedium.copyWith(
-                    color: isDark ? ReviewHudColors.text : AppColors.textPrimary,
+                  style: SupportWorkText.sans(
+                    fontSize: 13.5,
+                    color: SupportWorkColors.text,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
@@ -58,10 +73,9 @@ class SupportReturnProgress extends StatelessWidget {
                   item?.destinationAddress ??
                       fallbackInstruction ??
                       'Vui lòng chờ dữ liệu realtime.',
-                  style: AppTextStyles.bodySmall.copyWith(
-                    color: isDark
-                        ? ReviewHudColors.textSecondary
-                        : AppColors.textSecondary,
+                  style: SupportWorkText.sans(
+                    fontSize: 12.5,
+                    color: SupportWorkColors.textSecondary,
                   ),
                 ),
               ],

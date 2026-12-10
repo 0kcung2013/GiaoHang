@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:giaohang_design/giaohang_design.dart';
 
 import '../../../core/widgets/stored_media_image.dart';
-import '../../support_reviews/twin/review_hud_theme.dart';
+import '../../support/widgets/support_work_theme.dart';
 import '../models/risk_report.dart';
 import '../../account_controls/widgets/account_context_link.dart';
 
@@ -13,15 +13,15 @@ class RiskReporterProfileCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final isDark = isSupportWorkSurface(context);
     final name = _displayName(report);
     return Container(
       padding: const EdgeInsets.all(AppSpacing.lg),
       decoration: BoxDecoration(
-        color: isDark ? ReviewHudColors.surfaceSubtle : AppColors.bgCard,
+        color: isDark ? SupportWorkColors.bgPage : AppColors.bgCard,
         borderRadius: AppRadius.lg,
         border: Border.all(
-          color: isDark ? ReviewHudColors.border : AppColors.border,
+          color: isDark ? SupportWorkColors.border : AppColors.border,
         ),
         boxShadow: isDark ? null : AppShadow.subtle,
       ),
@@ -31,7 +31,7 @@ class RiskReporterProfileCard extends StatelessWidget {
           Text(
             'Người gửi báo cáo',
             style: AppTextStyles.labelSmall.copyWith(
-              color: isDark ? ReviewHudColors.cyan : AppColors.textMuted,
+              color: isDark ? SupportWorkColors.textMuted : AppColors.textMuted,
             ),
           ),
           const SizedBox(height: AppSpacing.md),
@@ -53,7 +53,7 @@ class RiskReporterProfileCard extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                       style: AppTextStyles.headingSmall.copyWith(
                         color: isDark
-                            ? ReviewHudColors.text
+                            ? SupportWorkColors.text
                             : AppColors.textPrimary,
                       ),
                     ),
@@ -62,7 +62,7 @@ class RiskReporterProfileCard extends StatelessWidget {
                       _roleLabel(report.reporterRole),
                       style: AppTextStyles.bodySmall.copyWith(
                         color: isDark
-                            ? ReviewHudColors.textSecondary
+                            ? SupportWorkColors.textSecondary
                             : AppColors.textSecondary,
                       ),
                     ),
@@ -107,7 +107,7 @@ class _ReporterAvatar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final isDark = isSupportWorkSurface(context);
     final fallback = _AvatarFallback(name: name);
     return Semantics(
       image: true,
@@ -118,11 +118,11 @@ class _ReporterAvatar extends StatelessWidget {
         clipBehavior: Clip.antiAlias,
         decoration: BoxDecoration(
           color: isDark
-              ? ReviewHudColors.cyan.withValues(alpha: 0.16)
+              ? SupportWorkColors.panelElevated
               : AppColors.accentLight,
           shape: BoxShape.circle,
           border: isDark
-              ? Border.all(color: ReviewHudColors.borderStrong)
+              ? Border.all(color: SupportWorkColors.borderStrong)
               : null,
         ),
         child: _hasValue(imageUrl)
@@ -145,12 +145,12 @@ class _AvatarFallback extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final isDark = isSupportWorkSurface(context);
     return Center(
       child: Text(
         _initials(name),
         style: AppTextStyles.labelLarge.copyWith(
-          color: isDark ? ReviewHudColors.cyan : AppColors.accent,
+          color: isDark ? SupportWorkColors.text : AppColors.accent,
         ),
       ),
     );
@@ -170,7 +170,7 @@ class _ProfileLine extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final isDark = isSupportWorkSurface(context);
     return Semantics(
       label: '$semanticLabel: $value',
       child: Row(
@@ -178,14 +178,16 @@ class _ProfileLine extends StatelessWidget {
           Icon(
             icon,
             size: 18,
-            color: isDark ? ReviewHudColors.cyan : AppColors.textSecondary,
+            color: isDark
+                ? SupportWorkColors.textSecondary
+                : AppColors.textSecondary,
           ),
           const SizedBox(width: AppSpacing.sm),
           Expanded(
             child: SelectableText(
               value,
               style: AppTextStyles.bodySmall.copyWith(
-                color: isDark ? ReviewHudColors.text : AppColors.textPrimary,
+                color: isDark ? SupportWorkColors.text : AppColors.textPrimary,
               ),
             ),
           ),

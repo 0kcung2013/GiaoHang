@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:giaohang_design/giaohang_design.dart';
 
-import '../../support_reviews/twin/review_hud_theme.dart';
+import '../../support/widgets/support_work_theme.dart';
 import '../constants/risk_report_strings.dart';
 import '../models/risk_report.dart';
 import '../utils/risk_report_ui.dart';
@@ -36,7 +36,7 @@ class RiskReportActionBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final isDark = isSupportWorkSurface(context);
     final primaryTransition = assignedToMe && transitions.isNotEmpty
         ? transitions.first
         : null;
@@ -44,18 +44,24 @@ class RiskReportActionBar extends StatelessWidget {
         ? transitions.skip(1).toList()
         : const <RiskStatus>[];
     ButtonStyle actionStyle({Color? darkAccent}) => FilledButton.styleFrom(
-      minimumSize: const Size(0, 48),
+      minimumSize: const Size(0, 42),
       backgroundColor: secondary
-          ? (isDark ? ReviewHudColors.surfaceSubtle : AppColors.bgCard)
-          : (isDark ? darkAccent ?? ReviewHudColors.cyan : AppColors.accent),
+          ? (isDark ? SupportWorkColors.panelElevated : AppColors.bgCard)
+          : (isDark ? darkAccent ?? SupportWorkColors.cyan : AppColors.accent),
       foregroundColor: secondary
-          ? (isDark ? ReviewHudColors.textSecondary : AppColors.textPrimary)
-          : (isDark ? const Color(0xFF03101E) : AppColors.textOnDark),
+          ? (isDark ? SupportWorkColors.text : AppColors.textPrimary)
+          : (isDark ? SupportWorkColors.textOnCyan : AppColors.textOnDark),
       side: secondary
           ? BorderSide(
-              color: isDark ? ReviewHudColors.border : AppColors.border,
+              color: isDark ? SupportWorkColors.borderStrong : AppColors.border,
             )
           : null,
+      shape: RoundedRectangleBorder(
+        borderRadius: isDark ? SupportWorkRadius.controlBorder : AppRadius.md,
+      ),
+      textStyle: isDark
+          ? SupportWorkText.sans(fontSize: 13.5, fontWeight: FontWeight.w600)
+          : AppTextStyles.labelMedium,
     );
 
     return Container(
@@ -64,10 +70,10 @@ class RiskReportActionBar extends StatelessWidget {
         vertical: AppSpacing.md,
       ),
       decoration: BoxDecoration(
-        color: isDark ? ReviewHudColors.surfaceStrong : AppColors.bgCard,
+        color: isDark ? SupportWorkColors.panel : AppColors.bgCard,
         border: Border(
           top: BorderSide(
-            color: isDark ? ReviewHudColors.border : AppColors.border,
+            color: isDark ? SupportWorkColors.border : AppColors.border,
           ),
         ),
         boxShadow: isDark ? null : AppShadow.subtle,
@@ -123,12 +129,14 @@ class RiskReportActionBar extends StatelessWidget {
                     ),
                     decoration: BoxDecoration(
                       color: isDark
-                          ? ReviewHudColors.amber.withValues(alpha: 0.16)
+                          ? SupportWorkColors.warningSoft
                           : AppColors.accentLight,
-                      borderRadius: AppRadius.md,
+                      borderRadius: isDark
+                          ? SupportWorkRadius.controlBorder
+                          : AppRadius.md,
                       border: Border.all(
                         color: isDark
-                            ? ReviewHudColors.amber.withValues(alpha: 0.65)
+                            ? SupportWorkColors.warningBorder
                             : AppColors.accent,
                       ),
                     ),
@@ -138,20 +146,24 @@ class RiskReportActionBar extends StatelessWidget {
                       children: [
                         Icon(
                           Icons.lock_clock_outlined,
-                          size: 20,
+                          size: 18,
                           color: isDark
-                              ? ReviewHudColors.amber
+                              ? SupportWorkColors.warning
                               : AppColors.accent,
                         ),
                         const SizedBox(width: AppSpacing.sm),
                         Flexible(
                           child: Text(
                             RiskReportStrings.returnStatusLocked,
-                            style: AppTextStyles.labelMedium.copyWith(
-                              color: isDark
-                                  ? ReviewHudColors.text
-                                  : AppColors.textPrimary,
-                            ),
+                            style: isDark
+                                ? SupportWorkText.sans(
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w600,
+                                    color: SupportWorkColors.text,
+                                  )
+                                : AppTextStyles.labelMedium.copyWith(
+                                    color: AppColors.textPrimary,
+                                  ),
                           ),
                         ),
                       ],
@@ -167,7 +179,7 @@ class RiskReportActionBar extends StatelessWidget {
                         : () => onTransition(primaryTransition),
                     style: actionStyle(
                       darkAccent: primaryTransition == RiskStatus.resolved
-                          ? ReviewHudColors.emerald
+                          ? SupportWorkColors.success
                           : null,
                     ),
                     icon: Icon(RiskReportUi.statusIcon(primaryTransition)),
@@ -229,35 +241,35 @@ class _FooterStatusHint extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final isDark = isSupportWorkSurface(context);
     final (icon, text, color) = statusLocked
         ? (
             Icons.schedule_rounded,
             'Đang chờ hoàn tất bàn giao / hoàn hàng trước khi đóng sự cố',
-            isDark ? ReviewHudColors.amber : AppColors.warning,
+            isDark ? SupportWorkColors.warning : AppColors.warning,
           )
         : status.isClosed
         ? (
             Icons.verified_outlined,
             'Hồ sơ sự cố đã được kết thúc',
-            isDark ? ReviewHudColors.emerald : AppColors.success,
+            isDark ? SupportWorkColors.success : AppColors.success,
           )
         : unassigned
         ? (
             Icons.info_outline_rounded,
             'Hồ sơ chưa tiếp nhận · Nhận xử lý hoặc chọn quyết định trực tiếp',
-            isDark ? ReviewHudColors.textSecondary : AppColors.textSecondary,
+            isDark ? SupportWorkColors.textSecondary : AppColors.textSecondary,
           )
         : assignedToMe
         ? (
             Icons.task_alt_rounded,
             'Bạn đang phụ trách · Đóng hồ sơ sau khi xử lý xong',
-            isDark ? ReviewHudColors.textSecondary : AppColors.textSecondary,
+            isDark ? SupportWorkColors.textSecondary : AppColors.textSecondary,
           )
         : (
             Icons.lock_person_outlined,
             RiskReportStrings.assignedToOther,
-            isDark ? ReviewHudColors.textMuted : AppColors.textMuted,
+            isDark ? SupportWorkColors.textMuted : AppColors.textMuted,
           );
     return Row(
       children: [
@@ -291,22 +303,22 @@ class _MoreStatusMenu extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final isDark = isSupportWorkSurface(context);
     return PopupMenuButton<RiskStatus>(
       enabled: enabled,
       tooltip: 'Các trạng thái khác',
-      color: isDark ? ReviewHudColors.surfaceStrong : null,
+      color: isDark ? SupportWorkColors.panel : null,
       onSelected: onSelected,
       itemBuilder: (context) => transitions
           .map(
             (status) => PopupMenuItem(
               value: status,
-              height: 48,
+              height: 44,
               child: Row(
                 children: [
                   Icon(
                     RiskReportUi.statusIcon(status),
-                    size: 19,
+                    size: 18,
                     color: RiskReportUi.statusColor(status),
                   ),
                   const SizedBox(width: AppSpacing.md),
@@ -316,7 +328,7 @@ class _MoreStatusMenu extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: AppTextStyles.labelMedium.copyWith(
-                        color: isDark ? ReviewHudColors.text : null,
+                        color: isDark ? SupportWorkColors.text : null,
                       ),
                     ),
                   ),
@@ -329,13 +341,15 @@ class _MoreStatusMenu extends StatelessWidget {
         opacity: enabled ? 1 : 0.45,
         duration: AppDuration.fast,
         child: Container(
-          constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+          constraints: const BoxConstraints(minWidth: 42, minHeight: 42),
           padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
           decoration: BoxDecoration(
-            color: isDark ? ReviewHudColors.surface : AppColors.bgCard,
-            borderRadius: AppRadius.md,
+            color: isDark ? SupportWorkColors.panelElevated : AppColors.bgCard,
+            borderRadius: isDark
+                ? SupportWorkRadius.controlBorder
+                : AppRadius.md,
             border: Border.all(
-              color: isDark ? ReviewHudColors.border : AppColors.border,
+              color: isDark ? SupportWorkColors.borderStrong : AppColors.border,
             ),
           ),
           child: Row(
@@ -344,20 +358,24 @@ class _MoreStatusMenu extends StatelessWidget {
             children: [
               Icon(
                 Icons.more_horiz_rounded,
-                size: 20,
+                size: 19,
                 color: isDark
-                    ? ReviewHudColors.textSecondary
+                    ? SupportWorkColors.textSecondary
                     : AppColors.textSecondary,
               ),
               if (!compact) ...[
                 const SizedBox(width: AppSpacing.sm),
                 Text(
                   'Trạng thái khác',
-                  style: AppTextStyles.labelMedium.copyWith(
-                    color: isDark
-                        ? ReviewHudColors.text
-                        : AppColors.textPrimary,
-                  ),
+                  style: isDark
+                      ? SupportWorkText.sans(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                          color: SupportWorkColors.text,
+                        )
+                      : AppTextStyles.labelMedium.copyWith(
+                          color: AppColors.textPrimary,
+                        ),
                 ),
               ],
             ],
@@ -398,13 +416,13 @@ class _ResolutionDialogState extends State<_ResolutionDialog> {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final isDark = isSupportWorkSurface(context);
     return Dialog(
-      backgroundColor: isDark ? ReviewHudColors.bgBase : null,
+      backgroundColor: isDark ? SupportWorkColors.panel : null,
       shape: isDark
-          ? RoundedRectangleBorder(
-              borderRadius: AppRadius.xl,
-              side: const BorderSide(color: ReviewHudColors.borderStrong),
+          ? const RoundedRectangleBorder(
+              borderRadius: SupportWorkRadius.modalBorder,
+              side: BorderSide(color: SupportWorkColors.borderStrong),
             )
           : null,
       child: ConstrainedBox(
@@ -417,9 +435,13 @@ class _ResolutionDialogState extends State<_ResolutionDialog> {
             children: [
               Text(
                 'Kết luận xử lý',
-                style: AppTextStyles.headingMedium.copyWith(
-                  color: isDark ? ReviewHudColors.text : null,
-                ),
+                style: isDark
+                    ? SupportWorkText.sans(
+                        fontSize: 17,
+                        fontWeight: FontWeight.w700,
+                        color: SupportWorkColors.text,
+                      )
+                    : AppTextStyles.headingMedium,
               ),
               const SizedBox(height: AppSpacing.md),
               TextField(
@@ -428,8 +450,9 @@ class _ResolutionDialogState extends State<_ResolutionDialog> {
                 minLines: 3,
                 maxLines: 6,
                 style: isDark
-                    ? AppTextStyles.bodyMedium.copyWith(
-                        color: ReviewHudColors.text,
+                    ? SupportWorkText.sans(
+                        fontSize: 14,
+                        color: SupportWorkColors.text,
                       )
                     : null,
                 decoration: InputDecoration(
@@ -439,9 +462,13 @@ class _ResolutionDialogState extends State<_ResolutionDialog> {
                   errorText: _error,
                   filled: true,
                   fillColor: isDark
-                      ? ReviewHudColors.surfaceSubtle
+                      ? SupportWorkColors.bgPage
                       : AppColors.bgLight,
-                  border: const OutlineInputBorder(borderRadius: AppRadius.md),
+                  border: OutlineInputBorder(
+                    borderRadius: isDark
+                        ? SupportWorkRadius.controlBorder
+                        : AppRadius.md,
+                  ),
                 ),
               ),
               const SizedBox(height: AppSpacing.lg),

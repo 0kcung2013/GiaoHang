@@ -44,9 +44,9 @@ class DriverRecipientWaitRegion extends StatefulWidget {
 class _DriverRecipientWaitRegionState extends State<DriverRecipientWaitRegion>
     with WidgetsBindingObserver {
   StreamSubscription<List<ParticipantRiskReportSummary>>? _reportsSubscription;
-  StreamSubscription<RiskIntervention?>? _interventionSubscription;
+  StreamSubscription<List<RiskIntervention>>? _interventionSubscription;
   List<ParticipantRiskReportSummary> _reports = [];
-  RiskIntervention? _intervention;
+  List<RiskIntervention> _interventions = [];
   String? _reportId;
   String? _error;
   bool _expanded = false;
@@ -61,7 +61,10 @@ class _DriverRecipientWaitRegionState extends State<DriverRecipientWaitRegion>
     driverUserId: widget.order.driverId,
     orderStatus: widget.order.status,
     reports: _reports,
-    intervention: _intervention,
+    intervention: selectCurrentRiskInterventionForDriver(
+      _interventions,
+      assignmentAcceptedAt: widget.order.driverMonitoring?.acceptedAt,
+    ),
   );
 
   @override
@@ -77,8 +80,8 @@ class _DriverRecipientWaitRegionState extends State<DriverRecipientWaitRegion>
     );
     _interventionSubscription = widget.interventions
         .watchForOrder(widget.order.id)
-        .listen((intervention) {
-          setState(() => _intervention = intervention);
+        .listen((interventions) {
+          setState(() => _interventions = interventions);
           _updateWait();
         }, onError: (_) => _onDisconnected());
   }
@@ -115,7 +118,7 @@ class _DriverRecipientWaitRegionState extends State<DriverRecipientWaitRegion>
       if (!mounted || _reportId != id) return;
       setState(() {
         _reports = results[0] as List<ParticipantRiskReportSummary>;
-        _intervention = results[1] as RiskIntervention?;
+        _interventions = results[1] as List<RiskIntervention>;
         _returnRequested = _wait?.returnRequested ?? false;
         _error = null;
       });

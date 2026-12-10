@@ -1,23 +1,16 @@
 import 'package:flutter/material.dart';
 import '../../widgets/driver_ui_tokens.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 
 import 'package:giaohang_design/giaohang_design.dart';
 import 'package:giaohang_domain/giaohang_domain.dart';
-import '../../../../../core/location/driver_location_producer_policy.dart';
 import '../../../../../core/providers/customer_providers.dart';
-import '../../../../../core/providers/driver_wallet_providers.dart';
-import '../../../../../core/providers/location_providers.dart';
-import '../../../../../core/services/driver_service.dart';
 import '../driver_home_strings.dart';
-import 'driver_online_pin_verification_sheet.dart';
-import 'driver_wallet_balance_dialog.dart';
+import '../utils/driver_availability_actions.dart';
 import 'driver_offline_confirmation_sheet.dart';
 
-bool shouldShowOnlineWalletNotice(String? offeredOrderId) {
-  return offeredOrderId == null || offeredOrderId.trim().isEmpty;
-}
+export '../utils/driver_availability_actions.dart'
+    show shouldShowOnlineWalletNotice;
 
 /// Trạng thái online là ý định nhận đơn; trạng thái busy được suy ra từ đơn active.
 class AvailabilityToggleCard extends ConsumerStatefulWidget {
@@ -50,48 +43,16 @@ class _AvailabilityToggleCardState
     setState(() => _isToggling = true);
 
     try {
-      String? offeredOrderId;
       if (value) {
-        final driverService = ref.read(driverServiceProvider);
-        final pinStatus = await driverService.getOnlinePinStatus();
-        if (pinStatus.isLocked) {
-          throw const DriverOnlinePinException(
-            'Mã PIN tạm khóa do nhập sai nhiều lần. Vui lòng thử lại sau.',
-          );
-        }
-        if (!mounted) return;
-
-        var isPinConfigured = pinStatus.isConfigured;
-        var verificationOpen = true;
-        final pin = await showDriverOnlinePinVerificationSheet(
-          context,
-          isSetup: !pinStatus.isConfigured,
-          onVerify: (pin) async {
-            final position = await ref
-                .read(locationServiceProvider)
-                .getOnlinePosition();
-            if (!mounted || !verificationOpen) return;
-            if (!isPinConfigured) {
-              await driverService.configureOnlinePin(pin);
-              isPinConfigured = true;
-            }
-            if (!mounted || !verificationOpen) return;
-
-            final locationMode = ref.read(driverLocationModeProvider);
-            offeredOrderId = await driverService.setOnlineWithLocation(
-              driverProfileId: widget.driver.id,
-              lat: position.latitude,
-              lng: position.longitude,
-              heading: position.heading,
-              speed: position.speed,
-              pin: pin,
-              coordinateSpace: locationMode.rawGpsCoordinateSpace,
-            );
+        await activateDriverOnline(
+          context: context,
+          ref: ref,
+          driver: widget.driver,
+          isMounted: () => mounted,
+          onOnlineCommitted: () {
+            if (mounted) setState(() => _isToggling = false);
           },
-        ).whenComplete(() => verificationOpen = false);
-        if (pin == null) return;
-        ref.invalidate(currentPositionProvider);
-        ref.invalidate(availableOrdersProvider(widget.driver.userId));
+        );
       } else {
         final confirmed = await showDriverOfflineConfirmationSheet(
           context,
@@ -102,55 +63,14 @@ class _AvailabilityToggleCardState
         if (!widget.enabled) return;
         await ref.read(driverServiceProvider).updateAvailability(false);
         ref.invalidate(availableOrdersProvider(widget.driver.userId));
-      }
-
-      ref.invalidate(driverByUserIdProvider(widget.driver.userId));
-      if (mounted) setState(() => _isToggling = false);
-
-      if (value && shouldShowOnlineWalletNotice(offeredOrderId)) {
-        await _showOnlineWalletNotice();
+        ref.invalidate(driverByUserIdProvider(widget.driver.userId));
+        if (mounted) setState(() => _isToggling = false);
       }
     } catch (error) {
       if (!mounted) return;
-      final message = error.toString().replaceFirst('Exception: ', '').trim();
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            message.isEmpty
-                ? 'Không thể cập nhật trạng thái. Vui lòng thử lại.'
-                : message,
-          ),
-          backgroundColor: DriverColors.error,
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
+      showDriverAvailabilityError(context, error);
     } finally {
       if (mounted && _isToggling) setState(() => _isToggling = false);
-    }
-  }
-
-  Future<void> _showOnlineWalletNotice() async {
-    try {
-      final wallet = await ref.read(driverWalletServiceProvider).getSummary();
-      ref.invalidate(driverWalletSummaryProvider);
-      if (!mounted) return;
-
-      final action = await showDriverWalletBalanceDialog(
-        context,
-        availableBalance: wallet.availableBalance,
-      );
-      if (mounted && action == DriverWalletBalanceAction.topUp) {
-        context.go('/driver-home?tab=earnings');
-      }
-    } catch (_) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(DriverHomeStrings.walletUnavailable),
-          backgroundColor: DriverColors.primary,
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
     }
   }
 

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:giaohang_design/giaohang_design.dart';
 
+import '../../support/widgets/support_work_theme.dart';
 import '../models/risk_report.dart';
 import '../utils/risk_report_ui.dart';
 import '../widgets/risk_scope_selector.dart';
@@ -47,6 +48,7 @@ class _CreateRiskReportDialogState extends State<CreateRiskReportDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = isSupportWorkSurface(context);
     final screen = MediaQuery.sizeOf(context);
     return Dialog(
       insetPadding: const EdgeInsets.all(AppSpacing.lg),
@@ -57,8 +59,15 @@ class _CreateRiskReportDialogState extends State<CreateRiskReportDialog> {
           maxHeight: screen.height - AppSpacing.xl3,
         ),
         child: Material(
-          color: AppColors.bgCard,
-          borderRadius: AppRadius.xl,
+          color: isDark ? SupportWorkColors.panel : AppColors.bgCard,
+          shape: RoundedRectangleBorder(
+            borderRadius: isDark
+                ? SupportWorkRadius.modalBorder
+                : AppRadius.xl,
+            side: isDark
+                ? const BorderSide(color: SupportWorkColors.borderStrong)
+                : BorderSide.none,
+          ),
           clipBehavior: Clip.antiAlias,
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -96,7 +105,11 @@ class _CreateRiskReportDialogState extends State<CreateRiskReportDialog> {
                               ? _trackingCode
                               : _component,
                           textCapitalization: TextCapitalization.characters,
+                          style: AppTextStyles.bodyMedium.copyWith(
+                            color: isDark ? SupportWorkColors.text : null,
+                          ),
                           decoration: _decoration(
+                            isDark: isDark,
                             hint: _scope == RiskScope.order
                                 ? 'Ví dụ: GH-00001'
                                 : 'Ví dụ: Đăng nhập, Theo dõi, OSRM',
@@ -126,7 +139,11 @@ class _CreateRiskReportDialogState extends State<CreateRiskReportDialog> {
                           key: const Key('risk-title-field'),
                           controller: _title,
                           maxLength: 160,
+                          style: AppTextStyles.bodyMedium.copyWith(
+                            color: isDark ? SupportWorkColors.text : null,
+                          ),
                           decoration: _decoration(
+                            isDark: isDark,
                             hint: 'Mô tả ngắn vấn đề cần chú ý',
                             icon: Icons.title_rounded,
                           ),
@@ -143,7 +160,11 @@ class _CreateRiskReportDialogState extends State<CreateRiskReportDialog> {
                           maxLength: 4000,
                           minLines: 4,
                           maxLines: 7,
+                          style: AppTextStyles.bodyMedium.copyWith(
+                            color: isDark ? SupportWorkColors.text : null,
+                          ),
                           decoration: _decoration(
+                            isDark: isDark,
                             hint:
                                 'Nêu dấu hiệu, thời điểm và dữ liệu liên quan',
                             icon: Icons.notes_rounded,
@@ -160,15 +181,26 @@ class _CreateRiskReportDialogState extends State<CreateRiskReportDialog> {
               ),
               Container(
                 padding: const EdgeInsets.all(AppSpacing.lg),
-                decoration: const BoxDecoration(
-                  color: AppColors.bgLight,
-                  border: Border(top: BorderSide(color: AppColors.border)),
+                decoration: BoxDecoration(
+                  color: isDark ? SupportWorkColors.bgPage : AppColors.bgLight,
+                  border: Border(
+                    top: BorderSide(
+                      color: isDark
+                          ? SupportWorkColors.border
+                          : AppColors.border,
+                    ),
+                  ),
                 ),
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.end,
                   children: [
                     TextButton(
                       onPressed: () => Navigator.pop(context),
+                      style: isDark
+                          ? TextButton.styleFrom(
+                              foregroundColor: SupportWorkColors.textSecondary,
+                            )
+                          : null,
                       child: const Text('Hủy'),
                     ),
                     const SizedBox(width: AppSpacing.sm),
@@ -176,10 +208,20 @@ class _CreateRiskReportDialogState extends State<CreateRiskReportDialog> {
                       key: const Key('submit-risk-report-button'),
                       onPressed: _submit,
                       style: FilledButton.styleFrom(
-                        backgroundColor: AppColors.accent,
-                        foregroundColor: AppColors.textOnAccent,
+                        backgroundColor: isDark
+                            ? SupportWorkColors.cyan
+                            : AppColors.accent,
+                        foregroundColor: isDark
+                            ? SupportWorkColors.textOnCyan
+                            : AppColors.textOnAccent,
+                        minimumSize: Size(48, isDark ? 42 : 44),
+                        shape: isDark
+                            ? const RoundedRectangleBorder(
+                                borderRadius: SupportWorkRadius.controlBorder,
+                              )
+                            : null,
                       ),
-                      icon: const Icon(Icons.send_rounded, size: 19),
+                      icon: const Icon(Icons.send_rounded, size: 18),
                       label: const Text('Gửi báo cáo'),
                     ),
                   ],
@@ -193,28 +235,42 @@ class _CreateRiskReportDialogState extends State<CreateRiskReportDialog> {
   }
 
   InputDecoration _decoration({
+    required bool isDark,
     required String hint,
     required IconData icon,
     bool alignIconTop = false,
   }) {
     return InputDecoration(
       hintText: hint,
-      hintStyle: AppTextStyles.bodyMedium.copyWith(color: AppColors.textMuted),
+      hintStyle: AppTextStyles.bodyMedium.copyWith(
+        color: isDark ? SupportWorkColors.textMuted : AppColors.textMuted,
+      ),
       prefixIcon: Padding(
         padding: EdgeInsets.only(top: alignIconTop ? AppSpacing.sm : 0),
-        child: Icon(icon, color: AppColors.textSecondary, size: 20),
+        child: Icon(
+          icon,
+          color: isDark
+              ? SupportWorkColors.textSecondary
+              : AppColors.textSecondary,
+          size: 20,
+        ),
       ),
       prefixIconConstraints: const BoxConstraints(minWidth: 48),
       filled: true,
-      fillColor: AppColors.bgLight,
+      fillColor: isDark ? SupportWorkColors.bgPage : AppColors.bgLight,
       border: const OutlineInputBorder(borderRadius: AppRadius.md),
-      enabledBorder: const OutlineInputBorder(
+      enabledBorder: OutlineInputBorder(
         borderRadius: AppRadius.md,
-        borderSide: BorderSide(color: AppColors.border),
+        borderSide: BorderSide(
+          color: isDark ? SupportWorkColors.border : AppColors.border,
+        ),
       ),
-      focusedBorder: const OutlineInputBorder(
+      focusedBorder: OutlineInputBorder(
         borderRadius: AppRadius.md,
-        borderSide: BorderSide(color: AppColors.accent, width: 1.5),
+        borderSide: BorderSide(
+          color: isDark ? SupportWorkColors.cyan : AppColors.accent,
+          width: 1.5,
+        ),
       ),
     );
   }
@@ -226,23 +282,30 @@ class _DialogHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = isSupportWorkSurface(context);
     return Container(
       padding: const EdgeInsets.all(AppSpacing.lg),
-      decoration: const BoxDecoration(
-        border: Border(bottom: BorderSide(color: AppColors.border)),
+      decoration: BoxDecoration(
+        border: Border(
+          bottom: BorderSide(
+            color: isDark ? SupportWorkColors.border : AppColors.border,
+          ),
+        ),
       ),
       child: Row(
         children: [
           Container(
-            width: 42,
-            height: 42,
-            decoration: const BoxDecoration(
-              color: AppColors.accentLight,
+            width: 40,
+            height: 40,
+            decoration: BoxDecoration(
+              color: isDark
+                  ? SupportWorkColors.panelElevated
+                  : AppColors.accentLight,
               borderRadius: AppRadius.md,
             ),
-            child: const Icon(
+            child: Icon(
               Icons.gpp_maybe_outlined,
-              color: AppColors.accent,
+              color: isDark ? SupportWorkColors.warning : AppColors.accent,
             ),
           ),
           const SizedBox(width: AppSpacing.md),
@@ -250,11 +313,18 @@ class _DialogHeader extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Báo cáo rủi ro', style: AppTextStyles.headingMedium),
+                Text(
+                  'Báo cáo rủi ro',
+                  style: AppTextStyles.headingMedium.copyWith(
+                    color: isDark ? SupportWorkColors.text : null,
+                  ),
+                ),
                 Text(
                   'Theo dõi sự cố theo đơn hoặc toàn hệ thống',
                   style: AppTextStyles.bodySmall.copyWith(
-                    color: AppColors.textSecondary,
+                    color: isDark
+                        ? SupportWorkColors.textSecondary
+                        : AppColors.textSecondary,
                   ),
                 ),
               ],
@@ -263,6 +333,7 @@ class _DialogHeader extends StatelessWidget {
           IconButton(
             tooltip: 'Đóng',
             onPressed: onClose,
+            color: isDark ? SupportWorkColors.textSecondary : null,
             icon: const Icon(Icons.close_rounded),
           ),
         ],
@@ -288,6 +359,7 @@ class _SelectField<T> extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = isSupportWorkSurface(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -296,13 +368,26 @@ class _SelectField<T> extends StatelessWidget {
         DropdownButtonFormField<T>(
           initialValue: value,
           isExpanded: true,
-          decoration: const InputDecoration(
+          dropdownColor: isDark ? SupportWorkColors.panelElevated : null,
+          style: AppTextStyles.bodyMedium.copyWith(
+            color: isDark ? SupportWorkColors.text : AppColors.textPrimary,
+          ),
+          decoration: InputDecoration(
             filled: true,
-            fillColor: AppColors.bgLight,
-            border: OutlineInputBorder(borderRadius: AppRadius.md),
+            fillColor: isDark ? SupportWorkColors.bgPage : AppColors.bgLight,
+            border: const OutlineInputBorder(borderRadius: AppRadius.md),
             enabledBorder: OutlineInputBorder(
               borderRadius: AppRadius.md,
-              borderSide: BorderSide(color: AppColors.border),
+              borderSide: BorderSide(
+                color: isDark ? SupportWorkColors.border : AppColors.border,
+              ),
+            ),
+            focusedBorder: OutlineInputBorder(
+              borderRadius: AppRadius.md,
+              borderSide: BorderSide(
+                color: isDark ? SupportWorkColors.cyan : AppColors.accent,
+                width: 1.5,
+              ),
             ),
           ),
           items: items
@@ -328,9 +413,12 @@ class _Label extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = isSupportWorkSurface(context);
     return Text(
       text,
-      style: AppTextStyles.labelMedium.copyWith(color: AppColors.textPrimary),
+      style: AppTextStyles.labelMedium.copyWith(
+        color: isDark ? SupportWorkColors.text : AppColors.textPrimary,
+      ),
     );
   }
 }

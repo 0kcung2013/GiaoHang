@@ -5,7 +5,7 @@ import '../models/risk_journey.dart';
 import '../models/risk_report.dart';
 import '../widgets/risk_journey_map.dart';
 import '../constants/risk_journey_strings.dart';
-import '../../support_reviews/twin/review_hud_theme.dart';
+import '../../support/widgets/support_work_theme.dart';
 
 class RiskJourneyDialog extends StatefulWidget {
   const RiskJourneyDialog({required this.report, this.repository, super.key});
@@ -22,14 +22,14 @@ class _RiskJourneyDialogState extends State<RiskJourneyDialog> {
       setState(() => future = repository.fetch(widget.report.orderId));
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final isDark = isSupportWorkSurface(context);
     return Dialog(
-      backgroundColor: isDark ? ReviewHudColors.bgBase : AppColors.bgCard,
+      backgroundColor: isDark ? SupportWorkColors.panel : AppColors.bgCard,
       insetPadding: const EdgeInsets.all(AppSpacing.lg),
       shape: RoundedRectangleBorder(
-        borderRadius: AppRadius.lg,
+        borderRadius: isDark ? SupportWorkRadius.modalBorder : AppRadius.lg,
         side: isDark
-            ? const BorderSide(color: ReviewHudColors.borderStrong)
+            ? const BorderSide(color: SupportWorkColors.borderStrong)
             : BorderSide.none,
       ),
       child: SizedBox(
@@ -45,20 +45,20 @@ class _RiskJourneyDialogState extends State<RiskJourneyDialog> {
                     child: Text(
                       RiskJourneyStrings.title,
                       style: AppTextStyles.headingMedium.copyWith(
-                        color: isDark ? ReviewHudColors.text : null,
+                        color: isDark ? SupportWorkColors.text : null,
                       ),
                     ),
                   ),
                   IconButton(
                     onPressed: reload,
                     tooltip: RiskJourneyStrings.reload,
-                    color: isDark ? ReviewHudColors.cyan : null,
+                    color: isDark ? SupportWorkColors.textSecondary : null,
                     icon: const Icon(Icons.refresh_rounded),
                   ),
                   IconButton(
                     onPressed: () => Navigator.pop(context),
                     tooltip: RiskJourneyStrings.close,
-                    color: isDark ? ReviewHudColors.textSecondary : null,
+                    color: isDark ? SupportWorkColors.textSecondary : null,
                     icon: const Icon(Icons.close_rounded),
                   ),
                 ],
@@ -66,7 +66,7 @@ class _RiskJourneyDialogState extends State<RiskJourneyDialog> {
               Text(
                 RiskJourneyStrings.reportTime(widget.report.createdAt),
                 style: AppTextStyles.bodySmall.copyWith(
-                  color: isDark ? ReviewHudColors.textSecondary : null,
+                  color: isDark ? SupportWorkColors.textSecondary : null,
                 ),
               ),
               const SizedBox(height: AppSpacing.sm),
@@ -78,7 +78,7 @@ class _RiskJourneyDialogState extends State<RiskJourneyDialog> {
                       return Center(
                         child: CircularProgressIndicator(
                           color: isDark
-                              ? ReviewHudColors.cyan
+                              ? SupportWorkColors.cyan
                               : AppColors.accent,
                         ),
                       );
@@ -91,7 +91,7 @@ class _RiskJourneyDialogState extends State<RiskJourneyDialog> {
                             Text(
                               RiskJourneyStrings.loadError,
                               style: AppTextStyles.bodyMedium.copyWith(
-                                color: isDark ? ReviewHudColors.text : null,
+                                color: isDark ? SupportWorkColors.text : null,
                               ),
                             ),
                             TextButton(
@@ -112,7 +112,7 @@ class _RiskJourneyDialogState extends State<RiskJourneyDialog> {
                           textAlign: TextAlign.center,
                           style: AppTextStyles.bodyMedium.copyWith(
                             color: isDark
-                                ? ReviewHudColors.textSecondary
+                                ? SupportWorkColors.textSecondary
                                 : null,
                           ),
                         ),

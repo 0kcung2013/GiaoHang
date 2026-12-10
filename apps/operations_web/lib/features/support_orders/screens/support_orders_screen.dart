@@ -5,8 +5,8 @@ import 'package:giaohang_design/giaohang_design.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../goods_recovery/goods_recovery_entries.dart';
 
+import '../../support/widgets/support_work_theme.dart';
 import '../../support/widgets/support_workspace_scaffold.dart';
-import '../../support_reviews/twin/review_hud_theme.dart';
 import '../data/support_order_repository.dart';
 import '../dialogs/support_order_detail_dialog.dart';
 import '../models/support_order.dart';
@@ -111,7 +111,7 @@ class _SupportOrdersScreenState extends State<SupportOrdersScreen> {
       order: order,
       repository: _repository,
       asPanel: true,
-      darkHud: true,
+      darkHud: false,
     );
   }
 
@@ -126,9 +126,9 @@ class _SupportOrdersScreenState extends State<SupportOrdersScreen> {
     return SupportWorkspaceScaffold(
       activeSection: SupportWorkspaceSection.orders,
       body: Theme(
-        data: reviewHudThemeData(Theme.of(context)),
+        data: supportWorkThemeData(Theme.of(context)),
         child: SizedBox.expand(
-          child: ReviewHudBackdrop(
+          child: SupportWorkBackdrop(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -154,7 +154,7 @@ class _SupportOrdersScreenState extends State<SupportOrdersScreen> {
                     child: LayoutBuilder(
                       builder: (context, constraints) {
                         final splitDesktop = constraints.maxWidth >= 960;
-                        final listPane = ReviewHudPanel(
+                        final listPane = _OrdersSurfaceCard(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
@@ -170,14 +170,14 @@ class _SupportOrdersScreenState extends State<SupportOrdersScreen> {
                               ),
                               const Divider(
                                 height: 1,
-                                color: ReviewHudColors.border,
+                                color: SupportWorkColors.border,
                               ),
                               if (_loading)
                                 const LinearProgressIndicator(
                                   minHeight: 2,
-                                  color: ReviewHudColors.cyan,
+                                  color: SupportWorkColors.cyan,
                                   backgroundColor:
-                                      ReviewHudColors.surfaceSubtle,
+                                      SupportWorkColors.panelElevated,
                                 ),
                               Expanded(
                                 child: _error != null
@@ -248,7 +248,7 @@ class _SupportOrdersScreenState extends State<SupportOrdersScreen> {
                             ),
                             const SizedBox(width: 12),
                             Expanded(
-                              child: ReviewHudPanel(
+                              child: _OrdersSurfaceCard(
                                 child: _selected == null
                                     ? SupportOrdersOverviewPanel(
                                         orders: _orders,
@@ -283,6 +283,24 @@ class _SupportOrdersScreenState extends State<SupportOrdersScreen> {
   }
 }
 
+class _OrdersSurfaceCard extends StatelessWidget {
+  const _OrdersSurfaceCard({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    decoration: BoxDecoration(
+      color: SupportWorkColors.panel,
+      borderRadius: SupportWorkRadius.modalBorder,
+      border: Border.all(color: SupportWorkColors.border),
+      boxShadow: SupportWorkColors.cardShadow,
+    ),
+    clipBehavior: Clip.antiAlias,
+    child: child,
+  );
+}
+
 class _SupportOrdersEmpty extends StatelessWidget {
   const _SupportOrdersEmpty({
     required this.icon,
@@ -305,36 +323,40 @@ class _SupportOrdersEmpty extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             Container(
-              width: 56,
-              height: 56,
+              width: 52,
+              height: 52,
               decoration: BoxDecoration(
-                color: const Color(0x1F00E5FF),
-                borderRadius: BorderRadius.circular(8),
-                border: Border.all(color: ReviewHudColors.borderStrong),
+                color: SupportWorkColors.cyanSoft,
+                borderRadius: SupportWorkRadius.modalBorder,
+                border: Border.all(color: SupportWorkColors.cyanBorder),
               ),
-              child: Icon(icon, size: 28, color: ReviewHudColors.cyan),
+              child: Icon(icon, size: 26, color: SupportWorkColors.cyan),
             ),
             const SizedBox(height: AppSpacing.md),
             Text(
               title,
               textAlign: TextAlign.center,
-              style: AppTextStyles.headingSmall.copyWith(
-                color: ReviewHudColors.text,
+              style: SupportWorkText.sans(
+                fontSize: 15,
+                fontWeight: FontWeight.w700,
+                color: SupportWorkColors.text,
               ),
             ),
             const SizedBox(height: AppSpacing.xs),
             Text(
               subtitle,
               textAlign: TextAlign.center,
-              style: AppTextStyles.bodySmall.copyWith(
-                color: ReviewHudColors.textSecondary,
+              style: SupportWorkText.sans(
+                fontSize: 13,
+                color: SupportWorkColors.textSecondary,
+                height: 1.45,
               ),
             ),
             if (onRetry != null) ...[
               const SizedBox(height: AppSpacing.md),
               OutlinedButton.icon(
                 onPressed: () => onRetry!(),
-                icon: const Icon(Icons.refresh_rounded),
+                icon: const Icon(Icons.refresh_rounded, size: 17),
                 label: const Text('Thử lại'),
               ),
             ],

@@ -17,10 +17,18 @@ abstract final class PlatformFeeStrings {
   static const empty = 'Không có khoản phí phù hợp trong kỳ.';
   static const error = 'Không tải được báo cáo phí sàn.';
   static const period = 'Kỳ báo cáo (giờ Việt Nam)';
+  static const report = 'Báo cáo phí sàn';
+  static const feeFlow = 'Phí ghi nhận và hoàn (đ)';
+  static const feeSources = 'Cơ cấu nguồn phí';
+  static const gross = 'TỔNG PHÍ';
+  static const outstandingRatio = 'TRÊN TỔNG PHÍ';
+  static const feeFilter = 'Lọc khoản phí';
   static const coverage =
       'Áp dụng cho các đơn dùng chính sách phí sàn hiện hành.';
   static const previous = 'Trang trước';
   static const next = 'Trang sau';
+  static const page = 'Trang';
+  static const entries = 'giao dịch';
   static const order = 'Mã đơn';
   static const orderId = 'ID đơn hàng';
   static const reference = 'Mã giao dịch';

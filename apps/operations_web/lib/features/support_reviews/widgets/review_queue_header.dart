@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:giaohang_design/giaohang_design.dart';
 
+import '../../support/widgets/support_work_theme.dart';
 import '../support_review_labels.dart';
-import 'review_ops_style.dart';
 
 class ReviewQueueHeader extends StatelessWidget {
   const ReviewQueueHeader({
@@ -41,7 +41,7 @@ class ReviewQueueHeader extends StatelessWidget {
     final closedCount = scopes['closed'] ?? 0;
 
     return Container(
-      color: ReviewOpsColors.cardBg,
+      color: SupportWorkColors.panel,
       padding: const EdgeInsets.fromLTRB(
         AppSpacing.lg,
         AppSpacing.md,
@@ -53,11 +53,16 @@ class ReviewQueueHeader extends StatelessWidget {
         children: [
           Row(
             children: [
-              Text(
-                reviewTitle,
-                style: AppTextStyles.headingSmall.copyWith(
-                  color: ReviewOpsColors.ink,
-                  fontWeight: FontWeight.w700,
+              Flexible(
+                child: Text(
+                  reviewTitle,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: SupportWorkText.sans(
+                    fontSize: 15.5,
+                    color: SupportWorkColors.text,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
               ),
               const SizedBox(width: 8),
@@ -65,19 +70,20 @@ class ReviewQueueHeader extends StatelessWidget {
                 label: '$activeCount đơn cần xử lý',
                 child: Container(
                   padding: const EdgeInsets.symmetric(
-                    horizontal: 7,
+                    horizontal: 8,
                     vertical: 2,
                   ),
-                  decoration: const BoxDecoration(
-                    color: ReviewOpsColors.accentSoft,
-                    borderRadius: AppRadius.full,
+                  decoration: BoxDecoration(
+                    color: SupportWorkColors.cyanSoft,
+                    borderRadius: SupportWorkRadius.pillBorder,
+                    border: Border.all(color: SupportWorkColors.cyanBorder),
                   ),
                   child: Text(
                     '$activeCount',
-                    style: AppTextStyles.labelSmall.copyWith(
-                      color: ReviewOpsColors.accentDark,
+                    style: SupportWorkText.mono(
+                      fontSize: 11.5,
+                      color: SupportWorkColors.cyan,
                       fontWeight: FontWeight.w700,
-                      letterSpacing: 0,
                     ),
                   ),
                 ),
@@ -94,12 +100,26 @@ class ReviewQueueHeader extends StatelessWidget {
                       value: entry.key,
                       child: Row(
                         children: [
-                          Expanded(child: Text(entry.value)),
+                          Expanded(
+                            child: Text(
+                              entry.value,
+                              style: SupportWorkText.sans(
+                                fontSize: 13,
+                                fontWeight: entry.key == scope
+                                    ? FontWeight.w700
+                                    : FontWeight.w500,
+                                color: entry.key == scope
+                                    ? SupportWorkColors.cyan
+                                    : SupportWorkColors.text,
+                              ),
+                            ),
+                          ),
                           if (scopes.containsKey(entry.key))
                             Text(
                               '${scopes[entry.key]}',
-                              style: AppTextStyles.labelSmall.copyWith(
-                                color: ReviewOpsColors.inkMuted,
+                              style: SupportWorkText.mono(
+                                fontSize: 11.5,
+                                color: SupportWorkColors.textMuted,
                               ),
                             ),
                         ],
@@ -112,8 +132,8 @@ class ReviewQueueHeader extends StatelessWidget {
                     Icons.tune_rounded,
                     size: 18,
                     color: scope == 'appeals' || scope == 'new'
-                        ? ReviewOpsColors.accentDark
-                        : ReviewOpsColors.inkMuted,
+                        ? SupportWorkColors.cyan
+                        : SupportWorkColors.textMuted,
                   ),
                 ),
               ),
@@ -124,7 +144,7 @@ class ReviewQueueHeader extends StatelessWidget {
                 icon: const Icon(
                   Icons.refresh_rounded,
                   size: 18,
-                  color: ReviewOpsColors.inkSecondary,
+                  color: SupportWorkColors.textSecondary,
                 ),
               ),
             ],
@@ -133,29 +153,32 @@ class ReviewQueueHeader extends StatelessWidget {
           Container(
             decoration: const BoxDecoration(
               border: Border(
-                bottom: BorderSide(color: ReviewOpsColors.cardBorder),
+                bottom: BorderSide(color: SupportWorkColors.border),
               ),
             ),
-            child: Row(
-              children: [
-                _UnderlineTab(
-                  label: 'Cần xử lý ($activeCount)',
-                  selected: scope == 'active',
-                  onTap: () => onScopeSelected('active'),
-                ),
-                const SizedBox(width: 16),
-                _UnderlineTab(
-                  label: 'Theo dõi ($trackingCount)',
-                  selected: scope == 'mine',
-                  onTap: () => onScopeSelected('mine'),
-                ),
-                const SizedBox(width: 16),
-                _UnderlineTab(
-                  label: 'Đã đóng ($closedCount)',
-                  selected: scope == 'closed',
-                  onTap: () => onScopeSelected('closed'),
-                ),
-              ],
+            child: SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: [
+                  _UnderlineTab(
+                    label: 'Cần xử lý ($activeCount)',
+                    selected: scope == 'active',
+                    onTap: () => onScopeSelected('active'),
+                  ),
+                  const SizedBox(width: 16),
+                  _UnderlineTab(
+                    label: 'Theo dõi ($trackingCount)',
+                    selected: scope == 'mine',
+                    onTap: () => onScopeSelected('mine'),
+                  ),
+                  const SizedBox(width: 16),
+                  _UnderlineTab(
+                    label: 'Đã đóng ($closedCount)',
+                    selected: scope == 'closed',
+                    onTap: () => onScopeSelected('closed'),
+                  ),
+                ],
+              ),
             ),
           ),
           const SizedBox(height: 12),
@@ -169,15 +192,17 @@ class ReviewQueueHeader extends StatelessWidget {
               _StarChip(
                 label: '1★',
                 selected: rating == 1,
-                bg: ReviewOpsColors.criticalBg,
-                fg: ReviewOpsColors.criticalText,
+                bg: SupportWorkColors.errorSoft,
+                fg: SupportWorkColors.error,
+                border: SupportWorkColors.errorBorder,
                 onTap: () => onRatingToggled(rating == 1 ? null : 1),
               ),
               _StarChip(
                 label: '2★',
                 selected: rating == 2,
-                bg: ReviewOpsColors.infoBg,
-                fg: ReviewOpsColors.infoText,
+                bg: SupportWorkColors.warningSoft,
+                fg: SupportWorkColors.warning,
+                border: SupportWorkColors.warningBorder,
                 onTap: () => onRatingToggled(rating == 2 ? null : 2),
               ),
               PopupMenuButton<String>(
@@ -196,9 +221,14 @@ class ReviewQueueHeader extends StatelessWidget {
                   ),
                   decoration: BoxDecoration(
                     color: category != null
-                        ? ReviewOpsColors.accentSoft
-                        : ReviewOpsColors.infoBg,
-                    borderRadius: AppRadius.full,
+                        ? SupportWorkColors.cyanSoft
+                        : SupportWorkColors.panelElevated,
+                    borderRadius: SupportWorkRadius.pillBorder,
+                    border: Border.all(
+                      color: category != null
+                          ? SupportWorkColors.cyanBorder
+                          : SupportWorkColors.border,
+                    ),
                   ),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
@@ -207,12 +237,12 @@ class ReviewQueueHeader extends StatelessWidget {
                         category == null
                             ? 'Lý do'
                             : (reviewCategories[category] ?? 'Lý do'),
-                        style: AppTextStyles.labelSmall.copyWith(
+                        style: SupportWorkText.sans(
+                          fontSize: 11.5,
                           color: category != null
-                              ? ReviewOpsColors.accentDark
-                              : ReviewOpsColors.infoText,
+                              ? SupportWorkColors.cyan
+                              : SupportWorkColors.textSecondary,
                           fontWeight: FontWeight.w600,
-                          letterSpacing: 0,
                         ),
                       ),
                       const SizedBox(width: 2),
@@ -220,8 +250,8 @@ class ReviewQueueHeader extends StatelessWidget {
                         Icons.expand_more_rounded,
                         size: 14,
                         color: category != null
-                            ? ReviewOpsColors.accentDark
-                            : ReviewOpsColors.infoText,
+                            ? SupportWorkColors.cyan
+                            : SupportWorkColors.textSecondary,
                       ),
                     ],
                   ),
@@ -229,7 +259,7 @@ class ReviewQueueHeader extends StatelessWidget {
               ),
               if (hasActiveFilters)
                 InkWell(
-                  borderRadius: AppRadius.full,
+                  borderRadius: SupportWorkRadius.pillBorder,
                   onTap: onClearFilters,
                   child: Padding(
                     padding: const EdgeInsets.symmetric(
@@ -238,10 +268,10 @@ class ReviewQueueHeader extends StatelessWidget {
                     ),
                     child: Text(
                       'Xóa lọc',
-                      style: AppTextStyles.labelSmall.copyWith(
-                        color: ReviewOpsColors.accentDark,
+                      style: SupportWorkText.sans(
+                        fontSize: 11.5,
+                        color: SupportWorkColors.cyan,
                         fontWeight: FontWeight.w600,
-                        letterSpacing: 0,
                       ),
                     ),
                   ),
@@ -276,19 +306,18 @@ class _UnderlineTab extends StatelessWidget {
         decoration: BoxDecoration(
           border: Border(
             bottom: BorderSide(
-              color: selected ? ReviewOpsColors.ink : Colors.transparent,
+              color: selected ? SupportWorkColors.cyan : Colors.transparent,
               width: 2,
             ),
           ),
         ),
         child: Text(
           label,
-          style: AppTextStyles.labelSmall.copyWith(
-            fontSize: 12,
-            letterSpacing: 0,
+          style: SupportWorkText.sans(
+            fontSize: 12.5,
             color: selected
-                ? ReviewOpsColors.ink
-                : ReviewOpsColors.inkSecondary,
+                ? SupportWorkColors.cyan
+                : SupportWorkColors.textSecondary,
             fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
           ),
         ),
@@ -303,6 +332,7 @@ class _StarChip extends StatelessWidget {
     required this.selected,
     required this.bg,
     required this.fg,
+    required this.border,
     required this.onTap,
   });
 
@@ -310,6 +340,7 @@ class _StarChip extends StatelessWidget {
   final bool selected;
   final Color bg;
   final Color fg;
+  final Color border;
   final VoidCallback onTap;
 
   @override
@@ -318,25 +349,25 @@ class _StarChip extends StatelessWidget {
     selected: selected,
     child: Material(
       color: bg,
-      borderRadius: AppRadius.full,
+      borderRadius: SupportWorkRadius.pillBorder,
       child: InkWell(
-        borderRadius: AppRadius.full,
+        borderRadius: SupportWorkRadius.pillBorder,
         onTap: onTap,
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
           decoration: BoxDecoration(
-            borderRadius: AppRadius.full,
+            borderRadius: SupportWorkRadius.pillBorder,
             border: Border.all(
-              color: selected ? fg : Colors.transparent,
-              width: 1.2,
+              color: selected ? fg : border,
+              width: selected ? 1.4 : 1,
             ),
           ),
           child: Text(
             label,
-            style: AppTextStyles.labelSmall.copyWith(
+            style: SupportWorkText.sans(
+              fontSize: 11.5,
               color: fg,
               fontWeight: FontWeight.w700,
-              letterSpacing: 0,
             ),
           ),
         ),

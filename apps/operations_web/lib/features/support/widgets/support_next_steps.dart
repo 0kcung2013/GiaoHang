@@ -141,7 +141,7 @@ class _SupportNextStepsState extends State<SupportNextSteps> {
                 onPressed: widget.loading ? null : widget.onRetry,
                 style: TextButton.styleFrom(
                   foregroundColor: darkHud
-                      ? SupportWorkColors.cyan
+                      ? SupportWorkColors.textSecondary
                       : AppColors.primary,
                   padding: const EdgeInsets.symmetric(
                     horizontal: 4,
@@ -151,7 +151,7 @@ class _SupportNextStepsState extends State<SupportNextSteps> {
                 icon: Icon(
                   CupertinoIcons.arrow_2_circlepath,
                   size: 13.5,
-                  color: darkHud ? SupportWorkColors.cyan : null,
+                  color: darkHud ? SupportWorkColors.textMuted : null,
                 ),
                 label: const Text('Kiểm tra lại điều kiện'),
               ),
@@ -293,11 +293,11 @@ class _ChecklistRow extends StatelessWidget {
               label,
               style: darkHud
                   ? SupportWorkText.sans(
-                      fontSize: 12.5,
+                      fontSize: 13,
                       color: checked
                           ? SupportWorkColors.textMuted
                           : SupportWorkColors.text,
-                      height: 1.4,
+                      height: 1.45,
                       decoration: checked ? TextDecoration.lineThrough : null,
                     )
                   : AppTextStyles.bodySmall.copyWith(

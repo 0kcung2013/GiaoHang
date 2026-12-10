@@ -11,6 +11,7 @@ import 'package:operations_web/features/admin/screens/accounts/admin_accounts_sc
 import 'package:operations_web/features/admin/models/admin_snapshot.dart';
 import 'package:operations_web/features/admin/widgets/admin_decision_queue.dart';
 import 'package:operations_web/features/admin/widgets/admin_metrics.dart';
+import 'package:operations_web/features/admin/widgets/admin_navigation.dart';
 import 'package:operations_web/features/support/widgets/support_workspace_scaffold.dart';
 import 'helpers/admin_test_fixtures.dart';
 
@@ -64,8 +65,13 @@ void main() {
         router.routeInformationProvider.value.uri.queryParameters['section'],
         'orders',
       );
-      await tester.ensureVisible(
+      await tester.scrollUntilVisible(
         find.byKey(const ValueKey('admin-nav-overview')),
+        -120,
+        scrollable: find.descendant(
+          of: find.byType(AdminNavigation),
+          matching: find.byType(Scrollable),
+        ),
       );
       await tester.tap(find.byKey(const ValueKey('admin-nav-overview')));
       await tester.pumpAndSettle();
@@ -73,7 +79,17 @@ void main() {
         tester.widget<TextField>(find.byType(TextField)).controller!.text,
         'giữ bộ lọc',
       );
-      expect(built.toSet(), {AdminSection.overview, AdminSection.orders});
+      await tester.tap(find.byKey(const ValueKey('admin-nav-goods-recovery')));
+      await tester.pumpAndSettle();
+      expect(
+        router.routeInformationProvider.value.uri.queryParameters['section'],
+        AdminSection.goodsRecovery.slug,
+      );
+      expect(built.toSet(), {
+        AdminSection.overview,
+        AdminSection.orders,
+        AdminSection.goodsRecovery,
+      });
     },
   );
 

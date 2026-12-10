@@ -257,7 +257,11 @@ class GoodsRecoveryCasePanel extends StatelessWidget {
                         router.push('$path/$ticket');
                       },
                 icon: const Icon(Icons.forum_outlined),
-                label: const Text('Xem trao đổi với tài xế'),
+                label: Text(
+                  row['appeal_at'] != null
+                      ? 'Ảnh minh chứng và trao đổi'
+                      : 'Xem trao đổi với tài xế',
+                ),
               )
             else if (!approved && canContact)
               OutlinedButton.icon(

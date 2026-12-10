@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/cupertino.dart';
 import 'package:giaohang_design/giaohang_design.dart';
 
 import '../../support_reviews/twin/review_hud_theme.dart';
@@ -6,14 +6,44 @@ import '../constants/support_ticket_strings.dart';
 import '../models/support_ticket.dart';
 import 'support_work_theme.dart';
 
-/// Nhóm lọc nhanh bổ sung trong hàng đợi Công việc CSKH.
+/// Phân nhóm danh mục yêu cầu trong tab Công việc dựa trên dữ liệu hiện có.
+enum SupportWorkCategory {
+  all('Tất cả', CupertinoIcons.square_grid_2x2),
+  order('Hỗ trợ đơn', CupertinoIcons.cube_box),
+  appeal('Kháng cáo / Khiếu nại', CupertinoIcons.exclamationmark_shield),
+  general('Hỗ trợ chung', CupertinoIcons.chat_bubble_2);
+
+  const SupportWorkCategory(this.label, this.icon);
+  final String label;
+  final IconData icon;
+
+  bool matches(SupportTicket ticket) => switch (this) {
+    all => true,
+    appeal => isSupportAppealTicket(ticket),
+    order =>
+      !isSupportAppealTicket(ticket) &&
+          (ticket.orderId?.trim().isNotEmpty ?? false),
+    general =>
+      !isSupportAppealTicket(ticket) &&
+          (ticket.orderId?.trim().isEmpty ?? true),
+  };
+}
+
+bool isSupportAppealTicket(SupportTicket ticket) {
+  if (ticket.riskReportId?.trim().isNotEmpty ?? false) return true;
+  final subject = ticket.subject.toLowerCase();
+  return subject.contains('kháng cáo') ||
+      subject.contains('khiếu nại') ||
+      subject.contains('truy thu');
+}
+
+/// Nhóm lọc ưu tiên & đối tượng gửi trong hàng đợi Công việc CSKH.
 enum SupportWorkFilter {
   all('Tất cả'),
   overdue('Quá hạn SLA'),
   unassigned('Chưa nhận'),
-  order('Hỗ trợ đơn'),
-  monitoring('Giám sát'),
-  general('Hỗ trợ chung');
+  customer('Từ khách hàng'),
+  driver('Từ tài xế');
 
   const SupportWorkFilter(this.label);
   final String label;
@@ -22,10 +52,8 @@ enum SupportWorkFilter {
     all => true,
     overdue => ticket.responseOverdue,
     unassigned => ticket.assignedTo == null && !ticket.status.isClosed,
-    order =>
-      !ticket.isMonitoring && (ticket.orderId?.trim().isNotEmpty ?? false),
-    monitoring => ticket.isMonitoring && !ticket.isAutomaticMonitoringNotice,
-    general => !ticket.isMonitoring && (ticket.orderId?.trim().isEmpty ?? true),
+    customer => !ticket.isDriverRequester,
+    driver => ticket.isDriverRequester,
   };
 }
 

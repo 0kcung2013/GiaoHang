@@ -14,12 +14,14 @@ class SupportWorkOrderLookup extends StatefulWidget {
     required this.search,
     required this.linkedOrder,
     this.prioritizePayment = false,
+    this.searchBelowLinked = false,
     super.key,
   });
 
   final SupportWorkOrderSearch search;
   final Widget linkedOrder;
   final bool prioritizePayment;
+  final bool searchBelowLinked;
 
   @override
   State<SupportWorkOrderLookup> createState() => _SupportWorkOrderLookupState();
@@ -80,143 +82,148 @@ class _SupportWorkOrderLookupState extends State<SupportWorkOrderLookup>
   Widget build(BuildContext context) {
     super.build(context);
     final result = _result;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      spacing: 12,
-      children: [
-        Container(
-          padding: const EdgeInsets.all(10),
-          decoration: BoxDecoration(
-            color: SupportWorkColors.bgPage,
-            borderRadius: SupportWorkRadius.controlBorder,
-            border: Border.all(color: SupportWorkColors.border),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            spacing: 8,
+    final searchBox = Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: SupportWorkColors.panel,
+        borderRadius: SupportWorkRadius.modalBorder,
+        border: Border.all(color: SupportWorkColors.border),
+        boxShadow: SupportWorkColors.cardShadow,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: 8,
+        children: [
+          if (widget.searchBelowLinked)
+            Text(
+              'TRA CỨU NHANH VẬN ĐƠN KHÁC',
+              style: SupportWorkText.sans(
+                fontSize: 11,
+                fontWeight: FontWeight.w700,
+                letterSpacing: 0.6,
+                color: SupportWorkColors.textMuted,
+              ),
+            ),
+          Row(
             children: [
-              Row(
-                children: [
-                  const Icon(
-                    CupertinoIcons.search,
-                    size: 14,
-                    color: SupportWorkColors.cyan,
+              Expanded(
+                child: TextField(
+                  key: const Key('support-work-lookup-code'),
+                  controller: _code,
+                  readOnly: _searching,
+                  textInputAction: TextInputAction.search,
+                  onSubmitted: (_) => _search(),
+                  style: SupportWorkText.mono(
+                    fontSize: 13,
+                    color: SupportWorkColors.text,
                   ),
-                  const SizedBox(width: 6),
-                  Text(
-                    SupportTicketStrings.lookupOrder,
-                    style: SupportWorkText.sans(
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.w700,
+                  decoration: InputDecoration(
+                    hintText: SupportTicketStrings.lookupOrderHint,
+                    hintStyle: SupportWorkText.sans(
+                      fontSize: 13,
+                      color: SupportWorkColors.textMuted,
+                    ),
+                    prefixIcon: const Icon(
+                      CupertinoIcons.search,
+                      size: 15,
+                      color: SupportWorkColors.textMuted,
+                    ),
+                    prefixIconConstraints: const BoxConstraints(
+                      minWidth: 34,
+                      minHeight: 36,
+                    ),
+                    isDense: true,
+                    filled: true,
+                    fillColor: SupportWorkColors.bgPage,
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 10,
+                    ),
+                    border: const OutlineInputBorder(
+                      borderRadius: SupportWorkRadius.controlBorder,
+                      borderSide: BorderSide(color: SupportWorkColors.border),
+                    ),
+                    enabledBorder: const OutlineInputBorder(
+                      borderRadius: SupportWorkRadius.controlBorder,
+                      borderSide: BorderSide(color: SupportWorkColors.border),
+                    ),
+                    focusedBorder: const OutlineInputBorder(
+                      borderRadius: SupportWorkRadius.controlBorder,
+                      borderSide: BorderSide(
+                        color: SupportWorkColors.cyan,
+                        width: 1.5,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              OutlinedButton(
+                key: const Key('support-work-lookup-submit'),
+                onPressed: _searching ? null : _search,
+                style: ButtonStyle(
+                  minimumSize: WidgetStateProperty.all(const Size(0, 38)),
+                  padding: WidgetStateProperty.all(
+                    const EdgeInsets.symmetric(horizontal: 12),
+                  ),
+                  backgroundColor: WidgetStateProperty.resolveWith((states) {
+                    if (states.contains(WidgetState.hovered)) {
+                      return SupportWorkColors.panelElevated;
+                    }
+                    return SupportWorkColors.panel;
+                  }),
+                  foregroundColor: WidgetStateProperty.all(
+                    SupportWorkColors.text,
+                  ),
+                  side: supportWorkFocusSide(
+                    SupportWorkColors.borderStrong,
+                    hoverColor: SupportWorkColors.cyanBorder,
+                  ),
+                  shape: WidgetStateProperty.all(
+                    const RoundedRectangleBorder(
+                      borderRadius: SupportWorkRadius.controlBorder,
+                    ),
+                  ),
+                  textStyle: WidgetStateProperty.all(
+                    SupportWorkText.sans(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
                       color: SupportWorkColors.text,
                     ),
                   ),
-                ],
-              ),
-              Row(
-                children: [
-                  Expanded(
-                    child: TextField(
-                      key: const Key('support-work-lookup-code'),
-                      controller: _code,
-                      readOnly: _searching,
-                      textInputAction: TextInputAction.search,
-                      onSubmitted: (_) => _search(),
-                      style: SupportWorkText.mono(
-                        fontSize: 12.5,
-                        color: SupportWorkColors.text,
-                      ),
-                      decoration: InputDecoration(
-                        hintText: SupportTicketStrings.lookupOrderHint,
-                        hintStyle: SupportWorkText.sans(
-                          fontSize: 12.5,
-                          color: SupportWorkColors.textMuted,
-                        ),
-                        isDense: true,
-                        filled: true,
-                        fillColor: SupportWorkColors.panel,
-                        contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 9,
-                        ),
-                        border: const OutlineInputBorder(
-                          borderRadius: SupportWorkRadius.controlBorder,
-                          borderSide: BorderSide(
-                            color: SupportWorkColors.borderStrong,
-                          ),
-                        ),
-                        enabledBorder: const OutlineInputBorder(
-                          borderRadius: SupportWorkRadius.controlBorder,
-                          borderSide: BorderSide(
-                            color: SupportWorkColors.borderStrong,
-                          ),
-                        ),
-                        focusedBorder: const OutlineInputBorder(
-                          borderRadius: SupportWorkRadius.controlBorder,
-                          borderSide: BorderSide(
-                            color: SupportWorkColors.cyan,
-                            width: 1.5,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  FilledButton(
-                    key: const Key('support-work-lookup-submit'),
-                    onPressed: _searching ? null : _search,
-                    style: ButtonStyle(
-                      minimumSize: WidgetStateProperty.all(const Size(0, 36)),
-                      padding: WidgetStateProperty.all(
-                        const EdgeInsets.symmetric(horizontal: 12),
-                      ),
-                      backgroundColor: WidgetStateProperty.all(
-                        SupportWorkColors.cyan,
-                      ),
-                      foregroundColor: WidgetStateProperty.all(
-                        SupportWorkColors.textOnCyan,
-                      ),
-                      side: supportWorkFocusSide(Colors.transparent),
-                      shape: WidgetStateProperty.all(
-                        const RoundedRectangleBorder(
-                          borderRadius: SupportWorkRadius.controlBorder,
-                        ),
-                      ),
-                      textStyle: WidgetStateProperty.all(
-                        SupportWorkText.sans(
-                          fontSize: 12.5,
-                          fontWeight: FontWeight.w700,
-                          color: SupportWorkColors.textOnCyan,
-                        ),
-                      ),
-                    ),
-                    child: const Text(SupportTicketStrings.lookupOrderAction),
-                  ),
-                ],
-              ),
-              if (_searching)
-                const LinearProgressIndicator(
-                  minHeight: 2,
-                  color: SupportWorkColors.cyan,
-                  backgroundColor: SupportWorkColors.border,
                 ),
-              if (_feedback case final message?)
-                Semantics(
-                  liveRegion: true,
-                  child: Text(
-                    message,
-                    style: SupportWorkText.sans(
-                      fontSize: 12,
-                      color: SupportWorkColors.error,
-                    ),
-                  ),
-                ),
+                child: const Text(SupportTicketStrings.lookupOrderAction),
+              ),
             ],
           ),
-        ),
-        if (result == null)
-          widget.linkedOrder
-        else ...[
+          if (_searching)
+            const LinearProgressIndicator(
+              minHeight: 2,
+              color: SupportWorkColors.cyan,
+              backgroundColor: SupportWorkColors.border,
+            ),
+          if (_feedback case final message?)
+            Semantics(
+              liveRegion: true,
+              child: Text(
+                message,
+                style: SupportWorkText.sans(
+                  fontSize: 12.5,
+                  color: SupportWorkColors.error,
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 14,
+      children: [
+        if (!widget.searchBelowLinked || result != null) searchBox,
+        if (result == null) widget.linkedOrder,
+        if (widget.searchBelowLinked && result == null) searchBox,
+        if (result != null) ...[
           Container(
             padding: const EdgeInsets.fromLTRB(10, 4, 4, 4),
             decoration: BoxDecoration(
@@ -240,8 +247,8 @@ class _SupportWorkOrderLookupState extends State<SupportWorkOrderLookup>
                         result.trackingCode,
                       ),
                       style: SupportWorkText.sans(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w700,
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w600,
                         color: SupportWorkColors.cyan,
                       ),
                     ),
@@ -254,7 +261,7 @@ class _SupportWorkOrderLookupState extends State<SupportWorkOrderLookup>
                   icon: const Icon(
                     CupertinoIcons.xmark,
                     size: 14,
-                    color: SupportWorkColors.cyan,
+                    color: SupportWorkColors.textSecondary,
                   ),
                 ),
               ],

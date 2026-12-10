@@ -12,6 +12,13 @@ dùng chức năng hoàn hàng. Đơn của khách vẫn được giữ để CS
 - Đã có mốc nhận hàng hoặc đang giao: ẩn nút hủy tài xế; giữ luồng hoàn hàng.
 - Tài xế chỉ thoát khi Realtime xác nhận đã giải phóng đúng tài xế, đúng đơn.
   Dừng điều hướng, xóa phiên đã lưu, về `/driver-home`, rồi hiện thông báo.
+- Khi đơn được giao lại, app Driver dùng `orders.driver_monitoring.accepted_at`
+  để bỏ qua các lượt thu hồi có `driver_released_at` trước lần nhận hiện tại,
+  kể cả khi cùng tài xế nhận lại đơn. Đơn cũ thiếu mốc này dùng điều kiện hiện có.
+  Bản sửa đi cùng bản phát hành app Driver và dùng dữ liệu Supabase hiện có.
+  Kiểm tra bằng `flutter test test/driver_support_cancellation_test.dart` trong
+  `packages/giaohang_mobile`. Nếu thông báo xuất hiện sau khi nhận lại đơn,
+  đối chiếu hai mốc giờ trên Supabase theo mã vận đơn.
 - Yêu cầu bàn giao cũ trước khi nhận hàng không hiện form xác nhận bàn giao;
   chờ CSKH xác nhận lại hủy theo đúng luồng.
 

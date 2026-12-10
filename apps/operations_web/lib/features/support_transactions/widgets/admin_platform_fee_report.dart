@@ -8,7 +8,10 @@ import '../constants/transaction_strings.dart';
 import '../data/platform_fee_report_repository.dart';
 import '../models/platform_fee_report.dart';
 import '../utils/transaction_ui.dart';
+import 'admin_platform_fee_overview.dart';
+import 'admin_transaction_overview.dart';
 import 'platform_fee_report_entries.dart';
+import 'transaction_hud.dart';
 
 class AdminPlatformFeeReport extends StatefulWidget {
   const AdminPlatformFeeReport({required this.load, super.key});
@@ -23,6 +26,7 @@ class _AdminPlatformFeeReportState extends State<AdminPlatformFeeReport> {
   late DateTimeRange _period;
   late Future<PlatformFeeReport> _report;
   PlatformFeeFilter _filter = PlatformFeeFilter.all;
+  String _datePreset = '7';
   int _offset = 0;
 
   DateTime get _today {
@@ -52,17 +56,38 @@ class _AdminPlatformFeeReportState extends State<AdminPlatformFeeReport> {
     _report = _load();
   });
 
-  Future<void> _selectPeriod() async {
-    final range = await showDateRangePicker(
-      context: context,
-      initialDateRange: _period,
-      firstDate: DateTime(2020),
-      lastDate: _today,
-      currentDate: _today,
-      helpText: PlatformFeeStrings.period,
-    );
-    if (range == null || !mounted) return;
+  Future<void> _selectPeriod(String preset) async {
+    final today = _today;
+    final range = switch (preset) {
+      'custom' => await showDateRangePicker(
+        context: context,
+        initialDateRange: _period,
+        firstDate: DateTime(2020),
+        lastDate: today,
+        currentDate: today,
+        helpText: PlatformFeeStrings.period,
+      ),
+      _ => DateTimeRange(
+        start: DateTime(
+          today.year,
+          today.month,
+          today.day -
+              (preset == 'today'
+                  ? 0
+                  : preset == '7'
+                  ? 6
+                  : 29),
+        ),
+        end: today,
+      ),
+    };
+    if (range == null ||
+        !mounted ||
+        (_datePreset == preset && _period == range)) {
+      return;
+    }
     setState(() {
+      _datePreset = preset;
       _period = range;
       _offset = 0;
       _report = _load();
@@ -70,7 +95,7 @@ class _AdminPlatformFeeReportState extends State<AdminPlatformFeeReport> {
   }
 
   void _selectFilter(PlatformFeeFilter filter) => setState(() {
-    _filter = filter == _filter ? PlatformFeeFilter.all : filter;
+    _filter = filter;
     _offset = 0;
     _report = _load();
   });
@@ -94,35 +119,67 @@ class _AdminPlatformFeeReportState extends State<AdminPlatformFeeReport> {
         return ListView(
           padding: const EdgeInsets.all(16),
           children: [
-            Text(
-              PlatformFeeStrings.period,
-              style: AppTextStyles.labelLarge.copyWith(
-                color: ReviewHudColors.textSecondary,
+            AdminTransactionHeading(
+              title: PlatformFeeStrings.report,
+              amount: report == null
+                  ? null
+                  : TransactionUi.money(report.netFee),
+              countLabel: report == null
+                  ? null
+                  : '${report.filteredCount} ${PlatformFeeStrings.entries}',
+              onRefresh: loading ? null : _refresh,
+            ),
+            const SizedBox(height: 12),
+            if (report != null && !snapshot.hasError) ...[
+              AdminPlatformFeeOverview(
+                report: report,
+                filter: _filter,
+                onSelect: _selectFilter,
               ),
-            ),
-            const SizedBox(height: 8),
-            Wrap(
-              spacing: 8,
-              runSpacing: 4,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                OutlinedButton.icon(
-                  onPressed: _selectPeriod,
-                  icon: const Icon(Icons.calendar_today_outlined, size: 16),
-                  label: Text(start == end ? start : '$start – $end'),
-                ),
-                IconButton(
-                  tooltip: TransactionStrings.refresh,
-                  onPressed: loading ? null : _refresh,
-                  icon: const Icon(Icons.refresh_rounded),
-                ),
-              ],
-            ),
-            const SizedBox(height: 4),
-            Text(
-              PlatformFeeStrings.coverage,
-              style: AppTextStyles.bodySmall.copyWith(
-                color: ReviewHudColors.textSecondary,
+              const SizedBox(height: 12),
+            ],
+            AdminTransactionFilterPanel(
+              child: Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  TransactionHudMenu<PlatformFeeFilter>(
+                    tooltip: PlatformFeeStrings.feeFilter,
+                    icon: Icons.tune_rounded,
+                    value: _filter,
+                    choices: const {
+                      PlatformFeeFilter.all: PlatformFeeStrings.all,
+                      PlatformFeeFilter.customer: PlatformFeeStrings.customer,
+                      PlatformFeeFilter.driver: PlatformFeeStrings.driver,
+                      PlatformFeeFilter.refund: PlatformFeeStrings.refunds,
+                      PlatformFeeFilter.outstanding:
+                          PlatformFeeStrings.outstanding,
+                    },
+                    onSelected: _selectFilter,
+                  ),
+                  TransactionHudMenu<String>(
+                    tooltip: PlatformFeeStrings.period,
+                    icon: Icons.date_range_outlined,
+                    value: _datePreset,
+                    choices: const {
+                      'today': TransactionStrings.today,
+                      '7': TransactionStrings.sevenDays,
+                      '30': TransactionStrings.thirtyDays,
+                      'custom': TransactionStrings.customDates,
+                    },
+                    onSelected: _selectPeriod,
+                  ),
+                  Tooltip(
+                    message: PlatformFeeStrings.coverage,
+                    child: Text(
+                      start == end ? start : '$start – $end',
+                      style: AppTextStyles.mono.copyWith(
+                        color: ReviewHudColors.textSecondary,
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
             const SizedBox(height: 12),
@@ -136,139 +193,11 @@ class _AdminPlatformFeeReportState extends State<AdminPlatformFeeReport> {
                   style: TextStyle(color: ReviewHudColors.red),
                 ),
               )
-            else if (report != null) ...[
-              _FeeTotals(
-                report: report,
-                filter: _filter,
-                onSelect: _selectFilter,
-              ),
-              const SizedBox(height: 16),
+            else if (report != null)
               PlatformFeeReportEntries(
                 report: report,
-                filter: _filter,
                 offset: _offset,
                 onChangePage: _changePage,
-              ),
-            ],
-          ],
-        );
-      },
-    );
-  }
-}
-
-class _FeeTotals extends StatelessWidget {
-  const _FeeTotals({
-    required this.report,
-    required this.filter,
-    required this.onSelect,
-  });
-
-  final PlatformFeeReport report;
-  final PlatformFeeFilter filter;
-  final ValueChanged<PlatformFeeFilter> onSelect;
-
-  @override
-  Widget build(BuildContext context) {
-    final totals = [
-      (
-        PlatformFeeFilter.all,
-        PlatformFeeStrings.net,
-        report.netFee,
-        ReviewHudColors.emerald,
-        PlatformFeeStrings.netHint,
-      ),
-      (
-        PlatformFeeFilter.customer,
-        PlatformFeeStrings.customer,
-        report.customerFee,
-        ReviewHudColors.cyan,
-        null,
-      ),
-      (
-        PlatformFeeFilter.driver,
-        PlatformFeeStrings.driver,
-        report.driverFee,
-        ReviewHudColors.blue,
-        null,
-      ),
-      (
-        PlatformFeeFilter.refund,
-        PlatformFeeStrings.refunds,
-        report.refunds,
-        ReviewHudColors.violet,
-        null,
-      ),
-      (
-        PlatformFeeFilter.outstanding,
-        PlatformFeeStrings.outstanding,
-        report.outstanding,
-        ReviewHudColors.amber,
-        PlatformFeeStrings.outstandingHint,
-      ),
-    ];
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        const gap = 8.0;
-        final width = constraints.maxWidth;
-        final minWidth = MediaQuery.textScalerOf(context).scale(170);
-        final columns = ((width + gap) / (minWidth + gap)).floor().clamp(1, 5);
-        return Wrap(
-          spacing: gap,
-          runSpacing: gap,
-          children: [
-            for (final (kind, label, value, color, hint) in totals)
-              SizedBox(
-                width: (width - gap * (columns - 1)) / columns,
-                child: ReviewHudPanel(
-                  cornerColor: filter == kind ? color : Colors.transparent,
-                  child: Material(
-                    type: MaterialType.transparency,
-                    child: Semantics(
-                      selected: filter == kind,
-                      child: InkWell(
-                        onTap: () => onSelect(kind),
-                        child: Padding(
-                          padding: const EdgeInsets.all(12),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Wrap(
-                                spacing: 4,
-                                crossAxisAlignment: WrapCrossAlignment.center,
-                                children: [
-                                  Text(
-                                    label,
-                                    style: AppTextStyles.labelMedium.copyWith(
-                                      color: ReviewHudColors.textSecondary,
-                                    ),
-                                  ),
-                                  if (hint != null)
-                                    Tooltip(
-                                      message: hint,
-                                      child: const Icon(
-                                        Icons.info_outline,
-                                        size: 15,
-                                      ),
-                                    ),
-                                ],
-                              ),
-                              const SizedBox(height: 6),
-                              Text(
-                                TransactionUi.money(value),
-                                style: AppTextStyles.mono.copyWith(
-                                  fontSize: 17,
-                                  fontWeight: FontWeight.w700,
-                                  color: color,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
               ),
           ],
         );

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:giaohang_design/giaohang_design.dart';
 import 'package:giaohang_domain/giaohang_domain.dart';
 
+import '../../support/widgets/support_work_theme.dart';
 import '../../support_reviews/twin/review_hud_theme.dart';
 import '../data/support_order_repository.dart';
 import '../dialogs/support_order_proof_dialog.dart';
@@ -78,8 +79,13 @@ class _SupportOrderProofsState extends State<SupportOrderProofs> {
                 minimumSize: const Size(48, 48),
                 foregroundColor: isDark
                     ? ReviewHudColors.cyan
-                    : AppColors.primary,
-                textStyle: AppTextStyles.labelMedium,
+                    : SupportWorkColors.cyan,
+                textStyle: isDark
+                    ? AppTextStyles.labelMedium
+                    : SupportWorkText.sans(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w600,
+                      ),
               ),
               icon: const Icon(Icons.refresh_rounded, size: 18),
               label: const Text(SupportOrderProofStrings.refresh),
@@ -93,7 +99,9 @@ class _SupportOrderProofsState extends State<SupportOrderProofs> {
                   padding: const EdgeInsets.all(AppSpacing.xl2),
                   child: Center(
                     child: CircularProgressIndicator(
-                      color: isDark ? ReviewHudColors.cyan : AppColors.accent,
+                      color: isDark
+                          ? ReviewHudColors.cyan
+                          : SupportWorkColors.cyan,
                       semanticsLabel: SupportOrderProofStrings.loading,
                     ),
                   ),
@@ -102,9 +110,14 @@ class _SupportOrderProofsState extends State<SupportOrderProofs> {
               if (snapshot.hasError || snapshot.data == null) {
                 return Text(
                   SupportOrderProofStrings.loadError,
-                  style: AppTextStyles.bodySmall.copyWith(
-                    color: isDark ? ReviewHudColors.red : AppColors.error,
-                  ),
+                  style: isDark
+                      ? AppTextStyles.bodySmall.copyWith(
+                          color: ReviewHudColors.red,
+                        )
+                      : SupportWorkText.sans(
+                          fontSize: 12.5,
+                          color: SupportWorkColors.error,
+                        ),
                 );
               }
               final proofs = {
@@ -185,11 +198,14 @@ class _ProofCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(AppSpacing.md),
       decoration: BoxDecoration(
-        color: isDark ? ReviewHudColors.surfaceSubtle : AppColors.bgCard,
-        borderRadius: AppRadius.md,
+        color: isDark
+            ? ReviewHudColors.surfaceSubtle
+            : SupportWorkColors.panel,
+        borderRadius: isDark ? AppRadius.md : SupportWorkRadius.controlBorder,
         border: Border.all(
-          color: isDark ? ReviewHudColors.border : AppColors.border,
+          color: isDark ? ReviewHudColors.border : SupportWorkColors.border,
         ),
+        boxShadow: isDark ? null : SupportWorkColors.cardShadow,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -202,36 +218,54 @@ class _ProofCard extends StatelessWidget {
                     : deliveryProofPhotoNumber(stage) != null
                     ? Icons.local_shipping_outlined
                     : Icons.assignment_return_outlined,
-                size: 20,
-                color: isDark ? ReviewHudColors.cyan : AppColors.primary,
+                size: 19,
+                color: isDark ? ReviewHudColors.cyan : SupportWorkColors.cyan,
               ),
               const SizedBox(width: AppSpacing.sm),
               Expanded(
                 child: Text(
                   label,
-                  style: AppTextStyles.labelMedium.copyWith(
-                    color: isDark ? ReviewHudColors.text : null,
-                  ),
+                  style: isDark
+                      ? AppTextStyles.labelMedium.copyWith(
+                          color: ReviewHudColors.text,
+                        )
+                      : SupportWorkText.sans(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                          color: SupportWorkColors.text,
+                        ),
                 ),
               ),
             ],
           ),
           const SizedBox(height: AppSpacing.md),
           if (highlighted)
-            const Padding(
-              padding: EdgeInsets.only(bottom: AppSpacing.sm),
-              child: Text('Tài xế đính kèm khi kháng cáo'),
+            Padding(
+              padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+              child: Text(
+                'Tài xế đính kèm khi kháng cáo',
+                style: isDark
+                    ? null
+                    : SupportWorkText.sans(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: SupportWorkColors.warning,
+                      ),
+              ),
             ),
           if (photo == null)
             Padding(
               padding: const EdgeInsets.symmetric(vertical: AppSpacing.xl2),
               child: Text(
                 SupportOrderProofStrings.notVisible,
-                style: AppTextStyles.bodySmall.copyWith(
-                  color: isDark
-                      ? ReviewHudColors.textMuted
-                      : AppColors.textSecondary,
-                ),
+                style: isDark
+                    ? AppTextStyles.bodySmall.copyWith(
+                        color: ReviewHudColors.textMuted,
+                      )
+                    : SupportWorkText.sans(
+                        fontSize: 12.5,
+                        color: SupportWorkColors.textMuted,
+                      ),
               ),
             )
           else ...[
@@ -249,9 +283,14 @@ class _ProofCard extends StatelessWidget {
             const SizedBox(height: AppSpacing.sm),
             Text(
               SupportOrderUi.formatDateTime(photo.capturedAt),
-              style: AppTextStyles.bodySmall.copyWith(
-                color: isDark ? ReviewHudColors.textSecondary : null,
-              ),
+              style: isDark
+                  ? AppTextStyles.bodySmall.copyWith(
+                      color: ReviewHudColors.textSecondary,
+                    )
+                  : SupportWorkText.mono(
+                      fontSize: 11.5,
+                      color: SupportWorkColors.textSecondary,
+                    ),
             ),
             const SizedBox(height: AppSpacing.sm),
             OutlinedButton.icon(
@@ -261,18 +300,29 @@ class _ProofCard extends StatelessWidget {
                 repository: repository,
               ),
               style: OutlinedButton.styleFrom(
-                backgroundColor: isDark ? ReviewHudColors.surface : null,
+                backgroundColor: isDark
+                    ? ReviewHudColors.surface
+                    : SupportWorkColors.panel,
                 foregroundColor: isDark
                     ? ReviewHudColors.cyan
-                    : AppColors.primary,
-                textStyle: AppTextStyles.labelMedium,
+                    : SupportWorkColors.cyan,
+                textStyle: isDark
+                    ? AppTextStyles.labelMedium
+                    : SupportWorkText.sans(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w600,
+                      ),
                 minimumSize: const Size(48, 48),
                 side: BorderSide(
                   color: isDark
                       ? ReviewHudColors.borderStrong
-                      : AppColors.border,
+                      : SupportWorkColors.borderStrong,
                 ),
-                shape: const RoundedRectangleBorder(borderRadius: AppRadius.sm),
+                shape: RoundedRectangleBorder(
+                  borderRadius: isDark
+                      ? AppRadius.sm
+                      : SupportWorkRadius.controlBorder,
+                ),
               ),
               icon: const Icon(Icons.zoom_in_rounded, size: 20),
               label: const Text(SupportOrderProofStrings.view),

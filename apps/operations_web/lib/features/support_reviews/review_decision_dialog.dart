@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:giaohang_design/giaohang_design.dart';
 
-import '../support/widgets/support_workspace_theme.dart';
+import '../support/widgets/support_work_theme.dart';
 import 'support_review_labels.dart';
 import 'support_review_repository.dart';
 import 'twin/review_hud_theme.dart';
@@ -125,7 +125,7 @@ class _ReviewDecisionDialogState extends State<ReviewDecisionDialog> {
     return Theme(
       data: isDark
           ? reviewHudThemeData(Theme.of(context))
-          : supportWorkspaceTheme(context),
+          : supportWorkThemeData(Theme.of(context)),
       child: AlertDialog(
       title: Text(_preview ? 'Xác nhận bồi hoàn' : 'Kết luận xử lý'),
       scrollable: true,
@@ -149,7 +149,13 @@ class _ReviewDecisionDialogState extends State<ReviewDecisionDialog> {
                 Text('Ghi nợ thêm: ${reviewMoney(_extra)}'),
                 Text(
                   'Ví khả dụng: ${reviewMoney(_balance)} → ${reviewMoney(_balance - _extra)}',
-                  style: AppTextStyles.labelLarge,
+                  style: isDark
+                      ? AppTextStyles.labelLarge
+                      : SupportWorkText.sans(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w700,
+                          color: SupportWorkColors.text,
+                        ),
                 ),
                 if (_extra > 0)
                   const Text(
@@ -262,7 +268,9 @@ class _ReviewDecisionDialogState extends State<ReviewDecisionDialog> {
                   child: Text(
                     _error!,
                     style: AppTextStyles.bodyMedium.copyWith(
-                      color: AppColors.error,
+                      color: isDark
+                          ? ReviewHudColors.red
+                          : SupportWorkColors.error,
                     ),
                   ),
                 ),
@@ -373,7 +381,7 @@ class _ReviewActionDialogState extends State<ReviewActionDialog> {
     return Theme(
       data: isDark
           ? reviewHudThemeData(Theme.of(context))
-          : supportWorkspaceTheme(context),
+          : supportWorkThemeData(Theme.of(context)),
       child: AlertDialog(
       title: Text(widget.title),
       scrollable: true,
@@ -433,10 +441,15 @@ class _ReviewActionDialogState extends State<ReviewActionDialog> {
                     value!.trim().isEmpty ? 'Nhập lý do.' : null,
               ),
               if (_error != null)
-                Text(
-                  _error!,
-                  style: AppTextStyles.bodyMedium.copyWith(
-                    color: AppColors.error,
+                Padding(
+                  padding: const EdgeInsets.only(top: AppSpacing.sm),
+                  child: Text(
+                    _error!,
+                    style: AppTextStyles.bodyMedium.copyWith(
+                      color: isDark
+                          ? ReviewHudColors.red
+                          : SupportWorkColors.error,
+                    ),
                   ),
                 ),
             ],

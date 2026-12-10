@@ -1,14 +1,9 @@
-import 'dart:math' as math;
-
 import 'package:flutter/cupertino.dart';
-import 'package:flutter/material.dart';
 
-import '../../../core/widgets/iso_draw.dart';
 import '../../support/widgets/support_work_theme.dart';
 import 'monitoring_hud_header.dart';
 
-/// Khối diorama Isometric 3D hiển thị trực quan trạng thái hệ thống giám sát:
-/// trạm điều phối trung tâm, tín hiệu GPS tài xế, điểm giao/khách và kho lưu trữ R2 14 ngày.
+/// Thanh trạng thái tổng quan Light Operations cho tab Giám sát hành trình & sự cố.
 class MonitoringIsoRadarBanner extends StatelessWidget {
   const MonitoringIsoRadarBanner({
     required this.mode,
@@ -52,163 +47,185 @@ class MonitoringIsoRadarBanner extends StatelessWidget {
     return Container(
       key: const Key('monitoring-iso-radar-banner'),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [Color(0xFF0A1D36), Color(0xFF061124)],
-        ),
+        color: SupportWorkColors.panel,
         borderRadius: SupportWorkRadius.modalBorder,
         border: Border.all(
           color: hasAlert
               ? SupportWorkColors.errorBorder
-              : SupportWorkColors.borderStrong,
+              : SupportWorkColors.border,
         ),
-        boxShadow: [
-          BoxShadow(
-            color: (hasAlert ? SupportWorkColors.error : SupportWorkColors.cyan)
-                .withValues(alpha: 0.10),
-            blurRadius: 16,
-            offset: const Offset(0, 6),
-          ),
-        ],
+        boxShadow: SupportWorkColors.cardShadow,
       ),
       clipBehavior: Clip.antiAlias,
       child: LayoutBuilder(
         builder: (context, constraints) {
-          final showScene = constraints.maxWidth >= 560;
-          return Row(
-            children: [
-              Expanded(
-                flex: 3,
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(14, 10, 12, 10),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Wrap(
-                        spacing: 8,
-                        runSpacing: 6,
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        children: [
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 8,
-                              vertical: 3,
-                            ),
-                            decoration: BoxDecoration(
-                              color: statusBg,
-                              borderRadius: SupportWorkRadius.pillBorder,
-                              border: Border.all(color: statusBorder),
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Container(
-                                  width: 6,
-                                  height: 6,
-                                  decoration: BoxDecoration(
-                                    color: statusColor,
-                                    shape: BoxShape.circle,
+          final showSummary = constraints.maxWidth >= 620;
+          return IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Container(width: 4, color: statusColor),
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(14, 11, 14, 11),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 6,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 3,
+                              ),
+                              decoration: BoxDecoration(
+                                color: statusBg,
+                                borderRadius: SupportWorkRadius.pillBorder,
+                                border: Border.all(color: statusBorder),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Container(
+                                    width: 6,
+                                    height: 6,
+                                    decoration: BoxDecoration(
+                                      color: statusColor,
+                                      shape: BoxShape.circle,
+                                    ),
                                   ),
-                                ),
-                                const SizedBox(width: 6),
-                                Text(
-                                  statusLabel,
-                                  style: SupportWorkText.mono(
-                                    fontSize: 10.5,
-                                    fontWeight: FontWeight.w700,
-                                    color: statusColor,
+                                  const SizedBox(width: 6),
+                                  Text(
+                                    statusLabel,
+                                    style: SupportWorkText.mono(
+                                      fontSize: 10.5,
+                                      fontWeight: FontWeight.w700,
+                                      color: statusColor,
+                                    ),
                                   ),
-                                ),
-                              ],
+                                ],
+                              ),
                             ),
-                          ),
-                          Text(
-                            'ISOMETRIC TELEMETRY · GPS & PHÂN CÔNG',
-                            style: SupportWorkText.mono(
-                              fontSize: 10.5,
-                              color: SupportWorkColors.textMuted,
+                            Text(
+                              'GIÁM SÁT GPS & PHÂN CÔNG',
+                              style: SupportWorkText.mono(
+                                fontSize: 10.5,
+                                fontWeight: FontWeight.w600,
+                                color: SupportWorkColors.textMuted,
+                              ),
                             ),
+                          ],
+                        ),
+                        const SizedBox(height: 6),
+                        Text(
+                          'Trung tâm giám sát hành trình & xử lý sự cố',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: SupportWorkText.sans(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w700,
+                            color: SupportWorkColors.text,
                           ),
-                        ],
-                      ),
-                      const SizedBox(height: 6),
-                      Text(
-                        'Trung tâm giám sát hành trình & xử lý sự cố',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: SupportWorkText.sans(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w700,
-                          color: SupportWorkColors.text,
                         ),
-                      ),
-                      const SizedBox(height: 3),
-                      Text(
-                        hasAlert
-                            ? 'Ưu tiên liên hệ trực tiếp tài xế/khách hàng, đối chiếu GPS gần nhất và chuyển báo cáo sự cố nếu cần.'
-                            : 'Theo dõi tín hiệu GPS theo thời gian thực, nhật ký thu hồi tự động và kho phát lại hành trình 14 ngày.',
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: SupportWorkText.sans(
-                          fontSize: 12,
-                          color: SupportWorkColors.textSecondary,
-                          height: 1.35,
+                        const SizedBox(height: 3),
+                        Text(
+                          hasAlert
+                              ? 'Ưu tiên liên hệ trực tiếp tài xế/khách hàng, đối chiếu GPS gần nhất và chuyển báo cáo sự cố nếu cần.'
+                              : 'Theo dõi tín hiệu GPS theo thời gian thực, nhật ký thu hồi tự động và kho phát lại hành trình 14 ngày.',
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: SupportWorkText.sans(
+                            fontSize: 12,
+                            color: SupportWorkColors.textSecondary,
+                            height: 1.38,
+                          ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
-              ),
-              if (showScene)
-                SizedBox(
-                  width: constraints.maxWidth >= 980 ? 276 : 210,
-                  height: 92,
-                  child: TweenAnimationBuilder<double>(
-                    tween: Tween<double>(
-                      end: mode == MonitoringWorkspaceMode.incidents ? 0.0 : 1.0,
+                if (showSummary)
+                  Container(
+                    width: constraints.maxWidth >= 980 ? 250 : 200,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 10,
                     ),
-                    duration: supportWorkMotion(context, 260),
-                    curve: Curves.easeOutCubic,
-                    builder: (_, focusValue, _) => CustomPaint(
-                      painter: _IsoMonitoringScenePainter(
-                        focusJourneys: focusValue,
-                        hasAlert: hasAlert,
-                        hasTracking: trackingCount > 0,
-                        hasArchives: archiveCount > 0,
+                    decoration: const BoxDecoration(
+                      color: SupportWorkColors.bgPage,
+                      border: Border(
+                        left: BorderSide(color: SupportWorkColors.border),
                       ),
-                      child: Align(
-                        alignment: Alignment.bottomRight,
-                        child: Padding(
-                          padding: const EdgeInsets.only(right: 10, bottom: 6),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              const Icon(
-                                CupertinoIcons.antenna_radiowaves_left_right,
-                                size: 11,
+                    ),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Container(
+                              width: 28,
+                              height: 28,
+                              alignment: Alignment.center,
+                              decoration: BoxDecoration(
+                                color: SupportWorkColors.cyanSoft,
+                                borderRadius: SupportWorkRadius.controlBorder,
+                                border: Border.all(
+                                  color: SupportWorkColors.cyanBorder,
+                                ),
+                              ),
+                              child: Icon(
+                                mode == MonitoringWorkspaceMode.incidents
+                                    ? CupertinoIcons
+                                          .antenna_radiowaves_left_right
+                                    : CupertinoIcons.map_pin_ellipse,
+                                size: 14,
                                 color: SupportWorkColors.cyan,
                               ),
-                              const SizedBox(width: 4),
-                              Text(
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
                                 mode == MonitoringWorkspaceMode.incidents
-                                    ? 'LIVE RADAR'
-                                    : 'R2 ARCHIVE 14D',
-                                style: SupportWorkText.mono(
-                                  fontSize: 9.5,
+                                    ? 'Theo dõi trực tiếp'
+                                    : 'Kho hành trình 14 ngày',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: SupportWorkText.sans(
+                                  fontSize: 12.5,
                                   fontWeight: FontWeight.w700,
-                                  color: SupportWorkColors.cyan,
+                                  color: SupportWorkColors.text,
                                 ),
                               ),
-                            ],
-                          ),
+                            ),
+                          ],
                         ),
-                      ),
+                        const SizedBox(height: 8),
+                        Wrap(
+                          spacing: 10,
+                          runSpacing: 4,
+                          children: [
+                            _BannerStat(
+                              label: 'Tự động',
+                              value: '$automaticCount',
+                              color: SupportWorkColors.textSecondary,
+                            ),
+                            _BannerStat(
+                              label: 'Hành trình',
+                              value: '$archiveCount',
+                              color: SupportWorkColors.cyan,
+                            ),
+                          ],
+                        ),
+                      ],
                     ),
                   ),
-                ),
-            ],
+              ],
+            ),
           );
         },
       ),
@@ -216,177 +233,37 @@ class MonitoringIsoRadarBanner extends StatelessWidget {
   }
 }
 
-class _IsoMonitoringScenePainter extends CustomPainter {
-  const _IsoMonitoringScenePainter({
-    required this.focusJourneys,
-    required this.hasAlert,
-    required this.hasTracking,
-    required this.hasArchives,
+class _BannerStat extends StatelessWidget {
+  const _BannerStat({
+    required this.label,
+    required this.value,
+    required this.color,
   });
 
-  final double focusJourneys;
-  final bool hasAlert;
-  final bool hasTracking;
-  final bool hasArchives;
+  final String label;
+  final String value;
+  final Color color;
 
   @override
-  void paint(Canvas canvas, Size size) {
-    final center = Offset(size.width * 0.50, size.height * 0.62);
-    final rx = math.min(size.width * 0.43, 108.0);
-    final ry = rx * 0.36;
-
-    // 1. Nền bệ kim cương isometric 3D.
-    IsoDraw.slab(
-      canvas,
-      center: center,
-      rx: rx,
-      ry: ry,
-      thickness: 8,
-      color: hasAlert ? SupportWorkColors.error : SupportWorkColors.cyan,
-      lit: hasAlert,
-    );
-
-    // 2. Các vòng radar isometric đồng tâm.
-    for (final factor in const [0.76, 0.50, 0.26]) {
-      IsoDraw.diamondOutline(
-        canvas,
-        center: center,
-        rx: rx * factor,
-        ry: ry * factor,
-        color: SupportWorkColors.cyan.withValues(alpha: factor * 0.32),
-        strokeWidth: 0.9,
-      );
-    }
-
-    // 3. Vị trí 3 khối node: Tài xế (trái), Trạm giám sát (giữa), Kho R2 14 ngày (phải).
-    final driverBase = center.translate(-rx * 0.52, -ry * 0.05);
-    final hubBase = center.translate(0, -ry * 0.10);
-    final archiveBase = center.translate(rx * 0.52, -ry * 0.02);
-
-    // Đường nối truyền dữ liệu isometric giữa các node.
-    final driverTone = hasAlert
-        ? SupportWorkColors.error
-        : hasTracking
-        ? SupportWorkColors.warning
-        : SupportWorkColors.success;
-    final archiveTone = SupportWorkColors.cyan;
-
-    _drawRouteLink(
-      canvas,
-      driverBase,
-      hubBase,
-      color: driverTone,
-      active: focusJourneys < 0.5,
-    );
-    _drawRouteLink(
-      canvas,
-      hubBase,
-      archiveBase,
-      color: archiveTone,
-      active: focusJourneys >= 0.5 || hasArchives,
-    );
-
-    // 4. Node Tài xế / GPS (bên trái) với vòng cảnh báo nếu có sự cố.
-    if (hasAlert) {
-      IsoDraw.diamondOutline(
-        canvas,
-        center: driverBase,
-        rx: 20,
-        ry: 8.5,
-        color: SupportWorkColors.error.withValues(alpha: 0.72),
-        strokeWidth: 1.5,
-      );
-    }
-    IsoDraw.box(
-      canvas,
-      base: driverBase,
-      rx: 12,
-      ry: 5.5,
-      height: hasAlert ? 22 : 16,
-      color: driverTone,
-      lit: hasAlert || focusJourneys < 0.5,
-      windows: 1,
-    );
-
-    // 5. Trạm giám sát trung tâm (Core Tower + radar disc).
-    IsoDraw.box(
-      canvas,
-      base: hubBase,
-      rx: 15,
-      ry: 7,
-      height: 28,
-      color: SupportWorkColors.cyan,
-      lit: true,
-      windows: 2,
-    );
-    IsoDraw.disc(
-      canvas,
-      center: hubBase.translate(0, -31),
-      rx: 9,
-      ry: 4,
-      depth: 3,
-      topColor: hasAlert ? SupportWorkColors.error : SupportWorkColors.cyan,
-      sideColor: const Color(0xFF0A2444),
-      rimColor: Colors.white.withValues(alpha: 0.75),
-    );
-
-    // 6. Khối lưu trữ hành trình R2 14 ngày (xếp lớp isometric bên phải).
-    for (var i = 0; i < 3; i++) {
-      IsoDraw.box(
-        canvas,
-        base: archiveBase.translate(0, -i * 6.5),
-        rx: 11,
-        ry: 5,
-        height: 4.5,
-        color: archiveTone,
-        lit: focusJourneys >= 0.5 && i == 2,
-      );
-    }
-
-    // 7. Hạt tín hiệu di chuyển dọc tuyến theo trạng thái chế độ hiện tại.
-    final activePath = focusJourneys < 0.5
-        ? [driverBase.translate(0, -4), hubBase.translate(0, -6)]
-        : [hubBase.translate(0, -6), archiveBase.translate(0, -4)];
-    final pulsePoint = IsoDraw.samplePolyline(
-      activePath,
-      focusJourneys < 0.5 ? 0.58 : 0.62,
-    );
-    canvas.drawCircle(
-      pulsePoint,
-      5.5,
-      Paint()
-        ..color = (focusJourneys < 0.5 ? driverTone : archiveTone).withValues(
-          alpha: 0.28,
+  Widget build(BuildContext context) => Row(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      Text(
+        value,
+        style: SupportWorkText.mono(
+          fontSize: 12,
+          fontWeight: FontWeight.w700,
+          color: color,
         ),
-    );
-    canvas.drawCircle(
-      pulsePoint,
-      2.6,
-      Paint()..color = Colors.white,
-    );
-  }
-
-  void _drawRouteLink(
-    Canvas canvas,
-    Offset start,
-    Offset end, {
-    required Color color,
-    required bool active,
-  }) {
-    canvas.drawLine(
-      start.translate(0, -4),
-      end.translate(0, -6),
-      Paint()
-        ..color = color.withValues(alpha: active ? 0.8 : 0.32)
-        ..strokeWidth = active ? 1.8 : 1.1
-        ..strokeCap = StrokeCap.round,
-    );
-  }
-
-  @override
-  bool shouldRepaint(covariant _IsoMonitoringScenePainter oldDelegate) =>
-      oldDelegate.focusJourneys != focusJourneys ||
-      oldDelegate.hasAlert != hasAlert ||
-      oldDelegate.hasTracking != hasTracking ||
-      oldDelegate.hasArchives != hasArchives;
+      ),
+      const SizedBox(width: 4),
+      Text(
+        label,
+        style: SupportWorkText.sans(
+          fontSize: 11.5,
+          color: SupportWorkColors.textMuted,
+        ),
+      ),
+    ],
+  );
 }

@@ -131,7 +131,7 @@ class _SupportLiveConversationState extends State<SupportLiveConversation> {
         widget.workQueue || Theme.of(context).brightness == Brightness.dark;
     return ColoredBox(
       color: widget.workQueue
-          ? SupportWorkColors.panel
+          ? SupportWorkColors.bgPage
           : darkHud
           ? ReviewHudColors.bgBase
           : AppColors.bgLight,

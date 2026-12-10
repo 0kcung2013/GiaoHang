@@ -14,11 +14,12 @@ import '../../../core/widgets/admin_workspace_scope.dart';
 import '../../returns/constants/support_returns_strings.dart';
 
 abstract final class _NavigationColors {
-  static const background = Color(0xFF10232D);
-  static const border = Color(0xFF2A414B);
-  static const selected = Color(0xFF204840);
-  static const accent = Color(0xFF72DFBF);
-  static const text = Color(0xFFD3E3E6);
+  static const background = Color(0xFF0B1120);
+  static const border = Color(0xFF1E293B);
+  static const selected = Color(0xFF17253D);
+  static const accent = Color(0xFF38BDF8);
+  static const text = Color(0xFFCBD5E1);
+  static const textMuted = Color(0xFF7B8FA8);
 }
 
 enum SupportWorkspaceSection {
@@ -194,14 +195,16 @@ class _DesktopNavigation extends StatelessWidget {
                     Padding(
                       padding: const EdgeInsets.fromLTRB(
                         AppSpacing.md,
-                        AppSpacing.md,
+                        AppSpacing.lg,
                         AppSpacing.md,
                         AppSpacing.xs,
                       ),
                       child: Text(
-                        SupportTicketStrings.lookupGroup,
+                        SupportTicketStrings.lookupGroup.toUpperCase(),
                         style: AppTextStyles.labelSmall.copyWith(
-                          color: _NavigationColors.text,
+                          color: _NavigationColors.textMuted,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: 0.7,
                         ),
                       ),
                     ),

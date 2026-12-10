@@ -75,6 +75,7 @@ class SupabaseParticipantSupportTicketRepository
       );
     }
 
+    final subject = draft.subject.trim();
     try {
       final row = await _client
           .from('support_tickets')
@@ -82,7 +83,7 @@ class SupabaseParticipantSupportTicketRepository
             'requester_id': userId,
             'created_by': userId,
             'order_id': draft.orderId,
-            'subject': draft.subject.trim(),
+            'subject': subject,
             'message': draft.message.trim(),
             'priority': draft.priority.databaseValue,
           })
@@ -95,6 +96,16 @@ class SupabaseParticipantSupportTicketRepository
           CustomerOrderFeedbackWindow.expiredMessage,
         );
       }
+      if (error.code == '23505' &&
+          subject == SupportIssue.recipientDidNotReceive.subject &&
+          draft.orderId != null) {
+        return _reuseMissingDeliveryTicket(draft, subject);
+      }
+      if (error.message == 'MISSING_DELIVERY_ORDER_UNAVAILABLE') {
+        throw const CustomerSupportTicketException(
+          'Chỉ có thể báo chưa nhận hàng cho đơn của bạn đã được đánh dấu đã giao.',
+        );
+      }
       if (error.code == '23514') {
         throw const CustomerSupportTicketException(
           'Nội dung yêu cầu chưa hợp lệ. Vui lòng kiểm tra lại.',
@@ -104,6 +115,29 @@ class SupabaseParticipantSupportTicketRepository
         'Chưa thể gửi yêu cầu hỗ trợ. Vui lòng thử lại.',
       );
     }
+  }
+
+  Future<SupportTicket> _reuseMissingDeliveryTicket(
+    SupportTicketDraft draft,
+    String subject,
+  ) async {
+    final row = await _client
+        .from('support_tickets')
+        .select(_selection)
+        .eq('order_id', draft.orderId!)
+        .eq('requester_id', draft.requesterId)
+        .eq('subject', subject)
+        .not('status', 'in', '(resolved,closed)')
+        .maybeSingle();
+    if (row == null) {
+      throw const CustomerSupportTicketException(
+        'Yêu cầu vừa thay đổi. Hãy thử gửi lại.',
+      );
+    }
+    final ticket = SupportTicket.fromJson(row);
+    final message = draft.message.trim();
+    if (ticket.message != message) await postMessage(ticket.id, message);
+    return ticket;
   }
 
   @override

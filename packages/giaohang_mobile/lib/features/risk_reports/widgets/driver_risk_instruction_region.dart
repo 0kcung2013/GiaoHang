@@ -39,7 +39,7 @@ class DriverRiskInstructionRegion extends StatefulWidget {
 }
 
 class _RegionState extends State<DriverRiskInstructionRegion> {
-  late Stream<RiskIntervention?> _stream;
+  late Stream<List<RiskIntervention>> _stream;
   bool _releaseScheduled = false;
 
   String get _orderId => widget.order?.id ?? widget.orderId!;
@@ -89,16 +89,17 @@ class _RegionState extends State<DriverRiskInstructionRegion> {
 
   @override
   Widget build(BuildContext context) {
-    return StreamBuilder<RiskIntervention?>(
+    return StreamBuilder<List<RiskIntervention>>(
       key: ValueKey(_stream),
       stream: _stream,
       builder: (context, snapshot) {
-        final intervention = snapshot.data;
+        final interventions = snapshot.data ?? const <RiskIntervention>[];
+        final intervention = _selectIntervention(interventions);
         if (_shouldExit(intervention)) {
           if (!_releaseScheduled) {
             _releaseScheduled = true;
             WidgetsBinding.instance.addPostFrameCallback((_) {
-              if (mounted && _shouldExit(intervention)) {
+              if (mounted && _shouldExit(_selectIntervention(interventions))) {
                 widget.onDriverReleased!();
               } else {
                 _releaseScheduled = false;
@@ -176,6 +177,12 @@ class _RegionState extends State<DriverRiskInstructionRegion> {
       },
     );
   }
+
+  RiskIntervention? _selectIntervention(List<RiskIntervention> interventions) =>
+      selectCurrentRiskInterventionForDriver(
+        interventions,
+        assignmentAcceptedAt: widget.order?.driverMonitoring?.acceptedAt,
+      );
 
   OrderReturnRepository? _createReturnRepository() {
     try {

@@ -344,7 +344,8 @@ class _JourneyPlaybackState extends State<JourneyPlayback> {
                     decoration: BoxDecoration(
                       color: SupportWorkColors.panel.withValues(alpha: 0.96),
                       borderRadius: SupportWorkRadius.controlBorder,
-                      border: Border.all(color: SupportWorkColors.borderStrong),
+                      border: Border.all(color: SupportWorkColors.border),
+                      boxShadow: SupportWorkColors.cardShadow,
                     ),
                     child: SingleChildScrollView(
                       child:
@@ -611,6 +612,7 @@ class _JourneyPlaybackState extends State<JourneyPlayback> {
               color: SupportWorkColors.panel,
               borderRadius: SupportWorkRadius.pillBorder,
               border: Border.all(color: SupportWorkColors.cyanBorder),
+              boxShadow: SupportWorkColors.cardShadow,
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
@@ -716,12 +718,7 @@ class _DriverPulseDotState extends State<_DriverPulseDot>
                 color: SupportWorkColors.success,
                 shape: BoxShape.circle,
                 border: Border.all(color: SupportWorkColors.panel, width: 2.5),
-                boxShadow: const [
-                  BoxShadow(
-                    color: Color(0x6634D399),
-                    blurRadius: 8,
-                  ),
-                ],
+                boxShadow: SupportWorkColors.cardShadow,
               ),
             ),
           ],
@@ -781,9 +778,10 @@ class _FloatingControlCard extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: padding,
     decoration: BoxDecoration(
-      color: SupportWorkColors.panel.withValues(alpha: 0.94),
+      color: SupportWorkColors.panel.withValues(alpha: 0.96),
       borderRadius: SupportWorkRadius.controlBorder,
-      border: Border.all(color: SupportWorkColors.borderStrong),
+      border: Border.all(color: SupportWorkColors.border),
+      boxShadow: SupportWorkColors.cardShadow,
     ),
     child: child,
   );

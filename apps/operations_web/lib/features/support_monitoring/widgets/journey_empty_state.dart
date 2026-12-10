@@ -98,7 +98,7 @@ class JourneyEmptyState extends StatelessWidget {
                   icon: const Icon(
                     CupertinoIcons.arrow_2_circlepath,
                     size: 14,
-                    color: SupportWorkColors.cyan,
+                    color: SupportWorkColors.error,
                   ),
                   label: const Text(JourneyStrings.retry),
                 ),

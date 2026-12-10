@@ -1,25 +1,25 @@
 import 'package:flutter/material.dart';
 import 'package:giaohang_design/giaohang_design.dart';
 
-/// Unified Operations UI palette for all CSKH (Support) screens in operations_web.
-/// Coral-orange primary accent (#F97316 / #EA580C), cool slate workspace (#F8FAFC),
+/// Unified Light Operations UI palette for all CSKH (Support) screens in operations_web.
+/// Ocean Blue primary accent (#0284C7 / #0369A1), cool slate workspace (#F6F8FB),
 /// crisp white cards (#FFFFFF) with subtle #E2E8F0 borders.
 abstract final class SupportOpsColors {
-  static const accent = Color(0xFFF97316);
-  static const accentDark = Color(0xFFEA580C);
-  static const accentSoft = Color(0xFFFFF5EE);
-  static const accentBorder = Color(0xFFFED7AA);
+  static const accent = Color(0xFF0284C7);
+  static const accentDark = Color(0xFF0369A1);
+  static const accentSoft = Color(0xFFE0F2FE);
+  static const accentBorder = Color(0xFF7DD3FC);
 
-  static const workspaceBg = Color(0xFFF8FAFC);
+  static const workspaceBg = Color(0xFFF6F8FB);
   static const cardBg = Color(0xFFFFFFFF);
-  static const cardBorder = Color(0xFFEAECEF);
+  static const cardBorder = Color(0xFFE2E8F0);
   static const cardHover = Color(0xFFF8FAFC);
-  static const selectedBg = Color(0xFFFFFFFF);
+  static const selectedBg = Color(0xFFF0F9FF);
 
   static const ink = Color(0xFF0F172A);
   static const inkSecondary = Color(0xFF475569);
-  static const inkMuted = Color(0xFF94A3B8);
-  static const subtleBg = Color(0xFFF6F7F9);
+  static const inkMuted = Color(0xFF64748B);
+  static const subtleBg = Color(0xFFF1F5F9);
 
   static const criticalBg = Color(0xFFFEF2F2);
   static const criticalText = Color(0xFFDC2626);

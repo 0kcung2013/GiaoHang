@@ -14,6 +14,7 @@ class FreePickStatusOverlay extends StatelessWidget {
     required this.isEnabled,
     required this.radiusMeters,
     this.minimumRadiusMeters = freePickDefaultRadiusMeters,
+    this.disabledMessage,
     this.error,
   });
 
@@ -22,18 +23,19 @@ class FreePickStatusOverlay extends StatelessWidget {
   final bool isEnabled;
   final double radiusMeters;
   final double minimumRadiusMeters;
+  final String? disabledMessage;
   final String? error;
 
   @override
   Widget build(BuildContext context) {
-    final (icon, label, color) = !isEnabled
+    final (icon, label, color) = error != null
+        ? (Icons.error_outline_rounded, error!, DriverColors.error)
+        : !isEnabled
         ? (
             Icons.lock_outline_rounded,
-            'Cần online, không có đơn hoặc lời mời đang chạy',
+            disabledMessage ?? FreePickStrings.disabledDefault,
             DriverColors.warning,
           )
-        : error != null
-        ? (Icons.error_outline_rounded, error!, DriverColors.error)
         : isLoading
         ? (
             Icons.search_rounded,

@@ -24,8 +24,8 @@ class TrafficDemoTimeButton extends StatelessWidget {
     return Semantics(
       button: true,
       selected: isApplied,
-      label: 'Giờ dự báo: ${scenario.title}',
-      hint: 'Áp dụng giờ này cho tuyến đang chọn',
+      label: 'Kho lấy hàng: ${scenario.title}',
+      hint: 'Chọn tuyến mẫu của kho',
       child: Material(
         color: AppColors.bgCard.withValues(alpha: 0),
         child: InkWell(
@@ -71,7 +71,7 @@ class TrafficDemoTimeButton extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          scenario.title,
+                          '${scenario.title} · ${scenario.pickupMinutes} phút',
                           maxLines: 3,
                           overflow: TextOverflow.ellipsis,
                           style: AppTextStyles.labelMedium.copyWith(

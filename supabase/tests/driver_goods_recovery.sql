@@ -110,6 +110,12 @@ BEGIN
   ASSERT public.get_driver_acceptance_state()->>'locked_until' IS NOT NULL
     AND public.get_driver_acceptance_state()->>'goods_recovery_until' IS NULL,'Appeal cleared the operational lock';
   SELECT * INTO STRICT c FROM public.driver_goods_recoveries WHERE order_id=delivery;
+  PERFORM set_config('request.jwt.claim.sub',admin_id::text,true);
+  ASSERT EXISTS (SELECT 1 FROM public.notifications
+    WHERE user_id=admin_id AND goods_recovery_id=c.id
+      AND title='Tài xế vừa gửi kháng cáo truy thu' AND NOT is_read),
+    'Admin did not receive the submitted appeal';
+  PERFORM set_config('request.jwt.claim.sub',driver::text,true);
   BEGIN
     PERFORM public.change_goods_recovery(delivery,c.version,'withdraw');
     ASSERT EXISTS(SELECT 1 FROM public.driver_goods_recoveries WHERE order_id=delivery
@@ -143,6 +149,10 @@ BEGIN
   EXCEPTION WHEN insufficient_privilege THEN NULL;
   END;
   PERFORM set_config('request.jwt.claim.sub',admin_id::text,true);
+  ASSERT EXISTS (SELECT 1 FROM public.notifications
+    WHERE user_id=admin_id AND goods_recovery_id=c.id
+      AND title='Kháng cáo truy thu chờ Admin duyệt' AND NOT is_read),
+    'Admin did not receive the CSKH proposal';
   BEGIN
     PERFORM public.change_goods_recovery(delivery,c.version,'revoked','Test: evidence accepted');
     SELECT * INTO STRICT c FROM public.driver_goods_recoveries WHERE order_id=delivery;

@@ -1,8 +1,12 @@
+import 'dart:async';
+
 import 'package:giaohang_mobile/core/models/order_model.dart';
 import 'package:giaohang_mobile/core/models/order_route_distance.dart';
 import 'package:giaohang_mobile/features/driver/screens/home/providers/driver_order_route_distance_provider.dart';
 import 'package:giaohang_mobile/core/providers/customer_providers.dart';
 import 'package:giaohang_mobile/features/driver/screens/navigation/driver_accepted_order_screen.dart';
+import 'package:giaohang_mobile/features/driver/screens/navigation/driver_navigation_screen.dart';
+import 'package:giaohang_mobile/core/providers/location_providers.dart';
 import 'package:giaohang_mobile/core/utils/money_formatter.dart';
 import 'package:giaohang_mobile/core/widgets/order_cargo_info_block.dart';
 import 'package:giaohang_mobile/core/widgets/stored_media_image.dart';
@@ -16,9 +20,79 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   setUpAll(() => GoogleFonts.config.allowRuntimeFetching = false);
+
+  testWidgets('reaccepting an order waits for the latest driver assignment', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    const orderId = 'order-1';
+    var latestOrder = Completer<OrderModel?>();
+    var reads = 0;
+    final container = ProviderContainer(
+      overrides: [
+        orderByIdProvider(orderId).overrideWith((ref) async {
+          if (reads++ == 0) return _order();
+          return latestOrder.future;
+        }),
+        currentPositionProvider.overrideWith((ref) async => null),
+      ],
+    );
+    addTearDown(container.dispose);
+    await container.read(orderByIdProvider(orderId).future);
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp(
+          home: Scaffold(
+            body: Builder(
+              builder: (context) => TextButton(
+                onPressed: prepareDriverAcceptedOrderNavigation(
+                  context,
+                  orderId,
+                  driverUserId: 'driver-2',
+                ),
+                child: const Text('Open accepted order'),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Open accepted order'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(reads, 2);
+    expect(find.byType(LinearProgressIndicator), findsOneWidget);
+    expect(find.byType(DriverNavigationScreen), findsNothing);
+
+    latestOrder.complete(_order().copyWith(driverId: 'driver-2'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+    final navigation = tester.widget<DriverNavigationScreen>(
+      find.byType(DriverNavigationScreen),
+    );
+    expect(navigation.order.driverId, 'driver-2');
+    expect(navigation.order.status, 'assigned');
+
+    latestOrder = Completer<OrderModel?>();
+    container.invalidate(orderByIdProvider(orderId));
+    await tester.pump();
+    expect(find.byType(LinearProgressIndicator), findsOneWidget);
+    latestOrder.complete(_order());
+    await tester.pumpAndSettle();
+    expect(find.byType(DriverNavigationScreen), findsNothing);
+    expect(
+      find.text(DriverOrderPresentationStrings.assignmentChanged),
+      findsOneWidget,
+    );
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(milliseconds: 1));
+  });
 
   testWidgets('acceptance navigation survives Realtime removing the offer', (
     tester,
@@ -40,6 +114,7 @@ void main() {
                           openAccepted = prepareDriverAcceptedOrderNavigation(
                             context,
                             'order-1',
+                            driverUserId: 'driver-1',
                           );
                           return const Text('Offer');
                         },
@@ -324,6 +399,39 @@ void main() {
       await tester.tap(find.byTooltip('Quay lại'));
       await tester.pump();
       expect(find.byType(DriverOrderDetailsContent), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'driver map hides arrival confirmation shortcut pill when arrived at target',
+    (tester) async {
+      await tester.pumpWidget(
+        ProviderScope(
+          child: MaterialApp(
+            home: DriverNavigationView(
+              showOrderDetails: true,
+              initialShowMap: true,
+              order: _order().copyWith(status: 'delivering'),
+              map: _MapProbe(onMount: () {}),
+              arrivedAtTarget: true,
+              showMapStart: true,
+              isUpdatingStatus: false,
+              onBack: () {},
+              onFitMap: () {},
+              onPrimaryAction: () {},
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+
+      expect(
+        find.byKey(const Key('driver-map-confirm-arrival-shortcut')),
+        findsNothing,
+      );
+      expect(find.text('Đã đến nơi · Xác nhận'), findsNothing);
+      expect(find.byTooltip('Quay lại'), findsOneWidget);
       expect(tester.takeException(), isNull);
     },
   );

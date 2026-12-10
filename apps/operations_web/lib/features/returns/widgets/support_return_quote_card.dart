@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:giaohang_design/giaohang_design.dart';
 import 'package:giaohang_domain/giaohang_domain.dart';
 
+import '../../support/widgets/support_work_theme.dart';
 import '../../support_reviews/twin/review_hud_theme.dart';
 import '../constants/return_approval_strings.dart';
 import '../services/return_route_quote_service.dart';
@@ -31,11 +32,12 @@ class SupportReturnQuoteCard extends StatelessWidget {
 
     return Container(
       decoration: BoxDecoration(
-        color: isDark ? ReviewHudColors.surface : AppColors.bgCard,
-        borderRadius: AppRadius.lg,
+        color: isDark ? ReviewHudColors.surface : SupportWorkColors.panel,
+        borderRadius: SupportWorkRadius.modalBorder,
         border: Border.all(
-          color: isDark ? ReviewHudColors.border : AppColors.border,
+          color: isDark ? ReviewHudColors.border : SupportWorkColors.border,
         ),
+        boxShadow: isDark ? null : SupportWorkColors.cardShadow,
       ),
       clipBehavior: Clip.antiAlias,
       child: Column(
@@ -55,10 +57,11 @@ class SupportReturnQuoteCard extends StatelessWidget {
                 Text(
                   '${payer == ReturnFeePayer.customer ? ReturnApprovalStrings.customerPays : ReturnApprovalStrings.platformPays}'
                   ' · ${ReturnApprovalStrings.extraCustomerCharge} ${_vnd(customerCharge)}',
-                  style: AppTextStyles.bodySmall.copyWith(
+                  style: SupportWorkText.sans(
+                    fontSize: 12.5,
                     color: isDark
                         ? ReviewHudColors.textSecondary
-                        : AppColors.textSecondary,
+                        : SupportWorkColors.textSecondary,
                   ),
                 ),
                 const SizedBox(height: AppSpacing.md),
@@ -83,20 +86,24 @@ class SupportReturnQuoteCard extends StatelessWidget {
                           vertical: 4,
                         ),
                         decoration: BoxDecoration(
-                          color:
-                              (isDark
-                                      ? ReviewHudColors.amber
-                                      : AppColors.warning)
-                                  .withValues(alpha: 0.14),
-                          borderRadius: AppRadius.sm,
+                          color: isDark
+                              ? ReviewHudColors.amber.withValues(alpha: 0.14)
+                              : SupportWorkColors.warningSoft,
+                          borderRadius: SupportWorkRadius.controlBorder,
+                          border: isDark
+                              ? null
+                              : Border.all(
+                                  color: SupportWorkColors.warningBorder,
+                                ),
                         ),
                         child: Text(
                           ReturnApprovalStrings.estimatedRoute,
-                          style: AppTextStyles.labelSmall.copyWith(
+                          style: SupportWorkText.sans(
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w600,
                             color: isDark
                                 ? ReviewHudColors.amber
-                                : AppColors.textSecondary,
-                            letterSpacing: 0,
+                                : SupportWorkColors.warning,
                           ),
                         ),
                       ),
@@ -107,26 +114,29 @@ class SupportReturnQuoteCard extends StatelessWidget {
           ),
           Divider(
             height: 1,
-            color: isDark ? ReviewHudColors.borderSubtle : AppColors.border,
+            color: isDark
+                ? ReviewHudColors.borderSubtle
+                : SupportWorkColors.border,
           ),
           ColoredBox(
             color: isDark
                 ? ReviewHudColors.surfaceStrong
-                : AppColors.bgLight.withValues(alpha: 0.5),
+                : SupportWorkColors.bgPage,
             child: ExpansionTile(
               key: const Key('return-fee-details'),
               shape: const Border(),
               collapsedShape: const Border(),
-              iconColor: isDark ? ReviewHudColors.cyan : AppColors.accent,
+              iconColor: isDark ? ReviewHudColors.cyan : SupportWorkColors.cyan,
               collapsedIconColor: isDark
                   ? ReviewHudColors.textSecondary
-                  : AppColors.textSecondary,
+                  : SupportWorkColors.textSecondary,
               title: Text(
                 ReturnApprovalStrings.feeDetails,
-                style: AppTextStyles.labelMedium.copyWith(
+                style: SupportWorkText.sans(
+                  fontSize: 13,
                   color: isDark
                       ? ReviewHudColors.textSecondary
-                      : AppColors.textPrimary,
+                      : SupportWorkColors.text,
                   fontWeight: FontWeight.w600,
                 ),
               ),
@@ -180,32 +190,25 @@ class _FeeRow extends StatelessWidget {
       children: [
         Text(
           label,
-          style: (prominent ? AppTextStyles.labelLarge : AppTextStyles.bodySmall)
-              .copyWith(
-                color: prominent
-                    ? (isDark ? ReviewHudColors.text : AppColors.textPrimary)
-                    : (isDark
-                          ? ReviewHudColors.textSecondary
-                          : AppColors.textSecondary),
-                fontWeight: prominent ? FontWeight.w700 : FontWeight.w500,
-              ),
+          style: SupportWorkText.sans(
+            fontSize: prominent ? 14 : 12.5,
+            color: prominent
+                ? (isDark ? ReviewHudColors.text : SupportWorkColors.text)
+                : (isDark
+                      ? ReviewHudColors.textSecondary
+                      : SupportWorkColors.textSecondary),
+            fontWeight: prominent ? FontWeight.w700 : FontWeight.w500,
+          ),
         ),
         Text(
           _vnd(amount),
-          style:
-              (prominent
-                      ? AppTextStyles.headingMedium
-                      : AppTextStyles.labelMedium)
-                  .copyWith(
-                    color: prominent || highlightValue
-                        ? (isDark
-                              ? ReviewHudColors.emerald
-                              : AppColors.textPrimary)
-                        : (isDark
-                              ? ReviewHudColors.text
-                              : AppColors.textPrimary),
-                    fontWeight: FontWeight.w700,
-                  ),
+          style: SupportWorkText.mono(
+            fontSize: prominent ? 16 : 13,
+            color: prominent || highlightValue
+                ? (isDark ? ReviewHudColors.emerald : SupportWorkColors.success)
+                : (isDark ? ReviewHudColors.text : SupportWorkColors.text),
+            fontWeight: FontWeight.w700,
+          ),
         ),
       ],
     );
@@ -224,10 +227,14 @@ class _RouteValue extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
       decoration: BoxDecoration(
-        color: isDark ? ReviewHudColors.surfaceStrong : AppColors.bgLight,
-        borderRadius: AppRadius.md,
+        color: isDark
+            ? ReviewHudColors.surfaceStrong
+            : SupportWorkColors.panelElevated,
+        borderRadius: SupportWorkRadius.controlBorder,
         border: Border.all(
-          color: isDark ? ReviewHudColors.borderSubtle : AppColors.border,
+          color: isDark
+              ? ReviewHudColors.borderSubtle
+              : SupportWorkColors.border,
         ),
       ),
       child: Row(
@@ -236,13 +243,14 @@ class _RouteValue extends StatelessWidget {
           Icon(
             icon,
             size: 16,
-            color: isDark ? ReviewHudColors.cyan : AppColors.textSecondary,
+            color: isDark ? ReviewHudColors.cyan : SupportWorkColors.cyan,
           ),
           const SizedBox(width: 6),
           Text(
             text,
-            style: AppTextStyles.bodySmall.copyWith(
-              color: isDark ? ReviewHudColors.text : AppColors.textPrimary,
+            style: SupportWorkText.sans(
+              fontSize: 12.5,
+              color: isDark ? ReviewHudColors.text : SupportWorkColors.text,
               fontWeight: FontWeight.w600,
             ),
           ),

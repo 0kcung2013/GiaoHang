@@ -85,21 +85,21 @@
           <!-- Tổng quan -->
           <article class="cc-panel">
             <header class="cc-panel-head">
-              <h2 class="cc-panel-title">Tổng quan nguồn lực</h2>
-              <span class="cc-panel-meta">Hiện hành</span>
+              <h2 id="ovPanelTitle" class="cc-panel-title">Tổng quan nguồn lực</h2>
+              <span id="ovPanelMeta" class="cc-panel-meta">Hiện hành</span>
             </header>
             <div class="cc-overview-grid">
               <div class="cc-ov-tile tone-cyan">
                 <strong id="ovApprovedDrivers">—</strong>
-                <span>Tài xế đã duyệt</span>
+                <span id="ovApprovedDriversLabel">Tài xế đã duyệt</span>
               </div>
               <div class="cc-ov-tile tone-blue">
                 <strong id="ovBusinessCustomers">—</strong>
-                <span>Doanh nghiệp</span>
+                <span id="ovBusinessCustomersLabel">Doanh nghiệp</span>
               </div>
               <div class="cc-ov-tile tone-emerald">
                 <strong id="ovSupportStaff">—</strong>
-                <span>Nhân sự CSKH</span>
+                <span id="ovSupportStaffLabel">Nhân sự CSKH</span>
               </div>
             </div>
           </article>
@@ -123,11 +123,26 @@
             </div>
           </article>
 
-          <!-- Top khu vực -->
+          <!-- Biểu đồ kết hợp Cột + Đường xu hướng khung giờ cao điểm -->
+          <article class="cc-panel">
+            <header class="cc-panel-head">
+              <h2 class="cc-panel-title">Xu hướng khung giờ cao điểm</h2>
+              <span id="comboPeakMeta" class="cc-panel-meta mono">—</span>
+            </header>
+            <div id="comboPeakBox" class="cc-chart-box cc-combo-box">
+              <canvas id="comboPeakChart" aria-label="Biểu đồ cột và đường xu hướng vận đơn theo 12 khung 2 giờ"></canvas>
+            </div>
+            <div id="comboPeakEmpty" class="cc-empty" hidden>
+              <strong>Chưa có dữ liệu trong kỳ này</strong>
+              <span>Biến động sản lượng 12 khung giờ sẽ hiển thị khi có đơn phát sinh.</span>
+            </div>
+          </article>
+
+          <!-- Top khu vực / Cụm nội tỉnh -->
           <article class="cc-panel cc-panel-grow">
             <header class="cc-panel-head">
-              <h2 class="cc-panel-title">Top khu vực</h2>
-              <button id="btnClearRegion" class="cc-btn" type="button" hidden>Bỏ lọc tỉnh</button>
+              <h2 id="topRegionsTitle" class="cc-panel-title">Top khu vực</h2>
+              <button id="btnClearRegion" class="cc-btn" type="button" hidden>← Toàn quốc</button>
             </header>
             <ul id="topRegionsList" class="cc-rank-list" aria-label="Xếp hạng khu vực theo số lượng đơn"></ul>
             <div id="topRegionsEmpty" class="cc-empty">
@@ -139,12 +154,18 @@
 
         <!-- CỘT GIỮA -->
         <section class="cc-col" aria-label="Chỉ số chính, bản đồ Việt Nam và luồng thời gian thực">
-          <!-- 2. 4 THẺ KPI -->
+          <!-- 2. 6 THẺ KPI TỔNG QUAN -->
           <div class="cc-kpis" aria-label="Chỉ số trọng tâm CSKH">
             <article class="cc-kpi tone-cyan">
               <strong id="kpiTotalOrders" class="cc-kpi-val">—</strong>
               <span class="cc-kpi-label">Tổng đơn</span>
               <small id="kpiTotalOrdersSub" class="cc-kpi-sub">Theo kỳ đang xem</small>
+            </article>
+
+            <article class="cc-kpi tone-emerald">
+              <strong id="kpiActiveDrivers" class="cc-kpi-val">—</strong>
+              <span class="cc-kpi-label">Tài xế phát GPS</span>
+              <small id="kpiActiveDriversSub" class="cc-kpi-sub">Sẵn sàng: —</small>
             </article>
 
             <article class="cc-kpi tone-amber">
@@ -157,6 +178,12 @@
               <strong id="kpiSuccessRate" class="cc-kpi-val">—</strong>
               <span class="cc-kpi-label">Tỷ lệ giao thành công</span>
               <small id="kpiSuccessSample" class="cc-kpi-sub">Cỡ mẫu: — đơn hoàn tất/huỷ/hoàn</small>
+            </article>
+
+            <article class="cc-kpi tone-cyan">
+              <strong id="kpiOnTimeRate" class="cc-kpi-val">—</strong>
+              <span class="cc-kpi-label">Tỷ lệ đúng hạn SLA</span>
+              <small id="kpiOnTimeSample" class="cc-kpi-sub">Đúng hạn theo kỳ</small>
             </article>
 
             <article class="cc-kpi tone-red">
@@ -198,7 +225,7 @@
               <canvas id="vietnamMap" tabindex="0" aria-label="Bản đồ địa giới 34 tỉnh Việt Nam theo dữ liệu vận hành CSKH"></canvas>
               <div id="mapSelectionBadge" class="cc-map-selection-badge" hidden>
                 <span id="mapSelectionText">—</span>
-                <button id="btnClearMapSelection" type="button" aria-label="Bỏ chọn tỉnh hiện tại">✕</button>
+                <button id="btnClearMapSelection" type="button" aria-label="Bỏ chọn tỉnh hiện tại">← Toàn quốc (Esc)</button>
               </div>
               <div id="mapTooltip" class="cc-tooltip" hidden></div>
 
@@ -346,6 +373,33 @@
             <div id="donutEmpty" class="cc-empty">
               <strong>Chưa có dữ liệu trong kỳ này</strong>
               <span>Không có bản ghi phù hợp với nhóm cơ cấu đang chọn.</span>
+            </div>
+          </article>
+
+          <!-- Radar chất lượng 5 trục & Đồng hồ vòng cung hiệu suất kép -->
+          <article class="cc-panel">
+            <header class="cc-panel-head">
+              <h2 class="cc-panel-title">Radar chất lượng &amp; Hiệu suất</h2>
+              <span id="radarScopeMeta" class="cc-panel-meta">5 trục SLA</span>
+            </header>
+            <div class="cc-radar-stage">
+              <canvas id="radarQualityCanvas" width="144" height="132" aria-label="Biểu đồ radar 5 trục chất lượng vận hành"></canvas>
+              <div class="cc-gauges-mini">
+                <div class="cc-gauge-card">
+                  <canvas id="gaugeSlaCanvas" width="46" height="46"></canvas>
+                  <div>
+                    <small>Đúng hạn SLA</small>
+                    <strong id="gaugeSlaVal" class="mono">—</strong>
+                  </div>
+                </div>
+                <div class="cc-gauge-card">
+                  <canvas id="gaugeFleetCanvas" width="46" height="46"></canvas>
+                  <div>
+                    <small>Đội xe sẵn sàng</small>
+                    <strong id="gaugeFleetVal" class="mono">—</strong>
+                  </div>
+                </div>
+              </div>
             </div>
           </article>
 

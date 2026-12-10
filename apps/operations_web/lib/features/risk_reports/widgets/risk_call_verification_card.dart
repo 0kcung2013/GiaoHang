@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:giaohang_design/giaohang_design.dart';
 
-import '../../support_reviews/twin/review_hud_theme.dart';
+import '../../support/widgets/support_work_theme.dart';
 import '../constants/risk_report_strings.dart';
 import '../models/risk_report.dart';
 
@@ -139,22 +139,22 @@ class _RiskCallVerificationCardState extends State<RiskCallVerificationCard> {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final isDark = isSupportWorkSurface(context);
     final contact = _contactFor(_party);
     final name = contact.name?.trim();
     final phone = contact.phone?.trim();
     final selectableParties = _availableParties;
     final canChooseParty = selectableParties.length >= 2;
     final resultColor = _result == _DemoOutcome.answered
-        ? (isDark ? ReviewHudColors.emerald : AppColors.primary)
-        : (isDark ? ReviewHudColors.textSecondary : AppColors.textSecondary);
+        ? (isDark ? SupportWorkColors.success : AppColors.primary)
+        : (isDark ? SupportWorkColors.textSecondary : AppColors.textSecondary);
     return Container(
       padding: const EdgeInsets.all(AppSpacing.lg),
       decoration: BoxDecoration(
-        color: isDark ? ReviewHudColors.surface : AppColors.bgCard,
-        borderRadius: AppRadius.lg,
+        color: isDark ? SupportWorkColors.panel : AppColors.bgCard,
+        borderRadius: isDark ? SupportWorkRadius.controlBorder : AppRadius.lg,
         border: Border.all(
-          color: isDark ? ReviewHudColors.border : AppColors.border,
+          color: isDark ? SupportWorkColors.border : AppColors.border,
         ),
         boxShadow: isDark ? null : AppShadow.subtle,
       ),
@@ -166,39 +166,46 @@ class _RiskCallVerificationCardState extends State<RiskCallVerificationCard> {
               Icon(
                 Icons.phone_in_talk_outlined,
                 size: 18,
-                color: isDark ? ReviewHudColors.cyan : AppColors.accent,
+                color: isDark
+                    ? SupportWorkColors.textSecondary
+                    : AppColors.accent,
               ),
               const SizedBox(width: AppSpacing.sm),
               Expanded(
                 child: Text(
                   RiskReportStrings.callVerification,
-                  style: AppTextStyles.headingSmall.copyWith(
-                    color: isDark ? ReviewHudColors.cyan : null,
-                  ),
+                  style: isDark
+                      ? SupportWorkText.sans(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w700,
+                          color: SupportWorkColors.text,
+                        )
+                      : AppTextStyles.headingSmall,
                 ),
               ),
               const SizedBox(width: AppSpacing.sm),
               Container(
                 padding: const EdgeInsets.symmetric(
                   horizontal: AppSpacing.sm,
-                  vertical: AppSpacing.xs,
+                  vertical: 2,
                 ),
                 decoration: BoxDecoration(
                   color: isDark
-                      ? ReviewHudColors.surfaceSubtle
+                      ? SupportWorkColors.panelElevated
                       : AppColors.bgLight,
-                  borderRadius: AppRadius.sm,
-                  border: isDark
-                      ? Border.all(color: ReviewHudColors.border)
-                      : null,
+                  borderRadius: AppRadius.full,
                 ),
                 child: Text(
                   RiskReportStrings.demo,
-                  style: AppTextStyles.labelSmall.copyWith(
-                    color: isDark
-                        ? ReviewHudColors.textSecondary
-                        : AppColors.textSecondary,
-                  ),
+                  style: isDark
+                      ? SupportWorkText.sans(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w600,
+                          color: SupportWorkColors.textSecondary,
+                        )
+                      : AppTextStyles.labelSmall.copyWith(
+                          color: AppColors.textSecondary,
+                        ),
                 ),
               ),
             ],
@@ -209,7 +216,7 @@ class _RiskCallVerificationCardState extends State<RiskCallVerificationCard> {
             tooltip: RiskReportStrings.contactCustomer,
             enabled: canChooseParty && !_calling && widget.enabled,
             initialValue: _party,
-            color: isDark ? ReviewHudColors.surfaceStrong : AppColors.bgCard,
+            color: isDark ? SupportWorkColors.panel : AppColors.bgCard,
             shape: const RoundedRectangleBorder(borderRadius: AppRadius.md),
             onSelected: (value) => setState(() {
               _party = value;
@@ -223,7 +230,7 @@ class _RiskCallVerificationCardState extends State<RiskCallVerificationCard> {
                   child: Text(
                     _partyLabel(party),
                     style: AppTextStyles.bodyMedium.copyWith(
-                      color: isDark ? ReviewHudColors.text : null,
+                      color: isDark ? SupportWorkColors.text : null,
                     ),
                   ),
                 ),
@@ -232,19 +239,22 @@ class _RiskCallVerificationCardState extends State<RiskCallVerificationCard> {
               constraints: const BoxConstraints(minHeight: 48),
               padding: const EdgeInsets.all(AppSpacing.md),
               decoration: BoxDecoration(
-                color: isDark
-                    ? ReviewHudColors.surfaceSubtle
-                    : AppColors.bgLight,
-                borderRadius: AppRadius.md,
+                color: isDark ? SupportWorkColors.bgPage : AppColors.bgLight,
+                borderRadius: isDark
+                    ? SupportWorkRadius.controlBorder
+                    : AppRadius.md,
                 border: isDark
-                    ? Border.all(color: ReviewHudColors.borderSubtle)
+                    ? Border.all(color: SupportWorkColors.border)
                     : null,
               ),
               child: Row(
                 children: [
                   Icon(
                     _partyIcon(_party),
-                    color: isDark ? ReviewHudColors.cyan : AppColors.info,
+                    size: 18,
+                    color: isDark
+                        ? SupportWorkColors.textSecondary
+                        : AppColors.info,
                   ),
                   const SizedBox(width: AppSpacing.sm),
                   Expanded(
@@ -253,26 +263,36 @@ class _RiskCallVerificationCardState extends State<RiskCallVerificationCard> {
                       children: [
                         Text(
                           _partyLabel(_party),
-                          style: AppTextStyles.labelSmall.copyWith(
-                            color: isDark ? ReviewHudColors.textMuted : null,
-                          ),
+                          style: isDark
+                              ? SupportWorkText.sans(
+                                  fontSize: 11.5,
+                                  color: SupportWorkColors.textMuted,
+                                )
+                              : AppTextStyles.labelSmall,
                         ),
                         if (name != null && name.isNotEmpty)
                           Text(
                             name,
-                            style: AppTextStyles.labelMedium.copyWith(
-                              color: isDark ? ReviewHudColors.text : null,
-                            ),
+                            style: isDark
+                                ? SupportWorkText.sans(
+                                    fontSize: 13.5,
+                                    fontWeight: FontWeight.w600,
+                                    color: SupportWorkColors.text,
+                                  )
+                                : AppTextStyles.labelMedium,
                           ),
                         Text(
                           phone == null || phone.isEmpty
                               ? RiskReportStrings.missingPhone
                               : phone,
-                          style: AppTextStyles.bodySmall.copyWith(
-                            color: isDark
-                                ? ReviewHudColors.textSecondary
-                                : AppColors.textSecondary,
-                          ),
+                          style: isDark
+                              ? SupportWorkText.mono(
+                                  fontSize: 12.5,
+                                  color: SupportWorkColors.textSecondary,
+                                )
+                              : AppTextStyles.bodySmall.copyWith(
+                                  color: AppColors.textSecondary,
+                                ),
                         ),
                       ],
                     ),
@@ -282,7 +302,7 @@ class _RiskCallVerificationCardState extends State<RiskCallVerificationCard> {
                       Icons.unfold_more_rounded,
                       size: 20,
                       color: isDark
-                          ? ReviewHudColors.textSecondary
+                          ? SupportWorkColors.textMuted
                           : AppColors.textSecondary,
                     ),
                 ],
@@ -299,9 +319,9 @@ class _RiskCallVerificationCardState extends State<RiskCallVerificationCard> {
                   _calling
                       ? Icons.ring_volume_rounded
                       : _result?.icon ?? Icons.info_outline_rounded,
-                  size: 18,
+                  size: 17,
                   color: _calling
-                      ? (isDark ? ReviewHudColors.cyan : AppColors.info)
+                      ? (isDark ? SupportWorkColors.cyan : AppColors.info)
                       : resultColor,
                 ),
                 const SizedBox(width: AppSpacing.sm),
@@ -315,7 +335,12 @@ class _RiskCallVerificationCardState extends State<RiskCallVerificationCard> {
                         ? '${RiskReportStrings.demo} · ${_result!.label}'
                         : RiskReportStrings.callDemoHint,
                     key: const Key('risk-call-status'),
-                    style: AppTextStyles.bodySmall.copyWith(color: resultColor),
+                    style: isDark
+                        ? SupportWorkText.sans(
+                            fontSize: 12.5,
+                            color: resultColor,
+                          )
+                        : AppTextStyles.bodySmall.copyWith(color: resultColor),
                   ),
                 ),
               ],
@@ -330,7 +355,7 @@ class _RiskCallVerificationCardState extends State<RiskCallVerificationCard> {
                   onPressed: widget.enabled && _hasPhone(_party) ? _call : null,
                   icon: Icon(
                     _calling ? Icons.call_end_rounded : Icons.call_rounded,
-                    size: 20,
+                    size: 18,
                   ),
                   label: Text(
                     _calling
@@ -340,19 +365,29 @@ class _RiskCallVerificationCardState extends State<RiskCallVerificationCard> {
                         : RiskReportStrings.callAgain,
                   ),
                   style: OutlinedButton.styleFrom(
-                    minimumSize: const Size(48, 46),
+                    minimumSize: const Size(48, 42),
+                    backgroundColor: isDark
+                        ? SupportWorkColors.panelElevated
+                        : null,
                     foregroundColor: isDark
-                        ? ReviewHudColors.cyan
+                        ? SupportWorkColors.text
                         : AppColors.primary,
                     side: BorderSide(
                       color: isDark
-                          ? ReviewHudColors.borderStrong
+                          ? SupportWorkColors.borderStrong
                           : AppColors.border,
                     ),
-                    shape: const RoundedRectangleBorder(
-                      borderRadius: AppRadius.md,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: isDark
+                          ? SupportWorkRadius.controlBorder
+                          : AppRadius.md,
                     ),
-                    textStyle: AppTextStyles.labelMedium,
+                    textStyle: isDark
+                        ? SupportWorkText.sans(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                          )
+                        : AppTextStyles.labelMedium,
                   ),
                 ),
               ),
@@ -363,9 +398,7 @@ class _RiskCallVerificationCardState extends State<RiskCallVerificationCard> {
                     '${RiskReportStrings.demoScenario}: ${_scenario.label}',
                 enabled: !_calling && widget.enabled,
                 initialValue: _scenario,
-                color: isDark
-                    ? ReviewHudColors.surfaceStrong
-                    : AppColors.bgCard,
+                color: isDark ? SupportWorkColors.panel : AppColors.bgCard,
                 shape: const RoundedRectangleBorder(borderRadius: AppRadius.md),
                 onSelected: (value) => setState(() {
                   _scenario = value;
@@ -380,7 +413,7 @@ class _RiskCallVerificationCardState extends State<RiskCallVerificationCard> {
                       child: Text(
                         outcome.label,
                         style: AppTextStyles.bodyMedium.copyWith(
-                          color: isDark ? ReviewHudColors.text : null,
+                          color: isDark ? SupportWorkColors.text : null,
                         ),
                       ),
                     ),
@@ -388,10 +421,10 @@ class _RiskCallVerificationCardState extends State<RiskCallVerificationCard> {
                 icon: Icon(
                   Icons.tune_rounded,
                   color: isDark
-                      ? ReviewHudColors.textSecondary
+                      ? SupportWorkColors.textSecondary
                       : AppColors.textSecondary,
                 ),
-                constraints: const BoxConstraints(minWidth: 48, minHeight: 46),
+                constraints: const BoxConstraints(minWidth: 42, minHeight: 42),
               ),
             ],
           ),

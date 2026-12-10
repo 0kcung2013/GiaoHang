@@ -4,59 +4,59 @@
    ========================================================================== */
 
 :root {
-  color-scheme: dark;
+  color-scheme: light;
 
-  /* --- Nền & Bề mặt kính mờ --- */
-  --cc-bg-base: #050d1f;
-  --cc-bg-deep: #030816;
-  --cc-bg-radial: rgba(0, 184, 255, 0.14);
-  --cc-grid-line: rgba(0, 212, 255, 0.045);
+  /* --- Nền & Bề mặt Light Operations --- */
+  --cc-bg-base: #f6f8fb;
+  --cc-bg-deep: #f1f5f9;
+  --cc-bg-radial: rgba(2, 132, 199, 0.045);
+  --cc-grid-line: rgba(15, 23, 42, 0.03);
 
-  --cc-surface: rgba(8, 23, 48, 0.78);
-  --cc-surface-strong: rgba(6, 18, 39, 0.92);
-  --cc-surface-subtle: rgba(5, 16, 35, 0.62);
-  --cc-surface-hover: rgba(0, 229, 255, 0.1);
-  --cc-blur: 10px;
+  --cc-surface: #ffffff;
+  --cc-surface-strong: #ffffff;
+  --cc-surface-subtle: #f8fafc;
+  --cc-surface-hover: #f0f9ff;
+  --cc-blur: 0px;
 
-  /* --- Viền & Phát sáng HUD --- */
-  --cc-border: rgba(0, 212, 255, 0.24);
-  --cc-border-strong: rgba(0, 229, 255, 0.52);
-  --cc-border-subtle: rgba(148, 197, 255, 0.12);
-  --cc-glow-cyan: 0 0 18px rgba(0, 229, 255, 0.22);
-  --cc-glow-soft: inset 0 0 24px rgba(0, 174, 255, 0.06);
+  /* --- Viền & Đổ bóng nhẹ --- */
+  --cc-border: #e2e8f0;
+  --cc-border-strong: #cbd5e1;
+  --cc-border-subtle: #e2e8f0;
+  --cc-glow-cyan: 0 2px 10px rgba(2, 132, 199, 0.14);
+  --cc-glow-soft: 0 1px 3px rgba(15, 23, 42, 0.05), 0 4px 12px rgba(15, 23, 42, 0.03);
 
   /* --- Hệ màu ngữ nghĩa --- */
-  --cc-cyan: #00e5ff;
-  --cc-blue: #38bdf8;
-  --cc-blue-deep: #1d4ed8;
-  --cc-emerald: #10e89b;
-  --cc-amber: #f59e0b;
-  --cc-red: #ff4d6a;
-  --cc-violet: #a78bfa;
-  --cc-slate: #94a3b8;
+  --cc-cyan: #0284c7;
+  --cc-blue: #0ea5e9;
+  --cc-blue-deep: #0369a1;
+  --cc-emerald: #16a34a;
+  --cc-amber: #d97706;
+  --cc-red: #dc2626;
+  --cc-violet: #7c3aed;
+  --cc-slate: #64748b;
 
   /* --- Màu chữ --- */
-  --cc-text: #eaf6ff;
-  --cc-text-secondary: #a8c7e2;
-  --cc-text-muted: #6f94b8;
+  --cc-text: #0f172a;
+  --cc-text-secondary: #475569;
+  --cc-text-muted: #64748b;
 
-  /* --- Thang màu bản đồ mật độ (tông đậm tương phản cao với đường địa giới và chấm GPS) --- */
-  --cc-map-bg: #040c1d;
-  --cc-map-t0: #0a2244;
-  --cc-map-t1: #0d3d68;
-  --cc-map-t2: #0f5f8c;
-  --cc-map-t3: #1280ad;
-  --cc-map-t4: #1ba4cf;
+  /* --- Thang màu bản đồ mật độ Light Cartographic --- */
+  --cc-map-bg: #eef4fa;
+  --cc-map-t0: #e2ecf5;
+  --cc-map-t1: #bae6fd;
+  --cc-map-t2: #7dd3fc;
+  --cc-map-t3: #38bdf8;
+  --cc-map-t4: #0284c7;
 
   /* --- Typography --- */
   --cc-font-ui: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
-  --cc-font-hud: "Chakra Petch", "Segoe UI", sans-serif;
+  --cc-font-hud: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
   --cc-font-mono: "JetBrains Mono", Consolas, ui-monospace, monospace;
 
   /* --- Kích thước & Bo góc --- */
-  --cc-radius-sm: 4px;
-  --cc-radius-md: 6px;
-  --cc-radius-lg: 8px;
+  --cc-radius-sm: 6px;
+  --cc-radius-md: 8px;
+  --cc-radius-lg: 12px;
   --cc-gap: 10px;
   --cc-col-side: clamp(300px, 19.5vw, 376px);
 }
@@ -122,9 +122,7 @@ button {
   inset: 0;
   pointer-events: none;
   z-index: 0;
-  background:
-    radial-gradient(ellipse 64% 58% at 50% 48%, var(--cc-bg-radial), transparent 72%),
-    linear-gradient(180deg, var(--cc-bg-deep) 0%, var(--cc-bg-base) 52%, #030917 100%);
+  background: var(--cc-bg-base);
 }
 
 .cc-backdrop::after {
@@ -205,18 +203,20 @@ button {
 .cc-btn[aria-pressed="true"] {
   border-color: var(--cc-cyan);
   box-shadow: var(--cc-glow-cyan);
-  background: rgba(0, 229, 255, 0.16);
-  color: var(--cc-cyan);
+  background: #e0f2fe;
+  color: var(--cc-blue-deep);
 }
 
 .cc-btn.is-primary {
-  background: linear-gradient(90deg, #0098cc, var(--cc-cyan));
-  border-color: transparent;
-  color: #03101e;
+  background: var(--cc-cyan);
+  border-color: var(--cc-cyan);
+  color: #ffffff;
 }
 
 .cc-btn.is-primary:hover {
-  filter: brightness(1.08);
+  background: var(--cc-blue-deep);
+  border-color: var(--cc-blue-deep);
+  color: #ffffff;
 }
 
 .cc-btn-icon {
@@ -237,27 +237,27 @@ button {
 .cc-banner {
   position: relative;
   text-align: center;
-  padding: 7px 42px 8px;
-  background: linear-gradient(180deg, rgba(0, 174, 255, 0.22), rgba(7, 22, 46, 0.92));
-  border: 1px solid var(--cc-border-strong);
-  clip-path: polygon(18px 0, calc(100% - 18px) 0, 100% 50%, calc(100% - 18px) 100%, 18px 100%, 0 50%);
-  box-shadow: 0 0 26px rgba(0, 229, 255, 0.18);
+  padding: 6px 24px 7px;
+  background: var(--cc-surface);
+  border: 1px solid var(--cc-border);
+  border-radius: var(--cc-radius-md);
+  box-shadow: var(--cc-glow-soft);
 }
 
 .cc-banner h1 {
   margin: 0;
-  font: 700 clamp(16px, 1.35vw, 22px)/1.12 var(--cc-font-hud);
-  letter-spacing: 0.09em;
-  color: #ffffff;
-  text-shadow: 0 0 14px rgba(0, 229, 255, 0.55);
+  font: 700 clamp(15px, 1.25vw, 19px)/1.18 var(--cc-font-hud);
+  letter-spacing: 0.02em;
+  color: var(--cc-text);
+  text-shadow: none;
 }
 
 .cc-banner p {
   margin: 2px 0 0;
   font: 600 10px/1 var(--cc-font-hud);
-  letter-spacing: 0.2em;
+  letter-spacing: 0.14em;
   color: var(--cc-cyan);
-  opacity: 0.9;
+  opacity: 0.95;
 }
 
 /* Period Range Filter */
@@ -294,9 +294,9 @@ button {
 
 .cc-seg-btn[aria-pressed="true"],
 .cc-seg-btn.is-active {
-  background: rgba(0, 229, 255, 0.2);
-  color: var(--cc-cyan);
-  box-shadow: inset 0 0 0 1px rgba(0, 229, 255, 0.45);
+  background: #e0f2fe;
+  color: var(--cc-blue-deep);
+  box-shadow: inset 0 0 0 1px #7dd3fc;
 }
 
 .cc-range-badge {
@@ -312,16 +312,16 @@ button {
   gap: 6px;
   padding: 5px 10px;
   border-radius: 999px;
-  border: 1px solid rgba(16, 232, 155, 0.38);
-  background: rgba(16, 232, 155, 0.1);
-  color: var(--cc-emerald);
+  border: 1px solid #bbf7d0;
+  background: #f0fdf4;
+  color: #15803d;
   font: 600 11px/1 var(--cc-font-mono);
 }
 
 .cc-live-badge.is-offline {
-  border-color: rgba(255, 77, 106, 0.45);
-  background: rgba(255, 77, 106, 0.12);
-  color: var(--cc-red);
+  border-color: #fecaca;
+  background: #fef2f2;
+  color: #b91c1c;
 }
 
 .cc-live-dot {
@@ -329,7 +329,6 @@ button {
   height: 7px;
   border-radius: 50%;
   background: currentColor;
-  box-shadow: 0 0 8px currentColor;
   animation: cc-pulse 1.8s ease-in-out infinite;
 }
 
@@ -349,10 +348,10 @@ button {
 
 .cc-clock time {
   display: block;
-  font-size: 19px;
+  font-size: 18px;
   font-weight: 700;
-  color: var(--cc-cyan);
-  text-shadow: 0 0 12px rgba(0, 229, 255, 0.4);
+  color: var(--cc-text);
+  text-shadow: none;
 }
 
 .cc-clock small {
@@ -483,9 +482,21 @@ button {
 
 .cc-kpis {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: var(--cc-gap);
   flex-shrink: 0;
+}
+
+@media (max-width: 1520px) {
+  .cc-kpis {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 680px) {
+  .cc-kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 .cc-kpi {
@@ -521,7 +532,7 @@ button {
 .cc-kpi::after { bottom: -1px; right: -1px; border-width: 0 2px 2px 0; }
 
 .cc-kpi-val {
-  font: 700 clamp(22px, 1.75vw, 30px)/1.08 var(--cc-font-mono);
+  font: 700 clamp(18px, 1.45vw, 25px)/1.08 var(--cc-font-mono);
   font-variant-numeric: tabular-nums;
   color: var(--tone, var(--cc-cyan));
   text-shadow: 0 0 14px color-mix(in srgb, var(--tone, var(--cc-cyan)) 42%, transparent);
@@ -608,6 +619,45 @@ button {
   background: var(--tone, var(--cc-cyan));
 }
 
+.cc-combo-box {
+  height: 118px;
+}
+
+.cc-radar-stage {
+  display: grid;
+  grid-template-columns: 144px minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+}
+
+.cc-gauges-mini {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.cc-gauge-card {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 7px;
+  border-radius: var(--cc-radius-sm);
+  border: 1px solid var(--cc-border-subtle);
+  background: var(--cc-surface-subtle);
+}
+
+.cc-gauge-card small {
+  display: block;
+  font-size: 10px;
+  color: var(--cc-text-secondary);
+}
+
+.cc-gauge-card strong {
+  font-size: 13px;
+  color: var(--cc-cyan);
+}
+
 /* Top Regions (co giãn đẹp cả khi chỉ có 2–3 khu vực) */
 .cc-rank-list {
   list-style: none;
@@ -646,14 +696,14 @@ button {
   padding: 3px 4px;
   border-radius: 3px;
   font: 700 10px/1 var(--cc-font-mono);
-  background: rgba(0, 229, 255, 0.18);
-  color: var(--cc-cyan);
+  background: #e0f2fe;
+  color: var(--cc-blue-deep);
 }
 
 .cc-rank-item.is-rank-1 .cc-rank-badge { background: var(--cc-red); color: #ffffff; }
-.cc-rank-item.is-rank-2 .cc-rank-badge { background: var(--cc-amber); color: #050d1f; }
-.cc-rank-item.is-rank-3 .cc-rank-badge { background: var(--cc-cyan); color: #050d1f; }
-.cc-rank-item.is-unknown .cc-rank-badge { background: rgba(148, 163, 184, 0.25); color: var(--cc-slate); }
+.cc-rank-item.is-rank-2 .cc-rank-badge { background: var(--cc-amber); color: #ffffff; }
+.cc-rank-item.is-rank-3 .cc-rank-badge { background: var(--cc-cyan); color: #ffffff; }
+.cc-rank-item.is-unknown .cc-rank-badge { background: #f1f5f9; color: var(--cc-slate); }
 
 .cc-rank-body {
   min-width: 0;
@@ -680,8 +730,8 @@ button {
   display: block;
   height: 100%;
   border-radius: inherit;
-  background: linear-gradient(90deg, #0088ff, var(--cc-cyan));
-  box-shadow: 0 0 8px rgba(0, 229, 255, 0.55);
+  background: linear-gradient(90deg, #0ea5e9, var(--cc-cyan));
+  box-shadow: none;
 }
 
 .cc-rank-count {
@@ -744,7 +794,7 @@ button {
 
 .cc-select option,
 .cc-select optgroup {
-  background: #06142c;
+  background: #ffffff;
   color: var(--cc-text);
 }
 
@@ -763,12 +813,12 @@ button {
   gap: 8px;
   padding: 5px 8px 5px 10px;
   border-radius: var(--cc-radius-sm);
-  border: 1px solid var(--cc-border-strong);
-  background: rgba(4, 15, 34, 0.92);
-  box-shadow: var(--cc-glow-cyan);
+  border: 1px solid #7dd3fc;
+  background: rgba(255, 255, 255, 0.96);
+  box-shadow: var(--cc-glow-soft);
   font-size: 11.5px;
   font-weight: 600;
-  color: var(--cc-cyan);
+  color: var(--cc-blue-deep);
 }
 
 .cc-map-selection-badge button {
@@ -779,8 +829,8 @@ button {
   height: 20px;
   padding: 0;
   border: 1px solid var(--cc-border);
-  border-radius: 3px;
-  background: rgba(0, 229, 255, 0.12);
+  border-radius: 4px;
+  background: #f1f5f9;
   color: var(--cc-text);
   font-size: 11px;
   line-height: 1;
@@ -788,7 +838,7 @@ button {
 
 .cc-map-selection-badge button:hover {
   border-color: var(--cc-cyan);
-  background: rgba(0, 229, 255, 0.24);
+  background: #e0f2fe;
 }
 
 .cc-map-stage {
@@ -796,10 +846,8 @@ button {
   flex: 1;
   min-height: 290px;
   border-radius: var(--cc-radius-sm);
-  border: 1px solid var(--cc-border-subtle);
-  background:
-    radial-gradient(circle at 50% 48%, rgba(0, 140, 255, 0.1), transparent 70%),
-    var(--cc-map-bg);
+  border: 1px solid var(--cc-border);
+  background: var(--cc-map-bg);
   overflow: hidden;
 }
 
@@ -870,8 +918,8 @@ button {
   z-index: 2;
   padding: 2px 8px;
   border-radius: 999px;
-  border: 1px solid rgba(148, 197, 255, 0.14);
-  background: rgba(4, 12, 29, 0.78);
+  border: 1px solid var(--cc-border);
+  background: rgba(255, 255, 255, 0.92);
   font-size: 10px;
   color: var(--cc-text-muted);
   white-space: nowrap;
@@ -886,9 +934,10 @@ button {
   max-width: 240px;
   padding: 7px 10px;
   border-radius: var(--cc-radius-sm);
-  border: 1px solid var(--cc-cyan);
-  background: rgba(4, 15, 34, 0.96);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6), var(--cc-glow-cyan);
+  border: 1px solid var(--cc-border-strong);
+  background: #ffffff;
+  color: var(--cc-text);
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.14);
   font-size: 11.5px;
   line-height: 1.4;
 }
@@ -924,7 +973,7 @@ button {
   position: sticky;
   top: 0;
   z-index: 1;
-  background: rgba(6, 20, 44, 0.96);
+  background: #f8fafc;
   text-align: left;
   padding: 5px 6px;
   font-weight: 600;
@@ -994,11 +1043,11 @@ button {
 .cc-alert-tag {
   flex-shrink: 0;
   padding: 2px 6px;
-  border-radius: 3px;
+  border-radius: 4px;
   font: 700 10px/1.2 var(--cc-font-hud);
   text-transform: uppercase;
   background: var(--tone, var(--cc-cyan));
-  color: #050d1f;
+  color: #ffffff;
 }
 
 .cc-alert-item.tone-red .cc-alert-tag {
@@ -1052,9 +1101,9 @@ button {
   display: grid;
   place-items: center;
   clip-path: polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%);
-  background: color-mix(in srgb, var(--tone, var(--cc-cyan)) 22%, #07152e);
+  background: color-mix(in srgb, var(--tone, var(--cc-cyan)) 14%, #ffffff);
   color: var(--tone, var(--cc-cyan));
-  box-shadow: 0 0 12px color-mix(in srgb, var(--tone, var(--cc-cyan)) 35%, transparent);
+  box-shadow: none;
 }
 
 .cc-hex-shape svg {
@@ -1208,8 +1257,8 @@ button {
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: #ffffff;
-  box-shadow: 0 0 10px #ffffff, 0 0 16px var(--tone, var(--cc-cyan));
+  background: var(--tone, var(--cc-cyan));
+  box-shadow: 0 0 0 2px #ffffff;
   margin-bottom: -4px;
   z-index: 1;
 }
@@ -1280,8 +1329,8 @@ button {
   padding: 16px 12px;
   text-align: center;
   border-radius: var(--cc-radius-sm);
-  border: 1px dashed var(--cc-border);
-  background: rgba(4, 14, 32, 0.48);
+  border: 1px dashed var(--cc-border-strong);
+  background: #f8fafc;
   color: var(--cc-text-muted);
   font-size: 12px;
 }
@@ -1295,7 +1344,7 @@ button {
   position: relative;
   overflow: hidden;
   border-radius: var(--cc-radius-sm);
-  background: rgba(111, 148, 184, 0.14);
+  background: #e2e8f0;
 }
 
 .cc-skeleton::after {
@@ -1303,7 +1352,7 @@ button {
   position: absolute;
   inset: 0;
   transform: translateX(-100%);
-  background: linear-gradient(90deg, transparent, rgba(0, 229, 255, 0.16), transparent);
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.7), transparent);
   animation: cc-shimmer 1.5s infinite;
 }
 
@@ -1328,7 +1377,7 @@ button {
 .cc-drawer-backdrop {
   position: fixed;
   inset: 0;
-  background: rgba(2, 7, 18, 0.55);
+  background: rgba(15, 23, 42, 0.35);
   z-index: 18;
 }
 
@@ -1344,10 +1393,9 @@ button {
   gap: 12px;
   padding: 16px;
   border-radius: var(--cc-radius-lg);
-  border: 1px solid var(--cc-border-strong);
-  background: rgba(5, 16, 36, 0.97);
-  backdrop-filter: blur(14px);
-  box-shadow: -12px 0 40px rgba(0, 0, 0, 0.7), var(--cc-glow-cyan);
+  border: 1px solid var(--cc-border);
+  background: #ffffff;
+  box-shadow: -8px 0 32px rgba(15, 23, 42, 0.14);
 }
 
 .cc-drawer-head {
@@ -1638,8 +1686,9 @@ button {
   gap: 8px;
   font-size: 11.5px;
   padding: 5px 7px;
-  border-radius: 3px;
-  background: rgba(6, 18, 39, 0.72);
+  border-radius: 4px;
+  background: #f8fafc;
+  border: 1px solid var(--cc-border);
   color: var(--cc-text-secondary);
 }
 
@@ -1655,8 +1704,8 @@ button {
   gap: 4px;
   padding: 4px;
   border-radius: var(--cc-radius-sm);
-  border: 1px solid var(--cc-border-subtle);
-  background: rgba(4, 12, 29, 0.85);
+  border: 1px solid var(--cc-border);
+  background: #f8fafc;
   text-decoration: none;
   color: var(--cc-text-secondary);
 }
@@ -1669,7 +1718,7 @@ button {
   width: 100%;
   height: 82px;
   object-fit: cover;
-  border-radius: 3px;
+  border-radius: 4px;
 }
 
 .cc-od-photo small {
@@ -1681,9 +1730,9 @@ button {
 
 .cc-od-logs li {
   padding: 6px 8px;
-  border-radius: 3px;
+  border-radius: 4px;
   border-left: 2px solid var(--cc-cyan);
-  background: rgba(6, 18, 39, 0.72);
+  background: #f8fafc;
   display: flex;
   flex-direction: column;
   gap: 2px;
@@ -1771,7 +1820,7 @@ button {
 
 .cc-search-clear:hover {
   color: var(--cc-cyan);
-  background: rgba(0, 229, 255, 0.12);
+  background: #e0f2fe;
 }
 
 .cc-search-results {
@@ -1785,9 +1834,8 @@ button {
   padding: 6px;
   border-radius: var(--cc-radius-md);
   border: 1px solid var(--cc-border-strong);
-  background: rgba(5, 16, 36, 0.98);
-  backdrop-filter: blur(14px);
-  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.72), var(--cc-glow-cyan);
+  background: #ffffff;
+  box-shadow: 0 12px 32px rgba(15, 23, 42, 0.14);
   display: flex;
   flex-direction: column;
   gap: 4px;

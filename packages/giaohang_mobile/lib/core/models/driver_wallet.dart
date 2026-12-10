@@ -89,7 +89,8 @@ class DriverWalletTransaction {
       (type == 'prepaid_earning' ||
           type == 'cod_settlement' ||
           type == 'return_delivery_earning' ||
-          type == 'return_earning');
+          type == 'return_earning' ||
+          type == 'weather_support_credit');
 
   /// Capture cũ chỉ chuyển khoản đã giữ nên không hiện lần trừ thứ hai.
   /// Capture mới trừ trực tiếp số dư tại pickup và phải xuất hiện trong lịch sử.
@@ -116,6 +117,7 @@ class DriverWalletTransaction {
       'review_goods_reversal' => 'Hoàn khoản trừ bồi hoàn',
       'goods_recovery_charge' => 'Truy thu hàng hóa',
       'goods_recovery_refund' => 'Hoàn tiền truy thu',
+      'weather_support_credit' => 'Hỗ trợ thời tiết từ sàn',
       _ => 'Giao dịch ví',
     };
   }

@@ -11,7 +11,8 @@ import 'package:latlong2/latlong.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'package:giaohang_design/giaohang_design.dart';
-import 'package:giaohang_domain/giaohang_domain.dart' show BusinessSettings;
+import 'package:giaohang_domain/giaohang_domain.dart'
+    show BusinessSettings, DriverModel;
 import '../../../../core/providers/business_settings_providers.dart';
 
 import '../../../../core/location/driver_location_producer_policy.dart';
@@ -20,12 +21,16 @@ import '../../../../core/providers/customer_providers.dart';
 import '../../../../core/providers/driver_wallet_providers.dart';
 import '../../../../core/providers/location_providers.dart';
 import '../../../../core/services/free_pick_service.dart';
+import '../home/driver_home_strings.dart';
+import '../home/utils/driver_availability_actions.dart';
 import '../home/utils/driver_dashboard_location.dart';
 import '../home/widgets/driver_state_widgets.dart';
 import 'free_pick_providers.dart';
+import 'free_pick_strings.dart';
 import 'utils/free_pick_radius.dart';
 import 'utils/free_pick_wallet_refresh.dart';
 import 'widgets/free_pick_map_canvas.dart';
+import 'widgets/free_pick_offline_online_bar.dart';
 import 'widgets/free_pick_order_carousel.dart';
 import 'widgets/free_pick_status_overlay.dart';
 import '../../cancellation/driver_cancellation_providers.dart';
@@ -52,6 +57,7 @@ class _DriverFreePickScreenState extends ConsumerState<DriverFreePickScreen> {
   bool _isEnabled = false;
   bool _isLoading = false;
   bool _isClaiming = false;
+  bool _isGoingOnline = false;
   bool _didCenterOnce = false;
   double _radiusMeters = freePickDefaultRadiusMeters;
   double _minimumRadiusMeters = freePickDefaultRadiusMeters;
@@ -141,9 +147,8 @@ class _DriverFreePickScreenState extends ConsumerState<DriverFreePickScreen> {
     }
 
     final driverAsync = ref.watch(driverByUserIdProvider(user.id));
-    final acceptance = ref
-        .watch(driverAcceptanceStateProvider(user.id))
-        .valueOrNull;
+    final acceptanceAsync = ref.watch(driverAcceptanceStateProvider(user.id));
+    final acceptance = acceptanceAsync.valueOrNull;
     return driverAsync.when(
       loading: () => const DriverLoadingState(),
       error: (_, _) => DriverErrorState(
@@ -173,6 +178,15 @@ class _DriverFreePickScreenState extends ConsumerState<DriverFreePickScreen> {
             !hasActiveOffer &&
             acceptance != null &&
             !acceptance.isLocked;
+        final disabledMessage = !driver.isAvailable
+            ? FreePickStrings.offlineStatus
+            : (hasActiveOrder || hasActiveOffer)
+            ? FreePickStrings.busyStatus
+            : acceptanceAsync.hasError
+            ? DriverHomeStrings.coldStartErrorTitle
+            : acceptance == null
+            ? DriverHomeStrings.acceptanceChecking
+            : FreePickStrings.disabledDefault;
         _syncRuntimeState(
           position: position,
           locationMode: locationMode,
@@ -188,6 +202,7 @@ class _DriverFreePickScreenState extends ConsumerState<DriverFreePickScreen> {
               searchRadiusMeters: _radiusMeters,
               minimumRadiusMeters: _minimumRadiusMeters,
               maximumRadiusMeters: _maximumRadiusMeters,
+              showSearchRadius: enabled,
               selectedOrderId: _selectedOrder?.id,
               onMapSettled: _onMapSettled,
               onOrderSelected: _selectOrder,
@@ -207,12 +222,31 @@ class _DriverFreePickScreenState extends ConsumerState<DriverFreePickScreen> {
                   isLoading: _isLoading,
                   isEnabled: enabled,
                   radiusMeters: _radiusMeters,
+                  disabledMessage: disabledMessage,
                   error: acceptance?.isLocked == true
                       ? DriverCancellationStrings.lockError
                       : _error,
                 ),
               ),
             ),
+            if (!driver.isAvailable)
+              Align(
+                alignment: Alignment.bottomCenter,
+                child: FreePickOfflineOnlineBar(
+                  canGoOnline: acceptance != null && !acceptance.isLocked,
+                  isGoingOnline: _isGoingOnline,
+                  disabledReason: acceptance?.isLocked == true
+                      ? DriverCancellationStrings.lockTitle
+                      : null,
+                  isCheckingStatus:
+                      acceptance == null && !acceptanceAsync.hasError,
+                  hasStatusError:
+                      acceptance == null && acceptanceAsync.hasError,
+                  onRetryStatus: () =>
+                      ref.invalidate(driverAcceptanceStateProvider(user.id)),
+                  onGoOnline: () => unawaited(_goOnline(driver)),
+                ),
+              ),
             if (_orders.isNotEmpty && _selectedOrder != null && enabled)
               Align(
                 alignment: Alignment.bottomCenter,
@@ -238,18 +272,20 @@ class _DriverFreePickScreenState extends ConsumerState<DriverFreePickScreen> {
     required bool enabled,
   }) {
     final modeChanged = _locationMode != null && _locationMode != locationMode;
+    final becameEnabled = !_isEnabled && enabled;
+    final becameDisabled = _isEnabled && !enabled;
     _locationMode = locationMode;
-    if (modeChanged) {
-      // Kết quả và request ở vùng GPS cũ không được dùng cho chế độ mới.
+    if (modeChanged || becameDisabled) {
+      // Kết quả và request ở vùng GPS cũ hoặc phiên trước không được giữ lại.
       _searchDebounce?.cancel();
       ++_requestSerial;
       _viewportOrders = const [];
       _orders = const [];
       _selectedOrder = null;
-      _lastViewport = null;
+      if (modeChanged) _lastViewport = null;
       _isLoading = false;
       _error = null;
-      _didCenterOnce = false;
+      if (modeChanged) _didCenterOnce = false;
     }
     _driverPosition = position;
     _isEnabled = enabled;
@@ -257,11 +293,30 @@ class _DriverFreePickScreenState extends ConsumerState<DriverFreePickScreen> {
       _didCenterOnce = true;
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) {
-          if (modeChanged) {
+          if (modeChanged && _isEnabled) {
             _fitSearchRadius();
           } else {
             _mapController.move(position, FreePickMapCanvas.overviewZoom);
           }
+        }
+      });
+    } else if (becameEnabled && position != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted || !_isEnabled) return;
+        _fitSearchRadius();
+        try {
+          final bounds = _mapController.camera.visibleBounds;
+          _onMapSettled(
+            FreePickViewport(
+              south: bounds.south,
+              west: bounds.west,
+              north: bounds.north,
+              east: bounds.east,
+            ),
+          );
+        } catch (_) {
+          final viewport = _lastViewport;
+          if (viewport != null) _onMapSettled(viewport);
         }
       });
     }
@@ -346,7 +401,11 @@ class _DriverFreePickScreenState extends ConsumerState<DriverFreePickScreen> {
       return;
     }
     _driverPosition = position;
-    _fitSearchRadius();
+    if (_isEnabled) {
+      _fitSearchRadius();
+    } else {
+      _mapController.move(position, FreePickMapCanvas.overviewZoom);
+    }
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       final bounds = _mapController.camera.visibleBounds;
@@ -382,7 +441,7 @@ class _DriverFreePickScreenState extends ConsumerState<DriverFreePickScreen> {
   }
 
   void _setRadius(double nextRadius) {
-    if (nextRadius == _radiusMeters) return;
+    if (!_isEnabled || nextRadius == _radiusMeters) return;
     final position = _driverPosition;
     final filtered = position == null
         ? const <OrderModel>[]
@@ -447,6 +506,28 @@ class _DriverFreePickScreenState extends ConsumerState<DriverFreePickScreen> {
     }
   }
 
+  Future<void> _goOnline(DriverModel driver) async {
+    if (_isGoingOnline) return;
+    setState(() => _isGoingOnline = true);
+    try {
+      await activateDriverOnline(
+        context: context,
+        ref: ref,
+        driver: driver,
+        isMounted: () => mounted,
+        onOnlineCommitted: () {
+          if (mounted) setState(() => _isGoingOnline = false);
+        },
+      );
+    } catch (error) {
+      if (mounted) showDriverAvailabilityError(context, error);
+    } finally {
+      if (mounted && _isGoingOnline) {
+        setState(() => _isGoingOnline = false);
+      }
+    }
+  }
+
   Future<void> _claimOrder(OrderModel order) async {
     final userId = Supabase.instance.client.auth.currentUser?.id;
     if (userId == null || _isClaiming) return;
@@ -455,7 +536,9 @@ class _DriverFreePickScreenState extends ConsumerState<DriverFreePickScreen> {
     setState(() => _isClaiming = true);
     try {
       await ref.read(freePickServiceProvider).claimOrder(order.id);
-      if (mounted) openDriverAcceptedOrder(context, order.id);
+      if (mounted) {
+        openDriverAcceptedOrder(context, order.id, driverUserId: userId);
+      }
       ref.invalidate(driverOrdersProvider(userId));
       ref.invalidate(availableOrdersProvider(userId));
       if (!mounted) return;

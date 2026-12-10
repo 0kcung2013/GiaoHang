@@ -3,7 +3,7 @@ import 'package:giaohang_design/giaohang_design.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:uuid/uuid.dart';
 
-import '../../support_reviews/twin/review_hud_theme.dart';
+import '../../support/widgets/support_work_theme.dart';
 import '../data/system_announcement_repository.dart';
 import '../models/system_announcement.dart';
 import '../system_announcement_strings.dart';
@@ -94,25 +94,20 @@ class _SystemAnnouncementComposerState
         !_form.currentState!.validate()) {
       return;
     }
-    final isDark = Theme.of(context).brightness == Brightness.dark;
     final title = _title.text.trim();
     final body = _body.text.trim();
     final label = SystemAnnouncementStrings.sendTo(target.label);
-    final targetTone = announcementTargetColor(target, isDark: isDark);
+    final targetTone = announcementTargetColor(target);
     _confirming = true;
     final confirmed = await showDialog<bool>(
       context: context,
+      barrierColor: SupportWorkColors.modalOverlay,
       builder: (context) => AlertDialog(
-        backgroundColor: isDark
-            ? ReviewHudColors.surfaceStrong
-            : SoftMinimalismColors.surface,
-        shape: RoundedRectangleBorder(
-          borderRadius: isDark
-              ? BorderRadius.circular(8)
-              : SoftMinimalismRadius.card,
-          side: isDark
-              ? const BorderSide(color: ReviewHudColors.borderStrong)
-              : BorderSide.none,
+        backgroundColor: SupportWorkColors.panel,
+        surfaceTintColor: Colors.transparent,
+        shape: const RoundedRectangleBorder(
+          borderRadius: SupportWorkRadius.modalBorder,
+          side: BorderSide(color: SupportWorkColors.border),
         ),
         title: Row(
           children: [
@@ -121,8 +116,10 @@ class _SystemAnnouncementComposerState
             Expanded(
               child: Text(
                 label,
-                style: AppTextStyles.headingSmall.copyWith(
-                  color: isDark ? ReviewHudColors.text : null,
+                style: SupportWorkText.sans(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w700,
+                  color: SupportWorkColors.text,
                 ),
               ),
             ),
@@ -136,23 +133,21 @@ class _SystemAnnouncementComposerState
             children: [
               Container(
                 width: double.infinity,
-                padding: const EdgeInsets.all(10),
+                padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
-                  color: isDark
-                      ? ReviewHudColors.surfaceSubtle
-                      : AppColors.bgLight,
-                  borderRadius: BorderRadius.circular(6),
-                  border: Border.all(
-                    color: isDark ? ReviewHudColors.border : AppColors.border,
-                  ),
+                  color: SupportWorkColors.bgPage,
+                  borderRadius: SupportWorkRadius.controlBorder,
+                  border: Border.all(color: SupportWorkColors.border),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
                       title,
-                      style: AppTextStyles.labelLarge.copyWith(
-                        color: isDark ? ReviewHudColors.text : null,
+                      style: SupportWorkText.sans(
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w700,
+                        color: SupportWorkColors.text,
                       ),
                     ),
                     const SizedBox(height: 4),
@@ -160,10 +155,10 @@ class _SystemAnnouncementComposerState
                       body,
                       maxLines: 4,
                       overflow: TextOverflow.ellipsis,
-                      style: AppTextStyles.bodySmall.copyWith(
-                        color: isDark
-                            ? ReviewHudColors.textSecondary
-                            : AppColors.textSecondary,
+                      style: SupportWorkText.sans(
+                        fontSize: 12.5,
+                        color: SupportWorkColors.textSecondary,
+                        height: 1.45,
                       ),
                     ),
                   ],
@@ -172,8 +167,9 @@ class _SystemAnnouncementComposerState
               const SizedBox(height: AppSpacing.md),
               Text(
                 SystemAnnouncementStrings.confirm(target.label),
-                style: AppTextStyles.bodyMedium.copyWith(
-                  color: isDark ? ReviewHudColors.textSecondary : null,
+                style: SupportWorkText.sans(
+                  fontSize: 13.5,
+                  color: SupportWorkColors.textSecondary,
                 ),
               ),
             ],
@@ -182,14 +178,17 @@ class _SystemAnnouncementComposerState
         actions: [
           TextButton(
             style: TextButton.styleFrom(
-              foregroundColor: isDark ? ReviewHudColors.textSecondary : null,
-              textStyle: AppTextStyles.labelMedium,
+              foregroundColor: SupportWorkColors.textSecondary,
+              textStyle: SupportWorkText.sans(
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
+              ),
             ),
             onPressed: () => Navigator.pop(context, false),
             child: const Text(SystemAnnouncementStrings.cancel),
           ),
           FilledButton(
-            style: _sendStyle(isDark),
+            style: _sendStyle(),
             onPressed: () => Navigator.pop(context, true),
             child: Text(label),
           ),
@@ -253,7 +252,6 @@ class _SystemAnnouncementComposerState
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
     final target = _target;
     return SystemAnnouncementPanel(
       title: SystemAnnouncementStrings.compose,
@@ -266,8 +264,10 @@ class _SystemAnnouncementComposerState
           children: [
             Text(
               SystemAnnouncementStrings.audience,
-              style: AppTextStyles.labelLarge.copyWith(
-                color: isDark ? ReviewHudColors.text : null,
+              style: SupportWorkText.sans(
+                fontSize: 13.5,
+                fontWeight: FontWeight.w600,
+                color: SupportWorkColors.text,
               ),
             ),
             const SizedBox(height: AppSpacing.sm),
@@ -279,7 +279,6 @@ class _SystemAnnouncementComposerState
                   _AudienceCard(
                     target: option,
                     selected: target == option,
-                    isDark: isDark,
                     disabled: _sending,
                     onTap: () => setState(
                       () => _target = target == option ? null : option,
@@ -290,10 +289,10 @@ class _SystemAnnouncementComposerState
             const SizedBox(height: AppSpacing.md),
             Text(
               'Mẫu nhanh',
-              style: AppTextStyles.labelSmall.copyWith(
-                color: isDark
-                    ? ReviewHudColors.textSecondary
-                    : AppColors.textSecondary,
+              style: SupportWorkText.sans(
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+                color: SupportWorkColors.textSecondary,
               ),
             ),
             const SizedBox(height: 6),
@@ -305,20 +304,15 @@ class _SystemAnnouncementComposerState
                   ActionChip(
                     visualDensity: VisualDensity.compact,
                     materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                    backgroundColor: isDark
-                        ? ReviewHudColors.surfaceSubtle
-                        : SoftMinimalismColors.background,
-                    side: BorderSide(
-                      color: isDark
-                          ? ReviewHudColors.border
-                          : SoftMinimalismColors.outline,
+                    backgroundColor: SupportWorkColors.bgPage,
+                    side: const BorderSide(color: SupportWorkColors.border),
+                    shape: const RoundedRectangleBorder(
+                      borderRadius: SupportWorkRadius.controlBorder,
                     ),
-                    labelStyle: AppTextStyles.labelSmall.copyWith(
-                      fontSize: 11,
-                      letterSpacing: 0,
-                      color: isDark
-                          ? ReviewHudColors.textSecondary
-                          : AppColors.textSecondary,
+                    labelStyle: SupportWorkText.sans(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w500,
+                      color: SupportWorkColors.textSecondary,
                     ),
                     label: Text(tpl.label),
                     onPressed: _sending ? null : () => _applyTemplate(tpl),
@@ -327,7 +321,6 @@ class _SystemAnnouncementComposerState
             ),
             const SizedBox(height: AppSpacing.md),
             _field(
-              isDark: isDark,
               controller: _title,
               label: SystemAnnouncementStrings.subject,
               empty: SystemAnnouncementStrings.requiredSubject,
@@ -335,7 +328,6 @@ class _SystemAnnouncementComposerState
             ),
             const SizedBox(height: AppSpacing.sm),
             _field(
-              isDark: isDark,
               controller: _body,
               label: SystemAnnouncementStrings.message,
               empty: SystemAnnouncementStrings.requiredMessage,
@@ -352,20 +344,15 @@ class _SystemAnnouncementComposerState
                     vertical: 8,
                   ),
                   decoration: BoxDecoration(
-                    color: (isDark ? ReviewHudColors.red : AppColors.error)
-                        .withValues(alpha: 0.14),
-                    borderRadius: BorderRadius.circular(5),
-                    border: Border.all(
-                      color: (isDark ? ReviewHudColors.red : AppColors.error)
-                          .withValues(alpha: 0.45),
-                    ),
+                    color: SupportWorkColors.errorSoft,
+                    borderRadius: SupportWorkRadius.controlBorder,
+                    border: Border.all(color: SupportWorkColors.errorBorder),
                   ),
                   child: Text(
                     error,
-                    style: AppTextStyles.bodySmall.copyWith(
-                      color: isDark
-                          ? ReviewHudColors.red
-                          : Theme.of(context).colorScheme.error,
+                    style: SupportWorkText.sans(
+                      fontSize: 12.5,
+                      color: SupportWorkColors.error,
                     ),
                   ),
                 ),
@@ -373,16 +360,14 @@ class _SystemAnnouncementComposerState
             ],
             const SizedBox(height: AppSpacing.md),
             FilledButton.icon(
-              style: _sendStyle(isDark),
+              style: _sendStyle(),
               onPressed: _sending || target == null ? null : _send,
               icon: _sending
-                  ? SizedBox.square(
+                  ? const SizedBox.square(
                       dimension: 16,
                       child: CircularProgressIndicator(
                         strokeWidth: 2,
-                        color: isDark
-                            ? const Color(0xFF03101E)
-                            : SoftMinimalismColors.ink,
+                        color: SupportWorkColors.textOnCyan,
                       ),
                     )
                   : const Icon(Icons.send_outlined, size: 18),
@@ -410,115 +395,100 @@ class _SystemAnnouncementComposerState
   }
 
   Widget _field({
-    required bool isDark,
     required TextEditingController controller,
     required String label,
     required String empty,
     required int limit,
     int lines = 1,
-  }) {
-    final borderColor = isDark
-        ? ReviewHudColors.border
-        : SoftMinimalismColors.outline;
-    final radius = isDark ? BorderRadius.circular(6) : AppRadius.lg;
-    return TextFormField(
-      controller: controller,
-      readOnly: _sending,
-      cursorColor: isDark ? ReviewHudColors.cyan : null,
-      minLines: lines,
-      maxLines: lines,
-      maxLength: limit,
-      style: AppTextStyles.bodyMedium.copyWith(
-        color: isDark ? ReviewHudColors.text : null,
+  }) => TextFormField(
+    controller: controller,
+    readOnly: _sending,
+    cursorColor: SupportWorkColors.cyan,
+    minLines: lines,
+    maxLines: lines,
+    maxLength: limit,
+    style: SupportWorkText.sans(
+      fontSize: 13.5,
+      color: SupportWorkColors.text,
+    ),
+    decoration: InputDecoration(
+      labelText: label,
+      labelStyle: SupportWorkText.sans(
+        fontSize: 13,
+        color: SupportWorkColors.textSecondary,
       ),
-      decoration: InputDecoration(
-        labelText: label,
-        labelStyle: AppTextStyles.bodyMedium.copyWith(
-          color: isDark ? ReviewHudColors.textSecondary : null,
-        ),
-        floatingLabelStyle: isDark
-            ? AppTextStyles.labelSmall.copyWith(color: ReviewHudColors.cyan)
-            : null,
-        counterStyle: AppTextStyles.bodySmall.copyWith(
-          color: isDark ? ReviewHudColors.textMuted : null,
-        ),
-        errorStyle: AppTextStyles.bodySmall.copyWith(
-          color: isDark ? ReviewHudColors.red : null,
-        ),
-        alignLabelWithHint: lines > 1,
-        filled: true,
-        fillColor: isDark
-            ? ReviewHudColors.surfaceSubtle
-            : SoftMinimalismColors.background,
-        focusColor: isDark ? ReviewHudColors.surfaceSubtle : null,
-        hoverColor: isDark ? const Color(0xFF0A1D3D) : null,
-        enabledBorder: OutlineInputBorder(
-          borderRadius: radius,
-          borderSide: BorderSide(color: borderColor),
-        ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: radius,
-          borderSide: BorderSide(
-            color: isDark ? ReviewHudColors.cyan : AppColors.borderFocus,
-            width: 1.5,
-          ),
-        ),
-        border: OutlineInputBorder(borderRadius: radius),
+      floatingLabelStyle: SupportWorkText.sans(
+        fontSize: 12,
+        fontWeight: FontWeight.w600,
+        color: SupportWorkColors.cyan,
       ),
-      validator: (value) {
-        final text = value?.trim() ?? '';
-        if (text.isEmpty) return empty;
-        return text.runes.length > limit
-            ? SystemAnnouncementStrings.invalid
-            : null;
-      },
-    );
-  }
+      counterStyle: SupportWorkText.mono(
+        fontSize: 11.5,
+        color: SupportWorkColors.textMuted,
+      ),
+      errorStyle: SupportWorkText.sans(
+        fontSize: 12,
+        color: SupportWorkColors.error,
+      ),
+      alignLabelWithHint: lines > 1,
+      filled: true,
+      fillColor: SupportWorkColors.bgPage,
+      hoverColor: SupportWorkColors.bgPage,
+      enabledBorder: const OutlineInputBorder(
+        borderRadius: SupportWorkRadius.controlBorder,
+        borderSide: BorderSide(color: SupportWorkColors.borderStrong),
+      ),
+      focusedBorder: const OutlineInputBorder(
+        borderRadius: SupportWorkRadius.controlBorder,
+        borderSide: BorderSide(color: SupportWorkColors.cyan, width: 1.5),
+      ),
+      border: const OutlineInputBorder(
+        borderRadius: SupportWorkRadius.controlBorder,
+      ),
+    ),
+    validator: (value) {
+      final text = value?.trim() ?? '';
+      if (text.isEmpty) return empty;
+      return text.runes.length > limit
+          ? SystemAnnouncementStrings.invalid
+          : null;
+    },
+  );
 }
 
 class _AudienceCard extends StatelessWidget {
   const _AudienceCard({
     required this.target,
     required this.selected,
-    required this.isDark,
     required this.disabled,
     required this.onTap,
   });
 
   final AnnouncementTarget target;
   final bool selected;
-  final bool isDark;
   final bool disabled;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    final tone = announcementTargetColor(target, isDark: isDark);
+    final palette = announcementTargetPalette(target);
     return Semantics(
       selected: selected,
       button: true,
       child: Material(
-        color: selected
-            ? tone.withValues(alpha: isDark ? 0.2 : 0.14)
-            : (isDark
-                  ? ReviewHudColors.surfaceSubtle
-                  : SoftMinimalismColors.surface),
-        borderRadius: BorderRadius.circular(6),
+        color: selected ? palette.bg : SupportWorkColors.panel,
+        borderRadius: SupportWorkRadius.controlBorder,
         child: InkWell(
           onTap: disabled ? null : onTap,
-          borderRadius: BorderRadius.circular(6),
+          borderRadius: SupportWorkRadius.controlBorder,
           child: Container(
             constraints: const BoxConstraints(minHeight: 42),
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(6),
+              borderRadius: SupportWorkRadius.controlBorder,
               border: Border.all(
-                color: selected
-                    ? tone
-                    : (isDark
-                          ? ReviewHudColors.border
-                          : SoftMinimalismColors.outline),
-                width: selected ? 1.4 : 1,
+                color: selected ? palette.fg : SupportWorkColors.border,
+                width: selected ? 1.5 : 1,
               ),
             ),
             child: Row(
@@ -528,10 +498,8 @@ class _AudienceCard extends StatelessWidget {
                   announcementTargetIcon(target),
                   size: 18,
                   color: selected
-                      ? tone
-                      : (isDark
-                            ? ReviewHudColors.textSecondary
-                            : AppColors.textSecondary),
+                      ? palette.fg
+                      : SupportWorkColors.textSecondary,
                 ),
                 const SizedBox(width: 8),
                 Flexible(
@@ -539,19 +507,18 @@ class _AudienceCard extends StatelessWidget {
                     target.label,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: AppTextStyles.labelMedium.copyWith(
+                    style: SupportWorkText.sans(
+                      fontSize: 13,
                       color: selected
-                          ? (isDark ? Colors.white : SoftMinimalismColors.ink)
-                          : (isDark
-                                ? ReviewHudColors.textSecondary
-                                : SoftMinimalismColors.ink),
+                          ? SupportWorkColors.text
+                          : SupportWorkColors.textSecondary,
                       fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
                     ),
                   ),
                 ),
                 if (selected) ...[
                   const SizedBox(width: 6),
-                  Icon(Icons.check_circle_rounded, size: 16, color: tone),
+                  Icon(Icons.check_circle_rounded, size: 16, color: palette.fg),
                 ],
               ],
             ),
@@ -562,14 +529,18 @@ class _AudienceCard extends StatelessWidget {
   }
 }
 
-ButtonStyle _sendStyle(bool isDark) => FilledButton.styleFrom(
-  backgroundColor: isDark ? ReviewHudColors.cyan : SoftMinimalismColors.accent,
-  foregroundColor: isDark ? const Color(0xFF03101E) : SoftMinimalismColors.ink,
-  disabledBackgroundColor: isDark ? const Color(0x2200E5FF) : null,
-  disabledForegroundColor: isDark ? ReviewHudColors.textMuted : null,
-  textStyle: AppTextStyles.labelLarge.copyWith(fontWeight: FontWeight.w700),
-  minimumSize: const Size(48, 48),
-  shape: RoundedRectangleBorder(
-    borderRadius: isDark ? BorderRadius.circular(6) : AppRadius.full,
+ButtonStyle _sendStyle() => FilledButton.styleFrom(
+  backgroundColor: SupportWorkColors.cyan,
+  foregroundColor: SupportWorkColors.textOnCyan,
+  disabledBackgroundColor: SupportWorkColors.cyan.withValues(alpha: 0.35),
+  disabledForegroundColor: SupportWorkColors.textOnCyan,
+  textStyle: SupportWorkText.sans(
+    fontSize: 13.5,
+    fontWeight: FontWeight.w700,
+    color: SupportWorkColors.textOnCyan,
+  ),
+  minimumSize: const Size(48, 46),
+  shape: const RoundedRectangleBorder(
+    borderRadius: SupportWorkRadius.controlBorder,
   ),
 );

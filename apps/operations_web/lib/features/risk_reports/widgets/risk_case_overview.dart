@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:giaohang_design/giaohang_design.dart';
 
-import '../../support_reviews/twin/review_hud_theme.dart';
+import '../../support/widgets/support_work_theme.dart';
 import '../constants/risk_report_strings.dart';
 import '../models/risk_report.dart';
 import '../utils/risk_report_ui.dart';
@@ -13,14 +13,14 @@ class RiskCaseOverview extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final isDark = isSupportWorkSurface(context);
     return Container(
       padding: const EdgeInsets.all(AppSpacing.lg),
       decoration: BoxDecoration(
-        color: isDark ? ReviewHudColors.surfaceSubtle : AppColors.bgLight,
-        borderRadius: AppRadius.md,
+        color: isDark ? SupportWorkColors.bgPage : AppColors.bgLight,
+        borderRadius: isDark ? SupportWorkRadius.controlBorder : AppRadius.md,
         border: Border.all(
-          color: isDark ? ReviewHudColors.border : AppColors.border,
+          color: isDark ? SupportWorkColors.border : AppColors.border,
         ),
       ),
       child: Wrap(
@@ -59,24 +59,33 @@ class _Fact extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final isDark = isSupportWorkSurface(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
           label,
-          style: AppTextStyles.labelSmall.copyWith(
-            color: isDark
-                ? ReviewHudColors.textMuted
-                : AppColors.textSecondary,
-          ),
+          style: isDark
+              ? SupportWorkText.sans(
+                  fontSize: 12,
+                  color: SupportWorkColors.textMuted,
+                )
+              : AppTextStyles.labelSmall.copyWith(
+                  color: AppColors.textSecondary,
+                ),
         ),
         const SizedBox(height: AppSpacing.xs),
         Text(
           value,
-          style: AppTextStyles.labelMedium.copyWith(
-            color: isDark ? ReviewHudColors.text : AppColors.textPrimary,
-          ),
+          style: isDark
+              ? SupportWorkText.sans(
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w600,
+                  color: SupportWorkColors.text,
+                )
+              : AppTextStyles.labelMedium.copyWith(
+                  color: AppColors.textPrimary,
+                ),
         ),
       ],
     );

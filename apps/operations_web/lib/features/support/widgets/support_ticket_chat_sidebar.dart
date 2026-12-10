@@ -178,14 +178,20 @@ class SupportTicketChatSidebar extends StatelessWidget {
           );
       final search = orderLookup;
 
+      final requesterSummaryParts = [
+        ticket.requesterName?.trim().isNotEmpty == true
+            ? ticket.requesterName!.trim()
+            : SupportTicketUi.requesterRoleLabel(ticket.requesterRole),
+        if (ticket.requesterName?.trim().isNotEmpty == true)
+          SupportTicketUi.requesterRoleLabel(ticket.requesterRole),
+        if (ticket.requesterPhone?.trim().isNotEmpty == true)
+          ticket.requesterPhone!.trim(),
+      ];
       final requesterEntry = SupportCaseLookupEntry(
         key: const ValueKey('support-work-requester'),
         title: SupportTicketStrings.requester,
         icon: CupertinoIcons.person,
-        grouped: true,
-        summary:
-            ticket.requesterName ??
-            SupportTicketUi.requesterRoleLabel(ticket.requesterRole),
+        summary: requesterSummaryParts.join(' · '),
         onOpen: () => showSupportCaseLookup(
           context,
           title: SupportTicketStrings.requester,
@@ -216,12 +222,14 @@ class SupportTicketChatSidebar extends StatelessWidget {
         ),
       );
 
+      final caseSummary = ticket.priority == SupportTicketPriority.high
+          ? '$assigneeValue · ${SupportTicketStrings.highPriority}'
+          : assigneeValue;
       final caseInfoEntry = SupportCaseLookupEntry(
         key: const ValueKey('support-work-case-info'),
         title: SupportTicketStrings.caseInfo,
         icon: CupertinoIcons.doc_text,
-        grouped: true,
-        summary: assigneeValue,
+        summary: caseSummary,
         onOpen: () => showSupportCaseLookup(
           context,
           title: SupportTicketStrings.caseInfo,
@@ -290,110 +298,117 @@ class SupportTicketChatSidebar extends StatelessWidget {
 
       return ColoredBox(
         key: const Key('support-work-lookup-panel'),
-        color: SupportWorkColors.panel,
-        child: ListView(
+        color: SupportWorkColors.bgPage,
+        child: SingleChildScrollView(
           controller: scrollController,
-          padding: const EdgeInsets.fromLTRB(12, 12, 12, 16),
-          children: [
-            Row(
-              children: [
-                Icon(
-                  ticket.isMonitoring
-                      ? CupertinoIcons.antenna_radiowaves_left_right
-                      : CupertinoIcons.doc_text_search,
-                  size: 16,
-                  color: SupportWorkColors.cyan,
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    ticket.isMonitoring
-                        ? 'Giám sát, liên hệ & đối soát'
-                        : SupportTicketStrings.caseLookup,
-                    style: SupportWorkText.sans(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w700,
-                      color: SupportWorkColors.text,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            if (blocked) ...[const SizedBox(height: 12), nextSteps],
-            const SizedBox(height: 12),
-            KeyedSubtree(
-              key: ValueKey('support-work-order-${ticket.id}'),
-              child: search == null || ticket.isMonitoring
-                  ? linkedOrder
-                  : SupportWorkOrderLookup(
-                      search: search,
-                      linkedOrder: linkedOrder,
-                      prioritizePayment:
-                          SupportIssue.fromSubject(ticket.subject) ==
-                          SupportIssue.payment,
-                    ),
-            ),
-            if (ticket.isMonitoring) ...[
-              const SizedBox(height: 12),
-              MonitoringPlaybookCard(
-                ticket: ticket,
-                onOpenJourneyReplay: onOpenJourneyReplay,
-                canConvertToRisk: canConvertToRisk,
-                onConvertToRisk: onConvertToRisk,
-              ),
-            ],
-            const SizedBox(height: 16),
-            Padding(
-              padding: const EdgeInsets.only(left: 2, bottom: 8),
-              child: Text(
-                'HỒ SƠ & NGƯỜI GỬI',
-                style: SupportWorkText.sans(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: 0.7,
-                  color: SupportWorkColors.textMuted,
-                ),
-              ),
-            ),
-            Container(
-              decoration: BoxDecoration(
-                color: SupportWorkColors.panel,
-                borderRadius: SupportWorkRadius.controlBorder,
-                border: Border.all(color: SupportWorkColors.border),
-              ),
-              clipBehavior: Clip.antiAlias,
+          padding: const EdgeInsets.fromLTRB(20, 18, 20, 24),
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 920),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  requesterEntry,
-                  const Divider(
-                    height: 1,
-                    thickness: 1,
-                    color: SupportWorkColors.border,
+                  Row(
+                    children: [
+                      Icon(
+                        ticket.isMonitoring
+                            ? CupertinoIcons.antenna_radiowaves_left_right
+                            : CupertinoIcons.doc_text_search,
+                        size: 16,
+                        color: SupportWorkColors.textSecondary,
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          ticket.isMonitoring
+                              ? 'Giám sát, liên hệ & đối soát'
+                              : SupportTicketStrings.caseLookup,
+                          style: SupportWorkText.sans(
+                            fontSize: 14.5,
+                            fontWeight: FontWeight.w700,
+                            color: SupportWorkColors.text,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
-                  caseInfoEntry,
+                  if (blocked) ...[const SizedBox(height: 12), nextSteps],
+                  const SizedBox(height: 14),
+                  KeyedSubtree(
+                    key: ValueKey('support-work-order-${ticket.id}'),
+                    child: search == null || ticket.isMonitoring
+                        ? linkedOrder
+                        : SupportWorkOrderLookup(
+                            search: search,
+                            linkedOrder: linkedOrder,
+                            searchBelowLinked: orderId != null,
+                            prioritizePayment:
+                                SupportIssue.fromSubject(ticket.subject) ==
+                                SupportIssue.payment,
+                          ),
+                  ),
+                  if (ticket.isMonitoring) ...[
+                    const SizedBox(height: 14),
+                    MonitoringPlaybookCard(
+                      ticket: ticket,
+                      onOpenJourneyReplay: onOpenJourneyReplay,
+                      canConvertToRisk: canConvertToRisk,
+                      onConvertToRisk: onConvertToRisk,
+                    ),
+                  ],
+                  const SizedBox(height: 18),
+                  Padding(
+                    padding: const EdgeInsets.only(left: 2, bottom: 8),
+                    child: Text(
+                      'HỒ SƠ & NGƯỜI GỬI',
+                      style: SupportWorkText.sans(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 0.6,
+                        color: SupportWorkColors.textMuted,
+                      ),
+                    ),
+                  ),
+                  LayoutBuilder(
+                    builder: (context, constraints) {
+                      if (constraints.maxWidth >= 460) {
+                        return Row(
+                          children: [
+                            Expanded(child: requesterEntry),
+                            const SizedBox(width: 10),
+                            Expanded(child: caseInfoEntry),
+                          ],
+                        );
+                      }
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        spacing: 10,
+                        children: [requesterEntry, caseInfoEntry],
+                      );
+                    },
+                  ),
+                  if (resolution != null && resolution.isNotEmpty) ...[
+                    const SizedBox(height: 12),
+                    SupportOrderInfoSection(
+                      key: const ValueKey('support-work-case-resolution'),
+                      title: SupportTicketStrings.caseResolution,
+                      icon: CupertinoIcons.checkmark_circle,
+                      collapsible: true,
+                      child: SelectableText(
+                        resolution,
+                        style: SupportWorkText.sans(
+                          fontSize: 13.5,
+                          color: SupportWorkColors.text,
+                          height: 1.5,
+                        ),
+                      ),
+                    ),
+                  ],
+                  if (!blocked) ...[const SizedBox(height: 14), nextSteps],
                 ],
               ),
             ),
-            if (resolution != null && resolution.isNotEmpty) ...[
-              const SizedBox(height: 12),
-              SupportOrderInfoSection(
-                key: const ValueKey('support-work-case-resolution'),
-                title: SupportTicketStrings.caseResolution,
-                icon: CupertinoIcons.checkmark_circle,
-                collapsible: true,
-                child: SelectableText(
-                  resolution,
-                  style: SupportWorkText.sans(
-                    fontSize: 13,
-                    color: SupportWorkColors.text,
-                    height: 1.5,
-                  ),
-                ),
-              ),
-            ],
-            if (!blocked) ...[const SizedBox(height: 12), nextSteps],
-          ],
+          ),
         ),
       );
     }

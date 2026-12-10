@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:giaohang_design/giaohang_design.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+
+import '../../support/widgets/support_work_theme.dart';
 import '../../support_reviews/twin/review_hud_theme.dart';
 import '../constants/account_strings.dart';
 import '../data/account_control_repository.dart';
@@ -82,30 +84,40 @@ class _AccountDecisionDialogState extends State<AccountDecisionDialog> {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final textPrimary = isDark ? ReviewHudColors.text : AppColors.textPrimary;
+    final textPrimary = isDark ? ReviewHudColors.text : SupportWorkColors.text;
     final textSecondary = isDark
         ? ReviewHudColors.textSecondary
-        : AppColors.textSecondary;
-    final errorColor = isDark ? ReviewHudColors.red : AppColors.error;
-    final accentColor = isDark ? ReviewHudColors.cyan : AppColors.accent;
+        : SupportWorkColors.textSecondary;
+    final errorColor = isDark ? ReviewHudColors.red : SupportWorkColors.error;
+    final accentColor = isDark ? ReviewHudColors.cyan : SupportWorkColors.cyan;
     final actionBg = isDark
         ? (widget.action == 'release'
               ? ReviewHudColors.emerald
               : ReviewHudColors.red)
-        : AppColors.primary;
-    final actionFg = isDark ? ReviewHudColors.bgBase : Colors.white;
+        : (widget.action == 'release'
+              ? SupportWorkColors.success
+              : widget.action == 'disable'
+              ? SupportWorkColors.error
+              : SupportWorkColors.cyan);
+    final actionFg = isDark
+        ? ReviewHudColors.bgBase
+        : SupportWorkColors.textOnCyan;
 
-    return PopScope(
+    final dialog = PopScope(
       canPop: !_busy,
       child: Dialog(
         backgroundColor: isDark
             ? ReviewHudColors.surfaceStrong
-            : AppColors.bgCard,
+            : SupportWorkColors.panel,
         shape: RoundedRectangleBorder(
-          borderRadius: isDark ? BorderRadius.circular(10) : AppRadius.xl,
-          side: isDark
-              ? const BorderSide(color: ReviewHudColors.borderStrong)
-              : BorderSide.none,
+          borderRadius: isDark
+              ? BorderRadius.circular(10)
+              : SupportWorkRadius.modalBorder,
+          side: BorderSide(
+            color: isDark
+                ? ReviewHudColors.borderStrong
+                : SupportWorkColors.borderStrong,
+          ),
         ),
         insetPadding: const EdgeInsets.all(AppSpacing.lg),
         child: ConstrainedBox(
@@ -120,42 +132,69 @@ class _AccountDecisionDialogState extends State<AccountDecisionDialog> {
                 children: [
                   Text(
                     AccountStrings.action(widget.action),
-                    style: AppTextStyles.headingMedium.copyWith(
-                      color: textPrimary,
-                    ),
+                    style: isDark
+                        ? AppTextStyles.headingMedium.copyWith(
+                            color: textPrimary,
+                          )
+                        : SupportWorkText.sans(
+                            fontSize: 17,
+                            fontWeight: FontWeight.w700,
+                            color: textPrimary,
+                          ),
                   ),
                   const SizedBox(height: AppSpacing.sm),
                   Text(
                     widget.account.name.isEmpty
                         ? widget.account.id
                         : widget.account.name,
-                    style: AppTextStyles.labelLarge.copyWith(
-                      color: textPrimary,
-                    ),
+                    style: isDark
+                        ? AppTextStyles.labelLarge.copyWith(color: textPrimary)
+                        : SupportWorkText.sans(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w600,
+                            color: textPrimary,
+                          ),
                   ),
                   if (widget.account.email != null)
                     Text(
                       widget.account.email!,
-                      style: AppTextStyles.bodySmall.copyWith(
-                        color: textSecondary,
-                      ),
+                      style: isDark
+                          ? AppTextStyles.bodySmall.copyWith(
+                              color: textSecondary,
+                            )
+                          : SupportWorkText.sans(
+                              fontSize: 12.5,
+                              color: textSecondary,
+                            ),
                     ),
                   const SizedBox(height: AppSpacing.lg),
                   Text(
                     widget.action == 'release'
                         ? AccountStrings.releaseHint
                         : AccountStrings.confirmation,
-                    style: AppTextStyles.bodyMedium.copyWith(
-                      color: textSecondary,
-                    ),
+                    style: isDark
+                        ? AppTextStyles.bodyMedium.copyWith(
+                            color: textSecondary,
+                          )
+                        : SupportWorkText.sans(
+                            fontSize: 13.5,
+                            color: textSecondary,
+                            height: 1.45,
+                          ),
                   ),
                   if (widget.account.activeOrders > 0) ...[
                     const SizedBox(height: AppSpacing.sm),
                     Text(
                       AccountStrings.activeOrders(widget.account.activeOrders),
-                      style: AppTextStyles.labelMedium.copyWith(
-                        color: errorColor,
-                      ),
+                      style: isDark
+                          ? AppTextStyles.labelMedium.copyWith(
+                              color: errorColor,
+                            )
+                          : SupportWorkText.sans(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
+                              color: errorColor,
+                            ),
                     ),
                   ],
                   const SizedBox(height: AppSpacing.xl),
@@ -166,10 +205,15 @@ class _AccountDecisionDialogState extends State<AccountDecisionDialog> {
                       isExpanded: true,
                       dropdownColor: isDark
                           ? ReviewHudColors.surfaceStrong
-                          : null,
-                      style: AppTextStyles.bodyMedium.copyWith(
-                        color: textPrimary,
-                      ),
+                          : SupportWorkColors.panel,
+                      style: isDark
+                          ? AppTextStyles.bodyMedium.copyWith(
+                              color: textPrimary,
+                            )
+                          : SupportWorkText.sans(
+                              fontSize: 13.5,
+                              color: textPrimary,
+                            ),
                       decoration: const InputDecoration(
                         labelText: AccountStrings.duration,
                       ),
@@ -179,9 +223,14 @@ class _AccountDecisionDialogState extends State<AccountDecisionDialog> {
                             value: entry.key ?? 0,
                             child: Text(
                               entry.value,
-                              style: AppTextStyles.bodyMedium.copyWith(
-                                color: textPrimary,
-                              ),
+                              style: isDark
+                                  ? AppTextStyles.bodyMedium.copyWith(
+                                      color: textPrimary,
+                                    )
+                                  : SupportWorkText.sans(
+                                      fontSize: 13.5,
+                                      color: textPrimary,
+                                    ),
                             ),
                           ),
                       ],
@@ -199,9 +248,12 @@ class _AccountDecisionDialogState extends State<AccountDecisionDialog> {
                     minLines: 3,
                     maxLines: 6,
                     maxLength: 1000,
-                    style: AppTextStyles.bodyMedium.copyWith(
-                      color: textPrimary,
-                    ),
+                    style: isDark
+                        ? AppTextStyles.bodyMedium.copyWith(color: textPrimary)
+                        : SupportWorkText.sans(
+                            fontSize: 13.5,
+                            color: textPrimary,
+                          ),
                     decoration: const InputDecoration(
                       labelText: AccountStrings.reason,
                       helperText: AccountStrings.reasonHint,
@@ -223,16 +275,28 @@ class _AccountDecisionDialogState extends State<AccountDecisionDialog> {
                         liveRegion: true,
                         child: Text(
                           _error!,
-                          style: AppTextStyles.bodySmall.copyWith(
-                            color: errorColor,
-                          ),
+                          style: isDark
+                              ? AppTextStyles.bodySmall.copyWith(
+                                  color: errorColor,
+                                )
+                              : SupportWorkText.sans(
+                                  fontSize: 12.5,
+                                  fontWeight: FontWeight.w500,
+                                  color: errorColor,
+                                ),
                         ),
                       ),
                     ),
                   if (_busy)
                     Padding(
                       padding: const EdgeInsets.only(bottom: AppSpacing.md),
-                      child: LinearProgressIndicator(color: accentColor),
+                      child: LinearProgressIndicator(
+                        minHeight: 2,
+                        color: accentColor,
+                        backgroundColor: isDark
+                            ? ReviewHudColors.surfaceSubtle
+                            : SupportWorkColors.cyanSoft,
+                      ),
                     ),
                   const SizedBox(height: AppSpacing.lg),
                   Wrap(
@@ -249,8 +313,14 @@ class _AccountDecisionDialogState extends State<AccountDecisionDialog> {
                         style: FilledButton.styleFrom(
                           backgroundColor: actionBg,
                           foregroundColor: actionFg,
-                          minimumSize: const Size(48, 48),
-                          textStyle: AppTextStyles.labelMedium,
+                          minimumSize: const Size(48, 44),
+                          textStyle: isDark
+                              ? AppTextStyles.labelMedium
+                              : SupportWorkText.sans(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w600,
+                                  color: actionFg,
+                                ),
                         ),
                         child: Text(
                           _command != null && _error != null
@@ -267,5 +337,9 @@ class _AccountDecisionDialogState extends State<AccountDecisionDialog> {
         ),
       ),
     );
+
+    return isDark
+        ? dialog
+        : Theme(data: supportWorkThemeData(Theme.of(context)), child: dialog);
   }
 }

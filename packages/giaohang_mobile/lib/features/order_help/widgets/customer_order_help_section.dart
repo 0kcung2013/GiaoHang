@@ -12,6 +12,7 @@ import '../../../core/utils/order_date_formatter.dart';
 import '../../risk_reports/data/participant_risk_report_query_repository.dart';
 import '../../risk_reports/models/participant_risk_report_summary.dart';
 import '../data/customer_support_ticket_repository.dart';
+import '../models/order_help_option.dart';
 import '../order_help_strings.dart';
 import '../utils/order_help_ui.dart';
 import 'customer_order_help_flow.dart';
@@ -45,6 +46,7 @@ class _CustomerOrderHelpSectionState
   StreamSubscription<List<SupportTicket>>? _ticketSubscription;
   StreamSubscription<List<ParticipantRiskReportSummary>>? _reportSubscription;
   bool _loading = true;
+  bool _openingHelp = false;
 
   @override
   void initState() {
@@ -96,18 +98,27 @@ class _CustomerOrderHelpSectionState
     }
   }
 
-  Future<void> _openFlow() async {
-    if (widget.order.status == 'delivered' &&
-        !CustomerOrderFeedbackWindow.isOpen(widget.order.actualDeliveredAt)) {
+  Future<void> _openFlow({OrderHelpOption? option}) async {
+    if (_openingHelp ||
+        (widget.order.status == 'delivered' &&
+            !CustomerOrderFeedbackWindow.isOpen(
+              widget.order.actualDeliveredAt,
+            ))) {
       return;
     }
-    final changed = await showCustomerOrderHelpFlow(
-      context,
-      order: widget.order,
-      supportRepository: _supportRepository,
-      riskQueryRepository: _riskRepository,
-    );
-    if (changed) await _load();
+    setState(() => _openingHelp = true);
+    try {
+      final changed = await showCustomerOrderHelpFlow(
+        context,
+        order: widget.order,
+        initialOption: option,
+        supportRepository: _supportRepository,
+        riskQueryRepository: _riskRepository,
+      );
+      if (changed && mounted) await _load();
+    } finally {
+      if (mounted) setState(() => _openingHelp = false);
+    }
   }
 
   @override
@@ -192,7 +203,7 @@ class _CustomerOrderHelpSectionState
                 const SizedBox(width: AppSpacing.sm),
                 IconButton.filled(
                   key: const Key('open-order-help'),
-                  onPressed: _openFlow,
+                  onPressed: _openingHelp ? null : _openFlow,
                   tooltip: OrderHelpStrings.entryLabel,
                   style: IconButton.styleFrom(
                     minimumSize: const Size(48, 48),
@@ -204,10 +215,24 @@ class _CustomerOrderHelpSectionState
               ],
             ],
           ),
-          if (delivered && canReport)
+          if (delivered && canReport) ...[
+            const SizedBox(height: AppSpacing.sm),
+            FilledButton.tonalIcon(
+              key: const Key('report-recipient-did-not-receive'),
+              onPressed: _openingHelp
+                  ? null
+                  : () => _openFlow(option: customerMissingDeliveryOption),
+              style: FilledButton.styleFrom(
+                backgroundColor: MobileUiStyle.of(context).bgWarm,
+                foregroundColor: MobileUiStyle.of(context).primary,
+                minimumSize: const Size(48, 48),
+              ),
+              icon: Icon(customerMissingDeliveryOption.icon),
+              label: Text(customerMissingDeliveryOption.label),
+            ),
             TextButton.icon(
               key: const Key('open-order-help'),
-              onPressed: _openFlow,
+              onPressed: _openingHelp ? null : _openFlow,
               style: TextButton.styleFrom(
                 foregroundColor: MobileUiStyle.of(context).accentInk,
                 minimumSize: const Size(48, 48),
@@ -215,6 +240,7 @@ class _CustomerOrderHelpSectionState
               icon: const Icon(Icons.flag_outlined),
               label: const Text(OrderHelpStrings.reportChannel),
             ),
+          ],
           if (_loading) ...[
             const SizedBox(height: AppSpacing.md),
             LinearProgressIndicator(

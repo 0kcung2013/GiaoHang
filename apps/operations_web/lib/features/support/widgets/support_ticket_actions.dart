@@ -69,21 +69,27 @@ class SupportTicketActions extends StatelessWidget {
         runSpacing: 6,
         children: [
           if (canAccept)
-            FilledButton.icon(
+            OutlinedButton.icon(
               key: const Key('work-primary-accept'),
               onPressed: busy ? null : onAccept,
               style: ButtonStyle(
-                backgroundColor: WidgetStateProperty.all(
-                  SupportWorkColors.cyan,
-                ),
+                backgroundColor: WidgetStateProperty.resolveWith((states) {
+                  if (states.contains(WidgetState.hovered)) {
+                    return SupportWorkColors.cyan.withValues(alpha: 0.18);
+                  }
+                  return SupportWorkColors.cyanSoft;
+                }),
                 foregroundColor: WidgetStateProperty.all(
-                  SupportWorkColors.textOnCyan,
+                  SupportWorkColors.cyan,
                 ),
                 minimumSize: WidgetStateProperty.all(const Size(0, 34)),
                 padding: WidgetStateProperty.all(
                   const EdgeInsets.symmetric(horizontal: 12),
                 ),
-                side: supportWorkFocusSide(Colors.transparent),
+                side: supportWorkFocusSide(
+                  SupportWorkColors.cyanBorder,
+                  hoverColor: SupportWorkColors.cyan,
+                ),
                 shape: WidgetStateProperty.all(
                   const RoundedRectangleBorder(
                     borderRadius: SupportWorkRadius.controlBorder,
@@ -91,13 +97,17 @@ class SupportTicketActions extends StatelessWidget {
                 ),
                 textStyle: WidgetStateProperty.all(
                   SupportWorkText.sans(
-                    fontSize: 12.5,
-                    fontWeight: FontWeight.w700,
-                    color: SupportWorkColors.textOnCyan,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    color: SupportWorkColors.cyan,
                   ),
                 ),
               ),
-              icon: const Icon(CupertinoIcons.person_badge_plus, size: 15),
+              icon: const Icon(
+                CupertinoIcons.person_badge_plus,
+                size: 15,
+                color: SupportWorkColors.cyan,
+              ),
               label: const Text(SupportTicketStrings.acceptCase),
             ),
           if (canWait || canResume)
@@ -300,12 +310,12 @@ class SupportTicketActions extends StatelessWidget {
               decoration: BoxDecoration(
                 color: Colors.transparent,
                 borderRadius: SupportWorkRadius.controlBorder,
-                border: Border.all(color: SupportWorkColors.borderStrong),
+                border: Border.all(color: SupportWorkColors.border),
               ),
               child: const Icon(
                 CupertinoIcons.ellipsis,
                 size: 16,
-                color: SupportWorkColors.cyan,
+                color: SupportWorkColors.textSecondary,
               ),
             ),
           ),
@@ -392,7 +402,7 @@ class _MenuItemRow extends StatelessWidget {
   Widget build(BuildContext context) => Row(
     mainAxisSize: MainAxisSize.min,
     children: [
-      Icon(icon, size: 15, color: SupportWorkColors.cyan),
+      Icon(icon, size: 15, color: SupportWorkColors.textSecondary),
       const SizedBox(width: 9),
       Flexible(
         child: Text(

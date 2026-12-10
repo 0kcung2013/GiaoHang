@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:giaohang_design/giaohang_design.dart';
 import 'package:giaohang_domain/giaohang_domain.dart';
 
-import '../../support_reviews/twin/review_hud_theme.dart';
+import '../../support/widgets/support_work_theme.dart';
 import '../models/risk_message_evidence.dart';
 
 abstract final class _Strings {
@@ -40,7 +40,7 @@ class RiskMessageEvidenceSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final isDark = isSupportWorkSurface(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -53,26 +53,33 @@ class RiskMessageEvidenceSection extends StatelessWidget {
             Text(
               _Strings.title,
               style: AppTextStyles.headingSmall.copyWith(
-                color: isDark ? ReviewHudColors.text : null,
+                color: isDark ? SupportWorkColors.text : null,
               ),
             ),
             OutlinedButton.icon(
               onPressed: loading || attaching
                   ? null
                   : () => _openPicker(context),
-              icon: const Icon(Icons.add_comment_rounded, size: 18),
+              icon: const Icon(Icons.add_comment_rounded, size: 17),
               label: const Text(_Strings.attach),
               style: OutlinedButton.styleFrom(
                 foregroundColor: isDark
-                    ? ReviewHudColors.cyan
+                    ? SupportWorkColors.text
                     : AppColors.accent,
+                backgroundColor: isDark
+                    ? SupportWorkColors.panelElevated
+                    : null,
                 side: BorderSide(
                   color: isDark
-                      ? ReviewHudColors.borderStrong
+                      ? SupportWorkColors.borderStrong
                       : AppColors.border,
                 ),
-                minimumSize: const Size(48, 44),
-                shape: RoundedRectangleBorder(borderRadius: AppRadius.full),
+                minimumSize: const Size(48, 40),
+                shape: RoundedRectangleBorder(
+                  borderRadius: isDark
+                      ? SupportWorkRadius.controlBorder
+                      : AppRadius.full,
+                ),
               ),
             ),
           ],
@@ -84,17 +91,17 @@ class RiskMessageEvidenceSection extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(AppSpacing.lg),
             decoration: BoxDecoration(
-              color: isDark ? ReviewHudColors.surfaceSubtle : AppColors.bgLight,
+              color: isDark ? SupportWorkColors.bgPage : AppColors.bgLight,
               borderRadius: AppRadius.md,
               border: Border.all(
-                color: isDark ? ReviewHudColors.borderSubtle : AppColors.border,
+                color: isDark ? SupportWorkColors.border : AppColors.border,
               ),
             ),
             child: Text(
               _Strings.emptyEvidence,
               style: AppTextStyles.bodySmall.copyWith(
                 color: isDark
-                    ? ReviewHudColors.textSecondary
+                    ? SupportWorkColors.textSecondary
                     : AppColors.textSecondary,
               ),
             ),
@@ -118,19 +125,28 @@ class _EvidenceCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final tone = isDark ? ReviewHudColors.cyan : AppColors.info;
+    final isDark = isSupportWorkSurface(context);
     return Container(
       padding: const EdgeInsets.all(AppSpacing.md),
       decoration: BoxDecoration(
-        color: tone.withValues(alpha: isDark ? 0.1 : 0.06),
+        color: isDark
+            ? SupportWorkColors.bgPage
+            : AppColors.info.withValues(alpha: 0.06),
         borderRadius: AppRadius.md,
-        border: Border.all(color: tone.withValues(alpha: isDark ? 0.35 : 0.2)),
+        border: Border.all(
+          color: isDark
+              ? SupportWorkColors.border
+              : AppColors.info.withValues(alpha: 0.2),
+        ),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(Icons.chat_rounded, color: tone, size: 20),
+          Icon(
+            Icons.chat_rounded,
+            color: isDark ? SupportWorkColors.textSecondary : AppColors.info,
+            size: 18,
+          ),
           const SizedBox(width: AppSpacing.md),
           Expanded(
             child: Column(
@@ -139,7 +155,7 @@ class _EvidenceCard extends StatelessWidget {
                 Text(
                   evidence.body,
                   style: AppTextStyles.bodyMedium.copyWith(
-                    color: isDark ? ReviewHudColors.text : null,
+                    color: isDark ? SupportWorkColors.text : null,
                   ),
                 ),
                 const SizedBox(height: AppSpacing.xs),
@@ -151,7 +167,7 @@ class _EvidenceCard extends StatelessWidget {
                       _formatDate(evidence.sentAt),
                       style: AppTextStyles.labelSmall.copyWith(
                         color: isDark
-                            ? ReviewHudColors.textMuted
+                            ? SupportWorkColors.textMuted
                             : AppColors.textMuted,
                       ),
                     ),
@@ -160,7 +176,7 @@ class _EvidenceCard extends StatelessWidget {
                         _Strings.sourceExpired,
                         style: AppTextStyles.labelSmall.copyWith(
                           color: isDark
-                              ? ReviewHudColors.amber
+                              ? SupportWorkColors.warning
                               : AppColors.warning,
                           fontWeight: FontWeight.w700,
                         ),
@@ -190,6 +206,7 @@ class _MessageEvidencePickerState extends State<_MessageEvidencePicker> {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = isSupportWorkSurface(context);
     final size = MediaQuery.sizeOf(context);
     return Dialog(
       backgroundColor: Colors.transparent,
@@ -199,8 +216,15 @@ class _MessageEvidencePickerState extends State<_MessageEvidencePicker> {
           maxHeight: size.height * 0.8,
         ),
         child: Material(
-          color: AppColors.bgCard,
-          borderRadius: AppRadius.xl,
+          color: isDark ? SupportWorkColors.panel : AppColors.bgCard,
+          shape: RoundedRectangleBorder(
+            borderRadius: isDark
+                ? SupportWorkRadius.modalBorder
+                : AppRadius.xl,
+            side: isDark
+                ? const BorderSide(color: SupportWorkColors.borderStrong)
+                : BorderSide.none,
+          ),
           clipBehavior: Clip.antiAlias,
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -209,23 +233,34 @@ class _MessageEvidencePickerState extends State<_MessageEvidencePicker> {
                 padding: const EdgeInsets.all(AppSpacing.lg),
                 child: Row(
                   children: [
-                    const Icon(Icons.fact_check_rounded, color: AppColors.info),
+                    Icon(
+                      Icons.fact_check_rounded,
+                      color: isDark
+                          ? SupportWorkColors.textSecondary
+                          : AppColors.info,
+                    ),
                     const SizedBox(width: AppSpacing.md),
                     Expanded(
                       child: Text(
                         _Strings.title,
-                        style: AppTextStyles.headingMedium,
+                        style: AppTextStyles.headingMedium.copyWith(
+                          color: isDark ? SupportWorkColors.text : null,
+                        ),
                       ),
                     ),
                     IconButton(
                       onPressed: () => Navigator.pop(context),
                       tooltip: _Strings.close,
+                      color: isDark ? SupportWorkColors.textSecondary : null,
                       icon: const Icon(Icons.close_rounded),
                     ),
                   ],
                 ),
               ),
-              const Divider(height: 1, color: AppColors.border),
+              Divider(
+                height: 1,
+                color: isDark ? SupportWorkColors.border : AppColors.border,
+              ),
               Flexible(
                 child: widget.messages.isEmpty
                     ? Padding(
@@ -233,7 +268,9 @@ class _MessageEvidencePickerState extends State<_MessageEvidencePicker> {
                         child: Text(
                           _Strings.emptyMessages,
                           style: AppTextStyles.bodyMedium.copyWith(
-                            color: AppColors.textSecondary,
+                            color: isDark
+                                ? SupportWorkColors.textSecondary
+                                : AppColors.textSecondary,
                           ),
                         ),
                       )
@@ -247,8 +284,12 @@ class _MessageEvidencePickerState extends State<_MessageEvidencePicker> {
                           final checked = _selected.contains(message.id);
                           return Material(
                             color: checked
-                                ? AppColors.info.withValues(alpha: 0.08)
-                                : AppColors.bgLight,
+                                ? (isDark
+                                      ? SupportWorkColors.cyanSoft
+                                      : AppColors.info.withValues(alpha: 0.08))
+                                : (isDark
+                                      ? SupportWorkColors.bgPage
+                                      : AppColors.bgLight),
                             borderRadius: AppRadius.md,
                             child: InkWell(
                               borderRadius: AppRadius.md,
@@ -270,13 +311,21 @@ class _MessageEvidencePickerState extends State<_MessageEvidencePicker> {
                                         children: [
                                           Text(
                                             message.body,
-                                            style: AppTextStyles.bodyMedium,
+                                            style: AppTextStyles.bodyMedium
+                                                .copyWith(
+                                                  color: isDark
+                                                      ? SupportWorkColors.text
+                                                      : null,
+                                                ),
                                           ),
                                           Text(
                                             _formatDate(message.sentAt),
                                             style: AppTextStyles.labelSmall
                                                 .copyWith(
-                                                  color: AppColors.textMuted,
+                                                  color: isDark
+                                                      ? SupportWorkColors
+                                                            .textMuted
+                                                      : AppColors.textMuted,
                                                 ),
                                           ),
                                         ],
@@ -294,7 +343,7 @@ class _MessageEvidencePickerState extends State<_MessageEvidencePicker> {
                 padding: const EdgeInsets.all(AppSpacing.lg),
                 child: SizedBox(
                   width: double.infinity,
-                  height: 48,
+                  height: isDark ? 44 : 48,
                   child: FilledButton.icon(
                     onPressed: _selected.isEmpty
                         ? null
@@ -302,10 +351,16 @@ class _MessageEvidencePickerState extends State<_MessageEvidencePicker> {
                     icon: const Icon(Icons.link_rounded),
                     label: Text('Gắn ${_selected.length} tin nhắn'),
                     style: FilledButton.styleFrom(
-                      backgroundColor: AppColors.accent,
-                      foregroundColor: AppColors.textOnDark,
+                      backgroundColor: isDark
+                          ? SupportWorkColors.cyan
+                          : AppColors.accent,
+                      foregroundColor: isDark
+                          ? SupportWorkColors.textOnCyan
+                          : AppColors.textOnDark,
                       shape: RoundedRectangleBorder(
-                        borderRadius: AppRadius.full,
+                        borderRadius: isDark
+                            ? SupportWorkRadius.controlBorder
+                            : AppRadius.full,
                       ),
                     ),
                   ),
@@ -330,10 +385,11 @@ class _EvidenceLoading extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = isSupportWorkSurface(context);
     return Container(
       height: 72,
-      decoration: const BoxDecoration(
-        color: AppColors.bgLight,
+      decoration: BoxDecoration(
+        color: isDark ? SupportWorkColors.bgPage : AppColors.bgLight,
         borderRadius: AppRadius.md,
       ),
     );

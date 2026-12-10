@@ -71,31 +71,21 @@ class MonitoringContactHubCard extends StatelessWidget {
     return Container(
       key: const Key('monitoring-contact-hub'),
       decoration: BoxDecoration(
-        color: SupportWorkColors.bgPage,
-        borderRadius: SupportWorkRadius.controlBorder,
-        border: Border.all(color: SupportWorkColors.cyanBorder),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x2200D8FF),
-            blurRadius: 10,
-            offset: Offset(0, 3),
-          ),
-        ],
+        color: SupportWorkColors.panel,
+        borderRadius: SupportWorkRadius.modalBorder,
+        border: Border.all(color: SupportWorkColors.border),
+        boxShadow: SupportWorkColors.cardShadow,
       ),
       clipBehavior: Clip.antiAlias,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 8),
+            padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 9),
             decoration: const BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.centerLeft,
-                end: Alignment.centerRight,
-                colors: [Color(0xFF0D2342), Color(0xFF08172E)],
-              ),
+              color: SupportWorkColors.selectedRow,
               border: Border(
-                bottom: BorderSide(color: SupportWorkColors.borderStrong),
+                bottom: BorderSide(color: SupportWorkColors.border),
               ),
             ),
             child: Row(
@@ -320,7 +310,7 @@ class _ContactPartyCard extends StatelessWidget {
       key: ValueKey('monitoring-contact-$partyKey'),
       padding: const EdgeInsets.all(9),
       decoration: BoxDecoration(
-        color: SupportWorkColors.panel,
+        color: SupportWorkColors.bgPage,
         borderRadius: SupportWorkRadius.controlBorder,
         border: Border.all(
           color: statusBadge != null

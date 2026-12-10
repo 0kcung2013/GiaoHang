@@ -24,6 +24,10 @@ abstract final class OrderDetailStrings {
   static const payment = 'Thanh toán';
   static const deliveryFee = 'Phí giao hàng';
   static const total = 'Tổng thanh toán';
+  static const copyOrderCode = 'Sao chép mã vận đơn';
+  static const orderCodeCopied = 'Đã sao chép mã vận đơn';
+  static const copyOrderCodeFailed =
+      'Chưa sao chép được mã vận đơn. Hãy thử lại.';
 
   static const noData = 'Chưa cập nhật';
   static const noFee = 'Chưa tính phí';

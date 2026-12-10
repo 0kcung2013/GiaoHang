@@ -24,7 +24,7 @@ class SupportOrderInfoSection extends StatelessWidget {
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final leading = isDark
-        ? SupportWorkIconBadge(icon: icon, size: 28, iconSize: 15)
+        ? Icon(icon, size: 17, color: SupportWorkColors.textSecondary)
         : Icon(icon, size: 20, color: AppColors.accent);
     final heading = Text(
       title,
@@ -41,7 +41,7 @@ class SupportOrderInfoSection extends StatelessWidget {
     );
     return Container(
       decoration: BoxDecoration(
-        color: isDark ? SupportWorkColors.panel : AppColors.bgLight,
+        color: isDark ? SupportWorkColors.bgPage : AppColors.bgLight,
         borderRadius: isDark ? SupportWorkRadius.controlBorder : AppRadius.lg,
         border: Border.all(
           color: isDark ? SupportWorkColors.border : AppColors.border,
@@ -54,7 +54,7 @@ class SupportOrderInfoSection extends StatelessWidget {
               shape: const Border(),
               collapsedShape: const Border(),
               minTileHeight: 46,
-              tilePadding: const EdgeInsets.symmetric(horizontal: 10),
+              tilePadding: const EdgeInsets.symmetric(horizontal: 12),
               childrenPadding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
               iconColor: isDark ? SupportWorkColors.cyan : AppColors.accent,
               collapsedIconColor: isDark

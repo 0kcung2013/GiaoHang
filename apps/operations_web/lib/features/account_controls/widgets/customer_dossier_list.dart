@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:giaohang_design/giaohang_design.dart';
 
+import '../../support/widgets/support_work_theme.dart';
 import '../../support_reviews/twin/review_hud_theme.dart';
 import '../constants/customer_dossier_strings.dart';
 import '../data/customer_dossier_repository.dart';
@@ -54,11 +55,13 @@ class _CustomerDossierListState<T> extends State<CustomerDossierList<T>> {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final dividerColor = isDark ? ReviewHudColors.border : AppColors.border;
-    final textPrimary = isDark ? ReviewHudColors.text : AppColors.textPrimary;
+    final dividerColor = isDark
+        ? ReviewHudColors.border
+        : SupportWorkColors.border;
+    final textPrimary = isDark ? ReviewHudColors.text : SupportWorkColors.text;
     final textMuted = isDark
         ? ReviewHudColors.textSecondary
-        : AppColors.textSecondary;
+        : SupportWorkColors.textSecondary;
     return RefreshIndicator(
       onRefresh: _load,
       child: ListView(
@@ -67,14 +70,23 @@ class _CustomerDossierListState<T> extends State<CustomerDossierList<T>> {
         children: [
           if (_loading)
             LinearProgressIndicator(
-              color: isDark ? ReviewHudColors.cyan : AppColors.accent,
+              minHeight: 2,
+              color: isDark ? ReviewHudColors.cyan : SupportWorkColors.cyan,
+              backgroundColor: isDark
+                  ? ReviewHudColors.surfaceSubtle
+                  : SupportWorkColors.cyanSoft,
             ),
           if (_failed)
             Column(
               children: [
                 Text(
                   CustomerDossierStrings.error,
-                  style: AppTextStyles.bodyMedium.copyWith(color: textPrimary),
+                  style: isDark
+                      ? AppTextStyles.bodyMedium.copyWith(color: textPrimary)
+                      : SupportWorkText.sans(
+                          fontSize: 13.5,
+                          color: SupportWorkColors.error,
+                        ),
                 ),
                 TextButton(
                   onPressed: () => _load(more: _rows.isNotEmpty),
@@ -87,7 +99,9 @@ class _CustomerDossierListState<T> extends State<CustomerDossierList<T>> {
               padding: const EdgeInsets.all(AppSpacing.xl),
               child: Text(
                 CustomerDossierStrings.empty,
-                style: AppTextStyles.bodyMedium.copyWith(color: textMuted),
+                style: isDark
+                    ? AppTextStyles.bodyMedium.copyWith(color: textMuted)
+                    : SupportWorkText.sans(fontSize: 13.5, color: textMuted),
               ),
             ),
           for (final row in _rows) ...[
