@@ -4,6 +4,8 @@ import '../../../core/theme/mobile_ui_style.dart';
 import 'package:giaohang_design/giaohang_design.dart';
 
 import '../../../core/mobile_app_role.dart';
+import '../../assistant/screens/assistant_chat_screen.dart';
+import '../../assistant/widgets/assistant_brand_icon.dart';
 import '../data/help_topics.dart';
 import '../help_center_strings.dart';
 import '../widgets/help_chat_card.dart';
@@ -14,10 +16,16 @@ import 'general_support_chat_screen.dart';
 import 'support_rag_screen.dart';
 
 class HelpCenterScreen extends StatefulWidget {
-  const HelpCenterScreen({required this.role, this.onChat, super.key});
+  const HelpCenterScreen({
+    required this.role,
+    this.onChat,
+    this.sourceScreen,
+    super.key,
+  });
 
   final MobileAppRole role;
   final VoidCallback? onChat;
+  final String? sourceScreen;
 
   @override
   State<HelpCenterScreen> createState() => _HelpCenterScreenState();
@@ -91,24 +99,117 @@ class _HelpCenterScreenState extends State<HelpCenterScreen> {
                   const SizedBox(height: AppSpacing.md),
                 ],
                 HelpChatCard(onChat: _chat),
-                const SizedBox(height: AppSpacing.sm),
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: TextButton.icon(
-                    onPressed: () => Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                        builder: (_) =>
-                            SupportOrderPickerScreen(role: widget.role),
+                const SizedBox(height: AppSpacing.md),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Material(
+                        color: MobileUiStyle.of(context).bgCard,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: MobileUiStyle.of(context).radius.lg,
+                          side: BorderSide(
+                            color: MobileUiStyle.of(context).accentLight,
+                          ),
+                        ),
+                        child: InkWell(
+                          key: const Key('help-center-ai-assistant'),
+                          onTap: () => Navigator.of(context).push(
+                            MaterialPageRoute<void>(
+                              builder: (_) => AssistantChatScreen(
+                                role: widget.role,
+                                screenContext:
+                                    widget.sourceScreen ?? 'help_center',
+                              ),
+                            ),
+                          ),
+                          borderRadius: MobileUiStyle.of(context).radius.lg,
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: AppSpacing.md,
+                              vertical: AppSpacing.md,
+                            ),
+                            child: Row(
+                              children: [
+                                const AssistantBrandIcon(
+                                  size: 36,
+                                  elevated: true,
+                                ),
+                                const SizedBox(width: AppSpacing.sm),
+                                Expanded(
+                                  child: Text(
+                                    HelpCenterStrings.assistant,
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: AppTextStyles.labelMedium.copyWith(
+                                      color: MobileUiStyle.of(context).primary,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
                       ),
                     ),
-                    style: TextButton.styleFrom(
-                      foregroundColor: MobileUiStyle.of(context).textSecondary,
-                      textStyle: AppTextStyles.labelMedium,
-                      minimumSize: const Size(48, 48),
+                    const SizedBox(width: AppSpacing.sm),
+                    Expanded(
+                      child: Material(
+                        color: MobileUiStyle.of(context).bgCard,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: MobileUiStyle.of(context).radius.lg,
+                          side: BorderSide(
+                            color: MobileUiStyle.of(context).border,
+                          ),
+                        ),
+                        child: InkWell(
+                          onTap: () => Navigator.of(context).push(
+                            MaterialPageRoute<void>(
+                              builder: (_) =>
+                                  SupportOrderPickerScreen(role: widget.role),
+                            ),
+                          ),
+                          borderRadius: MobileUiStyle.of(context).radius.lg,
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: AppSpacing.md,
+                              vertical: AppSpacing.md,
+                            ),
+                            child: Row(
+                              children: [
+                                Container(
+                                  width: 36,
+                                  height: 36,
+                                  decoration: BoxDecoration(
+                                    color: MobileUiStyle.of(context).bgLight,
+                                    borderRadius: BorderRadius.circular(11),
+                                    border: Border.all(
+                                      color: MobileUiStyle.of(context).border,
+                                    ),
+                                  ),
+                                  child: Icon(
+                                    Icons.inventory_2_outlined,
+                                    size: 19,
+                                    color: MobileUiStyle.of(context).primary,
+                                  ),
+                                ),
+                                const SizedBox(width: AppSpacing.sm),
+                                Expanded(
+                                  child: Text(
+                                    HelpCenterStrings.orderSupport,
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: AppTextStyles.labelMedium.copyWith(
+                                      color: MobileUiStyle.of(context).primary,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
                     ),
-                    icon: const Icon(Icons.inventory_2_outlined, size: 20),
-                    label: const Text(HelpCenterStrings.orderSupport),
-                  ),
+                  ],
                 ),
                 const SizedBox(height: AppSpacing.xl2),
                 Text(

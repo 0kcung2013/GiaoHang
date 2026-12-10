@@ -23,6 +23,7 @@ import '../features/driver/violations/driver_violation_repository.dart';
 import '../features/driver/violations/driver_violations_screen.dart';
 import '../features/auth/screens/operations_required_screen.dart';
 import '../features/auth/screens/unsupported_role_screen.dart';
+import '../features/assistant/screens/assistant_chat_screen.dart';
 import '../features/help_center/screens/help_center_screen.dart';
 
 class _AuthStateNotifier extends ChangeNotifier {
@@ -163,7 +164,17 @@ GoRouter createRouter({
         ),
       GoRoute(
         path: '/help',
-        builder: (_, _) => HelpCenterScreen(role: role),
+        builder: (_, state) => HelpCenterScreen(
+          role: role,
+          sourceScreen: state.uri.queryParameters['from'],
+        ),
+      ),
+      GoRoute(
+        path: '/assistant',
+        builder: (_, state) => AssistantChatScreen(
+          role: role,
+          screenContext: state.uri.queryParameters['screen'],
+        ),
       ),
       GoRoute(path: '/', builder: (_, _) => const SizedBox.shrink()),
       GoRoute(

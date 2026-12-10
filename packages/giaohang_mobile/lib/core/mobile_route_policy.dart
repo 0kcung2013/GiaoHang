@@ -19,7 +19,9 @@ String? mobileRouteRedirect({
     return location == '/unsupported-role' ? null : '/unsupported-role';
   }
   if (app == MobileAppRole.customer && employeeWaiting) {
-    return location == '/employee-invitations' || location == '/help'
+    return location == '/employee-invitations' ||
+            location == '/help' ||
+            location == '/assistant'
         ? null
         : '/employee-invitations';
   }
@@ -31,6 +33,7 @@ String? mobileRouteRedirect({
   if (app == MobileAppRole.customer &&
       !customerClassified &&
       location != '/help' &&
+      location != '/assistant' &&
       location != '/customer-classification') {
     return '/customer-classification';
   }
@@ -40,7 +43,9 @@ String? mobileRouteRedirect({
     return app.homeRoute;
   }
   if (app == MobileAppRole.driver && driverApproval != 'approved') {
-    return location == '/driver-pending' ? null : '/driver-pending';
+    return location == '/driver-pending' || location == '/assistant'
+        ? null
+        : '/driver-pending';
   }
   var home = app.homeRoute;
   if (app == MobileAppRole.customer && businessHomeRoute != null) {

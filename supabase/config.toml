@@ -55,3 +55,6 @@ verify_jwt = false
 
 [functions.find-free-pick-road-orders]
 verify_jwt = true
+
+[functions.assistant]
+verify_jwt = true
