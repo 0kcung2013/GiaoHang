@@ -1,10 +1,14 @@
+import 'location_ingest_config.dart';
+
 /// Ưu tiên Broadcast đang hoạt động; PG chỉ dự phòng sau khoảng im lặng.
 /// Timestamp riêng từng gói tiếp tục chặn sự kiện cũ/trùng khi nhận lại.
 class TrackingLocationFreshness {
   TrackingLocationFreshness({DateTime Function()? clock})
     : _clock = clock ?? DateTime.now;
 
-  static const broadcastFreshFor = Duration(seconds: 6);
+  static const broadcastFreshFor = LocationIngestConfig.adaptiveGps
+      ? Duration(seconds: 13)
+      : Duration(seconds: 6);
 
   final DateTime Function() _clock;
   DateTime? _latestSampleAt;

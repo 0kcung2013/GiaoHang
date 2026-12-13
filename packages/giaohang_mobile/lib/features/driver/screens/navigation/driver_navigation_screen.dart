@@ -16,6 +16,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../core/location/driver_active_delivery_tracking_policy.dart';
 import '../../../../core/location/driver_location_producer_policy.dart';
+import '../../../../core/location/location_ingest_config.dart';
 import '../../../../core/models/order_model.dart';
 import '../../../../core/models/delivery_eta_route_profile.dart';
 import '../../../../core/providers/customer_providers.dart';
@@ -205,9 +206,10 @@ class _DriverNavigationScreenState
     _restoreNavSession();
     _restoreArrivalFromDriverFix();
     _startRouteRefresh();
-    _monitoringHeartbeatTimer = Timer.periodic(const Duration(seconds: 15), (
-      _,
-    ) {
+    final heartbeat = LocationIngestConfig.adaptiveGps
+        ? LocationIngestConfig.stoppedInterval
+        : const Duration(seconds: 15);
+    _monitoringHeartbeatTimer = Timer.periodic(heartbeat, (_) {
       unawaited(
         _publishMonitoringHeartbeat().catchError((Object error) {
           debugPrint('[DriverMonitoring] fresh position unavailable: $error');
@@ -250,6 +252,17 @@ class _DriverNavigationScreenState
     await _seedDriverPosition();
     if (!mounted || _currentOrder.id != id) return;
     _restoreNavSession();
+    if (_navigationLocationMode.state == DriverLocationMode.demoHcm &&
+        !_simulationRequested &&
+        _authenticatedUser?.id == _currentOrder.driverId) {
+      unawaited(
+        _publishMonitoringHeartbeat().catchError((Object error) {
+          debugPrint(
+            '[DriverMonitoring] initial demo position pending: $error',
+          );
+        }),
+      );
+    }
     _applySharedPosition(ref.read(driverPhysicalPositionProvider));
     if (!_isRouting) {
       _lastRouteStatus = null;

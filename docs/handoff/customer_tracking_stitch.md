@@ -22,6 +22,7 @@ Các mã màn hình tham chiếu nằm trong [source.json](../design/previews/st
   thành công chỉ hiện mốc hoàn hàng nếu có trong nhật ký. Với đơn hủy hoặc
   gián đoạn, các mốc trước đó lấy từ trạng thái đơn và nhật ký hiện có.
   Xem [mẫu Stitch · Hành trình đang giao](https://stitch.withgoogle.com/projects/14239747847941622484?screen=13105dcfea8c4f28911f0c89954756ef).
+- Cập nhật Realtime chạy nền khi đơn đã hiển thị. Hành trình dùng dữ liệu đang có trong lúc đọc nhật ký mới. Nút làm mới chỉ hiện vòng xoay khi khách bấm. Các bản cập nhật liên tiếp chỉ khác dữ liệu giám sát GPS hoặc `updated_at` không kích hoạt tải lại đơn, nhật ký và ảnh bàn giao. Kênh vị trí tài xế tiếp tục cung cấp vị trí trên bản đồ.
 
 ## Cấu hình và kiểm tra
 

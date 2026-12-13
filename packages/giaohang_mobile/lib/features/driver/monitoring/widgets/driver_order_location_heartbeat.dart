@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/providers/location_providers.dart';
 import '../../../../core/providers/driver_position_publisher_provider.dart';
 import '../../../../core/location/driver_foreground_location_service.dart';
+import '../../../../core/location/location_ingest_config.dart';
 import '../../../../core/location/driver_active_delivery_tracking_policy.dart';
 
 /// Giữ mẫu mô phỏng khi đóng map; GPS thực thuộc Driver Shell.
@@ -14,12 +15,14 @@ class DriverOrderLocationHeartbeat extends ConsumerStatefulWidget {
     required this.driverProfileId,
     required this.driverUserId,
     this.trafficDemoKey,
+    this.demoEmail,
     super.key,
   });
   final String orderId;
   final String driverProfileId;
   final String driverUserId;
   final String? trafficDemoKey;
+  final String? demoEmail;
   @override
   ConsumerState<DriverOrderLocationHeartbeat> createState() =>
       _DriverOrderLocationHeartbeatState();
@@ -34,7 +37,9 @@ class _DriverOrderLocationHeartbeatState
   void initState() {
     super.initState();
     _timer = Timer.periodic(
-      const Duration(seconds: 15),
+      LocationIngestConfig.adaptiveGps
+          ? LocationIngestConfig.stoppedInterval
+          : const Duration(seconds: 15),
       (_) => unawaited(_sample()),
     );
     WidgetsBinding.instance.addPostFrameCallback((_) => unawaited(_sample()));
@@ -96,6 +101,7 @@ class _DriverOrderLocationHeartbeatState
           return;
         }
         final fix = publisher.stationarySimulationFix(
+          demoEmail: widget.demoEmail,
           trafficDemoKey: trafficDemoKey,
         );
         if (fix == null) return;

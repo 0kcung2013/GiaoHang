@@ -43,10 +43,14 @@ class DriverGpsErrorState extends StatelessWidget {
     super.key,
     required this.message,
     required this.onRetry,
+    this.onUseDemoHcm,
+    this.applyingDemo = false,
   });
 
   final String message;
   final VoidCallback onRetry;
+  final VoidCallback? onUseDemoHcm;
+  final bool applyingDemo;
 
   @override
   Widget build(BuildContext context) {
@@ -81,7 +85,7 @@ class DriverGpsErrorState extends StatelessWidget {
           SizedBox(
             height: 48,
             child: FilledButton.icon(
-              onPressed: onRetry,
+              onPressed: applyingDemo ? null : onRetry,
               icon: const Icon(Icons.refresh_rounded),
               label: Text(
                 'Thử lại',
@@ -96,6 +100,31 @@ class DriverGpsErrorState extends StatelessWidget {
               ),
             ),
           ),
+          if (onUseDemoHcm != null) ...[
+            const SizedBox(height: AppSpacing.sm),
+            SizedBox(
+              height: 48,
+              child: OutlinedButton.icon(
+                key: const ValueKey('error-use-demo-hcm'),
+                onPressed: applyingDemo ? null : onUseDemoHcm,
+                icon: const Icon(Icons.location_city_rounded),
+                label: Text(
+                  applyingDemo
+                      ? 'Đang áp dụng demo...'
+                      : 'Dùng vị trí demo TP.HCM',
+                ),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: DriverColors.accentInk,
+                  side: BorderSide(
+                    color: DriverColors.accent.withValues(alpha: 0.45),
+                  ),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: DriverRadius.full,
+                  ),
+                ),
+              ),
+            ),
+          ],
         ],
       ),
     );

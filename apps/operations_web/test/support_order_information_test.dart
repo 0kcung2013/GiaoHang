@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:giaohang_domain/giaohang_domain.dart';
 import 'package:latlong2/latlong.dart';
+import 'package:operations_web/features/risk_reports/constants/risk_journey_strings.dart';
 import 'package:operations_web/features/risk_reports/models/risk_journey.dart';
 import 'package:operations_web/features/risk_reports/widgets/risk_journey_map.dart';
 import 'package:operations_web/features/support/data/support_order_context_repository.dart';
@@ -15,50 +17,94 @@ import 'package:operations_web/features/support_orders/widgets/support_order_inf
 import 'support_monitoring_journey_test.dart' show JourneyTiles;
 
 void main() {
-  testWidgets('journey compares the linked order status time with its GPS', (
-    tester,
-  ) async {
-    final arrival = DateTime.utc(2026, 12, 4, 4, 5);
-    final end = arrival.add(const Duration(seconds: 10));
-    final loaded = <String>[];
-    final order = _order();
-    final repository = _JourneyOrderRepository(arrival);
-    await tester.pumpWidget(
-      MaterialApp(
-        home: Scaffold(
-          body: SingleChildScrollView(
-            child: SupportCaseOrderJourney(
-              order: order,
-              repository: repository,
-              tileProvider: JourneyTiles(),
-              loadJourney: (orderId) async {
-                loaded.add(orderId);
-                return RiskJourney([
-                  RiskJourneyPoint(
-                    const LatLng(10.799, 106.71),
-                    arrival,
-                    'driver',
-                  ),
-                  RiskJourneyPoint(const LatLng(10.80, 106.71), end, 'driver'),
-                ]);
-              },
+  for (final size in [const Size(320, 568), const Size(1100, 800)]) {
+    testWidgets('journey compares order status with GPS at $size', (
+      tester,
+    ) async {
+      await tester.binding.setSurfaceSize(size);
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      final arrival = DateTime.utc(2026, 12, 4, 4, 5);
+      final end = arrival.add(const Duration(seconds: 10));
+      final loaded = <String>[];
+      final order = _order();
+      final repository = _JourneyOrderRepository(arrival);
+      await tester.pumpWidget(
+        MaterialApp(
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(context).copyWith(
+              textScaler: TextScaler.linear(size.width < 400 ? 1.6 : 1),
+            ),
+            child: child!,
+          ),
+          home: Scaffold(
+            body: SingleChildScrollView(
+              child: SupportCaseOrderJourney(
+                order: order,
+                repository: repository,
+                tileProvider: JourneyTiles(),
+                loadJourney: (orderId) async {
+                  loaded.add(orderId);
+                  return RiskJourney([
+                    RiskJourneyPoint(
+                      const LatLng(10.799, 106.71),
+                      arrival,
+                      'driver',
+                    ),
+                    RiskJourneyPoint(
+                      const LatLng(10.80, 106.71),
+                      end,
+                      'driver',
+                    ),
+                  ]);
+                },
+              ),
             ),
           ),
         ),
-      ),
-    );
-    await tester.pumpAndSettle();
-    expect(loaded, [order.id]);
-    expect(repository.loaded, [order.id]);
-    final map = find.byType(RiskJourneyMap);
-    expect(tester.widget<RiskJourneyMap>(map).eventTime, end);
-    final event = find.text('Đã đến điểm giao để xác minh');
-    await tester.ensureVisible(event);
-    await tester.tap(event);
-    await tester.pumpAndSettle();
-    expect(tester.widget<RiskJourneyMap>(map).eventTime, arrival);
-    expect(tester.takeException(), isNull);
-  });
+      );
+      await tester.pumpAndSettle();
+      expect(loaded, [order.id]);
+      expect(repository.loaded, [order.id]);
+      final map = find.byType(RiskJourneyMap);
+      LatLng activePoint() => tester
+          .widget<MarkerLayer>(find.byType(MarkerLayer))
+          .markers
+          .last
+          .point;
+      expect(activePoint(), const LatLng(10.80, 106.71));
+      final heading = find.text('Mốc trạng thái');
+      if (size.width >= 840) {
+        expect(
+          tester.getTopLeft(heading).dx,
+          greaterThan(tester.getTopRight(map).dx),
+        );
+      } else {
+        expect(
+          tester.getTopLeft(heading).dy,
+          greaterThan(tester.getBottomLeft(map).dy),
+        );
+      }
+      final event = find.text('Đã đến điểm giao để xác minh');
+      await tester.ensureVisible(event);
+      await tester.tap(event);
+      await tester.pumpAndSettle();
+      expect(tester.widget<RiskJourneyMap>(map).eventTime, arrival);
+      expect(activePoint(), const LatLng(10.799, 106.71));
+
+      final latest = find.byTooltip(RiskJourneyStrings.selectLastSample);
+      await tester.ensureVisible(latest);
+      await tester.tap(latest);
+      await tester.pumpAndSettle();
+      expect(tester.widget<RiskJourneyMap>(map).eventTime, isNull);
+      expect(activePoint(), const LatLng(10.80, 106.71));
+
+      await tester.ensureVisible(event);
+      await tester.tap(event);
+      await tester.pumpAndSettle();
+      expect(activePoint(), const LatLng(10.799, 106.71));
+      expect(tester.takeException(), isNull);
+    });
+  }
 
   test(
     'shared snapshot keeps cargo, contacts, payments and current-driver ETA',

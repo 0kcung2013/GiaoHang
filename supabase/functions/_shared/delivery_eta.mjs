@@ -74,7 +74,7 @@ export async function roadRoute(from, to, fetcher = fetch) {
 }
 
 export async function calculateEta({order,driver,assignedAt,departedAt,now=Date.now(),
-  getRoute=roadRoute,predict=routeTravelMinutes,getPickupPrediction}) {
+  getRoute=roadRoute,predict=routeTravelMinutes,getPickupPrediction,getTravelPrediction}) {
   const phase = etaPhase(order);
   if (!phase) return null;
   const existing = fixedEtaForOrder(order);
@@ -88,11 +88,29 @@ export async function calculateEta({order,driver,assignedAt,departedAt,now=Date.
     drop=[order.delivery_lng,order.delivery_lat];
   const leg = (route, time) => {
     const validRoutingSeconds=Number.isFinite(route.osrm_seconds)&&route.osrm_seconds>0&&route.distance_meters/route.osrm_seconds*3.6>=1&&route.distance_meters/route.osrm_seconds*3.6<=90;
+    const timestamp = new Date(time).toISOString();
+    if (getTravelPrediction) {
+      const baseline = validRoutingSeconds ? route.osrm_seconds/60 : route.distance_meters/1000/ETA_POLICY.speed_kmh*60;
+      let forecast;
+      try {
+        if (validRoutingSeconds) forecast = getTravelPrediction(route, timestamp);
+      } catch {
+        // A failed direct forecast still has the routing baseline.
+      }
+      const usedAi = Number.isFinite(forecast?.travel_minutes) && forecast.travel_minutes > 0;
+      const minutes = usedAi ? forecast.travel_minutes : baseline;
+      return {
+        distance_meters: route.distance_meters, osrm_seconds: route.osrm_seconds,
+        baseline_minutes: baseline, travel_minutes: minutes, forecast_at: timestamp, used_ai: usedAi,
+        travel_duration_source: usedAi ? 'route_duration_lightgbm_v1' : validRoutingSeconds ? 'osrm' : 'distance_25_kmh',
+        ...(usedAi ? { travel_model_version: forecast.model_version } : {}),
+      };
+    }
     const base=predict===routeTravelMinutes&&validRoutingSeconds?route.osrm_seconds/60:route.distance_meters/1000/ETA_POLICY.speed_kmh*60;
     const profile=predict===routeTravelMinutes
-      ?buildRouteSpeedProfile(route,new Date(time).toISOString()):null;
+      ?buildRouteSpeedProfile(route,timestamp):null;
     let minutes;
-    try { minutes=profile?profile.travel_minutes:predict(route,new Date(time).toISOString()); } catch { minutes=null; }
+    try { minutes=profile?profile.travel_minutes:predict(route,timestamp); } catch { minutes=null; }
     const usedAi=Number.isFinite(minutes)&&minutes>0 && (profile?.used_ai??true);
     const validProfile=profile && Number.isFinite(minutes) && minutes>=0;
     const travel=validProfile?minutes:(usedAi?minutes:base);
@@ -102,9 +120,10 @@ export async function calculateEta({order,driver,assignedAt,departedAt,now=Date.
       used_ai:usedAi,osrm_seconds:route.osrm_seconds};
   };
   const forecastOrigin=demoForecastOrigin(order.traffic_demo_key,assignedAt);
-  // Both legs use the same frozen traffic snapshot, regardless of their ETA.
+  // The existing speed profiles share the frozen traffic snapshot.
   const approach=leg(await getRoute(origin,pick),forecastOrigin);
-  const delivery=leg(await getRoute(pick,drop),forecastOrigin);
+  const deliveryRoute=await getRoute(pick,drop);
+  const fixedDelivery=getTravelPrediction ? null : leg(deliveryRoute,forecastOrigin);
   let pickupPrediction;
   if (getPickupPrediction) {
     try {
@@ -117,6 +136,7 @@ export async function calculateEta({order,driver,assignedAt,departedAt,now=Date.
   const learnedMinutes = pickupPrediction?.pickup_minutes;
   const learnedPickup = Number.isInteger(learnedMinutes) && learnedMinutes >= 1 && learnedMinutes <= 60;
   const pickup = learnedPickup ? learnedMinutes : ETA_POLICY.pickup_minutes;
+  const delivery = fixedDelivery ?? leg(deliveryRoute, forecastOrigin + (prep + approach.travel_minutes + pickup) * 60000);
   const total=prep+pickup+handoff+approach.travel_minutes+delivery.travel_minutes;
   const predictedAt=new Date(accepted+total*60000).toISOString();
   const estimate = {version:10,calculation_mode:ETA_MODE,driver_id:order.driver_id,
@@ -126,13 +146,25 @@ export async function calculateEta({order,driver,assignedAt,departedAt,now=Date.
     initial_total_minutes:total,remaining_minutes:total,preparation_removed_minutes:0,
     preparation_minutes:prep,pickup_minutes:pickup,handoff_minutes:handoff,
     ...(learnedPickup ? {
-      pickup_duration_source: 'warehouse_pickup_regression_v1',
+      ...(pickupPrediction.model_version ? {
+        pickup_duration_source: 'warehouse_pickup_lightgbm_v1',
+        pickup_model_version: pickupPrediction.model_version,
+      } : { pickup_duration_source: 'warehouse_pickup_regression_v1' }),
       pickup_sample_source: pickupPrediction.sample_source,
       pickup_sample_count: pickupPrediction.sample_count,
     } : {}),
-    approach,delivery,model_version:modelVersion,reference_speed_kmh:ETA_POLICY.speed_kmh,
+    approach,delivery,
+    model_version:getTravelPrediction ? approach.travel_model_version??delivery.travel_model_version??null : modelVersion,
+    reference_speed_kmh:ETA_POLICY.speed_kmh,
     traffic_demo_key:order.traffic_demo_key??null,ai_clock_at:new Date(forecastOrigin).toISOString(),
-    uses_realtime_traffic:false,dataset_source:'OpenStreetMap road attributes + LightGBM trained on synthetic segment speeds',is_synthetic:approach.is_synthetic===true||delivery.is_synthetic===true,
-    dataset_version:3,velocity_unit_status:'synthetic segment speed labels in km/h; minimum moving speed 15 km/h'};
+    uses_realtime_traffic:false,
+    ...(getTravelPrediction ? {
+      dataset_source:'OSRM routes + LightGBM trained on synthetic route durations',
+      is_synthetic:approach.used_ai || delivery.used_ai,
+    } : {
+      dataset_source:'OpenStreetMap road attributes + LightGBM trained on synthetic segment speeds',
+      is_synthetic:approach.is_synthetic===true||delivery.is_synthetic===true,
+      dataset_version:3,velocity_unit_status:'synthetic segment speed labels in km/h; minimum moving speed 15 km/h',
+    })};
   return applyEarlyDeparture(estimate,departedAt);
 }

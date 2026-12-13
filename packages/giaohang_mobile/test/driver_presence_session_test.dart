@@ -4,20 +4,22 @@ import 'package:fake_async/fake_async.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:giaohang_mobile/core/location/driver_presence_session.dart';
+import 'package:giaohang_mobile/core/location/driver_motion.dart';
 import 'package:giaohang_mobile/core/services/location_service.dart';
 
-Position fix(DateTime at, {double accuracy = 126}) => Position(
-  latitude: 10.8,
-  longitude: 106.7,
-  timestamp: at,
-  accuracy: accuracy,
-  altitude: 0,
-  altitudeAccuracy: 0,
-  heading: 0,
-  headingAccuracy: 0,
-  speed: 0,
-  speedAccuracy: 0,
-);
+Position fix(DateTime at, {double accuracy = 126, double lat = 10.8}) =>
+    Position(
+      latitude: lat,
+      longitude: 106.7,
+      timestamp: at,
+      accuracy: accuracy,
+      altitude: 0,
+      altitudeAccuracy: 0,
+      heading: 0,
+      headingAccuracy: 0,
+      speed: 0,
+      speedAccuracy: 0,
+    );
 
 class Gps extends LocationService {
   Gps(this.sample);
@@ -50,6 +52,71 @@ class Gps extends LocationService {
 }
 
 void main() {
+  test('GPS noise, replay and a stopped watch do not hide departure', () {
+    final motion = DriverMotion();
+    void sample(int second, double lat, {double speed = 0}) {
+      motion.observe(
+        lat: lat,
+        lng: 106,
+        accuracy: 9,
+        capturedAt: DateTime.utc(2026, 12, 13, 8, 0, second),
+        speed: speed,
+      );
+    }
+
+    sample(0, 10);
+    sample(5, 10.00002);
+    sample(10, 10);
+    expect(motion.stopped, isTrue);
+    sample(11, 10.00006);
+    sample(10, 10.01);
+    expect(motion.stopped, isTrue);
+    sample(28, 10.001);
+    expect(motion.stopped, isFalse);
+    sample(38, 10.001);
+    expect(motion.stopped, isTrue);
+    sample(39, 10.001, speed: 3);
+    expect(motion.stopped, isTrue);
+    sample(40, 10.001, speed: 3);
+    expect(motion.stopped, isFalse);
+  });
+
+  test('adaptive idle GPS slows when parked and forces PG on departure', () {
+    fakeAsync((time) {
+      final start = DateTime.utc(2026, 11, 3);
+      DateTime now() => start.add(time.elapsed);
+      final gps = Gps(() async => fix(now(), accuracy: 3));
+      final attempts = <int>[];
+      final session = DriverPresenceSession(
+        location: gps,
+        clock: now,
+        publish: (_) async {
+          attempts.add(time.elapsed.inSeconds);
+          return true;
+        },
+        publishMoving: (_, force) async {
+          attempts.add(time.elapsed.inSeconds);
+          return force ? true : null;
+        },
+        onPosition: (_) {},
+      );
+      session.start();
+      time.flushMicrotasks();
+      for (var i = 1; i <= 20; i++) {
+        time.elapse(const Duration(seconds: 1));
+        gps.emit(fix(now(), accuracy: 3));
+        time.flushMicrotasks();
+        if (i == 6) expect(session.syncedAt, start);
+      }
+      expect(attempts, [...List.generate(11, (i) => i), 20]);
+      time.elapse(const Duration(seconds: 1));
+      gps.emit(fix(now(), accuracy: 3, lat: 10.8002));
+      time.flushMicrotasks();
+      expect(attempts.last, 21);
+      expect(session.syncedAt, now());
+      session.dispose();
+    });
+  });
   test(
     'stationary driver renews confirmed discovery every 30s for 10 minutes',
     () {

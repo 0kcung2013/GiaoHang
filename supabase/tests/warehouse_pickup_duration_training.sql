@@ -24,13 +24,35 @@ BEGIN
   SELECT * INTO STRICT v_check FROM public.predict_warehouse_pickup_minutes(10.89104, 106.70141, v_peak);
   IF v_check.pickup_minutes <> 10 OR v_check.sample_source <> 'synthetic'
     OR v_check.sample_count <> 24 THEN RAISE EXCEPTION 'Warehouse 2 seed fit failed'; END IF;
-  IF EXISTS (SELECT 1 FROM public.predict_warehouse_pickup_minutes(10.78, 106.69, v_peak))
-    THEN RAISE EXCEPTION 'Unknown warehouse received a prediction'; END IF;
+  IF EXISTS (SELECT 1 FROM public.predict_warehouse_pickup_minutes(999, 999, v_peak))
+    THEN RAISE EXCEPTION 'Invalid coordinates received a prediction'; END IF;
 
+  -- Verify general pickup location capture and global fallback.
   SELECT id INTO STRICT v_customer FROM public.users WHERE role = 'customer' LIMIT 1;
   SELECT d.user_id INTO STRICT v_driver FROM public.drivers d
   WHERE NOT EXISTS (SELECT 1 FROM public.orders o WHERE o.driver_id = d.user_id
     AND o.status IN ('assigned', 'picking_up', 'delivering')) LIMIT 1;
+  INSERT INTO public.orders (
+    id, customer_id, status, pickup_address, pickup_lat, pickup_lng,
+    delivery_address, delivery_lat, delivery_lng, tracking_code
+  ) VALUES (
+    v_order, v_customer, 'confirmed', 'Test general pickup', 10.78123, 106.69123,
+    'Test delivery', 10.89, 106.70, 'TEST-GEN-' || v_order::text
+  );
+  UPDATE public.orders SET driver_id = v_driver, status = 'assigned' WHERE id = v_order;
+  SELECT (delivery_eta->>'assigned_at')::timestamptz INTO STRICT v_anchor FROM public.orders WHERE id = v_order;
+  UPDATE public.orders SET status = 'picking_up', pickup_arrived_at = v_anchor + interval '1 minute'
+  WHERE id = v_order;
+  UPDATE public.orders SET status = 'delivering', actual_picked_up_at = v_anchor + interval '5 minutes',
+    pickup_handoff = jsonb_build_object('confirmed_at', clock_timestamp(), 'driver_id', v_driver, 'customer_id', v_customer)
+  WHERE id = v_order;
+  IF (SELECT count(*) FROM private.warehouse_pickup_samples
+      WHERE order_id = v_order AND warehouse_key = 'loc:10.7812,106.6912'
+        AND sample_source = 'observed'
+        AND collected_at - arrived_at = interval '4 minutes') <> 1
+    THEN RAISE EXCEPTION 'General pickup location did not record observed sample'; END IF;
+  DELETE FROM public.orders WHERE id = v_order;
+  v_order := gen_random_uuid();
   INSERT INTO public.orders (
     id, customer_id, status, pickup_address, pickup_lat, pickup_lng,
     delivery_address, delivery_lat, delivery_lng, tracking_code
@@ -63,7 +85,8 @@ BEGIN
     THEN RAISE EXCEPTION 'Collection did not record exactly one real sample'; END IF;
 
   -- Replace the trigger test sample with two known means to verify the learned peak effect.
-  DELETE FROM private.warehouse_pickup_samples WHERE order_id = v_order;
+  DELETE FROM private.warehouse_pickup_samples
+  WHERE warehouse_key = 'warehouse_1' AND sample_source = 'observed';
   INSERT INTO private.warehouse_pickup_samples (
     warehouse_key, sample_source, order_id, assigned_at, arrived_at, collected_at
   )

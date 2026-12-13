@@ -64,6 +64,28 @@ class _SupportRiskConversionDialogState
     super.initState();
     _title = TextEditingController(text: widget.initialTitle);
     _description = TextEditingController(text: widget.initialDescription);
+    _category = _inferInitialCategory(widget.initialTitle);
+  }
+
+  static RiskCategory _inferInitialCategory(String title) {
+    final t = title.toLowerCase();
+    if (t.contains('chậm') || t.contains('trễ')) {
+      return RiskCategory.deliveryDelay;
+    }
+    if (t.contains('địa chỉ')) return RiskCategory.suspiciousAddress;
+    if (t.contains('hỏng') || t.contains('thất lạc') || t.contains('mất hàng')) {
+      return RiskCategory.cargoIssue;
+    }
+    if (t.contains('cod') || t.contains('thanh toán') || t.contains('phí')) {
+      return RiskCategory.payment;
+    }
+    if (t.contains('liên lạc') ||
+        t.contains('từ chối') ||
+        t.contains('đóng cửa') ||
+        t.contains('không lấy được')) {
+      return RiskCategory.contactIssue;
+    }
+    return RiskCategory.other;
   }
 
   @override
@@ -123,6 +145,8 @@ class _SupportRiskConversionDialogState
       DropdownButtonFormField<RiskCategory>(
         initialValue: _category,
         isExpanded: true,
+        menuMaxHeight: 280,
+        borderRadius: AppRadius.md,
         style: AppTextStyles.bodyMedium.copyWith(
           color: theme.colorScheme.onSurface,
         ),

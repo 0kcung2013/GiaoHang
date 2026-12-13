@@ -11,7 +11,12 @@ abstract final class RiskJourneyStrings {
   static const empty =
       'Chưa có GPS được lưu trong 14 ngày gần nhất.\nDữ liệu đang ghi có thể cần chờ đồng bộ.';
   static const legend =
-      'Đường xanh nối các mẫu GPS gần nhau. Để trống khi thiếu mẫu, đổi tài xế hoặc vị trí gián đoạn.';
+      'Đường GPS ngắt khi thiếu mẫu, đổi tài xế hoặc vị trí gián đoạn.';
+  static const gps = 'GPS thực tế';
+  static const currentSample = 'Mốc đang xem';
+  static const lastSample = 'GPS cuối';
+  static const fitMap = 'Xem toàn hành trình';
+  static const selectLastSample = 'Về mẫu GPS cuối';
   static const pickup = 'Điểm lấy hàng';
   static const delivery = 'Điểm giao hàng';
   static const selected = 'Vị trí GPS được chọn';
@@ -24,12 +29,10 @@ abstract final class RiskJourneyStrings {
       'Ảnh bằng chứng · $index/$count';
   static String photoLabel(int index) => 'Ảnh bằng chứng $index';
   static String summary(int points, int segments) =>
-      'GPS thực tế · $points mẫu · $segments đoạn';
+      '$points mẫu · $segments đoạn';
   static String partial(int chunks) => 'Có $chunks phần dữ liệu chưa đọc được.';
   static String reportTime(DateTime time) =>
       'Báo cáo: ${formatTime(time)} · Lịch sử lưu tối đa 14 ngày';
-  static String timeline(DateTime selected, DateTime last) =>
-      'Mốc đang xem: ${formatTime(selected)}\nGPS cuối: ${formatTime(last)}';
   static String formatTime(DateTime value) {
     final time = value.toLocal();
     String two(int n) => n.toString().padLeft(2, '0');

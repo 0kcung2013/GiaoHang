@@ -35,25 +35,36 @@ class AssistantService {
     required String message,
     List<Map<String, String>> history = const [],
     String? screenContext,
+    String? orderId,
+    String? issueType,
   }) async {
     final data = await _invoker({
       'action': 'chat',
       'message': message,
       'history': history,
+      if (orderId != null && orderId.isNotEmpty) 'order_id': orderId,
+      if (issueType != null && issueType.isNotEmpty) 'issue_type': issueType,
       if (screenContext != null && screenContext.isNotEmpty)
         'screen_context': screenContext,
     });
     return AssistantReply.fromJson(data);
   }
 
+  Future<AssistantActiveOrders> listActiveOrders() async {
+    final data = await _invoker({'action': 'list_active_orders'});
+    return AssistantActiveOrders.fromJson(data);
+  }
+
   Future<AssistantHandoffResult> handoffToSupport({
     required String summary,
     String? orderId,
+    String? issueType,
   }) async {
     final data = await _invoker({
       'action': 'handoff',
       'summary': summary,
       if (orderId != null && orderId.isNotEmpty) 'order_id': orderId,
+      if (issueType != null && issueType.isNotEmpty) 'issue_type': issueType,
     });
     final ticketId = data['ticket_id']?.toString() ?? '';
     if (ticketId.isEmpty) {

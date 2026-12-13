@@ -1,10 +1,13 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:latlong2/latlong.dart';
 
+import '../location/delivery_location_cadence.dart';
+import '../location/location_ingest_config.dart';
 import '../location/driver_arrival_fix.dart';
 import '../location/driver_latest_fix_store.dart';
 import '../location/driver_location_producer_policy.dart';
 import '../location/driver_workload_policy.dart';
+import '../utils/geo_utils.dart';
 import 'customer_providers.dart';
 import 'driver_task_priority_provider.dart';
 import 'location_providers.dart';
@@ -19,6 +22,7 @@ class DriverPositionPublisher {
 
   final Ref ref;
   final _store = DriverLatestFixStore();
+  final _broadcastCadence = DeliveryLocationCadence();
   Future<void> _pending = Future<void>.value();
   Future<void> _pendingSave = Future<void>.value();
   ({String userId, DriverArrivalFix fix})? _lastSaved;
@@ -51,18 +55,41 @@ class DriverPositionPublisher {
     _remember(fix);
   }
 
-  DriverArrivalFix? stationarySimulationFix({String? trafficDemoKey}) {
+  DriverArrivalFix? stationarySimulationFix({
+    String? trafficDemoKey,
+    String? demoEmail,
+  }) {
     final current = ref.read(driverPhysicalPositionProvider);
     final fix = ref.read(driverArrivalFixProvider);
-    if (current == null ||
-        fix == null ||
-        fix.trafficDemoKey != trafficDemoKey) {
+    if (current == null) return null;
+    final mode = ref.read(driverLocationModeProvider);
+    if (fix != null && fix.trafficDemoKey == trafficDemoKey) {
+      final sample = fix.sampleStationarySimulation(
+        current: current,
+        currentMode: mode,
+        now: DateTime.now(),
+      );
+      if (sample != null) return sample;
+    }
+    // The mode picker clears the arrival fix. Only bind the explicitly
+    // selected demo anchor, never an arbitrary restored profile coordinate.
+    if (mode != DriverLocationMode.demoHcm ||
+        !GeoUtils.hasTestDriverOffset(demoEmail)) {
       return null;
     }
-    return fix.sampleStationarySimulation(
-      current: current,
-      currentMode: ref.read(driverLocationModeProvider),
-      now: DateTime.now(),
+    final anchor = GeoUtils.applyTestDriverOffset(
+      email: demoEmail,
+      lat: 0,
+      lng: 0,
+    );
+    if (const Distance()(current, anchor) > 0.5) return null;
+    return DriverArrivalFix(
+      position: current,
+      capturedAt: DateTime.now(),
+      accuracy: 0,
+      mode: mode,
+      simulated: true,
+      trafficDemoKey: trafficDemoKey,
     );
   }
 
@@ -172,6 +199,18 @@ class DriverPositionPublisher {
               ?.capturedAt
               .isAfter(outgoing.capturedAt) ??
           false) {
+        return;
+      }
+      if (LocationIngestConfig.adaptiveGps &&
+          !_broadcastCadence.shouldSend(
+            order: primaryId,
+            lat: outgoing.position.latitude,
+            lng: outgoing.position.longitude,
+            accuracy: outgoing.accuracy,
+            capturedAt: outgoing.capturedAt,
+            speed: speedKmh == null ? null : speedKmh / 3.6,
+            force: force,
+          )) {
         return;
       }
       final realtime = ref.read(realtimeServiceProvider);

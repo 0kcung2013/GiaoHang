@@ -1,3 +1,4 @@
+import 'package:giaohang_mobile/core/location/driver_location_producer_policy.dart';
 import 'package:giaohang_mobile/core/models/order_model.dart';
 import 'package:giaohang_mobile/core/providers/driver_nav_session_provider.dart';
 import 'package:giaohang_mobile/features/driver/screens/navigation/driver_navigation_screen.dart';
@@ -32,6 +33,7 @@ void main() {
               lat: 10.773,
               lng: 106.703,
               pickupConfirmed: true,
+              locationMode: DriverLocationMode.defaultMode,
             ),
           );
         }

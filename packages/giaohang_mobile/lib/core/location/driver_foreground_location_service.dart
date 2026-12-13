@@ -9,6 +9,7 @@ import 'package:geolocator/geolocator.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'package:giaohang_config/giaohang_config.dart';
+import 'location_ingest_config.dart';
 import 'location_ingest_service.dart';
 import 'driver_location_producer_policy.dart';
 
@@ -163,7 +164,9 @@ class _DriverForegroundLocationTaskHandler extends TaskHandler {
     if (_sampling ||
         (_lastSampleAt != null &&
             DateTime.now().difference(_lastSampleAt!) <
-                const Duration(seconds: 15))) {
+                (LocationIngestConfig.adaptiveGps
+                    ? LocationIngestConfig.stoppedInterval
+                    : const Duration(seconds: 15)))) {
       return;
     }
     _sampling = true;

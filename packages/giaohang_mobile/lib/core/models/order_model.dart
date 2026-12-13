@@ -2,6 +2,7 @@ import 'recipient_hold.dart';
 import 'order_finance.dart';
 import 'order_route_distance.dart';
 import 'traffic_demo_clock.dart';
+import '../utils/text_encoding_utils.dart';
 import 'package:giaohang_domain/giaohang_domain.dart'
     show
         parseCargoWeightKg,
@@ -261,7 +262,9 @@ class OrderModel {
       receiverCollectionAmount:
           _parseInt(json['receiver_collection_amount']) ?? 0,
       paidAt: _parseDateTime(json['paid_at']),
-      statusNote: json['status_note']?.toString(),
+      statusNote: json['status_note'] == null
+          ? null
+          : repairUtf8Mojibake(json['status_note'].toString()),
       updatedAt:
           _parseDateTime(json['updated_at']) ??
           DateTime.fromMillisecondsSinceEpoch(0),

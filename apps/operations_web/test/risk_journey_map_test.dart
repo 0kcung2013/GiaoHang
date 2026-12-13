@@ -5,6 +5,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:operations_web/features/risk_reports/models/risk_report.dart';
 import 'package:operations_web/features/risk_reports/models/risk_journey.dart';
+import 'package:operations_web/features/risk_reports/constants/risk_journey_strings.dart';
+import 'package:operations_web/features/risk_reports/widgets/journey_endpoint_pin.dart';
 import 'package:operations_web/features/risk_reports/widgets/risk_journey_map.dart';
 
 class _Tiles extends TileProvider {
@@ -74,7 +76,20 @@ void main() {
         hasLength(1),
       );
       expect(tester.widget<Slider>(find.byType(Slider)).value, 1);
-      tester.widget<Slider>(find.byType(Slider)).onChanged!(2);
+      final markers = tester
+          .widget<MarkerLayer>(find.byType(MarkerLayer))
+          .markers;
+      expect(
+        markers.take(2).map((marker) => marker.alignment),
+        everyElement(Alignment.topCenter),
+      );
+      for (final endpoint in JourneyEndpoint.values) {
+        expect(find.image(AssetImage(endpoint.asset)), findsNWidgets(2));
+      }
+      expect(find.byTooltip(RiskJourneyStrings.fitMap), findsOneWidget);
+      tester.widget<Slider>(find.byType(Slider)).onChanged!(0);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip(RiskJourneyStrings.selectLastSample));
       await tester.pumpAndSettle();
       expect(
         tester.widget<MarkerLayer>(find.byType(MarkerLayer)).markers.last.point,

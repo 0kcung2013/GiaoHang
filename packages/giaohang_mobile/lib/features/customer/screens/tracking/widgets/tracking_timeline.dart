@@ -10,16 +10,7 @@ class _TrackingTimeline extends ConsumerWidget {
     final logsAsync = ref.watch(orderStatusLogsProvider(order.id));
     final currentLogs = logsAsync.valueOrNull;
     final content = currentLogs != null
-        ? Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              _TimelineStepList(steps: _timelineSteps(order, currentLogs)),
-              if (logsAsync.isRefreshing || logsAsync.isReloading) ...[
-                const SizedBox(height: AppSpacing.md),
-                const _InlineLoading(label: 'Đang cập nhật trạng thái...'),
-              ],
-            ],
-          )
+        ? _TimelineStepList(steps: _timelineSteps(order, currentLogs))
         : logsAsync.when(
             loading: () =>
                 const _InlineLoading(label: 'Đang tải trạng thái...'),

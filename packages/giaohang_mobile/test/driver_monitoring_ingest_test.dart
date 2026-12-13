@@ -16,6 +16,7 @@ void main() {
       var now = DateTime.utc(2026, 10, 11, 10);
       final ingest = LocationIngestService(
         client: client,
+        clock: () => now,
         monitoringClock: () => now,
       );
       addTearDown(() async {

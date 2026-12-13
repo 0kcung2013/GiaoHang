@@ -20,7 +20,7 @@ void main() {
     freshness.acceptPersisted(sampledAt: startAt);
     freshness.acceptBroadcast(sampledAt: arrivedAt);
 
-    // Polling resumes after the six-second socket grace period, but the public
+    // Polling resumes after the socket grace period, but the public
     // profile still contains the departure coordinates with no GPS timestamp.
     expect(
       freshness.acceptProfilePoll(startedAtRevision: freshness.revision),
@@ -28,7 +28,7 @@ void main() {
     );
     expect(freshness.acceptPersisted(sampledAt: startAt), isFalse);
     expect(freshness.acceptPersisted(sampledAt: null), isFalse);
-    receivedAt = receivedAt.add(const Duration(seconds: 7));
+    receivedAt = receivedAt.add(const Duration(seconds: 14));
     expect(
       freshness.acceptPersisted(
         sampledAt: arrivedAt.add(const Duration(seconds: 10)),
@@ -44,7 +44,7 @@ void main() {
     now = now.add(const Duration(seconds: 1));
     expect(freshness.acceptPersisted(sampledAt: now), isFalse);
     expect(freshness.latestSampleAt, arrivedAt);
-    now = now.add(const Duration(seconds: 6));
+    now = now.add(const Duration(seconds: 13));
     expect(freshness.acceptPersisted(sampledAt: now), isTrue);
   });
 

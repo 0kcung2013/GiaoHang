@@ -156,7 +156,10 @@ class _TrackingScreenState extends ConsumerState<TrackingScreen> {
                                 'Tra cứu bằng mã vận đơn để xem trạng thái giao hàng hiện tại.',
                           )
                         else
-                          _TrackingLookupResult(trackingCode: trackingCode),
+                          _TrackingLookupResult(
+                            key: ValueKey(trackingCode),
+                            trackingCode: trackingCode,
+                          ),
                       ],
                     ),
                   ),
@@ -195,23 +198,47 @@ ThemeData _trackingTheme(BuildContext context) {
   );
 }
 
-class _TrackingLookupResult extends ConsumerWidget {
+class _TrackingLookupResult extends ConsumerStatefulWidget {
   final String trackingCode;
 
-  const _TrackingLookupResult({required this.trackingCode});
+  const _TrackingLookupResult({super.key, required this.trackingCode});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final asyncOrder = ref.watch(orderByTrackingCodeProvider(trackingCode));
+  ConsumerState<_TrackingLookupResult> createState() =>
+      _TrackingLookupResultState();
+}
+
+class _TrackingLookupResultState extends ConsumerState<_TrackingLookupResult> {
+  bool _isManuallyRefreshing = false;
+
+  Future<void> _refresh(OrderModel order) async {
+    if (_isManuallyRefreshing) return;
+    setState(() => _isManuallyRefreshing = true);
+    try {
+      ref.invalidate(orderStatusLogsProvider(order.id));
+      ref.invalidate(assignedDriverProvider(order.id));
+      ref.invalidate(orderDeliveryProofsProvider(order.id));
+      if (TrackingMapPhase.fromStatus(order.status).isReturn) {
+        ref.invalidate(trackingOrderReturnProvider(order.id));
+      }
+      final orderProvider = orderByTrackingCodeProvider(widget.trackingCode);
+      ref.invalidate(orderProvider);
+      await ref.read(orderProvider.future);
+    } catch (_) {
+      // The lookup provider owns its error and any previous result.
+    } finally {
+      if (mounted) setState(() => _isManuallyRefreshing = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final orderProvider = orderByTrackingCodeProvider(widget.trackingCode);
+    final asyncOrder = ref.watch(orderProvider);
     final currentOrder = asyncOrder.valueOrNull;
 
     if (currentOrder != null) {
-      return _buildTrackedOrder(
-        context: context,
-        ref: ref,
-        order: currentOrder,
-        isRefreshing: asyncOrder.isRefreshing || asyncOrder.isReloading,
-      );
+      return _buildTrackedOrder(currentOrder);
     }
 
     return asyncOrder.when(
@@ -227,8 +254,7 @@ class _TrackingLookupResult extends ConsumerWidget {
         message: 'Vui lòng kiểm tra kết nối và thử lại.',
         color: AppColors.error,
         actionLabel: 'Thử lại',
-        onAction: () =>
-            ref.invalidate(orderByTrackingCodeProvider(trackingCode)),
+        onAction: () => ref.invalidate(orderProvider),
       ),
       data: (order) {
         if (order == null) {
@@ -239,42 +265,19 @@ class _TrackingLookupResult extends ConsumerWidget {
           );
         }
 
-        return _buildTrackedOrder(
-          context: context,
-          ref: ref,
-          order: order,
-          isRefreshing: false,
-        );
+        return _buildTrackedOrder(order);
       },
     );
   }
 
-  Widget _buildTrackedOrder({
-    required BuildContext context,
-    required WidgetRef ref,
-    required OrderModel order,
-    required bool isRefreshing,
-  }) {
-    debugPrint(
-      '[TrackingRealtime] tracking screen watching subscription '
-      'orderId=${order.id} trackingCode=$trackingCode',
-    );
+  Widget _buildTrackedOrder(OrderModel order) {
+    final trackingCode = widget.trackingCode;
     ref.watch(
       trackedOrderRealtimeProvider((
         orderId: order.id,
         trackingCode: trackingCode,
       )),
     );
-
-    void refresh() {
-      ref.invalidate(orderByTrackingCodeProvider(trackingCode));
-      ref.invalidate(orderStatusLogsProvider(order.id));
-      ref.invalidate(assignedDriverProvider(order.id));
-      ref.invalidate(orderDeliveryProofsProvider(order.id));
-      if (TrackingMapPhase.fromStatus(order.status).isReturn) {
-        ref.invalidate(trackingOrderReturnProvider(order.id));
-      }
-    }
 
     final currentCustomerId = ref.watch(trackingCurrentCustomerIdProvider);
     final canRecreate =
@@ -287,8 +290,8 @@ class _TrackingLookupResult extends ConsumerWidget {
         _TrackedOrderHero(
           order: order,
           trackingCode: trackingCode,
-          isRefreshing: isRefreshing,
-          onRefresh: refresh,
+          isRefreshing: _isManuallyRefreshing,
+          onRefresh: () => _refresh(order),
           onRecreate: canRecreate
               ? () => context.push(
                   '/customer/create-order',

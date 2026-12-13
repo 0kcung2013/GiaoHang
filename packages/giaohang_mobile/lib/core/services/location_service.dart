@@ -10,12 +10,16 @@ import '../location/online_location_request.dart';
 import '../location/online_position_quality.dart';
 
 class LocationService {
-  LocationService({bool? isWeb, DateTime Function()? now})
-    : _isWeb = isWeb ?? kIsWeb,
-      _now = now ?? DateTime.now;
+  LocationService({
+    bool? isWeb,
+    DateTime Function()? now,
+    this.androidInterval = const Duration(seconds: 5),
+  }) : _isWeb = isWeb ?? kIsWeb,
+       _now = now ?? DateTime.now;
 
   static const acquisitionTimeout = Duration(seconds: 8);
   static const cacheLifetime = Duration(seconds: 5);
+  final Duration androidInterval;
   final bool _isWeb;
   final DateTime Function() _now;
   final _updates = StreamController<Position>.broadcast();
@@ -361,7 +365,7 @@ class LocationService {
                 ? AndroidSettings(
                     accuracy: LocationAccuracy.high,
                     distanceFilter: distanceFilterMeters,
-                    intervalDuration: const Duration(seconds: 5),
+                    intervalDuration: androidInterval,
                   )
                 : LocationSettings(
                     accuracy: LocationAccuracy.high,

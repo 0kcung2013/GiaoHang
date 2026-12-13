@@ -1,7 +1,5 @@
-import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
-import 'package:giaohang_design/giaohang_design.dart';
 import 'package:latlong2/latlong.dart';
 
 import '../../support/widgets/support_work_theme.dart';
@@ -9,6 +7,8 @@ import '../../support_monitoring/widgets/journey_map_tiles.dart';
 import '../constants/risk_journey_strings.dart';
 import '../models/risk_journey.dart';
 import '../models/risk_report.dart';
+import 'journey_endpoint_pin.dart';
+import 'risk_journey_map_controls.dart';
 
 class RiskJourneyMap extends StatefulWidget {
   RiskJourneyMap({
@@ -18,297 +18,221 @@ class RiskJourneyMap extends StatefulWidget {
     this.darkStyle = false,
     super.key,
   }) : order = report.order,
-       eventTime = report.createdAt;
+       eventTime = report.createdAt,
+       mapHeight = null,
+       onScrub = null;
+
   const RiskJourneyMap.forOrder({
     required this.order,
-    required this.eventTime,
     required this.journey,
+    this.eventTime,
     this.tileProvider,
     this.darkStyle = false,
+    this.mapHeight,
+    this.onScrub,
     super.key,
   });
+
   final RiskOrderSummary order;
-  final DateTime eventTime;
+  final DateTime? eventTime;
   final RiskJourney journey;
   final TileProvider? tileProvider;
   final bool darkStyle;
+  final double? mapHeight;
+  final VoidCallback? onScrub;
+
   @override
   State<RiskJourneyMap> createState() => _RiskJourneyMapState();
 }
 
 class _RiskJourneyMapState extends State<RiskJourneyMap> {
-  final controller = MapController();
-  late int selected = widget.journey.closestIndex(widget.eventTime);
+  static const _defaultCenter = LatLng(10.776, 106.7);
+  static const _routeColor = Color(0xFF2563EB);
+
+  final _controller = MapController();
+  late int _selected = switch (widget.eventTime) {
+    final time? => widget.journey.closestIndex(time),
+    null =>
+      widget.journey.points.isEmpty ? 0 : widget.journey.points.length - 1,
+  };
+
   @override
-  void dispose() {
-    controller.dispose();
-    super.dispose();
+  void didUpdateWidget(covariant RiskJourneyMap oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final eventTime = widget.eventTime;
+    if (eventTime == null || oldWidget.eventTime == eventTime) return;
+    _selected = widget.journey.closestIndex(eventTime);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && widget.journey.points.isNotEmpty) _centerSample();
+    });
   }
 
   @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _centerSample() => _controller.move(
+    widget.journey.points[_selected].position,
+    _controller.camera.zoom,
+  );
+
+  void _selectSample(int index) {
+    setState(() => _selected = index);
+    _centerSample();
+    widget.onScrub?.call();
+  }
+
+  CameraFit? _fit(List<LatLng> bounds) => bounds.length > 1
+      ? CameraFit.coordinates(
+          coordinates: bounds,
+          padding: const EdgeInsets.fromLTRB(48, 60, 48, 40),
+          maxZoom: 17,
+        )
+      : null;
+
+  @override
   Widget build(BuildContext context) {
-    final dark = widget.darkStyle;
     final order = widget.order;
     final points = widget.journey.points;
     final pickup = order.pickupLat == null || order.pickupLng == null
         ? null
         : LatLng(order.pickupLat!, order.pickupLng!);
-    final drop = order.deliveryLat == null || order.deliveryLng == null
+    final delivery = order.deliveryLat == null || order.deliveryLng == null
         ? null
         : LatLng(order.deliveryLat!, order.deliveryLng!);
-    final bounds = [?pickup, ?drop, ...points.map((p) => p.position)];
+    final bounds = [
+      ?pickup,
+      ?delivery,
+      ...points.map((point) => point.position),
+    ];
+    final center = bounds.firstOrNull ?? _defaultCenter;
+    final fit = _fit(bounds);
+    final routeColor = widget.darkStyle ? SupportWorkColors.cyan : _routeColor;
 
-    final mapView = FlutterMap(
-      mapController: controller,
-      options: MapOptions(
-        backgroundColor: dark
-            ? SupportWorkColors.bgPage
-            : const Color(0xFFE0E0E0),
-        initialCenter: bounds.isEmpty
-            ? const LatLng(10.776, 106.7)
-            : bounds.first,
-        initialZoom: 15,
-        initialCameraFit: bounds.length > 1
-            ? CameraFit.coordinates(
-                coordinates: bounds,
-                padding: const EdgeInsets.all(48),
-                maxZoom: 17,
-              )
-            : null,
-      ),
+    final map = Stack(
+      fit: StackFit.expand,
       children: [
-        if (dark)
-          JourneyMapTiles(tileProvider: widget.tileProvider)
-        else
-          TileLayer(
-            tileProvider: widget.tileProvider,
-            urlTemplate: 'https://tile.openstreetmap.de/{z}/{x}/{y}.png',
-            fallbackUrl:
-                'https://a.tile.openstreetmap.fr/osmfr/{z}/{x}/{y}.png',
-            userAgentPackageName: 'com.datn.giaohang.operations',
-            maxNativeZoom: 19,
-            evictErrorTileStrategy: EvictErrorTileStrategy.dispose,
+        FlutterMap(
+          mapController: _controller,
+          options: MapOptions(
+            backgroundColor: SupportWorkColors.panelElevated,
+            initialCenter: center,
+            initialZoom: 15,
+            initialCameraFit: fit,
           ),
-        PolylineLayer(
-          polylines: [
-            for (final segment in widget.journey.segments)
-              if (segment.length > 1)
-                Polyline(
-                  points: segment,
-                  color: dark ? SupportWorkColors.cyan : AppColors.routeLine,
-                  strokeWidth: dark ? 3.5 : 5,
-                  pattern: dark
-                      ? StrokePattern.dashed(segments: const [10, 6])
-                      : const StrokePattern.solid(),
+          children: [
+            JourneyMapTiles(tileProvider: widget.tileProvider),
+            PolylineLayer(
+              polylines: [
+                for (final segment in widget.journey.segments)
+                  if (segment.length > 1)
+                    Polyline(
+                      points: segment,
+                      color: routeColor,
+                      strokeWidth: 4,
+                      borderStrokeWidth: 2,
+                      borderColor: Colors.white,
+                      pattern: widget.darkStyle
+                          ? StrokePattern.dashed(segments: const [10, 6])
+                          : const StrokePattern.solid(),
+                    ),
+              ],
+            ),
+            MarkerLayer(
+              markers: [
+                if (pickup != null)
+                  _endpointMarker(pickup, JourneyEndpoint.pickup),
+                if (delivery != null)
+                  _endpointMarker(delivery, JourneyEndpoint.delivery),
+                if (points.isNotEmpty)
+                  Marker(
+                    point: points[_selected].position,
+                    width: 24,
+                    height: 24,
+                    child: const Tooltip(
+                      message: RiskJourneyStrings.selected,
+                      child: JourneySampleDot(),
+                    ),
+                  ),
+              ],
+            ),
+            const RichAttributionWidget(
+              attributions: [
+                TextSourceAttribution('© OpenStreetMap contributors'),
+              ],
+            ),
+          ],
+        ),
+        if (bounds.isNotEmpty)
+          PositionedDirectional(
+            top: 10,
+            end: 10,
+            child: IconButton(
+              tooltip: RiskJourneyStrings.fitMap,
+              onPressed: () {
+                if (fit == null) {
+                  _controller.move(center, 15);
+                } else {
+                  _controller.fitCamera(fit);
+                }
+              },
+              style: IconButton.styleFrom(
+                backgroundColor: SupportWorkColors.panel,
+                foregroundColor: SupportWorkColors.text,
+                side: const BorderSide(color: SupportWorkColors.borderStrong),
+                shape: const RoundedRectangleBorder(
+                  borderRadius: SupportWorkRadius.controlBorder,
                 ),
-          ],
-        ),
-        MarkerLayer(
-          markers: [
-            if (pickup != null)
-              _marker(
-                pickup,
-                dark ? CupertinoIcons.cube_box_fill : Icons.inventory_2_rounded,
-                dark ? SupportWorkColors.cyan : AppColors.markerPickup,
-                RiskJourneyStrings.pickup,
-                dark: dark,
               ),
-            if (drop != null)
-              _marker(
-                drop,
-                dark ? CupertinoIcons.flag_fill : Icons.flag_rounded,
-                dark ? SupportWorkColors.cyan : AppColors.markerDrop,
-                RiskJourneyStrings.delivery,
-                dark: dark,
-              ),
-            if (points.isNotEmpty)
-              _marker(
-                points[selected].position,
-                dark ? CupertinoIcons.location_fill : Icons.navigation_rounded,
-                dark ? SupportWorkColors.success : AppColors.markerDriver,
-                RiskJourneyStrings.selected,
-                dark: dark,
-              ),
-          ],
-        ),
-        const RichAttributionWidget(
-          attributions: [
-            TextSourceAttribution('© OpenStreetMap contributors'),
-          ],
-        ),
+              icon: const Icon(Icons.fit_screen_rounded, size: 20),
+            ),
+          ),
       ],
     );
 
-    if (dark) {
-      return Column(
+    return Container(
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(
+        color: SupportWorkColors.panel,
+        borderRadius: SupportWorkRadius.modalBorder,
+        border: Border.all(color: SupportWorkColors.border),
+      ),
+      child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Expanded(
-            child: Container(
-              decoration: BoxDecoration(
-                color: SupportWorkColors.bgPage,
-                borderRadius: SupportWorkRadius.controlBorder,
-                border: Border.all(color: SupportWorkColors.border),
-              ),
-              clipBehavior: Clip.antiAlias,
-              child: mapView,
-            ),
+          RiskJourneyMapHeading(
+            samples: points.length,
+            segments: widget.journey.segments.length,
           ),
-          if (points.length > 1)
-            SliderTheme(
-              data: SliderTheme.of(context).copyWith(
-                activeTrackColor: SupportWorkColors.cyan,
-                inactiveTrackColor: SupportWorkColors.border,
-                thumbColor: SupportWorkColors.cyan,
-                overlayColor: SupportWorkColors.cyanSoft,
-                trackHeight: 3,
-              ),
-              child: Slider(
-                value: selected.toDouble(),
-                max: (points.length - 1).toDouble(),
-                divisions: points.length - 1,
-                onChanged: (value) {
-                  setState(() => selected = value.round());
-                  controller.move(
-                    points[selected].position,
-                    controller.camera.zoom,
-                  );
-                },
-              ),
-            ),
-          const SizedBox(height: 8),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-            decoration: BoxDecoration(
-              color: SupportWorkColors.bgPage,
-              borderRadius: SupportWorkRadius.controlBorder,
-              border: Border.all(color: SupportWorkColors.border),
-            ),
-            child: Wrap(
-              spacing: 12,
-              runSpacing: 4,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                if (points.isNotEmpty)
-                  Text(
-                    RiskJourneyStrings.timeline(
-                      points[selected].time,
-                      points.last.time,
-                    ),
-                    style: SupportWorkText.mono(
-                      fontSize: 11.5,
-                      color: SupportWorkColors.textSecondary,
-                    ),
-                  ),
-                Text(
-                  RiskJourneyStrings.summary(
-                    points.length,
-                    widget.journey.segments.length,
-                  ),
-                  style: SupportWorkText.mono(
-                    fontSize: 11.5,
-                    color: SupportWorkColors.cyan,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                Text(
-                  RiskJourneyStrings.legend,
-                  style: SupportWorkText.sans(
-                    fontSize: 11.5,
-                    color: SupportWorkColors.textMuted,
-                  ),
-                ),
-              ],
-            ),
+          if (widget.mapHeight case final height?)
+            SizedBox(height: height, child: map)
+          else
+            Expanded(child: map),
+          RiskJourneyMapControls(
+            points: points,
+            selected: _selected,
+            onSelect: _selectSample,
+            showPickup: pickup != null,
+            showDelivery: delivery != null,
+            routeColor: routeColor,
+            segments: widget.journey.segments.length,
+            unavailableChunks: widget.journey.unavailableChunks,
           ),
-          if (widget.journey.unavailableChunks > 0) ...[
-            const SizedBox(height: 6),
-            Text(
-              RiskJourneyStrings.partial(widget.journey.unavailableChunks),
-              style: SupportWorkText.sans(
-                fontSize: 12,
-                color: SupportWorkColors.warning,
-              ),
-            ),
-          ],
         ],
-      );
-    }
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Text(
-          RiskJourneyStrings.summary(
-            points.length,
-            widget.journey.segments.length,
-          ),
-          style: AppTextStyles.labelMedium,
-        ),
-        const SizedBox(height: AppSpacing.sm),
-        Expanded(child: mapView),
-        if (points.isNotEmpty) ...[
-          Text(
-            RiskJourneyStrings.timeline(
-              points[selected].time,
-              points.last.time,
-            ),
-            style: AppTextStyles.bodySmall,
-          ),
-          if (points.length > 1)
-            Slider(
-              value: selected.toDouble(),
-              max: (points.length - 1).toDouble(),
-              divisions: points.length - 1,
-              activeColor: AppColors.accent,
-              onChanged: (value) {
-                setState(() => selected = value.round());
-                controller.move(
-                  points[selected].position,
-                  controller.camera.zoom,
-                );
-              },
-            ),
-        ],
-        Text(RiskJourneyStrings.legend, style: AppTextStyles.bodySmall),
-        if (widget.journey.unavailableChunks > 0)
-          Text(
-            RiskJourneyStrings.partial(widget.journey.unavailableChunks),
-            style: AppTextStyles.bodySmall.copyWith(color: AppColors.warning),
-          ),
-      ],
+      ),
     );
   }
 
-  Marker _marker(
-    LatLng point,
-    IconData icon,
-    Color color,
-    String label, {
-    bool dark = false,
-  }) => Marker(
-    point: point,
-    width: dark ? 34 : 44,
-    height: dark ? 34 : 44,
+  Marker _endpointMarker(LatLng position, JourneyEndpoint endpoint) => Marker(
+    point: position,
+    width: 43,
+    height: 43,
+    alignment: Alignment.topCenter,
     child: Tooltip(
-      message: label,
-      child: dark
-          ? Container(
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: SupportWorkColors.panel,
-                shape: BoxShape.circle,
-                border: Border.all(color: color, width: 2),
-                boxShadow: [
-                  BoxShadow(
-                    color: color.withValues(alpha: 0.35),
-                    blurRadius: 8,
-                  ),
-                ],
-              ),
-              child: Icon(icon, color: color, size: 16),
-            )
-          : Icon(icon, color: color, size: 32),
+      message: endpoint.label,
+      child: JourneyEndpointPin(endpoint, size: 43),
     ),
   );
 }

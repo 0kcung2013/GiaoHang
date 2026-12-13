@@ -102,9 +102,12 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Hỗ trợ chuyến đi'), findsOneWidget);
-    expect(find.text('Trao đổi với CSKH'), findsOneWidget);
+    expect(find.text('Hỏi Trợ lý AI'), findsOneWidget);
     expect(find.text('Báo sự cố đơn hàng'), findsOneWidget);
-    expect(find.byKey(const Key('driver-help-support-option')), findsOneWidget);
+    expect(
+      find.byKey(const Key('driver-help-assistant-option')),
+      findsOneWidget,
+    );
     expect(find.byKey(const Key('driver-help-risk-option')), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
@@ -227,7 +230,7 @@ void main() {
     await tester.tap(find.byKey(const Key('driver-help-menu-button')));
     await tester.pumpAndSettle();
 
-    expect(find.text('Trao đổi với CSKH'), findsOneWidget);
+    expect(find.text('Hỏi Trợ lý AI'), findsOneWidget);
     expect(find.text('Báo sự cố đơn hàng'), findsOneWidget);
   });
 }

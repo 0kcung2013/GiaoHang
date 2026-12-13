@@ -25,6 +25,13 @@ abstract final class OrderPrintLabelStrings {
   static const pickupAddress = 'ĐIỂM LẤY HÀNG';
   static const cargo = 'KIỆN HÀNG';
   static const note = 'LƯU Ý';
+  static const weight = 'KHỐI LƯỢNG';
+  static const handling = 'ĐẶC TÍNH';
+  static const fragileFlag = 'Hàng dễ vỡ';
+  static const expressFlag = 'Giao hỏa tốc';
+  static const standardFlag = 'Hàng tiêu chuẩn';
+  static const signatureTitle = 'CHỮ KÝ NGƯỜI NHẬN';
+  static const signatureHint = 'Xác nhận hàng nguyên vẹn';
   static const noData = 'Chưa cập nhật';
   static const noCollection = 'KHÔNG THU HỘ';
   static const collectOnDelivery = 'THU HỘ';

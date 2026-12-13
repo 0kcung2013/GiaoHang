@@ -29,7 +29,7 @@ BEGIN
     'preparation_minutes',0,'pickup_minutes',5,'handoff_minutes',5);
   v_saved:=public.commit_order_delivery_eta(v_order,v_driver,'assigned',NULL,NULL,NULL,v_snapshot);
   IF v_saved IS DISTINCT FROM v_snapshot THEN RAISE EXCEPTION 'Initial forecast was not committed'; END IF;
-  v_deadline:=v_anchor+interval '49 minutes';
+  v_deadline:=v_anchor+interval '32 minutes';
   IF (SELECT estimated_delivery_at FROM public.orders WHERE id=v_order) IS DISTINCT FROM v_deadline
     THEN RAISE EXCEPTION 'Changed operational deadline'; END IF;
 
@@ -165,7 +165,7 @@ BEGIN
   v_saved:=public.commit_order_delivery_eta(v_order,v_driver,'assigned',NULL,NULL,NULL,v_snapshot);
   IF v_saved IS DISTINCT FROM v_snapshot OR
     (SELECT estimated_delivery_at FROM public.orders WHERE id=v_order)
-      IS DISTINCT FROM v_anchor+interval '34 minutes 30 seconds'
+      IS DISTINCT FROM v_anchor+interval '14 minutes 30 seconds'
     THEN RAISE EXCEPTION 'Short warehouse ETA or deadline was not committed'; END IF;
 
   IF has_function_privilege('authenticated',

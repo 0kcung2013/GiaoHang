@@ -225,6 +225,9 @@ class SupportCaseOrderTools extends StatelessWidget {
                           context,
                           title: _sectionTitle(section),
                           subtitle: order.trackingCode,
+                          maxWidth: section == _OrderSection.journey
+                              ? 1140
+                              : 820,
                           content: (dialogContext) =>
                               _content(dialogContext, section),
                         ),
@@ -253,6 +256,7 @@ class SupportCaseOrderTools extends StatelessWidget {
                         context,
                         title: _sectionTitle(section),
                         subtitle: order.trackingCode,
+                        maxWidth: section == _OrderSection.journey ? 1140 : 820,
                         content: (dialogContext) =>
                             _content(dialogContext, section),
                       ),
@@ -537,6 +541,7 @@ Future<void> showSupportCaseLookup(
   BuildContext context, {
   required String title,
   String? subtitle,
+  double maxWidth = 820,
   required WidgetBuilder content,
 }) => showDialog<void>(
   context: context,
@@ -554,7 +559,7 @@ Future<void> showSupportCaseLookup(
       ),
       clipBehavior: Clip.antiAlias,
       child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 820),
+        constraints: BoxConstraints(maxWidth: maxWidth),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,

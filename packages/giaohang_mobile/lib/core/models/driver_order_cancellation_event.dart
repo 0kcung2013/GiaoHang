@@ -4,12 +4,16 @@ class DriverOrderCancellationEvent {
     required this.orderId,
     required this.orderCode,
     this.driverId,
+    this.title,
+    this.message,
   });
 
   final String eventId;
   final String orderId;
   final String? driverId;
   final String orderCode;
+  final String? title;
+  final String? message;
 
   static DriverOrderCancellationEvent? fromBroadcastPayload(
     Map<String, dynamic> payload,

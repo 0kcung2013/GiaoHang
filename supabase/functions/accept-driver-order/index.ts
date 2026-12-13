@@ -1,6 +1,7 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.49.1';
 import { validPoint } from './deadline.mjs';
-import { calculateEta, fixedEtaForOrder, predictWarehousePickup } from '../_shared/delivery_eta.mjs';
+import { calculateEta, fixedEtaForOrder } from '../_shared/delivery_eta.mjs';
+import { etaPredictors } from '../_shared/delivery_eta_predictors.mjs';
 import { AUTOMATIC_ROAD_LIMIT, FREE_PICK_ROAD_LIMIT, quotePickupRoute } from '../_shared/road_distance.mjs';
 import { createRoadRedis, roadRouteOptions } from '../_shared/road_redis.mjs';
 
@@ -88,8 +89,7 @@ Deno.serve(async (req) => {
         const snapshot = await calculateEta({ order: assigned, driver,
           assignedAt: assigned.delivery_eta?.assigned_at,
           departedAt: assigned.delivery_eta?.departed_at,
-          getPickupPrediction: (order: typeof assigned, arrival: string) =>
-            predictWarehousePickup(admin, order, arrival) });
+          ...etaPredictors(admin, assigned, Deno.env.get('ETA_LIGHTGBM_DEMO')) });
         if (snapshot) {
           const { error: commitError } = await admin.rpc('commit_order_delivery_eta', {
             p_order_id: assigned.id, p_driver_id: user.id, p_status: assigned.status,

@@ -87,7 +87,7 @@ class AssistantCardView extends StatelessWidget {
             const SizedBox(height: AppSpacing.sm),
             for (final row in card.rows)
               Padding(
-                padding: const EdgeInsets.only(bottom: AppSpacing.xs),
+                padding: const EdgeInsets.only(bottom: AppSpacing.xs + 2),
                 child: card.type == 'faq'
                     ? Text(
                         row.value,
@@ -95,11 +95,31 @@ class AssistantCardView extends StatelessWidget {
                           color: style.textPrimary,
                         ),
                       )
+                    : _isLongRow(row)
+                    ? Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            row.label,
+                            style: AppTextStyles.labelSmall.copyWith(
+                              color: style.textSecondary,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            row.value,
+                            style: AppTextStyles.bodySmall.copyWith(
+                              color: style.textPrimary,
+                              fontWeight: FontWeight.w600,
+                              height: 1.35,
+                            ),
+                          ),
+                        ],
+                      )
                     : Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          SizedBox(
-                            width: 120,
+                          Expanded(
                             child: Text(
                               row.label,
                               style: AppTextStyles.bodySmall.copyWith(
@@ -108,7 +128,7 @@ class AssistantCardView extends StatelessWidget {
                             ),
                           ),
                           const SizedBox(width: AppSpacing.sm),
-                          Expanded(
+                          Flexible(
                             child: Text(
                               row.value,
                               textAlign: TextAlign.right,
@@ -143,6 +163,15 @@ class AssistantCardView extends StatelessWidget {
         ],
       ),
     );
+  }
+
+  bool _isLongRow(AssistantCardRow row) {
+    final l = row.label.toLowerCase();
+    return l.contains('điểm lấy') ||
+        l.contains('điểm giao') ||
+        l.contains('địa chỉ') ||
+        l.contains('lý do') ||
+        row.value.length > 28;
   }
 
   (Color, Color, IconData) _visualsFor(String type, String tone) {

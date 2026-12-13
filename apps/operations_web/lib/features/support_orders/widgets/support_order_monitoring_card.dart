@@ -11,10 +11,12 @@ class SupportOrderMonitoringCard extends StatelessWidget {
   const SupportOrderMonitoringCard({
     required this.order,
     this.collapsible = false,
+    this.heading = 'Giám sát hành trình',
     super.key,
   });
   final RiskOrderSummary order;
   final bool collapsible;
+  final String heading;
   @override
   Widget build(BuildContext context) {
     final state = order.driverMonitoring;
@@ -25,7 +27,7 @@ class SupportOrderMonitoringCard extends StatelessWidget {
         ? 'Đã thu hồi phân công'
         : incident != null
         ? 'Sự cố hành trình cần đối chiếu'
-        : 'Giám sát hành trình';
+        : heading;
     return SupportOrderInfoSection(
       title: title,
       icon: CupertinoIcons.location_north,

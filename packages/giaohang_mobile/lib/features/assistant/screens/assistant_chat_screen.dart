@@ -11,6 +11,7 @@ import '../models/assistant_models.dart';
 import '../utils/assistant_screen_context.dart';
 import '../widgets/assistant_brand_icon.dart';
 import '../widgets/assistant_message_bubble.dart';
+import '../widgets/assistant_order_picker.dart';
 import '../widgets/assistant_quick_chips.dart';
 
 class AssistantChatScreen extends StatefulWidget {
@@ -19,12 +20,14 @@ class AssistantChatScreen extends StatefulWidget {
     required this.role,
     this.service,
     this.screenContext,
+    this.lockedSupportOrder,
     this.onOpenSupport,
   });
 
   final MobileAppRole role;
   final AssistantService? service;
   final String? screenContext;
+  final AssistantSupportOrder? lockedSupportOrder;
   final void Function(String summary, {String? ticketId})? onOpenSupport;
 
   @override
@@ -38,6 +41,7 @@ class _AssistantChatScreenState extends State<AssistantChatScreen> {
   late final AssistantService _service = widget.service ?? AssistantService();
   bool _loading = false;
   bool _handoffBusy = false;
+  late AssistantSupportOrder? _supportOrder = widget.lockedSupportOrder;
 
   @override
   void dispose() {
@@ -58,6 +62,16 @@ class _AssistantChatScreenState extends State<AssistantChatScreen> {
   }
 
   String _buildHandoffSummary() {
+    if (_supportOrder != null) {
+      for (final ex in _exchanges) {
+        if (!ex.question.startsWith(
+          '${AssistantStrings.orderSupportPrompt}:',
+        )) {
+          return ex.question;
+        }
+      }
+      return 'Cần CSKH hỗ trợ đơn ${_supportOrder!.trackingCode}.';
+    }
     if (_exchanges.isEmpty) {
       return 'Người dùng yêu cầu gặp nhân viên CSKH từ màn hình Trợ lý AI.';
     }
@@ -72,6 +86,8 @@ class _AssistantChatScreenState extends State<AssistantChatScreen> {
   }
 
   String? _latestOrderId() {
+    final selected = _supportOrder?.id;
+    if (selected != null && selected.isNotEmpty) return selected;
     for (final ex in _exchanges) {
       final id = ex.firstOrderId;
       if (id != null) return id;
@@ -79,7 +95,90 @@ class _AssistantChatScreenState extends State<AssistantChatScreen> {
     return null;
   }
 
-  Future<void> _send(String text, {bool retry = false}) async {
+  /// Loại sự cố gần nhất đã được nhận diện (chỉ trong luồng Hỗ trợ đơn hàng).
+  String? _latestIssueType() {
+    if (_supportOrder == null) return null;
+    for (final ex in _exchanges) {
+      final type = ex.reply?.issueType;
+      if (type != null && type.isNotEmpty) return type;
+    }
+    return null;
+  }
+
+  void _onPrompt(String prompt) {
+    if (widget.lockedSupportOrder != null) {
+      _send(prompt);
+      return;
+    }
+    if (prompt == AssistantStrings.orderSupportPrompt) {
+      _startOrderSupport();
+      return;
+    }
+    // Chip hỏi nhanh (khóa nhận đơn, vi phạm, ví, KYC...) không ép vào ngữ cảnh đơn đang ghim.
+    _send(prompt, bypassOrderContext: true);
+  }
+
+  Future<void> _startOrderSupport() async {
+    if (_loading) return;
+    setState(() => _loading = true);
+    try {
+      final active = await _service.listActiveOrders();
+      if (!mounted) return;
+      if (active.orders.isEmpty) {
+        setState(() {
+          _exchanges.insert(
+            0,
+            const AssistantExchange(
+              question: AssistantStrings.orderSupportPrompt,
+              reply: AssistantReply(
+                answer: AssistantStrings.orderSupportEmpty,
+                cards: [],
+                toolsUsed: [],
+                needsSupport: true,
+              ),
+            ),
+          );
+        });
+        return;
+      }
+      final picked = await showAssistantOrderPicker(context, active.orders);
+      if (!mounted || picked == null) return;
+      final options = picked.issueOptions.isNotEmpty
+          ? picked.issueOptions
+          : active.issueOptions;
+      setState(() {
+        _supportOrder = picked;
+        _exchanges.insert(
+          0,
+          AssistantExchange(
+            question:
+                '${AssistantStrings.orderSupportPrompt}: ${picked.trackingCode}',
+            reply: AssistantReply(
+              answer: AssistantStrings.orderSupportIntro,
+              cards: const [],
+              toolsUsed: const [],
+              needsSupport: false,
+              suggestions: options,
+            ),
+          ),
+        );
+      });
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text(AssistantStrings.orderSupportLoadFailed)),
+      );
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  Future<void> _send(
+    String text, {
+    bool retry = false,
+    String? issueType,
+    bool bypassOrderContext = false,
+  }) async {
     final question = text.trim();
     if (question.isEmpty || _loading) return;
     final history = _buildHistory();
@@ -87,7 +186,10 @@ class _AssistantChatScreenState extends State<AssistantChatScreen> {
 
     setState(() {
       _loading = true;
-      final pending = AssistantExchange(question: question);
+      final pending = AssistantExchange(
+        question: question,
+        issueType: issueType,
+      );
       if (retry && _exchanges.isNotEmpty) {
         _exchanges[0] = pending;
       } else {
@@ -101,15 +203,28 @@ class _AssistantChatScreenState extends State<AssistantChatScreen> {
         message: question,
         history: history,
         screenContext: widget.screenContext,
+        orderId: bypassOrderContext ? null : _supportOrder?.id,
+        issueType: issueType,
       );
       if (!mounted) return;
       setState(() {
-        _exchanges[0] = AssistantExchange(question: question, reply: reply);
+        if (_supportOrder == null && reply.selectedOrder != null) {
+          _supportOrder = reply.selectedOrder;
+        }
+        _exchanges[0] = AssistantExchange(
+          question: question,
+          reply: reply,
+          issueType: issueType,
+        );
       });
     } catch (_) {
       if (!mounted) return;
       setState(() {
-        _exchanges[0] = AssistantExchange(question: question, failed: true);
+        _exchanges[0] = AssistantExchange(
+          question: question,
+          failed: true,
+          issueType: issueType,
+        );
       });
     } finally {
       if (mounted) setState(() => _loading = false);
@@ -125,24 +240,35 @@ class _AssistantChatScreenState extends State<AssistantChatScreen> {
       final result = await _service.handoffToSupport(
         summary: summary,
         orderId: orderId,
+        issueType: _latestIssueType(),
       );
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text(AssistantStrings.handoffSuccess)),
       );
-      _openSupport(summary, ticketId: result.ticketId);
+      _openSupport(
+        summary,
+        ticketId: result.ticketId,
+        orderId: orderId,
+        subject: result.subject,
+      );
     } catch (_) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text(AssistantStrings.handoffFallback)),
       );
-      _openSupport(summary);
+      _openSupport(summary, orderId: orderId);
     } finally {
       if (mounted) setState(() => _handoffBusy = false);
     }
   }
 
-  void _openSupport(String summary, {String? ticketId}) {
+  void _openSupport(
+    String summary, {
+    String? ticketId,
+    String? orderId,
+    String? subject,
+  }) {
     if (widget.onOpenSupport != null) {
       widget.onOpenSupport!(summary, ticketId: ticketId);
       return;
@@ -151,8 +277,11 @@ class _AssistantChatScreenState extends State<AssistantChatScreen> {
       MaterialPageRoute<void>(
         builder: (_) => GeneralSupportChatScreen(
           role: widget.role,
-          subject: 'Yêu cầu hỗ trợ từ Trợ lý AI',
-          initialBody: summary,
+          initialTicketId: ticketId,
+          orderId: orderId,
+          orderCode: _supportOrder?.trackingCode,
+          subject: subject ?? 'Yêu cầu hỗ trợ từ Trợ lý AI',
+          initialBody: ticketId == null ? summary : null,
         ),
       ),
     );
@@ -169,6 +298,7 @@ class _AssistantChatScreenState extends State<AssistantChatScreen> {
   Widget build(BuildContext context) {
     final style = MobileUiStyle.of(context);
     final contextLabel = assistantScreenContextLabel(widget.screenContext);
+    final hasLockedOrder = widget.lockedSupportOrder != null;
     return Scaffold(
       backgroundColor: style.bgLight,
       appBar: AppBar(
@@ -184,30 +314,40 @@ class _AssistantChatScreenState extends State<AssistantChatScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    AssistantStrings.title,
+                    hasLockedOrder
+                        ? AssistantStrings.orderChatTitle
+                        : AssistantStrings.title,
                     overflow: TextOverflow.ellipsis,
                     style: AppTextStyles.headingSmall.copyWith(
                       color: style.primary,
                     ),
                   ),
-                  Text(
-                    AssistantStrings.subtitle,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppTextStyles.labelSmall.copyWith(
-                      color: style.textSecondary,
+                  if (!hasLockedOrder)
+                    Text(
+                      AssistantStrings.subtitle,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTextStyles.labelSmall.copyWith(
+                        color: style.textSecondary,
+                      ),
                     ),
-                  ),
                 ],
               ),
             ),
           ],
         ),
         actions: [
-          IconButton(
-            onPressed: _handoffBusy ? null : _handoff,
-            tooltip: AssistantStrings.handoffTooltip,
-            icon: const Icon(Icons.support_agent_rounded),
-          ),
+          if (hasLockedOrder)
+            TextButton(
+              key: const Key('assistant-order-handoff'),
+              onPressed: _handoffBusy ? null : _handoff,
+              child: const Text(AssistantStrings.handoffButton),
+            )
+          else
+            IconButton(
+              onPressed: _handoffBusy ? null : _handoff,
+              tooltip: AssistantStrings.handoffTooltip,
+              icon: const Icon(Icons.support_agent_rounded),
+            ),
         ],
       ),
       body: SafeArea(
@@ -216,7 +356,7 @@ class _AssistantChatScreenState extends State<AssistantChatScreen> {
             constraints: const BoxConstraints(maxWidth: 720),
             child: Column(
               children: [
-                if (contextLabel != null)
+                if (_supportOrder == null && contextLabel != null)
                   Container(
                     width: double.infinity,
                     padding: const EdgeInsets.symmetric(
@@ -248,12 +388,70 @@ class _AssistantChatScreenState extends State<AssistantChatScreen> {
                       ],
                     ),
                   ),
+                if (_supportOrder != null)
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.screenH,
+                      vertical: AppSpacing.xs,
+                    ),
+                    decoration: BoxDecoration(
+                      color: style.bgWarm,
+                      border: Border(bottom: BorderSide(color: style.border)),
+                    ),
+                    child: Row(
+                      children: [
+                        Icon(
+                          Icons.inventory_2_outlined,
+                          size: 15,
+                          color: style.accentInk,
+                        ),
+                        const SizedBox(width: AppSpacing.xs),
+                        Expanded(
+                          child: Text(
+                            _supportOrder!.statusLabel.isNotEmpty
+                                ? 'Hỗ trợ đơn ${_supportOrder!.trackingCode} · ${_supportOrder!.statusLabel}'
+                                : 'Hỗ trợ đơn ${_supportOrder!.trackingCode}',
+                            key: const Key('assistant-support-order'),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppTextStyles.labelSmall.copyWith(
+                              color: style.accentInk,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                        if (!hasLockedOrder) ...[
+                          TextButton(
+                            onPressed: _loading ? null : _startOrderSupport,
+                            child: const Text(
+                              AssistantStrings.orderSupportChange,
+                            ),
+                          ),
+                          IconButton(
+                            key: const Key('assistant-clear-support-order'),
+                            tooltip: 'Thoát hỗ trợ đơn',
+                            visualDensity: VisualDensity.compact,
+                            onPressed: _loading
+                                ? null
+                                : () => setState(() => _supportOrder = null),
+                            icon: Icon(
+                              Icons.close_rounded,
+                              size: 18,
+                              color: style.textSecondary,
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
                 Expanded(
                   child: _exchanges.isEmpty
                       ? AssistantQuickChips(
                           role: widget.role,
                           screenContext: widget.screenContext,
-                          onSelect: _send,
+                          forCurrentOrder: hasLockedOrder,
+                          onSelect: _onPrompt,
                         )
                       : ListView.separated(
                           controller: _scroll,
@@ -274,18 +472,25 @@ class _AssistantChatScreenState extends State<AssistantChatScreen> {
                                   : null,
                               onRetry:
                                   index == 0 && exchange.failed && !_loading
-                                  ? () => _send(exchange.question, retry: true)
+                                  ? () => _send(
+                                      exchange.question,
+                                      retry: true,
+                                      issueType: exchange.issueType,
+                                    )
+                                  : null,
+                              onSuggestion: index == 0 && !_loading
+                                  ? (s) => _send(s.label, issueType: s.id)
                                   : null,
                             );
                           },
                         ),
                 ),
-                if (_exchanges.isNotEmpty)
+                if (_exchanges.isNotEmpty && !hasLockedOrder)
                   AssistantQuickChipBar(
                     role: widget.role,
                     screenContext: widget.screenContext,
                     disabled: _loading,
-                    onSelect: _send,
+                    onSelect: _onPrompt,
                   ),
                 Container(
                   decoration: BoxDecoration(

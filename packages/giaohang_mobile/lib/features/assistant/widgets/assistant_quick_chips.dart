@@ -13,17 +13,23 @@ class AssistantQuickChips extends StatelessWidget {
     required this.role,
     required this.onSelect,
     this.screenContext,
+    this.forCurrentOrder = false,
   });
 
   final MobileAppRole role;
   final void Function(String prompt) onSelect;
   final String? screenContext;
+  final bool forCurrentOrder;
 
   @override
   Widget build(BuildContext context) {
     final style = MobileUiStyle.of(context);
-    final prompts = contextualQuickPrompts(role, screenContext);
-    final welcome = role == MobileAppRole.driver
+    final prompts = forCurrentOrder
+        ? AssistantStrings.currentOrderPrompts
+        : contextualQuickPrompts(role, screenContext);
+    final welcome = forCurrentOrder
+        ? AssistantStrings.currentOrderWelcome
+        : role == MobileAppRole.driver
         ? AssistantStrings.welcomeDriver
         : AssistantStrings.welcomeCustomer;
 
@@ -40,21 +46,23 @@ class AssistantQuickChips extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Row(
-                children: [
-                  const AssistantBrandIcon(size: 42, elevated: true),
-                  const SizedBox(width: AppSpacing.md),
-                  Expanded(
-                    child: Text(
-                      AssistantStrings.title,
-                      style: AppTextStyles.headingSmall.copyWith(
-                        color: style.primary,
+              if (!forCurrentOrder) ...[
+                Row(
+                  children: [
+                    const AssistantBrandIcon(size: 42, elevated: true),
+                    const SizedBox(width: AppSpacing.md),
+                    Expanded(
+                      child: Text(
+                        AssistantStrings.title,
+                        style: AppTextStyles.headingSmall.copyWith(
+                          color: style.primary,
+                        ),
                       ),
                     ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: AppSpacing.md),
+                  ],
+                ),
+                const SizedBox(height: AppSpacing.md),
+              ],
               Text(
                 welcome,
                 style: AppTextStyles.bodyMedium.copyWith(
@@ -63,7 +71,9 @@ class AssistantQuickChips extends StatelessWidget {
               ),
               const SizedBox(height: AppSpacing.sm),
               Text(
-                AssistantStrings.disclaimer,
+                forCurrentOrder
+                    ? AssistantStrings.currentOrderHandoffHint
+                    : AssistantStrings.disclaimer,
                 style: AppTextStyles.bodySmall.copyWith(
                   color: style.textSecondary,
                 ),

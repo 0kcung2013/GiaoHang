@@ -320,7 +320,11 @@ class DriverNavigationView extends StatelessWidget {
           padding: inDetailsScroll
               ? EdgeInsets.zero
               : const EdgeInsets.all(AppSpacing.sm),
-          child: OrderEtaPanel(order: order, showDetails: false),
+          child: OrderEtaPanel(
+            order: order,
+            showDetails: false,
+            showTotal: true,
+          ),
         )
       : null;
 
@@ -394,7 +398,30 @@ class DriverNavigationView extends StatelessWidget {
               minimumSize: const Size(48, 48),
               textStyle: AppTextStyles.labelMedium,
             ),
-            icon: const Icon(Icons.pause_circle_outline_rounded),
+            icon: Builder(
+              builder: (context) {
+                const asset = 'assets/images/driver_hold_order.png';
+                final theme = IconTheme.of(context);
+                final color = theme.color!;
+                final tint = color.withValues(alpha: color.a * theme.opacity!);
+                return Image.asset(
+                  asset,
+                  package: 'giaohang_mobile',
+                  width: theme.size,
+                  height: theme.size,
+                  color: tint,
+                  excludeFromSemantics: true,
+                  // Tests in giaohang_mobile use unprefixed asset paths.
+                  errorBuilder: (_, _, _) => Image.asset(
+                    asset,
+                    width: theme.size,
+                    height: theme.size,
+                    color: tint,
+                    excludeFromSemantics: true,
+                  ),
+                );
+              },
+            ),
             label: const Text('Giữ đơn'),
           ),
         DriverNavigationArrivalBar(

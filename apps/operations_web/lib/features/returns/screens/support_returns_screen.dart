@@ -182,29 +182,104 @@ class _SupportReturnsScreenState extends State<SupportReturnsScreen> {
                   ),
                 ],
               );
+              final activeCount = _records
+                  .where(SupportReturnScope.active.includes)
+                  .length;
+              final disputeCount = _records
+                  .where(SupportReturnScope.disputes.includes)
+                  .length;
+              final returnedCount = _records
+                  .where(SupportReturnScope.returned.includes)
+                  .length;
               final detail = selected == null
                   ? Center(
-                      child: Padding(
-                        padding: const EdgeInsets.all(24),
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            const SupportWorkIconBadge(
-                              icon: Icons.assignment_return_outlined,
-                              size: 48,
-                              iconSize: 22,
-                            ),
-                            const SizedBox(height: 12),
-                            Text(
-                              SupportReturnsStrings.select,
-                              textAlign: TextAlign.center,
-                              style: SupportWorkText.sans(
-                                fontSize: 14,
-                                fontWeight: FontWeight.w600,
-                                color: SupportWorkColors.textSecondary,
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 420),
+                        child: Padding(
+                          padding: const EdgeInsets.all(24),
+                          child: Container(
+                            padding: const EdgeInsets.all(24),
+                            decoration: BoxDecoration(
+                              color: SupportWorkColors.panel,
+                              borderRadius: SupportWorkRadius.modalBorder,
+                              border: Border.all(
+                                color: SupportWorkColors.border,
                               ),
+                              boxShadow: SupportWorkColors.cardShadow,
                             ),
-                          ],
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Container(
+                                  width: 48,
+                                  height: 48,
+                                  alignment: Alignment.center,
+                                  decoration: BoxDecoration(
+                                    color: SupportWorkColors.cyanSoft,
+                                    borderRadius:
+                                        SupportWorkRadius.modalBorder,
+                                    border: Border.all(
+                                      color: SupportWorkColors.cyanBorder,
+                                    ),
+                                  ),
+                                  child: const Icon(
+                                    Icons.assignment_return_outlined,
+                                    size: 22,
+                                    color: SupportWorkColors.cyan,
+                                  ),
+                                ),
+                                const SizedBox(height: 14),
+                                Text(
+                                  SupportReturnsStrings.select,
+                                  textAlign: TextAlign.center,
+                                  style: SupportWorkText.sans(
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.w700,
+                                    color: SupportWorkColors.text,
+                                  ),
+                                ),
+                                const SizedBox(height: 6),
+                                Text(
+                                  'Xem tiến độ hoàn hàng, bằng chứng bàn giao, phí hoàn và xử lý tranh chấp.',
+                                  textAlign: TextAlign.center,
+                                  style: SupportWorkText.sans(
+                                    fontSize: 13,
+                                    color: SupportWorkColors.textSecondary,
+                                    height: 1.45,
+                                  ),
+                                ),
+                                const SizedBox(height: 18),
+                                Row(
+                                  children: [
+                                    Expanded(
+                                      child: _SummaryMetric(
+                                        label: SupportReturnsStrings.active,
+                                        value: activeCount,
+                                        color: SupportWorkColors.cyan,
+                                      ),
+                                    ),
+                                    const SizedBox(width: 8),
+                                    Expanded(
+                                      child: _SummaryMetric(
+                                        label:
+                                            SupportReturnsStrings.openDisputes,
+                                        value: disputeCount,
+                                        color: SupportWorkColors.warning,
+                                      ),
+                                    ),
+                                    const SizedBox(width: 8),
+                                    Expanded(
+                                      child: _SummaryMetric(
+                                        label: SupportReturnsStrings.returned,
+                                        value: returnedCount,
+                                        color: SupportWorkColors.success,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ],
+                            ),
+                          ),
                         ),
                       ),
                     )
@@ -233,7 +308,7 @@ class _SupportReturnsScreenState extends State<SupportReturnsScreen> {
               return split
                   ? Row(
                       children: [
-                        SizedBox(width: 400, child: list),
+                        SizedBox(width: 420, child: list),
                         const VerticalDivider(
                           width: 1,
                           color: SupportWorkColors.border,
@@ -254,4 +329,49 @@ class _SupportReturnsScreenState extends State<SupportReturnsScreen> {
       ),
     );
   }
+}
+
+class _SummaryMetric extends StatelessWidget {
+  const _SummaryMetric({
+    required this.label,
+    required this.value,
+    required this.color,
+  });
+
+  final String label;
+  final int value;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+    decoration: BoxDecoration(
+      color: SupportWorkColors.bgPage,
+      borderRadius: SupportWorkRadius.controlBorder,
+      border: Border.all(color: SupportWorkColors.border),
+    ),
+    child: Column(
+      children: [
+        Text(
+          '$value',
+          style: SupportWorkText.mono(
+            fontSize: 18,
+            fontWeight: FontWeight.w700,
+            color: color,
+          ),
+        ),
+        const SizedBox(height: 2),
+        Text(
+          label,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: SupportWorkText.sans(
+            fontSize: 11,
+            fontWeight: FontWeight.w500,
+            color: SupportWorkColors.textSecondary,
+          ),
+        ),
+      ],
+    ),
+  );
 }

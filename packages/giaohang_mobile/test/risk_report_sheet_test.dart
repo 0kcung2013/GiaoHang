@@ -1,4 +1,7 @@
 import 'package:giaohang_mobile/core/models/order_model.dart';
+import 'package:giaohang_mobile/features/driver/cancellation/data/driver_cancellation_repository.dart';
+import 'package:giaohang_mobile/features/driver/screens/navigation/data/driver_delivery_arrival_repository.dart';
+import 'package:giaohang_mobile/features/driver/screens/navigation/utils/driver_delivery_arrival_strings.dart';
 import 'package:giaohang_mobile/features/risk_reports/data/risk_report_repository.dart';
 import 'package:giaohang_mobile/features/risk_reports/widgets/risk_report_sheet.dart';
 import 'package:giaohang_mobile/features/risk_reports/utils/risk_report_strings.dart';
@@ -132,6 +135,116 @@ void main() {
     expect(tester.takeException(), isNull);
     expect(find.text('Báo cáo sự cố'), findsOneWidget);
   });
+
+  testWidgets('driver delivery report shows elapsed and remaining wait time out of 10 minutes', (
+    tester,
+  ) async {
+    final serverNow = DateTime.utc(2026, 12, 10, 10, 3, 20);
+    final arrivedAt = DateTime.utc(2026, 12, 10, 10, 0, 0);
+    final deliveryArrivalRepo = DriverDeliveryArrivalRepository(
+      invoke: (_, _) async => {
+        'delivery_arrived_at': arrivedAt.toIso8601String(),
+        'server_now': serverNow.toIso8601String(),
+        'can_report_recipient': false,
+      },
+    );
+
+    await _pumpLauncher(
+      tester,
+      repository: _FakeRepository(),
+      role: RiskReporterRole.driver,
+      initialCategory: RiskCategory.contactIssue,
+      deliveryArrivalRepository: deliveryArrivalRepo,
+    );
+    await tester.tap(find.text('Mở báo cáo'));
+    await tester.pumpAndSettle();
+
+    expect(find.text(RiskReportStrings.deliveryWaitTitle), findsOneWidget);
+    expect(find.text('Đã chờ 03:20 / 10:00'), findsOneWidget);
+    expect(find.text('Còn 06:40'), findsOneWidget);
+  });
+
+  testWidgets('driver delivery report shows ready state once 10 minutes have elapsed', (
+    tester,
+  ) async {
+    final serverNow = DateTime.utc(2026, 12, 10, 10, 11, 0);
+    final arrivedAt = DateTime.utc(2026, 12, 10, 10, 0, 0);
+    final deliveryArrivalRepo = DriverDeliveryArrivalRepository(
+      invoke: (_, _) async => {
+        'delivery_arrived_at': arrivedAt.toIso8601String(),
+        'server_now': serverNow.toIso8601String(),
+        'can_report_recipient': true,
+      },
+    );
+
+    await _pumpLauncher(
+      tester,
+      repository: _FakeRepository(),
+      role: RiskReporterRole.driver,
+      initialCategory: RiskCategory.contactIssue,
+      deliveryArrivalRepository: deliveryArrivalRepo,
+    );
+    await tester.tap(find.text('Mở báo cáo'));
+    await tester.pumpAndSettle();
+
+    expect(find.text(RiskReportStrings.deliveryWaitTitle), findsOneWidget);
+    expect(find.text('Đã chờ 10:00 / 10:00'), findsOneWidget);
+    expect(find.text(RiskReportStrings.waitReadyBadge), findsOneWidget);
+  });
+
+  testWidgets('driver delivery report reminds driver to confirm arrival if not arrived yet', (
+    tester,
+  ) async {
+    final serverNow = DateTime.utc(2026, 12, 10, 10, 0, 0);
+    final deliveryArrivalRepo = DriverDeliveryArrivalRepository(
+      invoke: (_, _) async => {
+        'delivery_arrived_at': null,
+        'server_now': serverNow.toIso8601String(),
+        'can_report_recipient': false,
+      },
+    );
+
+    await _pumpLauncher(
+      tester,
+      repository: _FakeRepository(),
+      role: RiskReporterRole.driver,
+      initialCategory: RiskCategory.contactIssue,
+      deliveryArrivalRepository: deliveryArrivalRepo,
+    );
+    await tester.tap(find.text('Mở báo cáo'));
+    await tester.pumpAndSettle();
+
+    expect(find.text(DriverDeliveryArrivalStrings.arrivalRequired), findsOneWidget);
+  });
+
+  testWidgets('driver pickup report shows elapsed and remaining wait time out of 10 minutes', (
+    tester,
+  ) async {
+    final serverNow = DateTime.utc(2026, 12, 10, 10, 4, 15);
+    final arrivedAt = DateTime.utc(2026, 12, 10, 10, 0, 0);
+    final cancellationRepo = DriverCancellationRepository(
+      invoke: (_, _) async => {
+        'status': 'picking_up',
+        'pickup_confirmed': false,
+        'pickup_arrived_at': arrivedAt.toIso8601String(),
+        'server_now': serverNow.toIso8601String(),
+      },
+    );
+
+    await _pumpLauncher(
+      tester,
+      repository: _FakeRepository(),
+      role: RiskReporterRole.driver,
+      order: _order.copyWith(status: 'picking_up', pickupArrivedAt: arrivedAt),
+      cancellationRepository: cancellationRepo,
+    );
+    await tester.tap(find.text('Mở báo cáo'));
+    await tester.pumpAndSettle();
+
+    expect(find.text(RiskReportStrings.pickupWaitTitle), findsOneWidget);
+    expect(find.text('Đã chờ 04:15 / 10:00'), findsOneWidget);
+    expect(find.text('Còn 05:45'), findsOneWidget);
+  });
 }
 
 Future<void> _pumpLauncher(
@@ -141,6 +254,9 @@ Future<void> _pumpLauncher(
   RiskReporterRole role = RiskReporterRole.customer,
   RiskCategory? initialCategory,
   List<String> initialMessageIds = const [],
+  OrderModel? order,
+  DriverDeliveryArrivalRepository? deliveryArrivalRepository,
+  DriverCancellationRepository? cancellationRepository,
 }) async {
   await tester.pumpWidget(
     MaterialApp(
@@ -151,6 +267,9 @@ Future<void> _pumpLauncher(
           role: role,
           initialCategory: initialCategory,
           initialMessageIds: initialMessageIds,
+          order: order ?? _order,
+          deliveryArrivalRepository: deliveryArrivalRepository,
+          cancellationRepository: cancellationRepository,
         ),
       ),
     ),
@@ -163,12 +282,18 @@ class _Launcher extends StatefulWidget {
     this.role = RiskReporterRole.customer,
     this.initialCategory,
     required this.initialMessageIds,
+    required this.order,
+    this.deliveryArrivalRepository,
+    this.cancellationRepository,
   });
 
   final ParticipantRiskReportRepository repository;
   final RiskReporterRole role;
   final RiskCategory? initialCategory;
   final List<String> initialMessageIds;
+  final OrderModel order;
+  final DriverDeliveryArrivalRepository? deliveryArrivalRepository;
+  final DriverCancellationRepository? cancellationRepository;
 
   @override
   State<_Launcher> createState() => _LauncherState();
@@ -186,7 +311,7 @@ class _LauncherState extends State<_Launcher> {
                 onPressed: () async {
                   final value = await showRiskReportSheet(
                     context,
-                    order: _order,
+                    order: widget.order,
                     role: widget.role,
                     initialCategory: widget.initialCategory,
                     initialMessageIds: widget.initialMessageIds,
@@ -197,6 +322,8 @@ class _LauncherState extends State<_Launcher> {
                         ? 106.6
                         : null,
                     repository: widget.repository,
+                    deliveryArrivalRepository: widget.deliveryArrivalRepository,
+                    cancellationRepository: widget.cancellationRepository,
                   );
                   if (mounted) setState(() => result = value);
                 },

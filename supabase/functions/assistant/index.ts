@@ -1,6 +1,13 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.49.1';
 import { type ChatHistoryTurn, generateAssistantReply } from './gemini.ts';
 import { createSupportHandoffTicket } from './tools.ts';
+import {
+  buildStructuredHandoff,
+  generateOrderSupportReply,
+  isUuid,
+  listActiveOrdersForSupport,
+} from './order_support.ts';
+import { classifyIssue, isGeneralAccountQuestion } from './playbooks.mjs';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -78,15 +85,33 @@ Deno.serve(async (req) => {
 
     const action = typeof body.action === 'string' ? body.action : 'chat';
 
+    if (action === 'list_active_orders') {
+      const listed = await listActiveOrdersForSupport({ userClient, userId: user.id, role });
+      if (!listed.ok) return json({ error: listed.error }, 400);
+      return json({ orders: listed.orders, issue_options: listed.issue_options });
+    }
+
     if (action === 'handoff') {
       const summary = typeof body.summary === 'string' ? body.summary : '';
       const orderId = typeof body.order_id === 'string' ? body.order_id : null;
+      const issueType = typeof body.issue_type === 'string' ? body.issue_type : null;
+      const structured = isUuid(orderId)
+        ? await buildStructuredHandoff({
+            userClient,
+            userId: user.id,
+            role,
+            orderId,
+            issueType,
+            summary,
+          })
+        : null;
       const result = await createSupportHandoffTicket({
         userClient,
         userId: user.id,
         role,
         summary,
         orderId,
+        structured: structured ?? undefined,
       });
       if (!result.ok) {
         return json({ error: result.error }, 400);
@@ -117,14 +142,61 @@ Deno.serve(async (req) => {
     const screenContext =
       typeof body.screen_context === 'string' ? body.screen_context.trim().slice(0, 120) : undefined;
 
-    const reply = await generateAssistantReply({
-      message,
-      history,
-      screenContext,
-      userClient,
-      userId: user.id,
-      role,
-    });
+    const supportOrderId = isUuid(body.order_id) ? body.order_id : null;
+    const explicitIssueType = typeof body.issue_type === 'string' ? body.issue_type : null;
+    const isGeneralQ = isGeneralAccountQuestion(message, role);
+    const routeToOrderSupport =
+      Boolean(supportOrderId) && (Boolean(explicitIssueType) || !isGeneralQ);
+
+    let reply: Record<string, unknown>;
+    if (routeToOrderSupport && supportOrderId) {
+      reply = await generateOrderSupportReply({
+        userClient,
+        userId: user.id,
+        role,
+        orderId: supportOrderId,
+        message,
+        issueType: explicitIssueType,
+        history,
+      });
+    } else if (!supportOrderId && !isGeneralQ) {
+      // Người dùng nhập thẳng sự cố đơn (vd. "người nhận không nghe máy") mà chưa bấm "Hỗ trợ đơn hàng".
+      const detectedIssue = classifyIssue(message, role);
+      const active = detectedIssue
+        ? await listActiveOrdersForSupport({ userClient, userId: user.id, role })
+        : null;
+      if (detectedIssue && active?.ok && active.orders.length === 1) {
+        const onlyOrder = active.orders[0];
+        const orderReply = await generateOrderSupportReply({
+          userClient,
+          userId: user.id,
+          role,
+          orderId: onlyOrder.id,
+          message,
+          issueType: detectedIssue,
+          history,
+        });
+        reply = { ...orderReply, selected_order: onlyOrder };
+      } else {
+        reply = await generateAssistantReply({
+          message,
+          history,
+          screenContext,
+          userClient,
+          userId: user.id,
+          role,
+        });
+      }
+    } else {
+      reply = await generateAssistantReply({
+        message,
+        history,
+        screenContext,
+        userClient,
+        userId: user.id,
+        role,
+      });
+    }
 
     console.info(
       JSON.stringify({
@@ -132,7 +204,7 @@ Deno.serve(async (req) => {
         role,
         provider: reply.provider,
         tools_used: reply.tools_used,
-        card_count: reply.cards.length,
+        card_count: Array.isArray(reply.cards) ? reply.cards.length : 0,
         needs_support: reply.needs_support,
       }),
     );

@@ -5,9 +5,12 @@ import 'package:giaohang_domain/giaohang_domain.dart';
 
 import '../../../core/models/order_model.dart';
 import '../../../core/utils/cargo_weight_strings.dart';
+import '../../driver/cancellation/data/driver_cancellation_repository.dart';
+import '../../driver/screens/navigation/data/driver_delivery_arrival_repository.dart';
 import '../controllers/risk_report_form_controller.dart';
 import '../utils/risk_report_options.dart';
 import '../utils/risk_report_strings.dart';
+import 'driver_arrival_wait_banner.dart';
 import 'risk_evidence_step.dart';
 import 'risk_reason_step.dart';
 
@@ -19,6 +22,8 @@ class DriverIncidentForm extends StatelessWidget {
     required this.descriptionController,
     required this.onPickPhotos,
     required this.onCaptureLocation,
+    this.deliveryArrivalRepository,
+    this.cancellationRepository,
     super.key,
   });
 
@@ -27,6 +32,8 @@ class DriverIncidentForm extends StatelessWidget {
   final TextEditingController descriptionController;
   final VoidCallback onPickPhotos;
   final VoidCallback onCaptureLocation;
+  final DriverDeliveryArrivalRepository? deliveryArrivalRepository;
+  final DriverCancellationRepository? cancellationRepository;
 
   @override
   Widget build(BuildContext context) {
@@ -47,6 +54,12 @@ class DriverIncidentForm extends StatelessWidget {
             style: AppTextStyles.mono.copyWith(
               color: MobileUiStyle.of(context).textSecondary,
             ),
+          ),
+          DriverArrivalWaitBanner(
+            order: order,
+            highlightRequired: controller.requestsRecipientReturn,
+            deliveryArrivalRepository: deliveryArrivalRepository,
+            cancellationRepository: cancellationRepository,
           ),
           const SizedBox(height: AppSpacing.lg),
           RiskReasonStep(

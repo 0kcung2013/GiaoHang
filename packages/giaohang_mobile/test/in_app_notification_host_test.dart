@@ -192,7 +192,7 @@ void main() {
 
     await tester.tap(find.byKey(const Key('driver-help-menu-button')));
     await tester.pumpAndSettle();
-    expect(find.text('Trao đổi với CSKH'), findsOneWidget);
+    expect(find.text('Hỏi Trợ lý AI'), findsOneWidget);
     expect(find.byKey(const Key('driver-help-bubble-toggle')), findsNothing);
     expect(bubble, findsNothing);
     await tester.tapAt(const Offset(20, 20));

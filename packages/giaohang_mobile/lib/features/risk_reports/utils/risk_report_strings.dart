@@ -57,4 +57,18 @@ abstract final class RiskReportStrings {
   static const locationUnavailable =
       'Chưa lấy được vị trí. Bật GPS và thử lại.';
   static const locationSummaryLabel = 'Vị trí';
+  static const pickupWaitTitle = 'Thời gian chờ tại điểm lấy';
+  static const deliveryWaitTitle = 'Thời gian chờ tại điểm giao';
+  static const waitLoading = 'Đang kiểm tra thời gian chờ…';
+  static const waitSyncing = 'Đang đồng bộ…';
+  static const waitRetry = 'Thử lại';
+  static const waitReadyBadge = 'Có thể báo cáo';
+  static const pickupWaitHint =
+      'Cần chờ đủ 10 phút từ khi xác nhận đã đến điểm lấy để được báo cáo.';
+  static const deliveryWaitHint =
+      'Cần chờ đủ 10 phút từ khi xác nhận đã đến điểm giao để được báo cáo.';
+  static const waitReadyHint =
+      'Đã đủ 10 phút chờ. Bạn có thể gửi báo cáo cho CSKH.';
+  static String waitProgress(String elapsed) => 'Đã chờ $elapsed / 10:00';
+  static String waitRemaining(String remaining) => 'Còn $remaining';
 }

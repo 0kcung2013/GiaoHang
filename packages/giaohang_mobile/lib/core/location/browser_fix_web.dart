@@ -6,10 +6,52 @@ import 'package:web/web.dart' as web;
 
 /// Use browser milliseconds directly; geolocator_web 4.1.4 converts the
 /// plugin timeout to microseconds for this API.
+///
+/// On desktop Chrome / indoor Wi-Fi, `enableHighAccuracy: true` often hangs
+/// until timeout. Try high accuracy briefly first, then fall back to standard
+/// network/cached location within the same timeout budget (never bypassing
+/// permission denial).
 Future<Position> readBrowserFix(Duration timeout) async {
+  final highBudgetMs = (timeout.inMilliseconds * 0.45).round().clamp(
+    1500,
+    4000,
+  );
+  final fallbackBudgetMs = (timeout.inMilliseconds - highBudgetMs).clamp(
+    1500,
+    6000,
+  );
+  try {
+    return await _requestBrowserPosition(
+      enableHighAccuracy: true,
+      maximumAgeMs: 15000,
+      timeout: Duration(milliseconds: highBudgetMs),
+    );
+  } on PermissionDeniedException {
+    rethrow;
+  } on TimeoutException {
+    return _requestBrowserPosition(
+      enableHighAccuracy: false,
+      maximumAgeMs: 120000,
+      timeout: Duration(milliseconds: fallbackBudgetMs),
+    );
+  } on PositionUpdateException {
+    return _requestBrowserPosition(
+      enableHighAccuracy: false,
+      maximumAgeMs: 120000,
+      timeout: Duration(milliseconds: fallbackBudgetMs),
+    );
+  }
+}
+
+Future<Position> _requestBrowserPosition({
+  required bool enableHighAccuracy,
+  required int maximumAgeMs,
+  required Duration timeout,
+}) async {
   final result = Completer<Position>();
   web.window.navigator.geolocation.getCurrentPosition(
     ((web.GeolocationPosition fix) {
+      if (result.isCompleted) return;
       final c = fix.coords;
       result.complete(
         Position(
@@ -27,6 +69,7 @@ Future<Position> readBrowserFix(Duration timeout) async {
       );
     }).toJS,
     ((web.GeolocationPositionError error) {
+      if (result.isCompleted) return;
       result.completeError(switch (error.code) {
         1 => PermissionDeniedException(error.message),
         3 => TimeoutException(error.message),
@@ -34,8 +77,8 @@ Future<Position> readBrowserFix(Duration timeout) async {
       });
     }).toJS,
     web.PositionOptions(
-      enableHighAccuracy: true,
-      maximumAge: 0,
+      enableHighAccuracy: enableHighAccuracy,
+      maximumAge: maximumAgeMs,
       timeout: timeout.inMilliseconds,
     ),
   );

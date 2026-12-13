@@ -11,6 +11,12 @@ Triển khai ngày 2026-10-29. Backend đã áp dụng vào DATN qua Supabase MC
 migration `20261029155710_driver_recipient_hold.sql`. Flutter nằm trong package
 `giaohang_mobile`; cần chạy lại hoặc phát hành bản app có thay đổi này.
 
+Nút **Giữ đơn** trong màn giao hàng dùng biểu tượng kiện hàng tạm dừng từ
+`packages/giaohang_mobile/assets/images/driver_hold_order.png`. App đóng gói ảnh
+qua `pubspec.yaml` của package và tô theo màu nút, kể cả khi nút bị vô hiệu hóa.
+Kiểm tra điều kiện hiển thị và thao tác mở giữ đơn bằng
+`flutter test --no-pub test/driver_hold_arrival_gate_test.dart` trong package.
+
 ## Nghiệp vụ và cấu hình mặc định
 
 - Tài xế đang `delivering`, có vị trí mới trong bán kính 100 m của điểm giao,

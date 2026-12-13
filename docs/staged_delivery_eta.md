@@ -1,5 +1,21 @@
 # ETA cố định khi nhận đơn — OSRM và LightGBM
 
+### Kiểm tra bản đồ và thời gian giao trong Demo TP.HCM
+
+Mở cùng đơn trên hai app. Chọn Demo TP.HCM bằng tài khoản có điểm
+mô phỏng đã cấu hình, mở điều hướng và chưa bấm Start. App tài xế gửi
+điểm đã chọn cho đơn ngay khi mở điều hướng. Nếu thiếu mẫu GPS phù hợp,
+chỉ dùng lại tọa độ trùng điểm demo của tài khoản. Khi nhận tọa độ mới
+cách vị trí cũ hơn 1 km trên đơn có `trafficDemoKey`, bản đồ khách đặt
+lại khung nhìn. Nếu vẫn thấy vị trí cũ, kiểm tra tài khoản, đơn đang
+điều hướng và kết nối Realtime của khách.
+
+Thẻ tài xế hiển thị giờ dự kiến giao xong, thời gian còn lại và tổng
+thời gian dự kiến từ khi nhận đơn. Mỗi chặng hiển thị một thời lượng.
+Di chuột hoặc nhấn giữ dòng có nguồn dự báo để xem nguồn và thời gian
+OSRM nếu có. Thay đổi này chỉ cần cập nhật hai app, không cần migration
+hay cấu hình mới.
+
 Quy tắc hiện tại: các thành phần ETA chỉ được tính một lần cho mỗi lần phân
 công tài xế. Từ ngày 06/12/2026, bỏ **5 phút chuẩn bị xuất phát** khỏi ETA
 (`preparation_minutes = 0`) để hiển thị sát thời gian thực tế nhất; xuất phát
@@ -68,8 +84,10 @@ xuất phát, `computed_at` của lần tính đầu, hai chặng và hệ số 
 `initial_total_minutes`, `initial_predicted_at`, `predicted_at` và
 `preparation_removed_minutes` bằng 0 hoặc 5. Trường `remaining_minutes`
 trong snapshot giữ tổng thời lượng kế hoạch sau ngoại lệ; số phút còn lại
-trên UI được tính từ `predicted_at` và giờ server, không lấy trực tiếp trường
-này. Không lưu tọa độ, polyline hay lịch sử GPS trong snapshot và không đổi
+trên UI được tính từ `predicted_at` và giờ server. Thẻ trên chi tiết và bản đồ
+tài xế hiển thị thêm tổng thời gian dự kiến từ lúc nhận đơn, làm tròn lên phút.
+Nếu thiếu tổng hợp lệ, dùng chênh lệch `predicted_at` và `assigned_at`. Ẩn dòng
+này khi thiếu mốc. Cập nhật app Driver để áp dụng, không cần migration. Không lưu tọa độ, polyline hay lịch sử GPS trong snapshot và không đổi
 pipeline R2.
 
 Trigger giữ snapshot khi đổi trạng thái lấy/giao. RPC commit chỉ chấp nhận
@@ -87,10 +105,10 @@ chỉ chặn phép tính đầu nếu chưa có ETA. Sau khi có ETA, mất GPS 
 dự báo. Mất kết nối đồng bộ được báo riêng trên dự báo đang giữ trong phiên.
 
 `orders.estimated_delivery_at` là hạn nghiệp vụ do backend cấp cho quy
-tắc giao muộn hiện có. Theo chính sách ngày 11/10/2026, hạn bằng
-`initial_predicted_at + 25 phút`, lưu cùng transaction với ETA đầu tiên.
-Không nhân 1.3 hoặc cộng thêm 15 phút theo công thức cũ. LightGBM đã nằm
-trong ETA, không áp dụng lần hai. Trừ 5 phút chuẩn bị không đổi hạn này.
+tắc giao muộn hiện có. Từ 13/12/2026, khi lưu ETA đầu tiên, server cộng vào
+`initial_predicted_at` phần dự phòng bằng 30% của `initial_total_minutes`,
+làm tròn lên theo phút, tối thiểu 5 và tối đa 15 phút. Hạn đã cấp giữ nguyên
+kể cả khi ETA được trừ thời gian chuẩn bị.
 Chưa có ETA thì chưa cấp hạn; refresh có thể thử lại khi GPS/OSRM phục hồi. Xem
 [công thức hạn giao](driver_delivery_deadline.md).
 
@@ -165,3 +183,11 @@ kho, cho tài xế nhận đơn và mở “Chi tiết thời gian” trên màn
 Để quay lại bản trước, triển khai lại hai Edge Functions của bản trước.
 Dữ liệu đã thu có thể tiếp tục lưu trong bảng. Nếu cần dừng thu mẫu, gỡ
 trigger qua migration hoàn tác.
+
+
+Lượt mở rộng thu mẫu mọi điểm lấy hàng (10/12/2026):
+- Migration `20261210044700_capture_all_order_pickup_samples.sql`:
+  - Mở rộng `warehouse_pickup_samples_warehouse_key_check` và `private.warehouse_pickup_key` để ngoài 2 kho demo (`warehouse_1`, `warehouse_2`), mọi tọa độ lấy hàng hợp lệ khác được gán key theo cụm tọa độ ~11m (`loc:<lat_4dp>,<lng_4dp>`).
+  - Trigger `warehouse_pickup_sample_after_collection` tự động ghi mẫu `observed` cho mọi đơn hoàn tất lấy hàng hợp lệ (≤ 60 phút), đồng thời nạp lại các đơn lịch sử hợp lệ có sẵn.
+  - `predict_warehouse_pickup_minutes` ưu tiên: (1) ≥ 5 mẫu `observed` tại chính điểm lấy → `'observed'`; (2) 2 kho demo chưa đủ 5 mẫu thật → `'synthetic'`; (3) điểm lấy mới khác khi hệ thống đã có ≥ 5 mẫu thật → hồi quy trên tập `observed` chung (`'observed_global'`); (4) chưa đủ dữ liệu → trả rỗng để dùng mặc định 5 phút.
+  - Không cần đổi hay deploy lại Edge Functions vì `accept-driver-order` và `refresh-order-eta` đã gọi `predict_warehouse_pickup_minutes` cho mọi đơn.

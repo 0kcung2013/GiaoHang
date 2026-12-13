@@ -194,6 +194,8 @@ class _OrderDetailSheetState extends ConsumerState<OrderDetailSheet> {
                     OrderTrackingAction(onPressed: _openTracking),
                   ],
                   const SizedBox(height: AppSpacing.md),
+                  OrderPrintLabelAction(order: order),
+                  const SizedBox(height: AppSpacing.md),
                   OrderRiskReportSection(
                     order: order,
                     supportRepository: widget.supportRepository,
@@ -242,8 +244,6 @@ class _OrderDetailSheetState extends ConsumerState<OrderDetailSheet> {
                         const SizedBox(height: AppSpacing.sm),
                         AssignedDriverCard(orderId: order.id),
                       ],
-                      const SizedBox(height: AppSpacing.sm),
-                      OrderPrintLabelAction(order: order),
                     ],
                   ),
                   const SizedBox(height: AppSpacing.md),

@@ -54,10 +54,22 @@ class SupportReturnRecord {
             )
             .toList()
           ..sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
+    final mission = OrderReturn.fromJson(row);
+    final parsedOrder = SupportOrder.fromJson(order);
+    final directDriver = (row['driver'] as Map?)?['full_name']?.toString();
+    final orderDriver = (order['driver'] as Map?)?['full_name']?.toString();
+    final driverName =
+        directDriver != null && directDriver.trim().isNotEmpty
+            ? directDriver
+            : (mission.driverId == parsedOrder.driverId &&
+                    orderDriver != null &&
+                    orderDriver.trim().isNotEmpty
+                ? orderDriver
+                : null);
     return SupportReturnRecord(
-      mission: OrderReturn.fromJson(row),
-      order: SupportOrder.fromJson(order),
-      driverName: (row['driver'] as Map?)?['full_name']?.toString(),
+      mission: mission,
+      order: parsedOrder,
+      driverName: driverName,
       disputes: tickets
           .where(
             (ticket) => ticket.subject == SupportReturnsStrings.disputeSubject,

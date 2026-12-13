@@ -243,7 +243,7 @@ export function describeScreenContext(screenContext) {
 }
 
 const DOMAIN_PATTERN =
-  /\b(don|van don|hang|giao|nhan|lay|hoan|tra|huy|tai xe|khach|nguoi nhan|nguoi gui|phi|cuoc|cod|tien|vi|so du|nap|rut|thu nhap|khoa|tam khoa|tu choi|bo qua|muon|tre|vi pham|diem|danh gia|khang cao|kyc|ho so|duyet|cccd|bang lai|bien so|xe|gps|vi tri|ban do|theo doi|eta|doanh nghiep|nhan vien|loi moi|pin|mat khau|tai khoan|cskh|ho tro|khieu nai|su co|hu hong|thieu|mat|truy thu|boi hoan|thoi tiet|giam gia|khuyen mai|ma giam|voucher|chinh sach|quy dinh|giaohang|app|ung dung|thu hoi|giam sat|lien he|goi|nhan tin)\b/;
+  /\b(don|van don|hang|giao|nhan|lay|hoan|tra|huy|tai xe|khach|nguoi nhan|nguoi gui|shop|quan|cua hang|kho|dong cua|nghi ban|het hang|chua xong|ket xe|tac duong|hong xe|hu xe|be banh|thung lop|phi|cuoc|cod|tien|vi|so du|nap|rut|thu nhap|khoa|tam khoa|tu choi|bo qua|muon|tre|vi pham|diem|danh gia|khang cao|kyc|ho so|duyet|cccd|bang lai|bien so|xe|gps|vi tri|ban do|theo doi|eta|doanh nghiep|nhan vien|loi moi|pin|mat khau|tai khoan|cskh|ho tro|khieu nai|su co|hu hong|thieu|mat|truy thu|boi hoan|thoi tiet|giam gia|khuyen mai|ma giam|voucher|chinh sach|quy dinh|giaohang|app|ung dung|thu hoi|giam sat|lien he|goi|nhan tin|dia chi|boom|bom)\b/;
 
 // Internal Admin / CSKH Operations topics blocked for both Customer and Driver.
 const OPS_INTERNAL_PATTERN =

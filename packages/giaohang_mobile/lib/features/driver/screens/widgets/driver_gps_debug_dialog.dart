@@ -168,7 +168,8 @@ class _DriverGpsDebugSheetState extends ConsumerState<DriverGpsDebugSheet> {
     final currentUser = ref.read(driverGpsDebugUserProvider)();
     final profileId = _driverProfileId;
     final loadedGps = _gpsPosition;
-    if (currentUser == null || profileId == null || loadedGps == null) return;
+    if (currentUser == null || profileId == null) return;
+    if (mode != DriverLocationMode.demoHcm && loadedGps == null) return;
 
     setState(() {
       _applyingMode = mode;
@@ -177,7 +178,7 @@ class _DriverGpsDebugSheetState extends ConsumerState<DriverGpsDebugSheet> {
     });
 
     try {
-      LatLng rawGps = loadedGps;
+      LatLng rawGps = loadedGps ?? _storedPosition ?? const LatLng(0, 0);
       if (mode != DriverLocationMode.demoHcm) {
         final location = ref.read(locationServiceProvider);
         final position = await location.getPositionForInspection();
@@ -359,10 +360,19 @@ class _DriverGpsDebugSheetState extends ConsumerState<DriverGpsDebugSheet> {
       return const DriverGpsLoadingState(key: ValueKey('loading'));
     }
     if (_gpsPosition == null || _demoPosition == null) {
+      final canFallbackDemo =
+          _driverProfileId != null &&
+          !_profileLoading &&
+          _profileError == null &&
+          GeoUtils.hasTestDriverOffset(_email);
       return DriverGpsErrorState(
         key: const ValueKey('error'),
         message: _error ?? 'Chưa có dữ liệu vị trí.',
         onRetry: _loadPosition,
+        applyingDemo: _applyingMode == DriverLocationMode.demoHcm,
+        onUseDemoHcm: canFallbackDemo
+            ? () => _applyLocationMode(DriverLocationMode.demoHcm)
+            : null,
       );
     }
 

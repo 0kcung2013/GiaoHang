@@ -18,6 +18,7 @@ extension _DriverNavigationMonitoringActions on _DriverNavigationScreenState {
       final publisher = ref.read(driverPositionPublisherProvider);
       final fix = publisher.stationarySimulationFix(
         trafficDemoKey: order.trafficDemoKey,
+        demoEmail: _authenticatedUser?.email,
       );
       if (fix == null || driverId == null) return;
       await publisher.publish(

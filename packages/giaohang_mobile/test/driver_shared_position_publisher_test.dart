@@ -9,6 +9,7 @@ import 'package:giaohang_mobile/core/location/driver_latest_fix_store.dart';
 import 'package:giaohang_mobile/core/location/driver_location_producer_policy.dart';
 import 'package:giaohang_mobile/core/location/location_ingest_service.dart';
 import 'package:giaohang_mobile/core/models/order_model.dart';
+import 'package:giaohang_mobile/core/utils/geo_utils.dart';
 import 'package:giaohang_mobile/core/providers/customer_providers.dart';
 import 'package:giaohang_mobile/core/providers/driver_active_gps_provider.dart';
 import 'package:giaohang_mobile/core/providers/driver_position_publisher_provider.dart';
@@ -36,6 +37,36 @@ OrderModel _task(String id) => OrderModel.fromJson({
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUp(() => SharedPreferences.setMockInitialValues({}));
+  test('HCM selection publishes the configured anchor before Start', () async {
+    final wire = _Wire();
+    final c = _container(wire);
+    addTearDown(c.dispose);
+    c.listen(driverPhysicalPositionProvider, (_, _) {});
+    c.listen(driverArrivalFixProvider, (_, _) {});
+    await c.read(driverOrdersProvider('driver').future);
+    c.read(driverLocationModeProvider.notifier).state =
+        DriverLocationMode.demoHcm;
+    final publisher = c.read(driverPositionPublisherProvider);
+    const email = 'taixe@gmail.com';
+    final anchor = GeoUtils.testDriverDemoPositions[email]!;
+    DriverArrivalFix? sample() => publisher.stationarySimulationFix(
+      trafficDemoKey: 'peak',
+      demoEmail: email,
+    );
+    c.read(driverPhysicalPositionProvider.notifier).state = const LatLng(
+      11.03,
+      106.62,
+    );
+    expect(sample(), isNull);
+    c.read(driverPhysicalPositionProvider.notifier).state = anchor;
+    final fix = sample()!;
+    expect(fix.trafficDemoKey, 'peak');
+    expect(fix.simulated, isTrue);
+    await publisher.publish(driverUserId: 'driver', orderId: 'A', fix: fix);
+    expect(wire.broadcasts.where((r) => r.$1 == 'A').single.$2, anchor);
+    expect(sample()!.position, anchor);
+  });
+
   test(
     'reload uses a fresh matching capture without republishing it',
     () async {
@@ -224,6 +255,38 @@ void main() {
       expect(gps.stops, 1);
     },
   );
+  test('demo broadcasts at 5s while moving and 10s when parked', () async {
+    final wire = _Wire();
+    final c = _container(wire);
+    addTearDown(c.dispose);
+    c.listen(driverPhysicalPositionProvider, (_, _) {});
+    c.listen(driverArrivalFixProvider, (_, _) {});
+    await c.read(driverOrdersProvider('driver').future);
+    const mode = DriverLocationMode.demoCurrentPosition;
+    c.read(driverLocationModeProvider.notifier).state = mode;
+    final publisher = c.read(driverPositionPublisherProvider);
+    final start = DateTime.now().subtract(const Duration(seconds: 45));
+    for (var tick = 0; tick <= 160; tick++) {
+      final moving = tick <= 40;
+      await publisher.publish(
+        driverUserId: 'driver',
+        orderId: 'A',
+        speedKmh: moving ? 30 : 0,
+        fix: DriverArrivalFix(
+          position: LatLng(10.8 + (moving ? tick : 40) * 0.00002, 106.72),
+          capturedAt: start.add(Duration(milliseconds: tick * 250)),
+          accuracy: 0,
+          mode: mode,
+          simulated: true,
+        ),
+      );
+    }
+    final times = wire.broadcasts
+        .where((r) => r.$1 == 'A')
+        .map((r) => r.$3!.difference(start).inSeconds);
+    expect(times, [0, 5, 10, 15, 25, 35]);
+  });
+
   test(
     'forced sync still runs monotonically when a newer tick arrives during network wait',
     () async {

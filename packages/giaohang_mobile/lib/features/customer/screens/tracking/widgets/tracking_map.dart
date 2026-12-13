@@ -370,6 +370,17 @@ class _TrackingMapState extends ConsumerState<_TrackingMap>
     }
     final targetPosition = target;
     final currentPosition = _displayedDriverPos ?? _stableDriverPos ?? target;
+    // A demo location switch can jump between cities. Reframe once instead
+    // of animating across an unrelated route and keeping the old zoom.
+    if (widget.order.trafficDemoKey != null &&
+        const Distance()(currentPosition, target) > 1000) {
+      _driverMotionController.stop();
+      _motionStart = _motionTarget = null;
+      _stableDriverPos = _displayedDriverPos = target;
+      _hasInitialCameraFit = false;
+      _fitCamera(target);
+      return;
+    }
     _motionStart = currentPosition;
     _motionTarget = target;
     _stableDriverPos = targetPosition;

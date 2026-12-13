@@ -116,7 +116,7 @@ class _SupportChatSheetState extends State<SupportChatSheet>
         widget.attachmentDraft ??
         SupportChatAttachmentDraft(contextId: widget.orderId ?? '');
     _ticket = widget.initialTicket;
-    if (_ticket == null && widget.initialBody != null) {
+    if (widget.initialBody != null) {
       _composerController.text = widget.initialBody!;
     }
     _messages = _ticket == null ? const [] : null;

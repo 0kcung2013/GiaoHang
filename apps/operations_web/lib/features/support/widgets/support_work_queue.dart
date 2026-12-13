@@ -290,10 +290,12 @@ class SupportWorkRow extends StatelessWidget {
               SupportTicketUi.requesterRoleLabel(ticket.requesterRole)
         : ticket.trackingCode ?? SupportTicketUi.shortId(ticket.orderId!);
     final isOrderRef = ticket.orderId != null;
+    final fromAi = _isAiHandoff(ticket);
+    final displayTitle = _cleanRowTitle(ticket, isOrderRef ? reference : null);
     final rawPreview = CaseMessageContent.decode(
       ticket.lastMessageBody ?? ticket.message,
     ).text.trim();
-    final preview = rawPreview.replaceAll(RegExp(r'\s+'), ' ');
+    final preview = _cleanRowPreview(rawPreview);
 
     return Semantics(
       selected: selected,
@@ -335,7 +337,7 @@ class SupportWorkRow extends StatelessWidget {
                             children: [
                               Expanded(
                                 child: Text(
-                                  ticket.subject,
+                                  displayTitle,
                                   style: SupportWorkText.sans(
                                     fontSize: 14,
                                     fontWeight: selected
@@ -413,6 +415,19 @@ class SupportWorkRow extends StatelessWidget {
                                   foreground: SupportWorkColors.cyan,
                                   background: SupportWorkColors.cyanSoft,
                                 ),
+                              if (fromAi)
+                                const SupportWorkTag(
+                                  label: 'Trợ lý AI',
+                                  foreground: SupportWorkColors.cyan,
+                                  background: SupportWorkColors.cyanSoft,
+                                ),
+                              if (ticket.priority ==
+                                  SupportTicketPriority.high)
+                                const SupportWorkTag(
+                                  label: 'Ưu tiên cao',
+                                  foreground: SupportWorkColors.error,
+                                  background: SupportWorkColors.errorSoft,
+                                ),
                               if (statusLabel != null)
                                 SupportWorkTag(
                                   label: statusLabel,
@@ -440,6 +455,33 @@ class SupportWorkRow extends StatelessWidget {
         ),
       ),
     );
+  }
+
+  static bool _isAiHandoff(SupportTicket ticket) {
+    final s = ticket.subject;
+    final m = ticket.message;
+    return s.startsWith('[AI]') ||
+        s.contains('Trợ lý AI') ||
+        m.contains('Chuyển từ Trợ lý AI') ||
+        m.contains('Nguồn: Chuyển từ Trợ lý AI');
+  }
+
+  static String _cleanRowTitle(SupportTicket ticket, String? orderRef) {
+    var title = ticket.subject.replaceFirst(RegExp(r'^\[AI\]\s*'), '').trim();
+    if (orderRef != null && orderRef.isNotEmpty) {
+      title = title
+          .replaceFirst(RegExp('\\s*[-–·]\\s*${RegExp.escape(orderRef)}\$'), '')
+          .trim();
+    }
+    return title.isEmpty ? ticket.subject : title;
+  }
+
+  static String _cleanRowPreview(String raw) {
+    final stripped = raw
+        .replaceFirst(RegExp(r'^\[Chuyển từ Trợ lý AI[^\]]*\]\s*'), '')
+        .replaceAll(RegExp(r'\s+'), ' ')
+        .trim();
+    return stripped;
   }
 }
 

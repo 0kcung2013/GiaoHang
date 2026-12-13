@@ -48,17 +48,13 @@ Chi tiết luồng backend và kiểm thử: [Phân công theo quãng đường]
 
 ## Dữ liệu AI
 
-Pipeline demo mới dùng LightGBM dự đoán ETA toàn tuyến từ dữ liệu mô phỏng trên
-đường Việt Nam. Dataset chính nằm ở `output/eta_simulation/simulated_trips.csv`;
-model app ở `packages/giaohang_mobile/assets/ml/eta_simulation_model.json`;
-mã tạo dữ liệu và huấn luyện ở `experiments/eta_simulation/`.
-Đã tích hợp Flutter và triển khai server: `accept-driver-order` v10,
-`refresh-order-eta` v8. Hai phía dùng cùng model; profile v2 phân bổ phần chờ
-gần giao lộ/chỗ rẽ. ETA đơn đã nhận được giữ nguyên.
-Xem [kết quả và phạm vi ETA mô phỏng](docs/ETA_MO_PHONG_LIGHTGBM.md).
-UTraffic được giữ để đối chiếu lịch sử.
+Mô hình ETA hiện tại `hcm_synthetic_segment_speed_v2` dùng LightGBM dự đoán
+tốc độ từng đoạn đường. Bộ `output/eta_simulation/segment_ai/training_speeds.csv`
+gồm 216.000 mẫu tốc độ mô phỏng trên 18.000 đoạn đường OpenStreetMap ở TP.HCM.
+Flutter và Edge Functions nạp cùng trọng số đã xuất từ bộ này.
 
-Xem [bản đồ thư mục dữ liệu và mô hình](experiments/README.md) để tìm đúng file.
+Xem [vị trí dữ liệu, mô hình và mã huấn luyện](experiments/README.md) và
+[kết quả kiểm tra ETA từng đoạn](docs/DEMO_TOC_DO_TUNG_DOAN.md).
 
 ## Cài dependencies
 

@@ -145,7 +145,7 @@ class AppSpacing {
   static const xl5 = 48.0;
 
   // Screen padding horizontal
-  static const screenH = 20.0;
+  static const screenH = 12.0;
 
   // Bottom nav safe area
   static const bottomNavHeight = 72.0;

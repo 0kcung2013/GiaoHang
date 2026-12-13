@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -85,6 +86,7 @@ class RealtimeService {
     void Function() onOrderChange,
   ) {
     final channelName = 'tracked_order:$orderId';
+    Map<String, String>? previousOrderFields;
 
     _removeChannel(channelName);
     debugPrint(
@@ -104,6 +106,14 @@ class RealtimeService {
             value: orderId,
           ),
           callback: (payload) {
+            final fields = _trackedOrderFields(payload);
+            final previous = previousOrderFields;
+            previousOrderFields = fields;
+            if (payload.eventType == PostgresChangeEvent.update &&
+                fields != null &&
+                mapEquals(previous, fields)) {
+              return;
+            }
             debugPrint(
               '[TrackingRealtime] orders event received '
               'channel=$channelName orderId=$orderId event=${payload.eventType}',
@@ -112,6 +122,9 @@ class RealtimeService {
           },
         )
         .subscribe((status, error) {
+          if (status != RealtimeSubscribeStatus.subscribed) {
+            previousOrderFields = null;
+          }
           debugPrint(
             '[TrackingRealtime] orders subscribe status '
             'channel=$channelName status=$status error=$error',
@@ -120,6 +133,17 @@ class RealtimeService {
 
     _channels[channelName] = channel;
     return channel;
+  }
+
+  Map<String, String>? _trackedOrderFields(PostgresChangePayload payload) {
+    final record = payload.newRecord;
+    if (payload.errors != null || record['status'] is! String) return null;
+    // Driver monitoring samples can update the row without changing the order.
+    return {
+      for (final field in record.entries)
+        if (field.key != 'driver_monitoring' && field.key != 'updated_at')
+          field.key: jsonEncode(field.value),
+    };
   }
 
   /// Subscribe to status logs for a single order.

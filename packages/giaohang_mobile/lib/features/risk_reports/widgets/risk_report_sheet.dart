@@ -20,6 +20,7 @@ import 'risk_reason_step.dart';
 import 'risk_review_step.dart';
 import 'risk_report_sheet_chrome.dart';
 import 'driver_incident_form.dart';
+import '../../driver/cancellation/data/driver_cancellation_repository.dart';
 import '../../driver/screens/navigation/data/driver_delivery_arrival_repository.dart';
 import '../../driver/screens/navigation/utils/driver_delivery_arrival_strings.dart';
 
@@ -32,6 +33,8 @@ Future<RiskReportSubmissionResult?> showRiskReportSheet(
   double? initialLongitude,
   List<String> initialMessageIds = const [],
   ParticipantRiskReportRepository? repository,
+  DriverDeliveryArrivalRepository? deliveryArrivalRepository,
+  DriverCancellationRepository? cancellationRepository,
 }) {
   return showModalBottomSheet<RiskReportSubmissionResult>(
     context: context,
@@ -47,6 +50,8 @@ Future<RiskReportSubmissionResult?> showRiskReportSheet(
       initialLongitude: initialLongitude,
       initialMessageIds: initialMessageIds,
       repository: repository ?? SupabaseParticipantRiskReportRepository(),
+      deliveryArrivalRepository: deliveryArrivalRepository,
+      cancellationRepository: cancellationRepository,
     ),
   );
 }
@@ -60,6 +65,8 @@ class RiskReportSheet extends StatefulWidget {
     this.initialLatitude,
     this.initialLongitude,
     this.initialMessageIds = const [],
+    this.deliveryArrivalRepository,
+    this.cancellationRepository,
     super.key,
   });
 
@@ -70,6 +77,8 @@ class RiskReportSheet extends StatefulWidget {
   final double? initialLatitude;
   final double? initialLongitude;
   final List<String> initialMessageIds;
+  final DriverDeliveryArrivalRepository? deliveryArrivalRepository;
+  final DriverCancellationRepository? cancellationRepository;
 
   @override
   State<RiskReportSheet> createState() => _RiskReportSheetState();
@@ -103,9 +112,10 @@ class _RiskReportSheetState extends State<RiskReportSheet> {
           widget.role == RiskReporterRole.driver &&
           widget.order.status == 'delivering',
       canReportRecipient: () async =>
-          (await DriverDeliveryArrivalRepository().read(
-            widget.order.id,
-          )).canReport,
+          (await (widget.deliveryArrivalRepository ??
+                  DriverDeliveryArrivalRepository())
+              .read(widget.order.id))
+              .canReport,
     );
     _controller.setMessageIds(widget.initialMessageIds);
     final initialCategory = widget.initialCategory;
@@ -236,6 +246,8 @@ class _RiskReportSheetState extends State<RiskReportSheet> {
         descriptionController: _descriptionController,
         onPickPhotos: _pickPhotos,
         onCaptureLocation: _captureLocation,
+        deliveryArrivalRepository: widget.deliveryArrivalRepository,
+        cancellationRepository: widget.cancellationRepository,
       );
     }
     if (state.step == 0) {

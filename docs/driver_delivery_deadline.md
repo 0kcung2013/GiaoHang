@@ -5,16 +5,17 @@ Ngoại lệ giữ đơn theo yêu cầu người nhận được triển khai n
 Khoảng giữ được ghi trên server mới được miễn; chờ người nhận thông thường
 không tự động kéo dài hạn giao.
 
-Chính sách được duyệt ngày 11/10/2026:
+Chính sách ngày 13/12/2026 áp dụng khi backend lưu ETA lần đầu cho lượt nhận đơn.
 
 ```
-Hạn giao = ETA ban đầu (initial_predicted_at) + 25 phút
+Dự phòng (phút) = min(15, max(5, ceil(initial_total_minutes × 0.30)))
+Hạn hoàn thành = initial_predicted_at + dự phòng
 ```
 
-Tái sử dụng orders.estimated_delivery_at, orders.delivery_eta và
-order_status_logs; không thêm bảng/cột. ETA vẫn tính theo hai chặng đường
-ở 25 km/h, chuẩn bị 5 phút, nhận hàng 5 phút, bàn giao 5 phút và LightGBM
-khi có dữ liệu. Không cộng 30%, 15 phút hay nhân LightGBM lần nữa vào hạn.
+Ví dụ ETA 10, 20, 21 và 60 phút tương ứng với hạn sau 15, 26, 28 và 75 phút.
+Thẻ điều hướng tài xế đọc hạn từ `orders.estimated_delivery_at` theo giờ Việt Nam.
+Khách chỉ thấy ETA. Vượt ETA chưa bị tính giao muộn nếu vẫn trong hạn.
+Mốc so sánh của server giữ độ chính xác đến giây dù giao diện hiện giờ và phút.
 
 accept-driver-order nhận đơn qua RPC hiện có, sau đó tính ETA dùng chung
 với refresh-order-eta. commit_order_delivery_eta khóa dòng, lưu ETA và hạn
@@ -28,9 +29,13 @@ Khởi hành sớm chỉ trừ 5 phút khỏi ETA; hạn không đổi. Đến s
 mở lại app hay gọi lại API không kéo dài hạn. Phân công lại xóa ETA/hạn cũ
 và tính mốc mới cho lượt nhận mới. JWT, quyền RPC server và FreePick giữ nguyên.
 
-Migration chuyển các đơn còn hoạt động có ETA cố định sang chính sách mới,
-ghi audit; đơn hoạt động chưa có ETA bỏ hạn cũ và chờ ETA. Không sửa đơn
-đã hoàn tất/hủy, không tính lại khóa đã phát sinh.
+Triển khai migration `20261213131708_adaptive_delivery_deadline.sql` trước khi
+cập nhật app. Không cần secrets hay Edge Function mới. Hạn đã cấp theo chính
+sách cũ (+25 phút) và các khóa đã phát sinh giữ nguyên. Nếu migration báo
+sai biểu thức, đối chiếu định nghĩa RPC đang chạy với bản trong repo trước khi
+thử lại. Để khôi phục, tạo migration đảo hai thay đổi công thức và mô tả
+nhật ký trong RPC, giữ nguyên hạn đã cấp. Chạy hai kiểm thử SQL rollback
+`driver_delivery_deadline_lightgbm.sql` và `staged_delivery_eta.sql` cho bản mới.
 
 Đã duyệt quy tắc tự khóa nhận đơn ngày 2026-10-02: 3 đơn giao muộn hoàn tất
 trong 2 giờ gần nhất khóa nhận đơn mới 30 phút. Trigger dùng giờ server,

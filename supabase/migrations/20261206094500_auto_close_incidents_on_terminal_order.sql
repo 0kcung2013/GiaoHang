@@ -67,10 +67,12 @@ BEGIN
     ) VALUES (
       v_report.id,
       NULL,
-      'order_terminal_auto_resolved',
+      'status_changed',
       v_report.from_status,
       'resolved',
       jsonb_build_object(
+        'auto_resolved', true,
+        'reason', 'order_terminal_auto_resolved',
         'order_status', v_report.order_status::text,
         'resolution', v_note
       )

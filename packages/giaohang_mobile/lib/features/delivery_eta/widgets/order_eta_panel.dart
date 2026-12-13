@@ -16,10 +16,12 @@ class OrderEtaPanel extends ConsumerStatefulWidget {
     super.key,
     required this.order,
     this.showDetails = true,
+    this.showTotal = false,
   });
 
   final OrderModel order;
   final bool showDetails;
+  final bool showTotal;
 
   @override
   ConsumerState<OrderEtaPanel> createState() => _OrderEtaPanelState();
@@ -93,12 +95,15 @@ class _OrderEtaPanelState extends ConsumerState<OrderEtaPanel> {
     final response = active
         ? ref.watch(orderEtaProvider(order.id)).valueOrNull
         : null;
-    final eta =
+    final serverEta =
         response?.data == null ||
             (response?.data?['driver_id'] == order.driverId &&
                 response?.isFixed == true)
         ? response
         : null;
+    final eta = serverEta == null
+        ? null
+        : ref.watch(orderEtaDisplayProvider((order: order, eta: serverEta)));
 
     final now = DateTime.now();
     final predicted = eta?.predictedAt;
@@ -154,6 +159,10 @@ class _OrderEtaPanelState extends ConsumerState<OrderEtaPanel> {
     }
 
     final isStale = eta!.staleAt(now);
+    final total = widget.showTotal ? eta.plannedMinutes : null;
+    final deadline = widget.showTotal && order.estimatedDeliveryAt != null
+        ? VietnamTime.toWallClock(order.estimatedDeliveryAt!)
+        : null;
     final remainingMinutes = eta.remainingAt(now);
     final isDelayed = !isStale && remainingMinutes == 0;
     final statusLabel = isStale
@@ -174,7 +183,8 @@ class _OrderEtaPanelState extends ConsumerState<OrderEtaPanel> {
         : style.accentInk;
 
     final details = _EtaBreakdownData.from(eta);
-    final canExpand = widget.showDetails && details.hasContent;
+    final canExpand =
+        (widget.showDetails || eta.usesDirectLightgbm) && details.hasContent;
     final animDuration = MediaQuery.disableAnimationsOf(context)
         ? Duration.zero
         : AppDuration.fast;
@@ -191,7 +201,7 @@ class _OrderEtaPanelState extends ConsumerState<OrderEtaPanel> {
               AppSpacing.lg,
               AppSpacing.md,
               AppSpacing.lg,
-              canExpand ? AppSpacing.md : AppSpacing.md,
+              AppSpacing.md,
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -202,7 +212,9 @@ class _OrderEtaPanelState extends ConsumerState<OrderEtaPanel> {
                     const SizedBox(width: AppSpacing.xs),
                     Expanded(
                       child: Text(
-                        OrderEtaStrings.predicted,
+                        widget.showTotal
+                            ? OrderEtaStrings.completion
+                            : OrderEtaStrings.predicted,
                         style: AppTextStyles.labelMedium.copyWith(
                           color: style.textSecondary,
                         ),
@@ -248,6 +260,26 @@ class _OrderEtaPanelState extends ConsumerState<OrderEtaPanel> {
                     ],
                   ),
                 ),
+                if (total != null) ...[
+                  const SizedBox(height: AppSpacing.xs),
+                  Text(
+                    OrderEtaStrings.plannedDuration(total),
+                    style: AppTextStyles.bodySmall.copyWith(
+                      color: style.textSecondary,
+                    ),
+                  ),
+                ],
+                if (deadline != null) ...[
+                  const SizedBox(height: AppSpacing.xs),
+                  Text(
+                    OrderEtaStrings.deadline(
+                      '${_two(deadline.hour)}:${_two(deadline.minute)}',
+                    ),
+                    style: AppTextStyles.labelMedium.copyWith(
+                      color: style.textPrimary,
+                    ),
+                  ),
+                ],
               ],
             ),
           ),
@@ -371,11 +403,13 @@ class _EtaStepItem {
     required this.label,
     required this.minutes,
     this.isTravel = false,
+    this.source,
   });
 
   final String label;
   final double minutes;
   final bool isTravel;
+  final String? source;
 }
 
 class _EtaBreakdownData {
@@ -383,6 +417,7 @@ class _EtaBreakdownData {
     required this.distanceMeters,
     required this.steps,
     required this.preparationRemoved,
+    required this.usesSimulatedLightgbm,
   });
 
   factory _EtaBreakdownData.from(OrderEta eta) {
@@ -397,17 +432,26 @@ class _EtaBreakdownData {
           label: OrderEtaStrings.approach,
           minutes: (eta.data!['approach']['travel_minutes'] as num).toDouble(),
           isTravel: true,
+          source: _travelSource(eta.data!['approach'] as Map),
         ),
       if (eta.number('pickup_minutes') > 0)
         _EtaStepItem(
           label: OrderEtaStrings.pickupHandling,
           minutes: eta.number('pickup_minutes'),
+          source:
+              eta.data?['pickup_duration_source'] ==
+                  'warehouse_pickup_lightgbm_v1'
+              ? OrderEtaStrings.lightgbmSource
+              : eta.usesDirectLightgbm
+              ? OrderEtaStrings.defaultSource
+              : null,
         ),
       if (eta.data?['delivery'] != null)
         _EtaStepItem(
           label: OrderEtaStrings.delivery,
           minutes: (eta.data!['delivery']['travel_minutes'] as num).toDouble(),
           isTravel: true,
+          source: _travelSource(eta.data!['delivery'] as Map),
         ),
       if (eta.number('handoff_minutes') > 0)
         _EtaStepItem(
@@ -419,12 +463,29 @@ class _EtaBreakdownData {
       distanceMeters: eta.distanceMeters,
       steps: steps,
       preparationRemoved: eta.number('preparation_removed_minutes') == 5,
+      usesSimulatedLightgbm:
+          eta.usesDirectLightgbm &&
+          (eta.isSynthetic || eta.data?['pickup_sample_source'] == 'synthetic'),
     );
   }
 
   final double? distanceMeters;
   final List<_EtaStepItem> steps;
   final bool preparationRemoved;
+  final bool usesSimulatedLightgbm;
+
+  static String? _travelSource(Map leg) =>
+      switch (leg['travel_duration_source']) {
+        'route_duration_lightgbm_v1' =>
+          leg['baseline_minutes'] is num
+              ? OrderEtaStrings.lightgbmWithOsrm(
+                  (leg['baseline_minutes'] as num).toDouble(),
+                )
+              : OrderEtaStrings.lightgbmSource,
+        'osrm' => OrderEtaStrings.osrmSource,
+        'distance_25_kmh' => OrderEtaStrings.defaultSource,
+        _ => null,
+      };
 
   bool get hasContent =>
       distanceMeters != null || steps.isNotEmpty || preparationRemoved;
@@ -533,7 +594,7 @@ class _EtaStepRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final style = MobileUiStyle.of(context);
-    return Row(
+    final row = Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Padding(
@@ -557,15 +618,20 @@ class _EtaStepRow extends StatelessWidget {
           ),
         ),
         const SizedBox(width: AppSpacing.sm),
-        Text(
-          OrderEtaStrings.minutes(step.minutes),
-          style: AppTextStyles.labelMedium.copyWith(
-            color: style.textPrimary,
-            fontFeatures: const [FontFeature.tabularFigures()],
+        Expanded(
+          child: Text(
+            OrderEtaStrings.travelDuration(step.minutes),
+            textAlign: TextAlign.end,
+            style: AppTextStyles.labelMedium.copyWith(
+              color: style.textPrimary,
+              fontFeatures: const [FontFeature.tabularFigures()],
+            ),
           ),
         ),
       ],
     );
+    final source = step.source;
+    return source == null ? row : Tooltip(message: source, child: row);
   }
 }
 

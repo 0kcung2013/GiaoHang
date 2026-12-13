@@ -56,6 +56,10 @@ class _ActionState extends ConsumerState<DriverCancelOrderAction> {
         policy: snapshot.policy,
         now: snapshot.clock.now,
         onConfirm: (reason) async {
+          container.read(driverSelfCancelledOrderIdsProvider.notifier).state = {
+            ...container.read(driverSelfCancelledOrderIdsProvider),
+            order.id,
+          };
           await repository.cancel(order.id, reason);
           committed = true;
           onCancelled?.call();

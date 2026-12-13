@@ -1,6 +1,6 @@
 import 'dart:math' as math;
 
-/// A server-computed prediction; the operational deadline stays in OrderModel.
+/// An ETA snapshot for display. The operational deadline stays in OrderModel.
 class OrderEta {
   static const fixedCalculationMode = 'assignment_once_v1';
   OrderEta({
@@ -19,6 +19,20 @@ class OrderEta {
       DateTime.tryParse(data?['predicted_at']?.toString() ?? '');
   DateTime? get computedAt =>
       DateTime.tryParse(data?['computed_at']?.toString() ?? '');
+  // Fixed snapshots store the adjusted whole trip in remaining_minutes.
+  int? get plannedMinutes {
+    final total = data?['remaining_minutes'];
+    if (total is num && total.isFinite && total > 0) return total.ceil();
+    final assigned = DateTime.tryParse(data?['assigned_at']?.toString() ?? '');
+    final arrival = predictedAt;
+    if (assigned == null || arrival == null || !arrival.isAfter(assigned)) {
+      return null;
+    }
+    return (arrival.difference(assigned).inMilliseconds /
+            Duration.millisecondsPerMinute)
+        .ceil();
+  }
+
   bool get hasEstimate => computedAt != null;
   bool get isFixed => data?['calculation_mode'] == fixedCalculationMode;
   bool get isSynthetic => data?['is_synthetic'] == true;
@@ -26,6 +40,12 @@ class OrderEta {
   bool get usesAi =>
       data?['approach']?['used_ai'] == true ||
       data?['delivery']?['used_ai'] == true;
+  bool get usesDirectLightgbm =>
+      data?['pickup_duration_source'] == 'warehouse_pickup_lightgbm_v1' ||
+      data?['approach']?['travel_duration_source'] ==
+          'route_duration_lightgbm_v1' ||
+      data?['delivery']?['travel_duration_source'] ==
+          'route_duration_lightgbm_v1';
 
   (double, double)? get _travelTotals {
     var meters = 0.0, minutes = 0.0;

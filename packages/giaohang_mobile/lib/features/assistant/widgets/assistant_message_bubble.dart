@@ -15,6 +15,7 @@ class AssistantMessageBubble extends StatefulWidget {
     this.handoffBusy = false,
     this.onRetry,
     this.onTrackOrder,
+    this.onSuggestion,
   });
 
   final AssistantExchange exchange;
@@ -22,6 +23,7 @@ class AssistantMessageBubble extends StatefulWidget {
   final bool handoffBusy;
   final VoidCallback? onRetry;
   final void Function(String trackingCode)? onTrackOrder;
+  final void Function(AssistantSuggestion suggestion)? onSuggestion;
 
   @override
   State<AssistantMessageBubble> createState() => _AssistantMessageBubbleState();
@@ -183,6 +185,30 @@ class _AssistantMessageBubbleState extends State<AssistantMessageBubble> {
                 ),
                 if (_sourcesExpanded)
                   for (final card in sourceCards) AssistantCardView(card: card),
+              ],
+              if (widget.onSuggestion != null &&
+                  (reply?.suggestions.isNotEmpty ?? false)) ...[
+                const SizedBox(height: AppSpacing.sm),
+                Wrap(
+                  key: const Key('assistant-suggestions'),
+                  spacing: AppSpacing.sm,
+                  runSpacing: AppSpacing.sm,
+                  children: [
+                    for (final s in reply!.suggestions)
+                      ActionChip(
+                        onPressed: () => widget.onSuggestion!(s),
+                        backgroundColor: style.bgLight,
+                        side: BorderSide(color: style.accent),
+                        label: Text(
+                          s.label,
+                          style: AppTextStyles.bodySmall.copyWith(
+                            color: style.primary,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
               ],
               if (!isLoading) ...[
                 const SizedBox(height: AppSpacing.md),

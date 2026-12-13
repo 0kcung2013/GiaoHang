@@ -355,10 +355,14 @@ void main() {
       await tester.tap(support);
       await tester.pumpAndSettle();
       expect(
-        find.byKey(const Key('driver-help-support-option')),
+        find.byKey(const Key('driver-help-assistant-option')),
         findsOneWidget,
       );
       expect(find.byKey(const Key('driver-help-risk-option')), findsOneWidget);
+      await tester.tap(find.byKey(const Key('driver-help-assistant-option')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('assistant-support-order')), findsOneWidget);
+      expect(find.textContaining(order.trackingCode), findsOneWidget);
       tester.state<NavigatorState>(find.byType(Navigator)).pop();
       await tester.pumpAndSettle();
 

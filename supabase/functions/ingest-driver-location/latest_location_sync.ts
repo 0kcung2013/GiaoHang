@@ -10,7 +10,8 @@ export async function syncLatestDriverLocation(
   redis: RedisCommand,
   profileId: string,
   update: () => Promise<boolean>,
-  { force = false, token = crypto.randomUUID() }: {
+  { movingOnline = false, force = false, token = crypto.randomUUID() }: {
+    movingOnline?: boolean;
     force?: boolean;
     token?: string;
   } = {},
@@ -22,7 +23,7 @@ export async function syncLatestDriverLocation(
     token,
     ...(force ? [] : ["NX"]),
     "EX",
-    DRIVERS_SYNC_INTERVAL_SECONDS,
+    movingOnline ? 3 : DRIVERS_SYNC_INTERVAL_SECONDS,
   ]);
   const result = typeof response === "object" && response !== null &&
       "result" in response

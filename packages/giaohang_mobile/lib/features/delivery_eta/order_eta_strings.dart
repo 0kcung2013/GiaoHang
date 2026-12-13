@@ -9,17 +9,35 @@ abstract final class OrderEtaStrings {
   static const pickup = 'Đang lấy hàng';
   static const handoff = 'Đang bàn giao';
   static const predicted = 'Dự kiến giao';
+  static const completion = 'Dự kiến giao xong';
+  static String plannedDuration(int minutes) =>
+      'Tổng từ lúc nhận đơn · $minutes phút';
+  static String deadline(String time) => 'Hạn hoàn thành · $time';
   static const details = 'Chi tiết thời gian';
   static const initialEstimate = 'Ước tính khi nhận đơn';
   static const preparationRemoved = 'Đã trừ 5 phút chuẩn bị';
   static const prepare = 'Chuẩn bị xuất phát';
-  static const approach = 'Di chuyển đến điểm lấy';
+  static const approach = 'Đến điểm lấy';
   static const pickupHandling = 'Nhận hàng';
-  static const delivery = 'Di chuyển đến điểm giao';
+  static const delivery = 'Đến điểm giao';
   static const deliveryHandling = 'Bàn giao';
   static const historical = 'Hiệu chỉnh giao thông lịch sử';
   static const simulated = 'AI dự đoán tốc độ · dữ liệu mô phỏng';
   static const distanceLabel = 'Tổng quãng đường';
+  static const lightgbmSource = 'LightGBM';
+  static const osrmSource = 'OSRM';
+  static const defaultSource = 'Mặc định';
+  static String lightgbmWithOsrm(double baseline) =>
+      'Dự báo bằng $lightgbmSource. Tham khảo từ $osrmSource: ${travelDuration(baseline)}';
+  static String travelDuration(double minutes) {
+    final totalSeconds = (minutes * Duration.secondsPerMinute).round();
+    final wholeMinutes = totalSeconds ~/ Duration.secondsPerMinute;
+    final seconds = totalSeconds % Duration.secondsPerMinute;
+    if (wholeMinutes == 0) return '$seconds giây';
+    if (seconds == 0) return '$wholeMinutes phút';
+    return '$wholeMinutes phút $seconds giây';
+  }
+
   static const averageSpeedLabel = 'Tốc độ trung bình';
   static String distance(double meters) =>
       '${(meters / 1000).toStringAsFixed(2).replaceAll('.', ',')} km';

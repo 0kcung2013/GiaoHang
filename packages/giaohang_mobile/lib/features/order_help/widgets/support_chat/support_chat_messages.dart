@@ -150,8 +150,10 @@ class _MessageBubble extends StatelessWidget {
         : (message.senderName?.trim().isNotEmpty ?? false)
         ? message.senderName!
         : 'CSKH';
+    final decodedText = CaseMessageContent.decode(message.body).text;
+    final isAiHandoff = _isAiHandoffSummary(decodedText);
     return Semantics(
-      label: '$label: ${CaseMessageContent.decode(message.body).text}',
+      label: '$label: $decodedText',
       child: Row(
         mainAxisAlignment: mine
             ? MainAxisAlignment.end
@@ -162,7 +164,7 @@ class _MessageBubble extends StatelessWidget {
             const _SupportAvatar(),
             const SizedBox(width: AppSpacing.sm),
           ] else
-            const SizedBox(width: AppSpacing.xl4),
+            SizedBox(width: isAiHandoff ? AppSpacing.lg : AppSpacing.xl4),
           Flexible(
             child: Column(
               crossAxisAlignment: mine
@@ -181,35 +183,38 @@ class _MessageBubble extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: AppSpacing.xs),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: AppSpacing.md,
-                    vertical: AppSpacing.sm,
-                  ),
-                  decoration: BoxDecoration(
-                    color: mine
-                        ? MobileUiStyle.of(context).accent
-                        : MobileUiStyle.of(context).bgCard,
-                    borderRadius: BorderRadius.only(
-                      topLeft: const Radius.circular(16),
-                      topRight: const Radius.circular(16),
-                      bottomLeft: Radius.circular(mine ? 16 : 5),
-                      bottomRight: Radius.circular(mine ? 5 : 16),
+                if (isAiHandoff)
+                  _AiHandoffSummaryCard(text: decodedText)
+                else
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.md,
+                      vertical: AppSpacing.sm,
                     ),
-                    border: mine
-                        ? null
-                        : Border.all(color: MobileUiStyle.of(context).border),
-                    boxShadow: mine ? null : AppShadow.subtle,
-                  ),
-                  child: _messageContent(
-                    message.body,
-                    AppTextStyles.bodyMedium.copyWith(
+                    decoration: BoxDecoration(
                       color: mine
-                          ? MobileUiStyle.of(context).textOnAccent
-                          : MobileUiStyle.of(context).textPrimary,
+                          ? MobileUiStyle.of(context).accent
+                          : MobileUiStyle.of(context).bgCard,
+                      borderRadius: BorderRadius.only(
+                        topLeft: const Radius.circular(16),
+                        topRight: const Radius.circular(16),
+                        bottomLeft: Radius.circular(mine ? 16 : 5),
+                        bottomRight: Radius.circular(mine ? 5 : 16),
+                      ),
+                      border: mine
+                          ? null
+                          : Border.all(color: MobileUiStyle.of(context).border),
+                      boxShadow: mine ? null : AppShadow.subtle,
+                    ),
+                    child: _messageContent(
+                      message.body,
+                      AppTextStyles.bodyMedium.copyWith(
+                        color: mine
+                            ? MobileUiStyle.of(context).textOnAccent
+                            : MobileUiStyle.of(context).textPrimary,
+                      ),
                     ),
                   ),
-                ),
                 const SizedBox(height: AppSpacing.xs),
                 Padding(
                   padding: const EdgeInsets.symmetric(
@@ -229,6 +234,100 @@ class _MessageBubble extends StatelessWidget {
             const SizedBox(width: AppSpacing.sm)
           else
             const SizedBox(width: AppSpacing.xl4),
+        ],
+      ),
+    );
+  }
+
+  static bool _isAiHandoffSummary(String text) =>
+      text.contains('Nguồn: Chuyển từ Trợ lý AI') ||
+      text.startsWith('[Chuyển từ Trợ lý AI');
+}
+
+class _AiHandoffSummaryCard extends StatelessWidget {
+  const _AiHandoffSummaryCard({required this.text});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final style = MobileUiStyle.of(context);
+    final rawLines = text
+        .split('\n')
+        .map((l) => l.trim())
+        .where(
+          (l) =>
+              l.isNotEmpty &&
+              !l.startsWith('[Chuyển từ Trợ lý AI') &&
+              !l.contains('Nguồn: Chuyển từ Trợ lý AI'),
+        )
+        .toList();
+    final headline = rawLines.isNotEmpty ? rawLines.first : text;
+    final details = rawLines.length > 1 ? rawLines.sublist(1) : const <String>[];
+
+    return Container(
+      padding: const EdgeInsets.all(AppSpacing.md),
+      decoration: BoxDecoration(
+        color: style.bgCard,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: style.accent.withValues(alpha: 0.45)),
+        boxShadow: AppShadow.subtle,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.sm,
+              vertical: 3,
+            ),
+            decoration: BoxDecoration(
+              color: style.accentLight,
+              borderRadius: AppRadius.full,
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  Icons.auto_awesome_rounded,
+                  size: 13,
+                  color: style.accentInk,
+                ),
+                const SizedBox(width: 4),
+                Text(
+                  'Tóm tắt từ Trợ lý AI',
+                  style: AppTextStyles.labelSmall.copyWith(
+                    color: style.accentInk,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          Text(
+            headline,
+            style: AppTextStyles.labelLarge.copyWith(
+              color: style.textPrimary,
+              height: 1.35,
+            ),
+          ),
+          if (details.isNotEmpty) ...[
+            const SizedBox(height: AppSpacing.sm),
+            Divider(height: 1, color: style.border),
+            const SizedBox(height: AppSpacing.sm),
+            for (final line in details)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 4),
+                child: Text(
+                  line.startsWith('• ') ? line.substring(2) : line,
+                  style: AppTextStyles.bodySmall.copyWith(
+                    color: style.textSecondary,
+                    height: 1.4,
+                  ),
+                ),
+              ),
+          ],
         ],
       ),
     );

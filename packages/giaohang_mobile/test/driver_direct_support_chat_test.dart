@@ -1,8 +1,8 @@
 import 'dart:async';
 import 'dart:convert';
 
-import 'package:giaohang_mobile/core/models/order_model.dart';
-import 'package:giaohang_mobile/features/driver/screens/navigation/widgets/driver_help_actions.dart';
+import 'package:giaohang_mobile/core/mobile_app_role.dart';
+import 'package:giaohang_mobile/features/help_center/screens/general_support_chat_screen.dart';
 import 'package:giaohang_mobile/features/order_help/data/customer_support_ticket_repository.dart';
 import 'package:giaohang_mobile/features/order_help/controllers/support_chat_attachment_draft.dart';
 import 'package:giaohang_mobile/features/order_help/widgets/support_chat/support_chat_sheet.dart';
@@ -250,36 +250,31 @@ void main() {
   }
 
   testWidgets(
-    'trip help opens chat directly and reuses the driver conversation',
+    'failed assistant handoff reuses the driver order conversation and keeps the draft',
     (tester) async {
       final repository = _Repository();
       addTearDown(repository.close);
-      final order = OrderModel.fromJson({
-        'id': 'order',
-        'customer_id': 'customer',
-        'driver_id': 'driver',
-        'status': 'delivering',
-        'tracking_code': 'GH-10180',
-      });
+      const summary = 'Cần kiểm tra số tiền thu của đơn.';
       await tester.pumpWidget(
         MaterialApp(
-          home: Scaffold(
-            body: DriverHelpActions(
-              order: order,
-              collapsed: true,
-              supportRepository: repository,
-            ),
+          home: GeneralSupportChatScreen(
+            role: MobileAppRole.driver,
+            requesterId: 'driver',
+            repository: repository,
+            orderId: 'order',
+            orderCode: 'GH-10180',
+            initialBody: summary,
           ),
         ),
       );
-      await tester.tap(find.byKey(const Key('driver-help-menu-button')));
       await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const Key('driver-help-support-option')));
-      await tester.pumpAndSettle();
-      expect(find.byKey(const Key('support-chat-sheet')), findsOneWidget);
-      expect(find.text('Đang xử lý'), findsOneWidget);
+      final chat = tester.widget<SupportChatSheet>(
+        find.byType(SupportChatSheet),
+      );
+      expect(chat.initialTicket?.id, repository.ticket.id);
+      expect(find.text(summary), findsOneWidget);
       expect(repository.created, isEmpty);
-      expect(find.text('Không liên hệ được người nhận'), findsNothing);
+      expect(repository.posted, isEmpty);
     },
   );
 
@@ -401,7 +396,7 @@ Future<void> _mount(
 
 class _Repository
     implements
-        ParticipantSupportTicketRepository,
+        ParticipantGeneralSupportTicketRepository,
         ParticipantSupportConversationRepository {
   final stream = StreamController<List<CaseMessage>>.broadcast();
   final created = <SupportTicketDraft>[];
@@ -449,6 +444,9 @@ class _Repository
 
   @override
   Future<List<SupportTicket>> fetchForOrder(String orderId) async => [ticket];
+  @override
+  Future<List<SupportTicket>> fetchGeneralTickets() async =>
+      throw StateError('Order support should not load general tickets');
   @override
   Stream<List<SupportTicket>> watchForOrder(String orderId) =>
       const Stream.empty();

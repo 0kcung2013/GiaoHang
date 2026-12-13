@@ -3,6 +3,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../support/data/case_pagination.dart';
 import '../../support/data/support_ticket_repository.dart';
 import '../../support/models/support_ticket.dart';
+import '../../support_orders/data/support_order_contacts_loader.dart';
 import '../../support_orders/data/support_order_selection.dart';
 import '../constants/support_returns_strings.dart';
 import '../models/support_return_record.dart';
@@ -29,9 +30,25 @@ class SupabaseSupportReturnsRepository implements SupportReturnsRepository {
         )
       ''');
       if (afterId != null) query = query.gt('id', afterId);
-      return query.order('id').limit(100);
+      return query.order('id', ascending: true).limit(100);
     });
-    final result = rows.map(SupportReturnRecord.fromJson).toList();
+    final orderIds = rows
+        .map((row) => (row['order'] as Map?)?['id']?.toString())
+        .whereType<String>()
+        .toSet()
+        .toList();
+    final contacts = await SupabaseSupportOrderContactsLoader(
+      _client,
+    ).fetch(orderIds);
+    final enriched = rows.map((row) {
+      final order = row['order'];
+      if (order is! Map) return row;
+      return {
+        ...row,
+        'order': contacts.enrichOrder(Map<String, dynamic>.from(order)),
+      };
+    });
+    final result = enriched.map(SupportReturnRecord.fromJson).toList();
     result.sort((a, b) {
       final priority = (a.openDisputes.isEmpty ? 1 : 0).compareTo(
         b.openDisputes.isEmpty ? 1 : 0,

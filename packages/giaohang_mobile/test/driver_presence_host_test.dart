@@ -4,6 +4,7 @@ import 'dart:ui' as ui;
 
 import 'package:device_preview/device_preview.dart';
 import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' show RealtimeChannel;
 import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -46,6 +47,8 @@ class _Transport implements LocationIngestService {
     double? accuracy,
     DateTime? capturedAt,
     bool isWeb = false,
+    bool moving = false,
+    bool force = true,
     LocationIngestCoordinateSpace coordinateSpace =
         LocationIngestCoordinateSpace.rawGps,
   }) async {
@@ -81,6 +84,9 @@ class _AvailabilityChannel implements RealtimeService {
 
 class _ViolationSummary implements DriverViolationRepository {
   int reads = 0;
+
+  @override
+  RealtimeChannel? watchRecoveries(void Function() refresh) => null;
 
   @override
   Future<({List<ViolationRow> items, int points, int total})> fetch({

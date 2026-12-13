@@ -2,7 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:giaohang_design/giaohang_design.dart';
 import 'package:giaohang_domain/giaohang_domain.dart';
 
+import '../../../../../core/mobile_app_role.dart';
 import '../../../../../core/models/order_model.dart';
+import '../../../../assistant/models/assistant_models.dart';
+import '../../../../assistant/screens/assistant_chat_screen.dart';
 import '../../../../order_help/data/customer_support_ticket_repository.dart';
 import '../../../../risk_reports/data/participant_risk_report_query_repository.dart';
 import '../../../../risk_reports/models/participant_risk_report_summary.dart';
@@ -18,29 +21,16 @@ Future<void> openDriverHelpMenuSheet(
   required OrderModel order,
   double? initialLatitude,
   double? initialLongitude,
-  ParticipantSupportTicketRepository? supportRepository,
 }) async {
-  ParticipantRiskReportSummary? activeRiskReport;
   final driverId = order.driverId;
-  if (driverId != null) {
-    try {
-      final reports = await SupabaseParticipantRiskReportQueryRepository()
-          .fetchForOrder(order.id);
-      activeRiskReport = reports
-          .where((item) => !item.status.isClosed)
-          .firstOrNull;
-    } catch (_) {
-      // Isolated widget tests or temporary offline state.
-    }
-  }
-  if (!context.mounted) return;
+  final activeRiskReport = _findActiveRiskReport(order);
 
   final choice = await showModalBottomSheet<_DriverHelpChoice>(
     context: context,
     backgroundColor: DriverColors.bgCard,
     shape: const RoundedRectangleBorder(borderRadius: DriverRadius.xl2),
-    builder: (sheetContext) => _DriverHelpActionSheet(
-      canContactSupport: order.driverId != null,
+    builder: (_) => _DriverHelpActionSheet(
+      canAskAssistant: driverId != null,
       canReportRisk: order.status != 'delivered' && order.status != 'returned',
       activeRiskReport: activeRiskReport,
     ),
@@ -49,22 +39,35 @@ Future<void> openDriverHelpMenuSheet(
 
   switch (choice) {
     case _DriverHelpChoice.activeRiskChat:
-      if (activeRiskReport != null && driverId != null) {
+      final report = await activeRiskReport;
+      if (report != null && driverId != null && context.mounted) {
         final repo = SupabaseParticipantRiskReportQueryRepository();
         await showParticipantRiskChatSheet(
           context,
-          report: activeRiskReport,
+          report: report,
           requesterId: driverId,
           orderCode: order.trackingCode,
           repository: repo,
         );
       }
       break;
-    case _DriverHelpChoice.support:
-      await showDriverSupportFlow(
-        context,
-        order: order,
-        repository: supportRepository,
+    case _DriverHelpChoice.assistant:
+      await Navigator.of(context).push<void>(
+        MaterialPageRoute(
+          builder: (_) => AssistantChatScreen(
+            role: MobileAppRole.driver,
+            screenContext: order.trackingCode.isEmpty
+                ? null
+                : 'tracking:${order.trackingCode}',
+            lockedSupportOrder: AssistantSupportOrder(
+              id: order.id,
+              trackingCode: order.trackingCode,
+              statusLabel: '',
+              pickupAddress: order.pickupAddress,
+              deliveryAddress: order.deliveryAddress,
+            ),
+          ),
+        ),
       );
       break;
     case _DriverHelpChoice.risk:
@@ -76,6 +79,20 @@ Future<void> openDriverHelpMenuSheet(
         initialLongitude: initialLongitude,
       );
       break;
+  }
+}
+
+Future<ParticipantRiskReportSummary?> _findActiveRiskReport(
+  OrderModel order,
+) async {
+  if (order.driverId == null) return null;
+  try {
+    final reports = await SupabaseParticipantRiskReportQueryRepository()
+        .fetchForOrder(order.id);
+    return reports.where((item) => !item.status.isClosed).firstOrNull;
+  } catch (_) {
+    // Keep the other support actions available while offline.
+    return null;
   }
 }
 
@@ -104,7 +121,6 @@ class DriverHelpActions extends StatelessWidget {
         order: order,
         initialLatitude: initialLatitude,
         initialLongitude: initialLongitude,
-        supportRepository: supportRepository,
       );
     }
 
@@ -129,20 +145,18 @@ class DriverHelpActions extends StatelessWidget {
   }
 }
 
-enum _DriverHelpChoice { activeRiskChat, support, risk }
+enum _DriverHelpChoice { activeRiskChat, assistant, risk }
 
 class _CollapsedDriverHelpActions extends StatelessWidget {
   const _CollapsedDriverHelpActions({
     required this.order,
     required this.initialLatitude,
     required this.initialLongitude,
-    required this.supportRepository,
   });
 
   final OrderModel order;
   final double? initialLatitude;
   final double? initialLongitude;
-  final ParticipantSupportTicketRepository? supportRepository;
 
   @override
   Widget build(BuildContext context) {
@@ -161,7 +175,6 @@ class _CollapsedDriverHelpActions extends StatelessWidget {
             order: order,
             initialLatitude: initialLatitude,
             initialLongitude: initialLongitude,
-            supportRepository: supportRepository,
           ),
           tooltip: 'Hỗ trợ và sự cố',
           icon: const Icon(
@@ -177,14 +190,21 @@ class _CollapsedDriverHelpActions extends StatelessWidget {
 
 class _DriverHelpActionSheet extends StatelessWidget {
   const _DriverHelpActionSheet({
-    required this.canContactSupport,
+    required this.canAskAssistant,
     required this.canReportRisk,
-    this.activeRiskReport,
+    required this.activeRiskReport,
   });
 
-  final bool canContactSupport;
+  final bool canAskAssistant;
   final bool canReportRisk;
-  final ParticipantRiskReportSummary? activeRiskReport;
+  final Future<ParticipantRiskReportSummary?> activeRiskReport;
+
+  static const _title = 'Hỗ trợ chuyến đi';
+  static const _assistantTitle = 'Hỏi Trợ lý AI';
+  static const _assistantSubtitle = 'Tra cứu đơn và hỏi cách xử lý';
+  static const _incidentSubtitle =
+      'Gửi báo cáo về hàng hóa, lấy hoặc giao hàng';
+  static const _activeReportTitle = 'Trao đổi báo cáo đang xử lý';
 
   @override
   Widget build(BuildContext context) {
@@ -212,41 +232,59 @@ class _DriverHelpActionSheet extends StatelessWidget {
               ),
             ),
             const SizedBox(height: AppSpacing.lg),
-            Text('Hỗ trợ chuyến đi', style: AppTextStyles.headingMedium),
+            Text(_title, style: AppTextStyles.headingMedium),
             const SizedBox(height: AppSpacing.md),
-            if (activeRiskReport != null) ...[
-              _DriverHelpActionTile(
-                key: const Key('driver-help-active-risk-chat-option'),
-                icon: Icons.mark_chat_unread_rounded,
-                iconColor: DriverColors.accent,
-                title: 'Trao đổi báo cáo đang xử lý',
-                subtitle: activeRiskReport!.title,
-                onTap: () =>
-                    Navigator.pop(context, _DriverHelpChoice.activeRiskChat),
-              ),
-              const SizedBox(height: AppSpacing.sm),
-            ],
             _DriverHelpActionTile(
-              key: const Key('driver-help-support-option'),
-              icon: Icons.support_agent_rounded,
-              iconColor: DriverColors.info,
-              title: 'Trao đổi với CSKH',
-              subtitle: 'Hỏi về đơn hoặc xử lý phát sinh',
-              onTap: canContactSupport
-                  ? () => Navigator.pop(context, _DriverHelpChoice.support)
+              key: const Key('driver-help-assistant-option'),
+              icon: const _DriverHelpArtwork(
+                'assets/images/driver_help_ai.png',
+              ),
+              color: DriverColors.info,
+              title: _assistantTitle,
+              subtitle: _assistantSubtitle,
+              emphasized: canAskAssistant,
+              onTap: canAskAssistant
+                  ? () => Navigator.pop(context, _DriverHelpChoice.assistant)
                   : null,
             ),
             if (canReportRisk) ...[
               const SizedBox(height: AppSpacing.sm),
               _DriverHelpActionTile(
                 key: const Key('driver-help-risk-option'),
-                icon: Icons.report_problem_outlined,
-                iconColor: DriverColors.warning,
+                icon: const _DriverHelpArtwork(
+                  'assets/images/driver_help_incident.png',
+                ),
+                color: DriverColors.warning,
                 title: RiskReportStrings.driverIncidentTitle,
-                subtitle: 'Hàng hóa, nhận hàng hoặc giao hàng',
+                subtitle: _incidentSubtitle,
                 onTap: () => Navigator.pop(context, _DriverHelpChoice.risk),
               ),
             ],
+            FutureBuilder<ParticipantRiskReportSummary?>(
+              future: activeRiskReport,
+              builder: (context, snapshot) {
+                final report = snapshot.data;
+                if (report == null) return const SizedBox.shrink();
+                return Padding(
+                  padding: const EdgeInsets.only(top: AppSpacing.sm),
+                  child: _DriverHelpActionTile(
+                    key: const Key('driver-help-active-risk-chat-option'),
+                    icon: const Icon(
+                      Icons.mark_chat_unread_rounded,
+                      color: DriverColors.accentInk,
+                      size: 24,
+                    ),
+                    color: DriverColors.accent,
+                    title: _activeReportTitle,
+                    subtitle: report.title,
+                    onTap: () => Navigator.pop(
+                      context,
+                      _DriverHelpChoice.activeRiskChat,
+                    ),
+                  ),
+                );
+              },
+            ),
           ],
         ),
       ),
@@ -254,47 +292,73 @@ class _DriverHelpActionSheet extends StatelessWidget {
   }
 }
 
+class _DriverHelpArtwork extends StatelessWidget {
+  const _DriverHelpArtwork(this.path);
+
+  final String path;
+
+  @override
+  Widget build(BuildContext context) => SizedBox.square(
+    dimension: 36,
+    child: Image.asset(
+      path,
+      package: 'giaohang_mobile',
+      excludeFromSemantics: true,
+      // The mobile package's own asset bundle uses unprefixed paths.
+      errorBuilder: (_, _, _) => Image.asset(path, excludeFromSemantics: true),
+    ),
+  );
+}
+
 class _DriverHelpActionTile extends StatelessWidget {
   const _DriverHelpActionTile({
     required this.icon,
-    required this.iconColor,
+    required this.color,
     required this.title,
     required this.subtitle,
     required this.onTap,
+    this.emphasized = false,
     super.key,
   });
 
-  final IconData icon;
-  final Color iconColor;
+  final Widget icon;
+  final Color color;
   final String title;
   final String subtitle;
   final VoidCallback? onTap;
+  final bool emphasized;
 
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: DriverColors.bgLight,
-      borderRadius: DriverRadius.lg,
+      color: emphasized
+          ? Color.alphaBlend(color.withValues(alpha: 0.06), DriverColors.bgCard)
+          : DriverColors.bgCard,
+      shape: RoundedRectangleBorder(
+        side: BorderSide(
+          color: emphasized
+              ? color.withValues(alpha: 0.25)
+              : DriverColors.border,
+        ),
+        borderRadius: AppRadius.xl,
+      ),
+      clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
-        borderRadius: DriverRadius.lg,
         child: Container(
           constraints: const BoxConstraints(minHeight: 72),
           padding: const EdgeInsets.all(AppSpacing.md),
-          decoration: BoxDecoration(
-            border: Border.all(color: DriverColors.border),
-            borderRadius: DriverRadius.lg,
-          ),
           child: Row(
             children: [
               Container(
                 width: AppSpacing.xl5,
                 height: AppSpacing.xl5,
                 decoration: BoxDecoration(
-                  color: iconColor.withValues(alpha: 0.1),
+                  color: color.withValues(alpha: 0.10),
                   borderRadius: DriverRadius.md,
                 ),
-                child: Icon(icon, color: iconColor, size: 24),
+                alignment: Alignment.center,
+                child: icon,
               ),
               const SizedBox(width: AppSpacing.md),
               Expanded(

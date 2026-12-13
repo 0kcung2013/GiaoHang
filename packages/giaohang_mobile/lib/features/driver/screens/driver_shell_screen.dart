@@ -9,6 +9,7 @@ import 'package:latlong2/latlong.dart';
 
 import 'package:giaohang_design/giaohang_design.dart';
 import '../../../core/location/driver_foreground_location_service.dart';
+import '../../../core/models/driver_order_cancellation_event.dart';
 import '../../../core/models/order_model.dart';
 import '../../../core/providers/customer_providers.dart';
 import '../../../core/providers/location_providers.dart';
@@ -33,6 +34,7 @@ import 'widgets/driver_cold_start_gate.dart';
 import 'widgets/driver_online_presence_host.dart';
 import 'widgets/driver_gps_debug_dialog.dart';
 import '../cancellation/driver_cancellation_providers.dart';
+import '../monitoring/driver_monitoring_providers.dart';
 import '../../help_center/widgets/help_center_button.dart';
 import '../dispatch_preferences/dispatch_preferences_page.dart';
 import '../dispatch_preferences/dispatch_preferences_strings.dart';
@@ -64,6 +66,7 @@ class _DriverShellScreenState extends ConsumerState<DriverShellScreen> {
   bool _hasOpenedFreePick = false;
   bool _hasOpenedDispatchPreferences = false;
   String? _lastHandledCancellationEventId;
+  final Set<String> _handledCancelledOrderIds = {};
   final _scaffoldKey = GlobalKey<ScaffoldState>();
 
   @override
@@ -120,10 +123,18 @@ class _DriverShellScreenState extends ConsumerState<DriverShellScreen> {
     if (currentUser != null) {
       ref.watch(driverCancelledOrderRealtimeProvider(currentUser.id));
       ref.listen(driverOrdersProvider(currentUser.id), (previous, next) {
-        final hasActiveOrder =
-            next.valueOrNull?.any(isActiveDriverOrder) ?? true;
+        final nextOrders = next.valueOrNull;
+        final hasActiveOrder = nextOrders?.any(isActiveDriverOrder) ?? true;
         if (!hasActiveOrder) {
           unawaited(DriverForegroundLocationService.stop());
+        }
+        final prevOrders = previous?.valueOrNull;
+        if (prevOrders != null && nextOrders != null) {
+          _detectSupportCancellation(
+            previousOrders: prevOrders,
+            nextOrders: nextOrders,
+            driverUserId: currentUser.id,
+          );
         }
       });
       ref.listen(driverOrderCancellationEventProvider, (previous, next) {
@@ -131,9 +142,10 @@ class _DriverShellScreenState extends ConsumerState<DriverShellScreen> {
           return;
         }
         _lastHandledCancellationEventId = next.eventId;
+        _handledCancelledOrderIds.add(next.orderId);
         WidgetsBinding.instance.addPostFrameCallback((_) {
           if (mounted) {
-            _showCancelledDialog(next.orderId, next.orderCode, currentUser.id);
+            _showCancelledDialog(next, currentUser.id);
           }
         });
       });
@@ -288,11 +300,58 @@ class _DriverShellScreenState extends ConsumerState<DriverShellScreen> {
     );
   }
 
+  void _detectSupportCancellation({
+    required List<OrderModel> previousOrders,
+    required List<OrderModel> nextOrders,
+    required String driverUserId,
+  }) {
+    final nextById = {for (final order in nextOrders) order.id: order};
+    final selfCancelled = ref.read(driverSelfCancelledOrderIdsProvider);
+    final monitoringReleases = ref.read(handledDriverMonitoringReleasesProvider);
+
+    for (final prev in previousOrders) {
+      if (!isActiveDriverOrder(prev)) continue;
+      if (_handledCancelledOrderIds.contains(prev.id) ||
+          selfCancelled.contains(prev.id) ||
+          monitoringReleases.any((key) => key.startsWith('${prev.id}:'))) {
+        continue;
+      }
+      final curr = nextById[prev.id];
+      final cancelledInPlace = curr != null && curr.status == 'cancelled';
+      final removedFromDriver = curr == null;
+      if (!cancelledInPlace && !removedFromDriver) continue;
+
+      final code = prev.trackingCode;
+      _handledCancelledOrderIds.add(prev.id);
+      ref.read(driverOrderCancellationEventProvider.notifier).state =
+          DriverOrderCancellationEvent(
+            eventId:
+                'support_cancelled:${prev.id}:${DateTime.now().millisecondsSinceEpoch}',
+            orderId: prev.id,
+            driverId: driverUserId,
+            orderCode: code,
+            title: cancelledInPlace
+                ? 'CSKH đã huỷ đơn'
+                : 'CSKH đã huỷ phân công đơn',
+            message: cancelledInPlace
+                ? 'Đơn $code đã được CSKH huỷ. '
+                      'Bạn có thể tiếp tục nhận đơn khác.'
+                : 'Đơn $code đã được CSKH huỷ khỏi tài khoản của bạn. '
+                      'Bạn có thể tiếp tục nhận đơn khác.',
+          );
+      break;
+    }
+  }
+
   void _showCancelledDialog(
-    String orderId,
-    String orderCode,
+    DriverOrderCancellationEvent event,
     String currentUserId,
   ) {
+    final title = event.title ?? 'Khách hàng đã huỷ đơn';
+    final message =
+        event.message ??
+        'Đơn ${event.orderCode} đã bị huỷ. '
+            'Bạn có thể tiếp tục nhận đơn khác.';
     showDialog<void>(
       context: context,
       builder: (dialogContext) => Dialog(
@@ -323,7 +382,7 @@ class _DriverShellScreenState extends ConsumerState<DriverShellScreen> {
               ),
               const SizedBox(height: AppSpacing.lg),
               Text(
-                'Khách hàng đã huỷ đơn',
+                title,
                 textAlign: TextAlign.center,
                 style: AppTextStyles.headingMedium.copyWith(
                   color: DriverColors.textPrimary,
@@ -332,8 +391,7 @@ class _DriverShellScreenState extends ConsumerState<DriverShellScreen> {
               ),
               const SizedBox(height: AppSpacing.sm),
               Text(
-                'Đơn $orderCode đã bị huỷ. '
-                'Bạn có thể tiếp tục nhận đơn khác.',
+                message,
                 textAlign: TextAlign.center,
                 style: AppTextStyles.bodySmall.copyWith(
                   color: DriverColors.textSecondary,

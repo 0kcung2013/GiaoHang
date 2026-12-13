@@ -1,30 +1,34 @@
 # Dữ liệu và mô hình AI
 
-Pipeline demo mới là **ETA toàn tuyến với LightGBM và dữ liệu mô phỏng trên
-đường Việt Nam**, nằm ở [eta_simulation/](eta_simulation/README.md).
-Đã tích hợp Flutter và triển khai hai Edge Functions: accept v10, refresh v8;
-profile v2 phân bổ thời gian chờ gần giao lộ/chỗ rẽ.
-Xem [kết quả và phạm vi ETA](../docs/ETA_MO_PHONG_LIGHTGBM.md).
+Mô hình ETA đang dùng là `hcm_synthetic_segment_speed_v2`. LightGBM học tốc độ
+mô phỏng trên các đoạn đường OpenStreetMap ở TP.HCM. Bộ dữ liệu có 216.000 mẫu
+trên 18.000 đoạn đường, chia theo đoạn thành 151.200 mẫu huấn luyện, 32.400 mẫu
+chọn mô hình và 32.400 mẫu kiểm thử. Xem [cách tái lập pipeline](eta_simulation/README.md).
 
 | Cần tìm gì? | Vị trí chính |
 | --- | --- |
-| Bản đồ Việt Nam gốc | `data/vietnam_osm/vietnam-latest.osm.pbf` |
-| Dataset chính: 115.200 chuyến mô phỏng | `output/eta_simulation/simulated_trips.csv` |
-| Model Python, benchmark, dự đoán test | `output/eta_simulation/` |
+| Nguồn hình học và thuộc tính đường | `data/vietnam_osm/vietnam-latest.osm.pbf` |
+| Bộ mẫu tốc độ và cột `split` | `output/eta_simulation/segment_ai/training_speeds.csv` |
+| Script tạo nhãn tốc độ và huấn luyện | `experiments/eta_simulation/train_segment_speed.py` |
+| Model Python và báo cáo kiểm thử | `output/eta_simulation/segment_ai/model.joblib`, `output/eta_simulation/segment_ai/benchmark.json` |
 | Model app đang đọc | `packages/giaohang_mobile/assets/ml/eta_simulation_model.json` |
 | Bối cảnh OSM app đang đọc | `packages/giaohang_mobile/assets/ml/eta_simulation_context.json` |
-| Mã tạo dữ liệu, huấn luyện, export | `experiments/eta_simulation/` |
-| Model/backend hiện tại | `supabase/functions/_shared/delivery_eta_sim_data.mjs` |
-| Source đã triển khai và kết quả đối chiếu | `output/eta_simulation/edge/`, `deployment_verification.json` trong output |
+| Trọng số và bối cảnh OSM của Edge Functions | `supabase/functions/_shared/delivery_eta_sim_data.mjs` |
 
-App/server đọc model đã export; không đọc CSV hoặc chạy Python mỗi khi có đơn.
-Dataset mô phỏng không chứng minh sai số giao hàng thực tế. Không dùng lịch sử
-GPS ứng dụng để huấn luyện.
+App và Edge Functions dùng trọng số đã xuất để dự đoán. `speed_kmh` trong CSV
+là nhãn tốc độ mô phỏng do script tạo từ loại đường, độ cong, giao lộ, đèn tín
+hiệu và các đặc trưng mô phỏng theo vị trí, góc rẽ và thời gian.
 
-[utraffic_speed/](utraffic_speed/README.md) giữ pipeline lịch sử để đối chiếu:
-CSV gốc `data/hcm_traffic_raw/`, artifact `output/utraffic_speed/`, các asset và
-module UTraffic được test lịch sử tham chiếu. App mới không đóng gói hai asset
-UTraffic trong pubspec. Các thử nghiệm HCM ETA và SmartTraffic cũ đã loại bỏ.
+## Các bộ dữ liệu lịch sử
 
-Dữ liệu gốc, artifact và venv nằm ngoài Git theo `.gitignore`. Tái sử dụng venv
-`utraffic_speed`, không tạo thêm bản sao.
+- `output/eta_simulation/simulated_trips.csv` thuộc mô hình ETA toàn tuyến cũ.
+  Để tái lập bộ này bằng `experiments/eta_simulation/train.py`, làm theo
+  [ghi chép ETA toàn tuyến](../docs/ETA_MO_PHONG_LIGHTGBM.md).
+- `output/eta_simulation_preview/`, `output/hcm_traffic_eta/`,
+  `output/hcm_traffic_eta_v2/` và `output/smarttraffic_eta/` là kết quả thử nghiệm cũ.
+- [UTraffic](utraffic_speed/README.md) là pipeline đối chiếu lịch sử. Khi cần
+  huấn luyện lại UTraffic, đặt CSV gốc vào `data/hcm_traffic_raw/`. Một số bài
+  kiểm tra ETA dùng tuyến đường lưu trong `output/utraffic_speed/routes/`.
+
+Dữ liệu gốc, kết quả tạo cục bộ và venv nằm ngoài Git. Pipeline ETA dùng chung
+venv `experiments/utraffic_speed/.venv`.

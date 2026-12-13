@@ -64,6 +64,45 @@ Dashboard dùng RPC chỉ-đọc `public.support_dashboard_snapshot(p_range)` (`
 
 ## Cài đặt và phát hành
 
+**Giám sát hành trình trong hồ sơ CSKH.** Trong đơn liên kết, mở **Giám sát
+hành trình** để xem tóm tắt phân công, GPS thực tế và mốc trạng thái. Màn
+rộng đặt bản đồ cạnh mốc trạng thái. Khung hẹp xếp theo chiều dọc và cuộn về
+bản đồ khi chọn mốc. Mốc trạng thái chọn mẫu GPS gần nhất theo thời gian.
+Kéo thanh mẫu để xem từng vị trí, dùng **Về mẫu GPS cuối** để tới mẫu cuối
+và **Xem toàn hành trình** để căn lại khung bản đồ. Ghim kiện hàng xanh lục
+đánh dấu điểm lấy, ghim ngôi nhà xanh dương đánh dấu điểm giao, chấm cam là
+mẫu đang xem. Đường GPS giữ nguyên các khoảng gián đoạn của dữ liệu.
+
+Hai ghim WebP nền trong suốt nằm tại `apps/operations_web/assets/journeys/`,
+được Flutter đóng gói theo `pubspec.yaml`. Phát hành cùng bản Operations Web
+thông thường. Tính năng dùng các endpoint đọc GPS và nhật ký hiện có, cùng
+tile OpenStreetMap. Không cần migration, secrets hoặc cấu hình thêm. Nếu ghim
+ảnh lỗi, bản đồ có icon dự phòng. Nếu lớp nền trống, kiểm tra mạng tới tile
+server. Nếu không tải được hành trình, dùng **Thử lại** và kiểm tra quyền đọc
+đơn và kết nối GPS lưu trữ. Kiểm tra tập trung bằng
+`flutter test test/support_order_information_test.dart test/risk_journey_map_test.dart test/support_monitoring_journey_test.dart`
+từ `apps/operations_web`.
+
+Ghim được tạo bằng ImageGen tích hợp với cùng chỉ dẫn hình học và hai
+chủ thể riêng.
+
+```text
+Asset for an operations logistics map, visible at 36 to 42 CSS pixels.
+[Subject]. Flat crisp front-facing app map marker, rounded circular upper body
+tapering to one short centered sharp anchor tip, centered on a transparent square
+canvas with about 8% padding. Strong simple silhouette, thin opaque white outer
+keyline separating the pin from busy map tiles, no shadow beyond the perimeter,
+no gradients, no letters/numbers, no extra objects, no background, genuine
+transparent alpha. Single finished polished pin.
+```
+
+- `pickup_pin.webp` dùng subject “Single emerald teal (#087960) location pin
+  with a thick white inset pictogram of a compact closed shipping parcel with
+  one tape fold”.
+- `delivery_pin.webp` dùng subject “Single royal blue (#2557CB) location pin
+  with a thick white inset pictogram of a destination house with a roof and an
+  open doorway”.
+
 **Kho hành trình và phát lại.** Trên màn hình rộng, các điểm lấy hàng của danh sách
 đang lọc xuất hiện trên bản đồ. Chọn điểm hoặc thẻ đơn để tải GPS lưu trữ của
 riêng đơn đó. Màn hình hẹp mở danh sách trước rồi chuyển sang bản đồ khi chọn đơn.

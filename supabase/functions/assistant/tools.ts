@@ -525,9 +525,11 @@ export async function createSupportHandoffTicket(ctx: {
   role: string;
   summary: string;
   orderId?: string | null;
+  /** Nội dung đã đóng gói có cấu trúc (luồng Hỗ trợ đơn hàng). */
+  structured?: { subject: string; body: string; priority: 'normal' | 'high' };
 }): Promise<{ ok: true; ticketId: string; subject: string } | { ok: false; error: string }> {
   const trimmedSummary = ctx.summary.trim().slice(0, 1500);
-  if (!trimmedSummary) {
+  if (!trimmedSummary && !ctx.structured) {
     return { ok: false, error: 'EMPTY_SUMMARY' };
   }
 
@@ -541,8 +543,47 @@ export async function createSupportHandoffTicket(ctx: {
     if (ownedOrder?.id) validatedOrderId = String(ownedOrder.id);
   }
 
-  const subject = 'Yêu cầu hỗ trợ từ Trợ lý AI';
-  const body = `[Chuyển từ Trợ lý AI]\n${trimmedSummary}`;
+  const subject = ctx.structured?.subject ?? 'Yêu cầu hỗ trợ từ Trợ lý AI';
+  const body =
+    ctx.structured?.body ?? `${trimmedSummary}\n• Nguồn: Chuyển từ Trợ lý AI`;
+  const priority = ctx.structured?.priority ?? 'normal';
+
+  // Chống tạo nhiều ticket trùng cho cùng một đơn (hoặc cùng yêu cầu hỗ trợ chung đang mở).
+  const activeStatuses = ['open', 'in_progress', 'waiting_customer', 'waiting_admin'];
+  let existingQuery = ctx.userClient
+    .from('support_tickets')
+    .select('id, subject, message, priority')
+    .eq('requester_id', ctx.userId)
+    .in('status', activeStatuses)
+    .order('updated_at', { ascending: false })
+    .limit(1);
+
+  if (validatedOrderId) {
+    existingQuery = existingQuery.eq('order_id', validatedOrderId);
+  } else {
+    const thirtyMinAgo = new Date(Date.now() - 30 * 60 * 1000).toISOString();
+    existingQuery = existingQuery
+      .is('order_id', null)
+      .eq('subject', subject)
+      .gte('created_at', thirtyMinAgo);
+  }
+
+  const { data: existingList } = await existingQuery;
+  const existing = Array.isArray(existingList) ? existingList[0] : null;
+  if (existing?.id) {
+    if (String(existing.message ?? '').trim() !== body.trim()) {
+      await ctx.userClient.rpc('post_support_ticket_message', {
+        p_ticket_id: existing.id,
+        p_body: body,
+        p_visibility: 'public',
+      });
+    }
+    return {
+      ok: true,
+      ticketId: String(existing.id),
+      subject: String(existing.subject ?? subject),
+    };
+  }
 
   const { data: ticket, error } = await ctx.userClient
     .from('support_tickets')
@@ -552,7 +593,7 @@ export async function createSupportHandoffTicket(ctx: {
       order_id: validatedOrderId,
       subject,
       message: body,
-      priority: 'normal',
+      priority,
     })
     .select('id, subject')
     .single();
@@ -561,12 +602,6 @@ export async function createSupportHandoffTicket(ctx: {
     return { ok: false, error: 'TICKET_CREATE_FAILED' };
   }
 
-  // Post the summary into case_messages so CSKH sees it directly in the conversation thread.
-  await ctx.userClient.rpc('post_support_ticket_message', {
-    p_ticket_id: ticket.id,
-    p_body: body,
-    p_visibility: 'public',
-  });
-
+  // Trigger DB `support_tickets_seed_message` đã tự động chèn tin đầu tiên vào `case_messages`.
   return { ok: true, ticketId: String(ticket.id), subject: String(ticket.subject ?? subject) };
 }

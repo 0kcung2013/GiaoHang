@@ -8,6 +8,24 @@ import 'package:http/testing.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 void main() {
+  test('moving Redis-only ack never triggers a direct PG write', () async {
+    final harness = _Harness(pgUpdated: false);
+    addTearDown(harness.dispose);
+    final result = await harness.ingest.ingestOnlinePresence(
+      driverProfileId: 'profile',
+      driverUserId: 'driver',
+      lat: 10,
+      lng: 106,
+      capturedAt: harness.now,
+      accuracy: 5,
+      moving: true,
+      force: false,
+    );
+    expect(result, isNull);
+    expect(harness.edgeBodies.single['moving_online'], isTrue);
+    expect(harness.patches, isEmpty);
+  });
+
   test(
     'one-second active GPS samples only send the newest sample every 5s',
     () async {
@@ -104,7 +122,12 @@ void main() {
         await harness.sample(second, monitor: true);
       }
       expect(harness.monitoringSeconds, [0, 5, 10]);
-      expect(harness.edgeSeconds, [0, 5, 10]);
+      expect(harness.edgeSeconds, [0, 5]);
+      for (var second = 13; second <= 25; second++) {
+        await harness.sample(second, monitor: true);
+      }
+      expect(harness.edgeSeconds, [0, 5, 15, 25]);
+      expect(harness.monitoringSeconds, [0, 5, 10, 15, 20, 25]);
       expect(harness.patches, isEmpty);
       expect(harness.monitoringSamples.last['p_captured_at'], endsWith('Z'));
     },

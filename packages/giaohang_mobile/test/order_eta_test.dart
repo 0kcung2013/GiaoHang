@@ -114,6 +114,7 @@ void main() {
       };
       expect(value.lightgbmComparisonMinutes, closeTo(16.7, 1e-8));
       await pumpPanel(tester, order(), value: value, scale: 1.6);
+      expect(find.textContaining('Hạn hoàn thành'), findsNothing);
       await tester.tap(find.text(OrderEtaStrings.details));
       await tester.pumpAndSettle();
       expect(find.text(OrderEtaStrings.approach), findsOneWidget);
@@ -262,7 +263,9 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
-          orderEtaProvider(o.id).overrideWith((ref) => Stream.value(eta())),
+          orderEtaProvider(o.id).overrideWith(
+            (ref) => Stream.value(eta()..data!['remaining_minutes'] = 32),
+          ),
         ],
         child: MaterialApp(
           home: DriverNavigationView(
@@ -281,9 +284,12 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text('17:24').hitTestable(), findsOneWidget);
+    expect(find.text(OrderEtaStrings.plannedDuration(32)), findsOneWidget);
+    expect(find.text(OrderEtaStrings.remaining(25)), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('driver-open-map')));
     await tester.pumpAndSettle();
     expect(find.text('17:24').hitTestable(), findsOneWidget);
+    expect(find.text(OrderEtaStrings.plannedDuration(32)), findsOneWidget);
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox.shrink());
   });

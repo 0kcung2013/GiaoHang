@@ -307,6 +307,12 @@ final trackedOrderRealtimeProvider =
 final driverOrderCancellationEventProvider =
     StateProvider<DriverOrderCancellationEvent?>((ref) => null);
 
+/// Orders the driver cancelled/transferred themselves so we do not show a
+/// "CSKH đã huỷ đơn" notice for the driver's own action.
+final driverSelfCancelledOrderIdsProvider = StateProvider<Set<String>>(
+  (ref) => const <String>{},
+);
+
 /// Shared cancellation broadcast subscription for the authenticated driver.
 final driverCancelledOrderRealtimeProvider =
     FutureProvider.family<void, String>((ref, driverId) async {

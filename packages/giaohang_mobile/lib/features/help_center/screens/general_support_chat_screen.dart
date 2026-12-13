@@ -15,6 +15,9 @@ class GeneralSupportChatScreen extends StatefulWidget {
     required this.role,
     this.repository,
     this.requesterId,
+    this.initialTicketId,
+    this.orderId,
+    this.orderCode,
     this.subject,
     this.initialBody,
     this.contextMarker,
@@ -24,6 +27,9 @@ class GeneralSupportChatScreen extends StatefulWidget {
   final MobileAppRole role;
   final ParticipantGeneralSupportTicketRepository? repository;
   final String? requesterId;
+  final String? initialTicketId;
+  final String? orderId;
+  final String? orderCode;
   final String? subject, initialBody, contextMarker;
 
   @override
@@ -41,6 +47,36 @@ class _GeneralSupportChatScreenState extends State<GeneralSupportChatScreen>
 
   Future<SupportTicket?> _load() async {
     if (_requesterId == null) return null;
+    final targetId = widget.initialTicketId?.trim();
+    if (targetId != null && targetId.isNotEmpty) {
+      final repo = _repository;
+      if (repo is SupabaseParticipantSupportTicketRepository) {
+        return repo.fetchById(targetId);
+      }
+      if (widget.orderId != null && widget.orderId!.isNotEmpty) {
+        final orderTickets = await repo.fetchForOrder(widget.orderId!);
+        final matched = orderTickets.where((t) => t.id == targetId).firstOrNull;
+        if (matched != null) return matched;
+      }
+      final generalTickets = await repo.fetchGeneralTickets();
+      final matched = generalTickets.where((t) => t.id == targetId).firstOrNull;
+      if (matched != null) return matched;
+    }
+    final orderId = widget.orderId;
+    if (orderId != null && orderId.isNotEmpty) {
+      final tickets =
+          (await _repository.fetchForOrder(orderId))
+              .where(
+                (ticket) =>
+                    ticket.requesterId == _requesterId &&
+                    ticket.orderId == orderId &&
+                    !ticket.status.isClosed &&
+                    !ticket.isMonitoring,
+              )
+              .toList()
+            ..sort((left, right) => right.updatedAt.compareTo(left.updatedAt));
+      return tickets.firstOrNull;
+    }
     final tickets =
         (await _repository.fetchGeneralTickets())
             .where(
@@ -80,19 +116,22 @@ class _GeneralSupportChatScreenState extends State<GeneralSupportChatScreen>
           if (snapshot.hasError) {
             return _message(HelpCenterStrings.generalLoadError, retry: true);
           }
+          final loaded = snapshot.data;
           return SupportChatSheet(
-            key: ValueKey(snapshot.data?.id),
+            key: ValueKey(loaded?.id),
             requesterId: _requesterId,
             requesterRole: widget.role.name,
+            orderId: loaded?.orderId ?? widget.orderId,
+            orderCode: widget.orderCode,
             subject:
-                snapshot.data?.subject ??
-                widget.subject ??
-                HelpCenterStrings.subject,
-            initialBody: widget.initialBody,
+                loaded?.subject ?? widget.subject ?? HelpCenterStrings.subject,
+            initialBody: loaded == null || widget.orderId != null
+                ? widget.initialBody
+                : null,
             contextMarker: widget.contextMarker,
-            priority: snapshot.data?.priority ?? SupportTicketPriority.normal,
+            priority: loaded?.priority ?? SupportTicketPriority.normal,
             repository: _repository,
-            initialTicket: snapshot.data,
+            initialTicket: loaded,
             onNewRequest: () => setState(() {
               _conversation = Future<SupportTicket?>.value();
             }),

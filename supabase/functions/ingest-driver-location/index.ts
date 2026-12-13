@@ -18,6 +18,7 @@ type Body = {
   speed?: number;
   client_ts?: string;
   force_pg_sync?: boolean;
+  moving_online?: boolean;
 };
 
 async function redis(command: unknown[]) {
@@ -160,7 +161,8 @@ Deno.serve(async (req) => {
       ? await enqueueHistoryOnce(redis, historyPoint)
       : false;
 
-    // PG 10s trên mọi producer; mốc nhận đơn/đến điểm được đồng bộ ngay.
+    const movingOnline = body.moving_online === true && !orderId &&
+      driver.is_available === true;
     const pgUpdated = await syncLatestDriverLocation(
       redis,
       profileId,
@@ -176,8 +178,18 @@ Deno.serve(async (req) => {
           .eq("id", profileId);
         return !uErr;
       },
-      { force: body.force_pg_sync === true },
+      { movingOnline, force: body.force_pg_sync === true },
     );
+
+    if (Deno.env.get("GPS_CADENCE_METRICS") === "true") {
+      console.info(JSON.stringify({
+        event: "gps_ingest",
+        mode: orderId ? "delivery" : movingOnline ? "moving" : "presence",
+        pg_updated: pgUpdated,
+        history_enqueued: historyEnqueued,
+        latest_written: latestWritten,
+      }));
+    }
 
     return json({
       ok: true,

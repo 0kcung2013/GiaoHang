@@ -110,6 +110,15 @@ void main() {
     expect(SupportReturnScope.active.includes(record), isFalse);
   });
 
+  test('falls back to enriched order driver name when users join is null', () {
+    final row = _row('10652', status: 'returning');
+    row['driver'] = null;
+    (row['order'] as Map)['driver'] = {'full_name': 'Nguyễn Minh Tài'};
+    final record = SupportReturnRecord.fromJson(row);
+    expect(record.driverName, 'Nguyễn Minh Tài');
+    expect(record.matches('nguyễn minh tài'), isTrue);
+  });
+
   testWidgets(
     'cancelled return does not offer a driver who was reassigned off the order',
     (tester) async {

@@ -37,14 +37,14 @@ void main() {
 
       expect(
         TrackingLocationMotion.shouldPollFallback(
-          lastRealtimeAt: now.subtract(const Duration(seconds: 4)),
+          lastRealtimeAt: now.subtract(const Duration(seconds: 10)),
           now: now,
         ),
         isFalse,
       );
       expect(
         TrackingLocationMotion.shouldPollFallback(
-          lastRealtimeAt: now.subtract(const Duration(seconds: 7)),
+          lastRealtimeAt: now.subtract(const Duration(seconds: 14)),
           now: now,
         ),
         isTrue,

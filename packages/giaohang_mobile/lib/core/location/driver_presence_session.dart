@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:geolocator/geolocator.dart';
 
 import '../services/location_service.dart';
+import 'driver_motion.dart';
+import 'location_ingest_config.dart';
 import 'physical_gps_policy.dart';
 import 'location_failure.dart';
 
@@ -24,6 +26,7 @@ class DriverPresenceSession {
   DriverPresenceSession({
     required this.location,
     required this.publish,
+    this.publishMoving,
     required this.onPosition,
     DateTime Function()? clock,
   }) : _clock = clock ?? DateTime.now;
@@ -33,8 +36,15 @@ class DriverPresenceSession {
   static const readyLifetime = Duration(seconds: 90);
   static const requestTimeout = Duration(seconds: 20);
 
+  final DriverMotion _motion = DriverMotion();
+  // Null means Redis accepted the fix but PostgreSQL was throttled.
+  final Future<bool?> Function(Position, bool force)? publishMoving;
+  Duration get _heartbeat =>
+      publishMoving == null ? heartbeat : LocationIngestConfig.stoppedInterval;
+  bool _transitionPending = false;
+
   final LocationService location;
-  final Future<bool> Function(Position) publish;
+  final Future<bool?> Function(Position) publish;
   final void Function(Position) onPosition;
   final DateTime Function() _clock;
   final _changes = StreamController<DriverPresenceStatus>.broadcast();
@@ -67,7 +77,7 @@ class DriverPresenceSession {
       }
       if ((_retryAfter == null || !now.isBefore(_retryAfter!)) &&
           (_attemptedAt == null ||
-              now.difference(_attemptedAt!) >= heartbeat ||
+              now.difference(_attemptedAt!) >= _heartbeat ||
               status != DriverPresenceStatus.ready)) {
         unawaited(refresh());
       }
@@ -173,21 +183,49 @@ class DriverPresenceSession {
       _healthGeneration++;
       return;
     }
+    if (publishMoving != null) {
+      if (p.timestamp == _capturedAt &&
+          (!retry || status == DriverPresenceStatus.ready)) {
+        return;
+      }
+      final wasStopped = _motion.stopped;
+      _motion.observe(
+        lat: p.latitude,
+        lng: p.longitude,
+        accuracy: p.accuracy,
+        capturedAt: p.timestamp,
+        speed: p.speed,
+      );
+      if (wasStopped != _motion.stopped) _transitionPending = true;
+    }
     _capturedAt = p.timestamp;
     _retryAfter = null;
     onPosition(p);
     _positions.add(p);
+    final moving = publishMoving != null && !_motion.stopped;
+    final interval = moving ? LocationIngestConfig.movingInterval : _heartbeat;
     if (_publishing ||
         (!retry &&
+            !_transitionPending &&
             _attemptedAt != null &&
-            now.difference(_attemptedAt!) < heartbeat)) {
+            now.difference(_attemptedAt!) < interval)) {
       return;
     }
     _publishing = true;
     final generation = _healthGeneration;
     _attemptedAt = now;
     try {
-      final ok = await publish(p).timeout(requestTimeout);
+      final force =
+          _transitionPending ||
+          retry ||
+          syncedAt == null ||
+          now.difference(syncedAt!) >= _heartbeat ||
+          status != DriverPresenceStatus.ready;
+      _transitionPending = false;
+      final ok = await (moving ? publishMoving!(p, force) : publish(p)).timeout(
+        requestTimeout,
+      );
+      if (ok == null) return;
       if (_disposed || generation != _healthGeneration) return;
       if (ok &&
           PhysicalGpsPolicy.accepts(

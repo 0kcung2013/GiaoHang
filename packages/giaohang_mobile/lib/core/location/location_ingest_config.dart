@@ -3,6 +3,14 @@
 /// Mục tiêu DATN: giảm ghi PostgreSQL trực tiếp mà vẫn giữ tracking realtime
 /// (UPDATE `drivers` theo chu kỳ) và history bất đồng bộ (batch).
 class LocationIngestConfig {
+  static const adaptiveGps = bool.fromEnvironment(
+    'ADAPTIVE_DRIVER_GPS',
+    defaultValue: true,
+  );
+  static const movingInterval = Duration(seconds: 1);
+  static const movingPgInterval = Duration(seconds: 3);
+  static const stoppedInterval = Duration(seconds: 10);
+
   LocationIngestConfig._();
 
   /// Khoảng cách tối thiểu (m) giữa 2 lần ingest được chấp nhận.

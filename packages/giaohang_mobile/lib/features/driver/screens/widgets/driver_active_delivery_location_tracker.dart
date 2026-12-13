@@ -70,6 +70,7 @@ class _DriverActiveDeliveryLocationTrackerState
           DriverOrderLocationHeartbeat(
             orderId: active.id,
             driverProfileId: driver.id,
+            demoEmail: driver.email,
             driverUserId: widget.userId,
             trafficDemoKey: active.trafficDemoKey,
           ),

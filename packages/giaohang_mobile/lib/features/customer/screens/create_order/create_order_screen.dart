@@ -821,7 +821,6 @@ class _CreateOrderScreenState extends ConsumerState<CreateOrderScreen> {
                   pickupAddress: _pickupAddressController.text,
                   deliveryAddress: _deliveryAddressController.text,
                   isTrafficDemo: _trafficDemoScenario != null,
-                  demoPickupMinutes: _trafficDemoScenario?.pickupMinutes,
                 ),
                 _ => CreateOrderBody(
                   formKey: _formKey,

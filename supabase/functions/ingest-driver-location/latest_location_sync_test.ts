@@ -121,3 +121,18 @@ test("failure cannot remove the window established by a critical successor", asy
     false,
   );
 });
+
+test("100 moving drivers over one minute share a 3s per-profile gate", async () => {
+  const fake = fakeRedis();
+  let writes = 0;
+  for (let second = 0; second < 60; second++) {
+    fake.at(second);
+    for (let driver = 0; driver < 100; driver++) {
+      await syncLatestDriverLocation(fake.redis, String(driver), async () => {
+        writes++;
+        return true;
+      }, { movingOnline: true });
+    }
+  }
+  assert.equal(writes, 2000);
+});

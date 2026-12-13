@@ -41,6 +41,7 @@ dev_dependencies:
 flutter:
   uses-material-design: true
   assets:
+    - assets/journeys/
     - assets/admin/driver_approval/
     - assets/admin/users/
     - assets/admin/coupons/

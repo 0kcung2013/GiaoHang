@@ -1,4 +1,4 @@
--- Initial ETA + 25 minutes; all fixture writes roll back.
+-- Initial ETA + capped 30% buffer; all fixture writes roll back.
 BEGIN;
 SET LOCAL lock_timeout='5s';
 SELECT set_config('giaohang.road_dispatch_requested','yes',true);
@@ -15,11 +15,11 @@ BEGIN
   WHERE NOT EXISTS (SELECT 1 FROM public.orders o WHERE o.driver_id=d.user_id
     AND o.status IN ('assigned','picking_up','delivering')) LIMIT 1;
 
-  -- Different initial ETA durations must all receive exactly 25 minutes.
+  -- Exercise floor, exact percentage, rounding up and cap.
   FOR v_case IN SELECT * FROM (VALUES
-    (389,25,'osrm'), (900,35,'osrm'), (600,28,'osrm'),
-    (1500,48,'distance_fallback')
-  ) AS cases(route_seconds,budget_minutes,source) LOOP
+    (389,10,5,'osrm'), (900,20,6,'osrm'), (600,30,9,'osrm'),
+    (900,21,7,'osrm'), (1500,60,15,'distance_fallback')
+  ) AS cases(route_seconds,budget_minutes,buffer_minutes,source) LOOP
     v_order:=gen_random_uuid();
     INSERT INTO public.orders(id,customer_id,status,pickup_address,pickup_lat,pickup_lng,
       delivery_address,delivery_lat,delivery_lng,tracking_code)
@@ -40,8 +40,8 @@ BEGIN
       'initial_total_minutes',v_case.budget_minutes);
     PERFORM public.commit_order_delivery_eta(v_order,v_driver,'assigned',NULL,NULL,NULL,v_eta);
     SELECT estimated_delivery_at INTO v_first FROM public.orders WHERE id=v_order;
-    IF v_first IS DISTINCT FROM v_started+make_interval(mins=>v_case.budget_minutes+25)
-      THEN RAISE EXCEPTION 'Deadline is not initial ETA plus 25 minutes'; END IF;
+    IF v_first IS DISTINCT FROM v_started+make_interval(mins=>v_case.budget_minutes+v_case.buffer_minutes)
+      THEN RAISE EXCEPTION 'Wrong deadline for % minutes',v_case.budget_minutes; END IF;
 
     SELECT count(*) INTO v_logs FROM public.order_status_logs WHERE order_id=v_order;
     SELECT estimated_delivery_at INTO v_again

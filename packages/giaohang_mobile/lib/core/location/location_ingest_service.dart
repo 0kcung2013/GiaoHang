@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import 'delivery_location_cadence.dart';
 import 'driver_location_producer_policy.dart';
 import 'location_history_queue.dart';
 import 'location_ingest_config.dart';
@@ -39,6 +40,7 @@ class LocationIngestService {
 
   final SupabaseClient _supabase;
   final LocationThrottle _throttle;
+  final _deliveryCadence = DeliveryLocationCadence();
   final LocationThrottle _navThrottle = LocationThrottle(
     minInterval: LocationIngestConfig.navigationMinInterval,
     minDistanceMeters: LocationIngestConfig.navigationMinDistanceMeters,
@@ -70,7 +72,7 @@ class LocationIngestService {
   /// Idle discovery only: never creates delivery evidence or GPS order history.
   /// Validate browser accuracy separately while preserving measured coordinates
   /// and capture time. Delivery ingestion retains its stricter 50m threshold.
-  Future<bool> ingestOnlinePresence({
+  Future<bool?> ingestOnlinePresence({
     String? driverProfileId,
     String? driverUserId,
     required double lat,
@@ -80,6 +82,8 @@ class LocationIngestService {
     double? accuracy,
     DateTime? capturedAt,
     bool isWeb = false,
+    bool moving = false,
+    bool force = true,
     LocationIngestCoordinateSpace coordinateSpace =
         LocationIngestCoordinateSpace.rawGps,
   }) async {
@@ -104,7 +108,8 @@ class LocationIngestService {
       lat: lat,
       lng: lng,
     );
-    // A heartbeat must confirm PG latest: dispatch reads drivers, not Redis.
+    var confirmed = false;
+    // Only a confirmed PG write can refresh discovery readiness.
     // Retry Edge on the next heartbeat even after an earlier outage.
     if (LocationIngestConfig.useEdgeIngest &&
         await _ingestViaEdge(
@@ -114,10 +119,19 @@ class LocationIngestService {
           lng: adjusted.longitude,
           heading: heading,
           speed: speed,
-          force: true,
+          force: force,
+          moving: moving,
+          onPgAck: (value) => confirmed = value,
           requestTimeout: const Duration(seconds: 8),
         )) {
-      return true;
+      return confirmed ? true : null;
+    }
+    if (!force &&
+        moving &&
+        _lastRealtimePgAt != null &&
+        _clock().difference(_lastRealtimePgAt!) <
+            LocationIngestConfig.movingPgInterval) {
+      return null;
     }
     return _ingestLocal(
       driverProfileId: driverProfileId,
@@ -185,14 +199,32 @@ class LocationIngestService {
       );
     }
 
-    final throttle = prioritySync ? _navThrottle : _throttle;
-    if (force) throttle.reset();
-    final accepted = throttle.shouldAccept(
-      lat: adjusted.latitude,
-      lng: adjusted.longitude,
-      now: _clock(),
-    );
-    if (!accepted && !force) return;
+    if (LocationIngestConfig.adaptiveGps &&
+        prioritySync &&
+        orderId != null &&
+        capturedAt != null &&
+        accuracy != null) {
+      if (!_deliveryCadence.shouldSend(
+        order: orderId,
+        lat: adjusted.latitude,
+        lng: adjusted.longitude,
+        accuracy: accuracy,
+        capturedAt: capturedAt,
+        speed: speed,
+        force: force,
+      )) {
+        return;
+      }
+    } else {
+      final throttle = prioritySync ? _navThrottle : _throttle;
+      if (force) throttle.reset();
+      final accepted = throttle.shouldAccept(
+        lat: adjusted.latitude,
+        lng: adjusted.longitude,
+        now: _clock(),
+      );
+      if (!accepted && !force) return;
+    }
 
     // 1) Edge Redis (nếu có)
     if (LocationIngestConfig.useEdgeIngest && !_edgeUnavailable) {
@@ -241,6 +273,8 @@ class LocationIngestService {
     double? heading,
     double? speed,
     bool force = false,
+    bool moving = false,
+    void Function(bool)? onPgAck,
     Duration requestTimeout = const Duration(seconds: 20),
   }) async {
     try {
@@ -255,6 +289,7 @@ class LocationIngestService {
               'lng': lng,
               'heading': ?heading,
               'speed': ?speed,
+              if (moving) 'moving_online': true,
               if (force) 'force_pg_sync': true,
               'client_ts': _clock().toUtc().toIso8601String(),
             },
@@ -263,6 +298,7 @@ class LocationIngestService {
       if (res.status >= 200 && res.status < 300) {
         final data = res.data;
         final pgUpdated = data is Map && data['pg_updated'] == true;
+        onPgAck?.call(pgUpdated);
         if (pgUpdated) _lastRealtimePgAt = _clock();
         // Arrival/accept cần PG mới thật; fallback giữ tương thích Edge cũ.
         if (force && !pgUpdated) return false;
