@@ -27,6 +27,29 @@ Hàm `private.close_terminal_monitoring_tickets(p_order_id uuid)` chỉ chuyển
 
 Hàm ghi rõ `resolved_at = now()` và `resolution` nêu trạng thái đơn, đồng thời dùng biến phiên giao dịch nội bộ `giaohang.auto_close_monitoring_ticket` được kiểm tra chặt trong `private.validate_support_ticket_write()`. Toàn bộ hàm `private.*` đã `REVOKE ALL` khỏi `public`, `anon`, `authenticated`, `service_role`.
 
+### Tự đóng hồ sơ khi hoàn tất đơn có sự cố
+
+Ngoài tác vụ dọn hồ sơ giám sát, hai trigger tự đóng yêu cầu hỗ trợ khi đơn
+kết thúc hoặc khi sự cố được giải quyết. Trong lúc đóng yêu cầu của đơn,
+`guard_support_ticket_completion` có thể giải quyết sự cố và kích hoạt đóng
+một yêu cầu khác. Hai hàm phải lưu và khôi phục giá trị trước của
+`giaohang.auto_close_order_ticket` sau mỗi lần cập nhật để bộ kiểm tra quyền
+nhận đúng mã hồ sơ. Xóa trắng biến trong hàm lồng cũng làm mất mã của hàm gọi.
+
+- Áp dụng `supabase/migrations/20261216062215_scope_auto_close_ticket_context.sql`
+  sau các migration tự đóng hồ sơ ngày 11/12. Không cần biến môi trường,
+  dependency hay bản ứng dụng mới. Không cập nhật hồi tố hoặc duyệt truy thu.
+- Chạy `supabase/tests/delivery_nested_ticket_closure.sql` bằng vai trò migration.
+  Script dùng dữ liệu thử và rollback, kiểm tra quyền sửa hồ sơ, đóng lồng,
+  gửi lại cùng ảnh, quyết toán một lần và giữ nguyên đề xuất truy thu chờ duyệt.
+- Nếu gặp `42501 Requester can only update activity by replying` khi giao hàng,
+  kiểm tra ngữ cảnh lỗi có `auto_close_support_tickets_on_order_finish` và xác
+  nhận cả hai hàm đã được cập nhật. Đối chiếu trạng thái, bằng chứng và sổ ví
+  trước khi thử lại bằng ứng dụng tài xế. Không tự đánh dấu đã giao bằng SQL.
+  Nếu cần khôi phục, lấy riêng định nghĩa hàm từ hai migration
+  `20261211100500` và `20261211110500` trong migration mới, bỏ phần xử lý dữ
+  liệu cũ. Việc này có thể khiến lỗi đóng lồng xuất hiện lại.
+
 ## 3. Migration & triển khai
 
 - Migration: `supabase/migrations/20261127142000_data_retention_and_terminal_monitoring_cleanup.sql`

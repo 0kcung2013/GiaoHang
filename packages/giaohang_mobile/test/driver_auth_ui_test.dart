@@ -24,6 +24,7 @@ import 'package:giaohang_mobile/features/auth/screens/driver_auth/wizard/driver_
 import 'package:giaohang_mobile/features/auth/screens/driver_auth/wizard/driver_register_prefill.dart';
 import 'package:giaohang_mobile/features/auth/screens/driver_auth/wizard/driver_register_wizard.dart';
 import 'package:giaohang_mobile/features/auth/screens/driver_auth/wizard/driver_vehicle_step.dart';
+import 'package:giaohang_mobile/features/driver/screens/widgets/driver_stitch_theme.dart';
 
 void main() {
   Completer<http.Response>? pendingLogin;
@@ -389,6 +390,59 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+
+  testWidgets('driver actions are visible on a short phone without scrolling', (
+    tester,
+  ) async {
+    _viewport(tester, const Size(320, 568));
+    for (final register in [false, true]) {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: DriverStitchTheme.build(),
+          home: DriverAuthScreen(register: register),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byType(FilledButton).hitTestable(), findsOneWidget);
+      if (!register) {
+        expect(
+          find.text(DriverAuthStrings.register).hitTestable(),
+          findsOneWidget,
+        );
+      }
+      expect(tester.takeException(), isNull);
+    }
+  });
+
+  testWidgets('vehicle choice survives an enlarged text layout', (
+    tester,
+  ) async {
+    _viewport(tester, const Size(320, 568));
+    final data = DriverRegisterData();
+    Widget form(double scale) => _app(
+      Scaffold(
+        body: SingleChildScrollView(
+          padding: const EdgeInsets.all(20),
+          child: DriverVehicleStep(data: data),
+        ),
+      ),
+      scale: scale,
+    );
+    await tester.pumpWidget(form(1));
+    await tester.pumpAndSettle();
+    for (final type in DriverRegisterData.vehicleTypes) {
+      expect(find.text(type).hitTestable(), findsOneWidget);
+    }
+    await tester.tap(find.text(DriverRegisterData.vehicleTypes.last));
+    await tester.pumpAndSettle();
+    await tester.pumpWidget(form(1.6));
+    await tester.pumpAndSettle();
+    expect(data.vehicleType, DriverRegisterData.vehicleTypes.last);
+    await tester.tap(find.text(DriverRegisterData.vehicleTypes.first));
+    await tester.pumpAndSettle();
+    expect(data.vehicleType, DriverRegisterData.vehicleTypes.first);
+    expect(tester.takeException(), isNull);
+  });
 
   testWidgets('loading CTA exposes progress and disables interaction', (
     tester,

@@ -7,7 +7,7 @@ abstract final class OrderHelpStrings {
   static const recordsTitle = 'Yêu cầu đã gửi';
   static String feedbackDeadline(String date) => 'Có thể phản hồi đến $date';
   static const chooseTitle = 'Bạn cần hỗ trợ gì?';
-  static const chooseSubtitle = 'Chọn nội dung gần nhất với vấn đề.';
+  static const chooseSubtitle = 'Chọn mục để chat với CSKH.';
   static const supportChannel = 'Chat với CSKH';
   static const supportChannelHint = 'Hỏi đáp và nhận hướng dẫn trực tiếp.';
   static const reportChannel = 'Báo cáo sự cố';

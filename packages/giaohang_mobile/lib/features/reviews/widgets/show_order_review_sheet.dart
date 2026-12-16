@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../core/theme/mobile_ui_style.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:giaohang_design/giaohang_design.dart';
 
 import '../../../core/models/order_model.dart';
 import '../../../core/providers/customer_providers.dart';
@@ -49,11 +50,10 @@ Future<bool?> showOrderReviewSheet({
       enableDrag: false,
       constraints: const BoxConstraints(maxWidth: 560),
       backgroundColor: MobileUiStyle.of(context).bgCard,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(
-          top: MobileUiStyle.of(context).radius.lg.topLeft,
-        ),
+      shape: const RoundedRectangleBorder(
+        borderRadius: SoftMinimalismRadius.sheet,
       ),
+      clipBehavior: Clip.antiAlias,
       builder: (_) => ReviewFormSheet(
         order: order,
         direction: direction,

@@ -6,6 +6,7 @@ import 'package:giaohang_domain/giaohang_domain.dart';
 
 import '../../support/widgets/support_work_theme.dart';
 import '../utils/support_order_information_strings.dart';
+import 'support_order_lookup_style.dart';
 import 'support_order_information_components.dart';
 
 class SupportOrderRouteContacts extends StatelessWidget {
@@ -24,6 +25,7 @@ class SupportOrderRouteContacts extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final lookup = OrderLookupStyle.of(context);
     final dividerColor = isDark ? SupportWorkColors.border : AppColors.border;
     return SupportOrderInfoSection(
       collapsible: collapsible,
@@ -38,7 +40,11 @@ class SupportOrderRouteContacts extends StatelessWidget {
             address: order.pickupAddress,
             lat: order.pickupLat,
             lng: order.pickupLng,
-            color: isDark ? SupportWorkColors.cyan : AppColors.markerPickup,
+            color: lookup
+                ? OrderLookupStyle.green
+                : isDark
+                ? SupportWorkColors.cyan
+                : AppColors.markerPickup,
             contact: _Contact(
               label: SupportOrderInformationStrings.sender,
               contact: order.customer,
@@ -52,7 +58,11 @@ class SupportOrderRouteContacts extends StatelessWidget {
             address: order.deliveryAddress,
             lat: order.deliveryLat,
             lng: order.deliveryLng,
-            color: isDark ? SupportWorkColors.cyan : AppColors.markerDrop,
+            color: lookup
+                ? OrderLookupStyle.red
+                : isDark
+                ? SupportWorkColors.cyan
+                : AppColors.markerDrop,
             contact: _Contact(
               label: SupportOrderInformationStrings.recipient,
               contact: RiskContact(
@@ -96,6 +106,7 @@ class _Stop extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final lookup = OrderLookupStyle.of(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -117,20 +128,26 @@ class _Stop extends StatelessWidget {
         ),
         if (lat != null && lng != null) ...[
           const SizedBox(height: AppSpacing.sm),
-          SelectableText(
-            '${SupportOrderInformationStrings.coordinate}: ${lat!.toStringAsFixed(6)}, ${lng!.toStringAsFixed(6)}',
-            style: isDark
-                ? SupportWorkText.mono(
-                    fontSize: 12,
-                    color: SupportWorkColors.textSecondary,
-                  )
-                : AppTextStyles.bodySmall.copyWith(
-                    color: AppColors.textSecondary,
-                  ),
+          Padding(
+            padding: EdgeInsets.only(left: lookup ? 28 : 0),
+            child: SelectableText(
+              '${SupportOrderInformationStrings.coordinate}: ${lat!.toStringAsFixed(6)}, ${lng!.toStringAsFixed(6)}',
+              style: isDark || lookup
+                  ? SupportWorkText.mono(
+                      fontSize: 12,
+                      color: SupportWorkColors.textSecondary,
+                    )
+                  : AppTextStyles.bodySmall.copyWith(
+                      color: AppColors.textSecondary,
+                    ),
+            ),
           ),
         ],
-        const SizedBox(height: AppSpacing.lg),
-        contact,
+        SizedBox(height: lookup ? 10 : AppSpacing.lg),
+        Padding(
+          padding: EdgeInsets.only(left: lookup ? 28 : 0),
+          child: contact,
+        ),
       ],
     );
   }
@@ -153,6 +170,72 @@ class _Contact extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final hasPhone = contact?.phone?.trim().isNotEmpty == true;
+    final copyButton = IconButton(
+      tooltip: '${SupportOrderInformationStrings.copyPhone} · $label',
+      constraints: const BoxConstraints(minWidth: 40, minHeight: 40),
+      color: isDark ? SupportWorkColors.cyan : null,
+      onPressed: () async {
+        await Clipboard.setData(ClipboardData(text: contact!.phone!));
+      },
+      icon: Icon(
+        isDark ? CupertinoIcons.doc_on_doc : Icons.copy_rounded,
+        size: 16,
+      ),
+    );
+    if (OrderLookupStyle.of(context)) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Wrap(
+            spacing: 12,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              Text(
+                label,
+                style: SupportWorkText.sans(
+                  fontSize: 12,
+                  color: SupportWorkColors.textSecondary,
+                ),
+              ),
+              SelectableText(
+                contact?.name?.trim().isNotEmpty == true
+                    ? contact!.name!
+                    : emptyLabel,
+                style: SupportWorkText.sans(fontWeight: FontWeight.w600),
+              ),
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Flexible(
+                    child: SelectableText(
+                      hasPhone
+                          ? contact!.phone!
+                          : SupportOrderInformationStrings.noPhone,
+                      style: OrderLookupStyle.number(
+                        size: 13,
+                        color: hasPhone
+                            ? OrderLookupStyle.blue
+                            : SupportWorkColors.textSecondary,
+                      ),
+                    ),
+                  ),
+                  if (hasPhone) copyButton,
+                ],
+              ),
+            ],
+          ),
+          if (contact?.email?.trim().isNotEmpty == true)
+            SelectableText(
+              contact!.email!,
+              style: SupportWorkText.sans(
+                fontSize: 12.5,
+                color: SupportWorkColors.textSecondary,
+              ),
+            ),
+        ],
+      );
+    }
     final secondaryColor = isDark
         ? SupportWorkColors.textSecondary
         : AppColors.textSecondary;
@@ -162,10 +245,7 @@ class _Contact extends StatelessWidget {
         Text(
           label,
           style: isDark
-              ? SupportWorkText.sans(
-                  fontSize: 11.5,
-                  color: secondaryColor,
-                )
+              ? SupportWorkText.sans(fontSize: 11.5, color: secondaryColor)
               : AppTextStyles.labelSmall.copyWith(color: secondaryColor),
         ),
         const SizedBox(height: AppSpacing.xs),
@@ -197,19 +277,7 @@ class _Contact extends StatelessWidget {
                     : AppTextStyles.bodyMedium,
               ),
             ),
-            if (contact?.phone?.trim().isNotEmpty == true)
-              IconButton(
-                tooltip: '${SupportOrderInformationStrings.copyPhone} · $label',
-                constraints: const BoxConstraints(minWidth: 40, minHeight: 40),
-                color: isDark ? SupportWorkColors.cyan : null,
-                onPressed: () async {
-                  await Clipboard.setData(ClipboardData(text: contact!.phone!));
-                },
-                icon: Icon(
-                  isDark ? CupertinoIcons.doc_on_doc : Icons.copy_rounded,
-                  size: 16,
-                ),
-              ),
+            if (hasPhone) copyButton,
           ],
         ),
         if (contact?.email?.trim().isNotEmpty == true)

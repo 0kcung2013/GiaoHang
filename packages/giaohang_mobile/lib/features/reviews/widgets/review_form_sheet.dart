@@ -10,6 +10,8 @@ import '../../../core/services/review_service.dart';
 import '../../../core/utils/customer_order_feedback_window.dart';
 import '../review_strings.dart';
 import 'review_choices.dart';
+import 'review_header.dart';
+import 'review_actions.dart';
 
 class ReviewFormSheet extends ConsumerStatefulWidget {
   const ReviewFormSheet({
@@ -97,146 +99,133 @@ class _ReviewFormSheetState extends ConsumerState<ReviewFormSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final name = widget.recipientName?.trim();
+    final style = MobileUiStyle.of(context);
+    final media = MediaQuery.of(context);
+    final inset = media.size.width < 360 ? AppSpacing.md : AppSpacing.xl;
+    final gap = media.size.height < 640 ? AppSpacing.sm : AppSpacing.lg;
     return PopScope(
       canPop: !_submitting,
-      child: SingleChildScrollView(
-        padding: EdgeInsets.fromLTRB(
-          AppSpacing.lg,
-          AppSpacing.xl,
-          AppSpacing.lg,
-          AppSpacing.xl + MediaQuery.viewInsetsOf(context).bottom,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [AppColors.bgWarm, style.bgCard],
+            stops: const [0, .30],
+          ),
         ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(
-              _toDriver
-                  ? ReviewStrings.driverTitle
-                  : ReviewStrings.customerTitle,
-              textAlign: TextAlign.center,
-              style: AppTextStyles.headingMedium,
-            ),
-            const SizedBox(height: AppSpacing.xs),
-            Text(
-              name?.isNotEmpty == true
-                  ? name!
-                  : (_toDriver ? ReviewStrings.driver : ReviewStrings.customer),
-              textAlign: TextAlign.center,
-              style: AppTextStyles.bodyMedium.copyWith(
-                color: MobileUiStyle.of(context).textSecondary,
-              ),
-            ),
-            if (widget.order.trackingCode.isNotEmpty) ...[
-              const SizedBox(height: AppSpacing.xs),
-              Text(
-                widget.order.trackingCode,
-                textAlign: TextAlign.center,
-                style: AppTextStyles.mono.copyWith(
-                  color: MobileUiStyle.of(context).textMuted,
-                  fontSize: 12,
-                ),
-              ),
-            ],
-            const SizedBox(height: AppSpacing.lg),
-            ReviewChoices(
-              rating: _rating,
-              tags: _tags,
-              enabled: !_submitting,
-              options: _toDriver
-                  ? customerDriverReviewTags
-                  : driverCustomerReviewTags,
-              onRating: (value) => setState(() {
-                _rating = value;
-                _error = null;
-              }),
-              onTag: (id, selected) => setState(() {
-                selected ? _tags.add(id) : _tags.remove(id);
-              }),
-            ),
-            const SizedBox(height: AppSpacing.lg),
-            TextField(
-              controller: _comment,
-              enabled: !_submitting,
-              minLines: 2,
-              maxLines: 4,
-              maxLength: ReviewService.maxCommentLength,
-              style: AppTextStyles.bodyMedium,
-              decoration: InputDecoration(
-                labelText: ReviewStrings.comment,
-                helperText: ReviewStrings.optional,
-                alignLabelWithHint: true,
-                filled: true,
-                fillColor: MobileUiStyle.of(context).bgLight,
-                border: OutlineInputBorder(
-                  borderRadius: MobileUiStyle.of(context).radius.md,
-                ),
-                enabledBorder: OutlineInputBorder(
-                  borderRadius: MobileUiStyle.of(context).radius.md,
-                  borderSide: BorderSide(
-                    color: MobileUiStyle.of(context).border,
+        child: SafeArea(
+          top: false,
+          child: Padding(
+            padding: EdgeInsets.only(bottom: media.viewInsets.bottom),
+            child: SingleChildScrollView(
+              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+              padding: EdgeInsets.fromLTRB(inset, gap, inset, gap),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  ReviewHeader(
+                    title: _toDriver
+                        ? ReviewStrings.driverTitle
+                        : ReviewStrings.customerTitle,
+                    recipientName: widget.recipientName,
+                    trackingCode: widget.order.trackingCode,
+                    rating: _rating,
                   ),
-                ),
-                focusedBorder: OutlineInputBorder(
-                  borderRadius: MobileUiStyle.of(context).radius.md,
-                  borderSide: BorderSide(
-                    color: MobileUiStyle.of(context).borderFocus,
+                  SizedBox(
+                    height: media.size.height < 640
+                        ? AppSpacing.xs
+                        : AppSpacing.md,
                   ),
-                ),
-              ),
-            ),
-            if (_error != null) ...[
-              const SizedBox(height: AppSpacing.sm),
-              Semantics(
-                liveRegion: true,
-                child: Text(
-                  _error!,
-                  style: AppTextStyles.bodySmall.copyWith(
-                    color: MobileUiStyle.of(context).error,
+                  ReviewChoices(
+                    rating: _rating,
+                    tags: _tags,
+                    enabled: !_submitting,
+                    options: _toDriver
+                        ? customerDriverReviewTags
+                        : driverCustomerReviewTags,
+                    onRating: (value) => setState(() {
+                      _rating = value;
+                      _error = null;
+                    }),
+                    onTag: (id, selected) => setState(() {
+                      selected ? _tags.add(id) : _tags.remove(id);
+                    }),
                   ),
-                ),
-              ),
-            ],
-            const SizedBox(height: AppSpacing.lg),
-            ElevatedButton(
-              onPressed: _submitting || _rating == 0 ? null : _submit,
-              style: ElevatedButton.styleFrom(
-                backgroundColor: MobileUiStyle.of(context).accent,
-                foregroundColor: MobileUiStyle.of(context).textOnAccent,
-                minimumSize: const Size.fromHeight(48),
-                padding: const EdgeInsets.all(AppSpacing.md),
-                elevation: 0,
-                shape: RoundedRectangleBorder(
-                  borderRadius: MobileUiStyle.of(context).radius.md,
-                ),
-              ),
-              child: _submitting
-                  ? Semantics(
-                      label: ReviewStrings.submitting,
+                  SizedBox(height: gap),
+                  _CommentField(controller: _comment, enabled: !_submitting),
+                  if (_error != null) ...[
+                    const SizedBox(height: AppSpacing.sm),
+                    Semantics(
                       liveRegion: true,
-                      child: SizedBox(
-                        width: 22,
-                        height: 22,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          color: MobileUiStyle.of(context).textOnAccent,
+                      child: Text(
+                        _error!,
+                        style: AppTextStyles.bodySmall.copyWith(
+                          color: style.error,
                         ),
                       ),
-                    )
-                  : const Text(ReviewStrings.submit),
-            ),
-            TextButton(
-              onPressed: _submitting
-                  ? null
-                  : () => Navigator.of(context).pop(false),
-              style: TextButton.styleFrom(
-                foregroundColor: MobileUiStyle.of(context).textSecondary,
-                minimumSize: const Size.fromHeight(48),
+                    ),
+                  ],
+                  SizedBox(height: gap),
+                  ReviewActions(
+                    submitting: _submitting,
+                    onSubmit: _rating == 0 ? null : _submit,
+                    onSkip: () => Navigator.of(context).pop(false),
+                  ),
+                ],
               ),
-              child: const Text(ReviewStrings.skip),
             ),
-          ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _CommentField extends StatelessWidget {
+  const _CommentField({required this.controller, required this.enabled});
+  final TextEditingController controller;
+  final bool enabled;
+
+  @override
+  Widget build(BuildContext context) {
+    final style = MobileUiStyle.of(context);
+    return TextField(
+      controller: controller,
+      enabled: enabled,
+      minLines: 2,
+      maxLines: 4,
+      maxLength: ReviewService.maxCommentLength,
+      style: AppTextStyles.bodyMedium.copyWith(color: style.primary),
+      cursorColor: style.primary,
+      decoration: InputDecoration(
+        hintText: ReviewStrings.commentHint,
+        hintMaxLines: 2,
+        hintStyle: AppTextStyles.bodyMedium.copyWith(
+          color: SoftMinimalismColors.muted,
+        ),
+        filled: true,
+        fillColor: style.bgCard,
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.lg,
+          vertical: AppSpacing.md,
+        ),
+        enabledBorder: const OutlineInputBorder(
+          borderRadius: AppRadius.lg,
+          borderSide: BorderSide(color: SoftMinimalismColors.outline),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: AppRadius.lg,
+          borderSide: BorderSide(color: style.accent, width: 1.6),
+        ),
+        helperText: ReviewStrings.optional,
+        helperMaxLines: 2,
+        helperStyle: AppTextStyles.bodySmall.copyWith(
+          color: SoftMinimalismColors.muted,
+        ),
+        counterStyle: AppTextStyles.bodySmall.copyWith(
+          color: SoftMinimalismColors.muted,
         ),
       ),
     );

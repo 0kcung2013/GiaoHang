@@ -1,6 +1,4 @@
 import 'package:flutter/material.dart';
-import '../../../../driver/screens/widgets/driver_stitch_card.dart';
-import '../../../../driver/screens/widgets/driver_ui_tokens.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -8,8 +6,10 @@ import 'package:giaohang_design/giaohang_design.dart';
 import '../../../../../core/services/auth_service.dart';
 import '../../../../../core/services/driver_kyc_storage_service.dart';
 import '../driver_auth_strings.dart';
+import '../widgets/driver_auth_brand.dart';
 import '../widgets/driver_auth_feedback.dart';
 import '../widgets/driver_registration_progress.dart';
+import '../widgets/driver_registration_actions.dart';
 import 'driver_register_data.dart';
 import 'driver_register_prefill.dart';
 import 'driver_register_validation.dart';
@@ -138,13 +138,17 @@ class _DriverRegisterWizardState extends State<DriverRegisterWizard> {
     });
 
     try {
-      // 1) Auth trước để có uid upload storage
-      final user = await _auth.signUpDriverAuth(
-        email: _data.email.trim(),
-        password: _data.password,
-        fullName: _data.fullName.trim(),
-        phone: _data.phone.trim(),
-      );
+      // 1) Auth trước để có uid upload storage (tái sử dụng nếu đã có tài khoản)
+      final existingUser = _skipAccount ? _auth.getCurrentUser() : null;
+      final createdNewAccount = existingUser == null;
+      final user =
+          existingUser ??
+          await _auth.signUpDriverAuth(
+            email: _data.email.trim(),
+            password: _data.password,
+            fullName: _data.fullName.trim(),
+            phone: _data.phone.trim(),
+          );
 
       if (user == null) {
         throw Exception(DriverAuthStrings.registerFailed);
@@ -198,7 +202,9 @@ class _DriverRegisterWizardState extends State<DriverRegisterWizard> {
           vehiclePhotoUrl: vehicleUrl,
         );
       } catch (_) {
-        await Supabase.instance.client.auth.signOut();
+        if (createdNewAccount) {
+          await Supabase.instance.client.auth.signOut();
+        }
         rethrow;
       }
 
@@ -211,6 +217,16 @@ class _DriverRegisterWizardState extends State<DriverRegisterWizard> {
       } else {
         _showError(e.message);
       }
+    } on PostgrestException catch (e) {
+      if (!mounted) return;
+      final friendly = switch (e.message) {
+        'DRIVER_PROFILE_CHANGES_REQUIRE_ADMIN_APPROVAL' =>
+          'Hồ sơ tài xế đã được duyệt. Vui lòng gửi yêu cầu thay đổi thông tin để Admin xét duyệt.',
+        'FORBIDDEN_ROLE_CHANGE' =>
+          'Tài khoản này không thể đăng ký làm tài xế.',
+        _ => '${DriverAuthStrings.registerFailed}: ${e.message}',
+      };
+      _showError(friendly);
     } catch (e) {
       if (!mounted) return;
       _showError('${DriverAuthStrings.registerFailed}: $e');
@@ -247,107 +263,95 @@ class _DriverRegisterWizardState extends State<DriverRegisterWizard> {
   };
 
   @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [
-      DriverRegistrationProgress(
-        current: _displayStepIndex,
-        total: _totalVisibleSteps,
-        title: DriverAuthStrings.stepTitles[_step],
-      ),
-      Expanded(
-        child: AbsorbPointer(
-          absorbing: _loading,
-          child: SingleChildScrollView(
-            controller: _scrollController,
-            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-            padding: const EdgeInsets.fromLTRB(
-              AppSpacing.screenH,
-              AppSpacing.sm,
-              AppSpacing.screenH,
-              AppSpacing.xl2,
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) {
+      final compact = constraints.maxHeight < 600;
+      final inset = constraints.maxWidth < 360 ? AppSpacing.xl : AppSpacing.xl2;
+      final account = _step == 0;
+      final gap = compact ? AppSpacing.lg : AppSpacing.xl3;
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (constraints.maxHeight >= 210)
+            DriverRegistrationProgress(
+              current: _displayStepIndex,
+              total: _totalVisibleSteps,
+              title: DriverAuthStrings.stepTitles[_step],
             ),
-            child: DriverStitchCard(
-              padding: const EdgeInsets.all(16),
-              radius: DriverRadius.lg,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Text(
-                    DriverAuthStrings.stepHeadings[_step],
-                    style: AppTextStyles.headingLarge.copyWith(
-                      color: DriverColors.textPrimary,
+          Flexible(
+            fit: account ? FlexFit.loose : FlexFit.tight,
+            child: AbsorbPointer(
+              absorbing: _loading,
+              child: SingleChildScrollView(
+                controller: _scrollController,
+                keyboardDismissBehavior:
+                    ScrollViewKeyboardDismissBehavior.onDrag,
+                padding: EdgeInsets.fromLTRB(
+                  inset,
+                  compact
+                      ? AppSpacing.sm
+                      : account
+                      ? AppSpacing.xl4
+                      : AppSpacing.xl,
+                  inset,
+                  gap,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (account && constraints.maxHeight >= 490) ...[
+                      DriverAuthBrand(compact: compact),
+                      SizedBox(height: compact ? AppSpacing.sm : AppSpacing.lg),
+                    ],
+                    DriverAuthHeading(
+                      DriverAuthStrings.stepHeadings[_step],
+                      compact: compact,
+                      centered: account,
                     ),
-                  ),
-                  const SizedBox(height: AppSpacing.sm),
-                  Text(
-                    DriverAuthStrings.stepHints[_step],
-                    style: AppTextStyles.bodySmall.copyWith(
-                      color: DriverColors.textSecondary,
-                    ),
-                  ),
-                  if (_skipAccount && _step == _firstStep) ...[
                     const SizedBox(height: AppSpacing.sm),
                     Text(
-                      '${DriverAuthStrings.prefilledAccount}: ${_data.email}',
-                      style: AppTextStyles.bodySmall.copyWith(
-                        color: DriverColors.textSecondary,
+                      DriverAuthStrings.stepHints[_step],
+                      textAlign: account ? TextAlign.center : TextAlign.start,
+                      style: AppTextStyles.bodyMedium.copyWith(
+                        color: SoftMinimalismColors.muted,
                       ),
                     ),
+                    if (_skipAccount && _step == _firstStep) ...[
+                      const SizedBox(height: AppSpacing.sm),
+                      Text(
+                        '${DriverAuthStrings.prefilledAccount}: ${_data.email}',
+                        style: AppTextStyles.labelMedium.copyWith(
+                          color: SoftMinimalismColors.ink,
+                        ),
+                      ),
+                    ],
+                    SizedBox(height: gap),
+                    KeyedSubtree(key: ValueKey(_step), child: _stepContent()),
+                    if (_error != null) ...[
+                      const SizedBox(height: AppSpacing.lg),
+                      DriverAuthNotice(message: _error!, error: true),
+                    ],
                   ],
-                  const SizedBox(height: AppSpacing.xl2),
-                  KeyedSubtree(key: ValueKey(_step), child: _stepContent()),
-                  if (_error != null) ...[
-                    const SizedBox(height: AppSpacing.lg),
-                    DriverAuthNotice(message: _error!, error: true),
-                  ],
-                ],
+                ),
               ),
             ),
           ),
-        ),
-      ),
-      Container(
-        padding: const EdgeInsets.fromLTRB(
-          AppSpacing.screenH,
-          AppSpacing.md,
-          AppSpacing.screenH,
-          AppSpacing.lg,
-        ),
-        decoration: BoxDecoration(
-          border: Border(top: BorderSide(color: DriverColors.border)),
-        ),
-        child: Row(
-          children: [
-            if (_step > _firstStep) ...[
-              IconButton.outlined(
-                tooltip: DriverAuthStrings.back,
-                onPressed: _loading ? null : _back,
-                style: IconButton.styleFrom(
-                  foregroundColor: DriverColors.textPrimary,
-                  side: BorderSide(color: DriverColors.border),
-                  minimumSize: const Size(52, 52),
-                  shape: const RoundedRectangleBorder(
-                    borderRadius: DriverRadius.full,
-                  ),
-                ),
-                icon: const Icon(Icons.arrow_back_rounded),
-              ),
-              const SizedBox(width: AppSpacing.md),
-            ],
-            Expanded(
-              child: DriverAuthButton(
-                label: _step == 4
-                    ? DriverAuthStrings.submit
-                    : DriverAuthStrings.next,
-                loadingLabel: DriverAuthStrings.submitting,
-                loading: _loading,
-                onPressed: _next,
-              ),
+          Padding(
+            padding: EdgeInsets.fromLTRB(
+              inset,
+              AppSpacing.sm,
+              inset,
+              compact ? AppSpacing.sm : AppSpacing.xl,
             ),
-          ],
-        ),
-      ),
-    ],
+            child: DriverRegistrationActions(
+              finalStep: _displayStepIndex == _totalVisibleSteps,
+              loading: _loading,
+              onBack: _step > _firstStep ? _back : null,
+              onNext: _next,
+            ),
+          ),
+        ],
+      );
+    },
   );
 }

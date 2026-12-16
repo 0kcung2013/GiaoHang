@@ -174,7 +174,9 @@ thiết kế lại, đối chiếu hành vi với code và chọn bố cục the
 - Customer dùng nền `bgLight`; đăng nhập/đăng ký Driver dùng nền trắng `bgCard`,
   chữ navy, ô nhập `bgLight` và nút cam theo theme chính của app.
   Form email/mật khẩu là luồng chính; nhãn luôn hiển thị, có hiện/ẩn mật khẩu.
-  Driver dùng logo nhỏ và bố cục form đơn giản, không có banner minh họa.
+  Driver dùng logo mũ bảo hiểm với nét đường đi, nền trắng và form một cột.
+  Nút đăng ký viền nằm dưới nút đăng nhập. Khi thiếu chiều cao, thu gọn logo
+  để ưu tiên ô nhập và thao tác chính.
 - Google button là phương thức bổ sung, màu trắng với `border` và `shadow.subtle`.
 - Giữ validation, trạng thái loading/lỗi và khả năng nhập bằng bàn phím.
 
@@ -184,7 +186,8 @@ thiết kế lại, đối chiếu hành vi với code và chọn bố cục the
 - Với Driver, hành động tiếp tục mở wizard; với Customer, hành động đăng ký hoàn tất luồng hiện có.
 - Đảm bảo form dùng được trên màn hình ngắn khi bàn phím mở, có autofill, focus và thông báo lỗi rõ ràng.
 - Driver App có wizard riêng 5 bước: Tài khoản / Cá nhân / Phương tiện / Giấy tờ / Xác nhận.
-  Giữ quy tắc prefill và validation; thanh tiến độ mảnh, lỗi cạnh mục cần sửa,
+  Giữ quy tắc prefill và validation. Thanh tiến độ chia đoạn theo số bước
+  thực tế (4 nếu bỏ qua bước tài khoản). Hiện lỗi cạnh mục cần sửa,
   ảnh giấy tờ dùng hàng gọn có thumbnail và đổi ảnh. Nút tiếp tục nằm dưới vùng nội dung cuộn.
 
 ### Driver — Không gian làm việc

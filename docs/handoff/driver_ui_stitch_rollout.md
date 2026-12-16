@@ -32,9 +32,17 @@ Các file PNG/HTML của năm mẫu bổ sung do Stitch tạo nằm tại
 - `core/theme/mobile_ui_style.dart`: ThemeExtension để UI dùng chung nhận
   palette và radius theo app đang mở. Khi không có extension, fallback chính
   xác về AppColors/AppRadius hiện có. Không dùng extension để suy ra quyền.
-- Tổng quan giữ chiều rộng đọc 512dp khi màn rộng. Form đăng nhập/KYC và lời
-  mời dùng thẻ trắng có khoảng đệm; các màn bản đồ giữ vùng bản đồ và lớp điều
-  khiển hiện có. Bộ chọn chế độ và header Driver được đồng bộ hình dáng.
+- Tổng quan giữ chiều rộng đọc 512dp khi màn rộng. Lời mời dùng thẻ trắng
+  có khoảng đệm. Các màn bản đồ giữ vùng bản đồ và lớp điều khiển hiện có.
+- Đăng nhập và đăng ký tài xế dùng nền trắng, form tối đa 500dp, thanh tiến độ
+  5 bước hoặc 4 bước nếu đã điền sẵn tài khoản. Bước phương tiện hiển thị
+  trực tiếp ba lựa chọn cũ, mặc định xe máy. Chữ lớn chuyển các lựa chọn
+  sang chiều dọc. [Xem trước hai màn hình](../design/previews/driver_auth.png).
+- Logo trong form là `assets/images/driver_auth_mark.png` thuộc
+  `packages/giaohang_mobile`. [Công cụ xuất icon](../../tool/app_icons/README.md)
+  tạo lại logo từ `driver.svg`. Nếu thiếu ảnh, kiểm tra khai báo trong
+  `pubspec.yaml` của package, chạy `flutter pub get` ở gốc và khởi động lại app.
+  Thay đổi đi cùng bản phát hành Driver, không cần triển khai backend.
 
 Không đổi token toàn cục của `giaohang_design`. Không thêm dependency, biến
 môi trường, secret, dịch vụ, RPC, bảng hay migration. Không cần Stitch lúc chạy.

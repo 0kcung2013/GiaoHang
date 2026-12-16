@@ -10,12 +10,16 @@ class OrderHelpOption {
     required this.label,
     required this.description,
     required this.icon,
+    this.shortLabel,
     this.priority = SupportTicketPriority.normal,
   });
 
   final RiskCategory category;
   final OrderHelpChannel channel;
   final String label;
+
+  /// Display only. Existing tickets are matched by the full [label].
+  final String? shortLabel;
   final String description;
   final IconData icon;
   final SupportTicketPriority priority;
@@ -25,6 +29,7 @@ final customerMissingDeliveryOption = OrderHelpOption(
   category: RiskCategory.cargoIssue,
   channel: OrderHelpChannel.support,
   label: SupportIssue.recipientDidNotReceive.subject,
+  shortLabel: 'Chưa nhận hàng',
   description: 'Đơn hiển thị đã giao nhưng người nhận chưa có hàng.',
   icon: Icons.inventory_2_outlined,
   priority: SupportTicketPriority.high,
@@ -49,6 +54,7 @@ const customerOrderHelpOptions = [
     category: RiskCategory.cargoIssue,
     channel: OrderHelpChannel.support,
     label: 'Hàng hóa có vấn đề',
+    shortLabel: 'Sự cố hàng hóa',
     description: 'Hàng sai, thiếu, rách hoặc hư hỏng.',
     icon: Icons.inventory_2_outlined,
     priority: SupportTicketPriority.high,
@@ -57,6 +63,7 @@ const customerOrderHelpOptions = [
     category: RiskCategory.payment,
     channel: OrderHelpChannel.support,
     label: 'Thanh toán hoặc phí',
+    shortLabel: 'Thanh toán và phí',
     description: 'Khoản thu, phí hoặc phương thức thanh toán chưa đúng.',
     icon: Icons.payments_outlined,
   ),

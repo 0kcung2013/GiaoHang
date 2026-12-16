@@ -131,6 +131,49 @@ void main() {
   );
 
   testWidgets(
+    'changing stars and quick feedback sends only the final choices',
+    (tester) async {
+      tester.view.physicalSize = const Size(320, 568);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      late Map<String, dynamic> submitted;
+      final client = await _reviewClient((r) {
+        if (!r.url.path.contains('/rpc/')) return response(r, []);
+        submitted = jsonDecode(r.body) as Map<String, dynamic>;
+        return response(r, {
+          'review_id': 'review-1',
+          'direction': ReviewDirection.customerToDriver,
+          'rating': 4,
+        });
+      });
+      addTearDown(() => tester.runAsync(client.dispose));
+      await _pump(tester, client);
+      await _open(tester);
+      expect(find.text(ReviewStrings.chooseStars), findsOneWidget);
+      expect(find.text(ReviewStrings.skip).hitTestable(), findsOneWidget);
+      await tester.tap(find.byTooltip('2 sao'));
+      await tester.pumpAndSettle();
+      expect(find.text(ReviewStrings.ratingLabels[2]), findsOneWidget);
+      final first = customerDriverReviewTags.first;
+      final second = customerDriverReviewTags[1];
+      await tester.tap(find.text(first.label));
+      await tester.tap(find.text(second.label));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(first.label));
+      await tester.tap(find.byTooltip('4 sao'));
+      await tester.pumpAndSettle();
+      expect(find.text(ReviewStrings.ratingLabels[4]), findsOneWidget);
+      await tester.tap(find.text(ReviewStrings.submit));
+      await tester.pumpAndSettle();
+      expect(submitted['p_tags'], [second.id]);
+      expect(submitted['p_rating'], 4);
+      expect(submitted['p_comment'], isNull);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
     'network failure keeps draft, allows retry, and does not leak server error',
     (tester) async {
       var writes = 0;

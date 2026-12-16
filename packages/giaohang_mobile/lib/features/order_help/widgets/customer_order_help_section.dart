@@ -16,6 +16,7 @@ import '../models/order_help_option.dart';
 import '../order_help_strings.dart';
 import '../utils/order_help_ui.dart';
 import 'customer_order_help_flow.dart';
+import 'order_help_artwork.dart';
 import 'order_help_progress_sheet.dart';
 
 class CustomerOrderHelpSection extends ConsumerStatefulWidget {
@@ -165,19 +166,7 @@ class _CustomerOrderHelpSectionState
         children: [
           Row(
             children: [
-              Container(
-                width: 42,
-                height: 42,
-                decoration: BoxDecoration(
-                  color: MobileUiStyle.of(context).bgWarm,
-                  borderRadius: MobileUiStyle.of(context).radius.md,
-                ),
-                child: Icon(
-                  Icons.support_agent_rounded,
-                  color: MobileUiStyle.of(context).primary,
-                  size: 22,
-                ),
-              ),
+              OrderHelpArtwork.support.image(42),
               const SizedBox(width: AppSpacing.md),
               Expanded(
                 child: Column(
@@ -227,7 +216,7 @@ class _CustomerOrderHelpSectionState
                 foregroundColor: MobileUiStyle.of(context).primary,
                 minimumSize: const Size(48, 48),
               ),
-              icon: Icon(customerMissingDeliveryOption.icon),
+              icon: OrderHelpArtwork.missing.image(28),
               label: Text(customerMissingDeliveryOption.label),
             ),
             TextButton.icon(
@@ -237,7 +226,7 @@ class _CustomerOrderHelpSectionState
                 foregroundColor: MobileUiStyle.of(context).accentInk,
                 minimumSize: const Size(48, 48),
               ),
-              icon: const Icon(Icons.flag_outlined),
+              icon: OrderHelpArtwork.report.image(26),
               label: const Text(OrderHelpStrings.reportChannel),
             ),
           ],

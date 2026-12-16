@@ -49,7 +49,7 @@ class DriverDocumentsStep extends StatelessWidget {
             onTap: () => onPick('id_back'),
             error: issue?.forField(DriverRegisterField.idBack),
           );
-          if (constraints.maxWidth < 400 ||
+          if (constraints.maxWidth < 440 ||
               MediaQuery.textScalerOf(context).scale(14) > 18) {
             return Column(
               children: [

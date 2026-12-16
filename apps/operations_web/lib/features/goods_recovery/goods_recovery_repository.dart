@@ -67,7 +67,7 @@ class GoodsRecoveryRepository {
     final query = client
         .from('driver_goods_recoveries')
         .select(
-          'id,order_id,tracking_code,driver_name,category,appeal_state,appeal_reviewed_at,approved_at,updated_at',
+          'id,order_id,tracking_code,driver_name,category,loss_amount,gross_amount,amount_due,amount_collected,points,measure,lock_days,appeal_state,appeal_reviewed_at,approved_at,occurred_at,updated_at',
         );
     final filtered = switch (filter) {
       GoodsRecoveryQueueFilter.pendingApproval => query.isFilter(

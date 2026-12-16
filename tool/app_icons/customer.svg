@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="sky" x2=".35" y2="1">
+      <stop stop-color="#ff9a32"/><stop offset=".55" stop-color="#ff6221"/><stop offset="1" stop-color="#f1390d"/>
+    </linearGradient>
+    <linearGradient id="box" x2=".15" y2="1">
+      <stop stop-color="#fff"/><stop offset=".65" stop-color="#fff7e9"/><stop offset="1" stop-color="#ffd6ad"/>
+    </linearGradient>
+    <linearGradient id="side" x2="1" y2=".2">
+      <stop stop-color="#ffbd85"/><stop offset=".13" stop-color="#ffce99"/><stop offset="1" stop-color="#ffe5bf"/>
+    </linearGradient>
+    <linearGradient id="tape" x2="0" y2="1">
+      <stop stop-color="#ff9433"/><stop offset=".39" stop-color="#ff6d17"/><stop offset=".45" stop-color="#f3410b"/><stop offset="1" stop-color="#ff6b17"/>
+    </linearGradient>
+    <filter id="shadow" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="7"/>
+    </filter>
+    <path id="parcel" d="M43 94Q43 82 54 75L98 46Q107 40 119 43L200 64Q213 67 213 81V158Q213 169 204 176L160 208Q152 214 140 211L57 189Q43 185 43 171Z"/>
+    <clipPath id="edges"><use xlink:href="#parcel"/></clipPath>
+  </defs>
+  <rect id="background" width="256" height="256" fill="url(#sky)"/>
+  <g transform="rotate(-6 128 128)">
+    <use xlink:href="#parcel" transform="translate(0 11)" fill="#a62106" opacity=".5" filter="url(#shadow)"/>
+    <use xlink:href="#parcel" fill="url(#box)"/>
+    <g clip-path="url(#edges)">
+      <path fill="url(#side)" d="M149 103L214 63V218H149Z"/>
+      <path fill="#fff" d="M42 78L42 83L139 109Q149 112 158 106L213 70V34H42Z"/>
+      <path fill="url(#tape)" d="M64 62L87 48L192 77Q196 78 196 83V119Q196 122 193 122L184 120L173 136Q169 141 169 135V99Q169 93 164 91Z"/>
+    </g>
+    <g transform="matrix(1 .26 0 1 96 145)" fill="#101e35">
+      <rect x="-32" y="-16" width="13" height="23" rx="6.5"/>
+      <rect x="19" y="-16" width="13" height="23" rx="6.5"/>
+      <path d="M-13 12Q0 28 13 12" fill="none" stroke="#101e35" stroke-width="8" stroke-linecap="round"/>
+    </g>
+  </g>
+</svg>

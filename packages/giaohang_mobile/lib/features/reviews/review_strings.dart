@@ -4,7 +4,17 @@ class ReviewStrings {
   static const customerTitle = 'Đánh giá khách hàng';
   static const driver = 'Tài xế giao hàng';
   static const customer = 'Khách hàng';
-  static const chooseStars = 'Chọn số sao';
+  static const chooseStars = 'Chạm để chọn số sao';
+  static const ratingLabels = [
+    chooseStars,
+    'Rất không hài lòng',
+    'Không hài lòng',
+    'Bình thường',
+    'Hài lòng',
+    'Rất hài lòng',
+  ];
+  static const quickFeedback = 'Nhận xét nhanh';
+  static const commentHint = 'Viết thêm nhận xét…';
   static const comment = 'Nhận xét';
   static const optional = 'Không bắt buộc';
   static const skip = 'Bỏ qua';

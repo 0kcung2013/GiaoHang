@@ -17,11 +17,15 @@ class OrderEtaPanel extends ConsumerStatefulWidget {
     required this.order,
     this.showDetails = true,
     this.showTotal = false,
+    this.floating = false,
+    this.collapsible = false,
   });
 
   final OrderModel order;
   final bool showDetails;
   final bool showTotal;
+  final bool floating;
+  final bool collapsible;
 
   @override
   ConsumerState<OrderEtaPanel> createState() => _OrderEtaPanelState();
@@ -30,6 +34,7 @@ class OrderEtaPanel extends ConsumerStatefulWidget {
 class _OrderEtaPanelState extends ConsumerState<OrderEtaPanel> {
   Timer? _timer;
   bool _expanded = false;
+  bool _collapsed = false;
 
   @override
   void initState() {
@@ -64,6 +69,7 @@ class _OrderEtaPanelState extends ConsumerState<OrderEtaPanel> {
       final time = VietnamTime.toWallClock(order.recipientHold!.until);
       return _EtaCardShell(
         style: style,
+        floating: widget.floating,
         child: Row(
           children: [
             _EtaIconBadge(
@@ -122,6 +128,7 @@ class _OrderEtaPanelState extends ConsumerState<OrderEtaPanel> {
       return _EtaCardShell(
         key: const ValueKey('order-eta-panel'),
         style: style,
+        floating: widget.floating,
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
@@ -181,6 +188,11 @@ class _OrderEtaPanelState extends ConsumerState<OrderEtaPanel> {
         : isStale
         ? style.textPrimary
         : style.accentInk;
+    final badgeDot = isDelayed
+        ? style.error
+        : isStale
+        ? style.warning
+        : style.accent;
 
     final details = _EtaBreakdownData.from(eta);
     final canExpand =
@@ -188,163 +200,360 @@ class _OrderEtaPanelState extends ConsumerState<OrderEtaPanel> {
     final animDuration = MediaQuery.disableAnimationsOf(context)
         ? Duration.zero
         : AppDuration.fast;
+    final timeText = '${_two(local.hour)}:${_two(local.minute)}';
+    final isCollapsed = widget.collapsible && _collapsed;
 
-    return _EtaCardShell(
-      key: const ValueKey('order-eta-panel'),
-      style: style,
-      padding: EdgeInsets.zero,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
+    void toggleCollapsed() => setState(() => _collapsed = !_collapsed);
+
+    final statusBadge = Container(
+      padding: EdgeInsets.symmetric(
+        horizontal: isCollapsed ? AppSpacing.sm + 2 : AppSpacing.md,
+        vertical: isCollapsed ? 4 : 6,
+      ),
+      decoration: BoxDecoration(color: badgeBg, borderRadius: AppRadius.full),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
         children: [
-          Padding(
-            padding: EdgeInsets.fromLTRB(
-              AppSpacing.lg,
-              AppSpacing.md,
-              AppSpacing.lg,
-              AppSpacing.md,
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Icon(Icons.schedule_rounded, size: 16, color: style.accent),
-                    const SizedBox(width: AppSpacing.xs),
-                    Expanded(
-                      child: Text(
-                        widget.showTotal
-                            ? OrderEtaStrings.completion
-                            : OrderEtaStrings.predicted,
-                        style: AppTextStyles.labelMedium.copyWith(
-                          color: style.textSecondary,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: AppSpacing.xs),
-                SizedBox(
-                  width: double.infinity,
-                  child: Wrap(
-                    spacing: AppSpacing.sm,
-                    runSpacing: AppSpacing.xs,
-                    alignment: WrapAlignment.spaceBetween,
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    children: [
-                      Text(
-                        '${_two(local.hour)}:${_two(local.minute)}',
-                        style: AppTextStyles.displayMedium.copyWith(
-                          color: style.primary,
-                          fontWeight: FontWeight.w800,
-                          height: 1.15,
-                          fontFeatures: const [FontFeature.tabularFigures()],
-                        ),
-                      ),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: AppSpacing.md,
-                          vertical: 5,
-                        ),
-                        decoration: BoxDecoration(
-                          color: badgeBg,
-                          borderRadius: AppRadius.full,
-                        ),
-                        child: Text(
-                          statusLabel,
-                          style: AppTextStyles.labelMedium.copyWith(
-                            color: badgeFg,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                if (total != null) ...[
-                  const SizedBox(height: AppSpacing.xs),
-                  Text(
-                    OrderEtaStrings.plannedDuration(total),
-                    style: AppTextStyles.bodySmall.copyWith(
-                      color: style.textSecondary,
-                    ),
-                  ),
-                ],
-                if (deadline != null) ...[
-                  const SizedBox(height: AppSpacing.xs),
-                  Text(
-                    OrderEtaStrings.deadline(
-                      '${_two(deadline.hour)}:${_two(deadline.minute)}',
-                    ),
-                    style: AppTextStyles.labelMedium.copyWith(
-                      color: style.textPrimary,
-                    ),
-                  ),
-                ],
-              ],
+          Container(
+            width: 6,
+            height: 6,
+            decoration: BoxDecoration(color: badgeDot, shape: BoxShape.circle),
+          ),
+          const SizedBox(width: 6),
+          Flexible(
+            child: Text(
+              statusLabel,
+              style: AppTextStyles.labelMedium.copyWith(
+                color: badgeFg,
+                fontWeight: FontWeight.w700,
+              ),
             ),
           ),
-          if (canExpand) ...[
-            Divider(
-              height: 1,
-              thickness: 1,
-              color: style.border.withValues(alpha: 0.75),
-            ),
-            Material(
-              color: Colors.transparent,
-              child: InkWell(
-                onTap: () => setState(() => _expanded = !_expanded),
-                borderRadius: BorderRadius.vertical(
-                  bottom: _expanded ? Radius.zero : style.radius.lg.bottomLeft,
-                ),
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(minHeight: 48),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: AppSpacing.lg,
-                      vertical: AppSpacing.sm,
-                    ),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            OrderEtaStrings.details,
-                            style: AppTextStyles.labelMedium.copyWith(
-                              color: style.textSecondary,
-                            ),
-                          ),
-                        ),
-                        Icon(
-                          _expanded
-                              ? Icons.keyboard_arrow_up_rounded
-                              : Icons.keyboard_arrow_down_rounded,
-                          size: 20,
-                          color: style.textSecondary,
-                        ),
-                      ],
-                    ),
+        ],
+      ),
+    );
+
+    final mainContent = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (widget.collapsible)
+          GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: toggleCollapsed,
+            onVerticalDragEnd: (details) {
+              final velocity = details.primaryVelocity ?? 0;
+              if (velocity > 150 && !_collapsed) {
+                setState(() => _collapsed = true);
+              } else if (velocity < -150 && _collapsed) {
+                setState(() => _collapsed = false);
+              }
+            },
+            child: Padding(
+              padding: const EdgeInsets.only(top: AppSpacing.sm, bottom: 2),
+              child: Center(
+                child: Container(
+                  width: 36,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: style.border,
+                    borderRadius: AppRadius.full,
                   ),
                 ),
               ),
             ),
-            AnimatedSize(
-              duration: animDuration,
-              curve: AppCurve.standard,
-              alignment: Alignment.topCenter,
-              child: _expanded
-                  ? Padding(
+          ),
+        AnimatedSize(
+          duration: animDuration,
+          curve: AppCurve.standard,
+          alignment: Alignment.topCenter,
+          child: isCollapsed
+              ? Material(
+                  color: Colors.transparent,
+                  child: InkWell(
+                    key: const ValueKey('order-eta-collapse-toggle'),
+                    onTap: toggleCollapsed,
+                    child: Padding(
                       padding: const EdgeInsets.fromLTRB(
-                        AppSpacing.md,
-                        0,
+                        AppSpacing.lg,
+                        AppSpacing.xs,
                         AppSpacing.md,
                         AppSpacing.md,
                       ),
-                      child: _EtaDetailsCard(details: details),
-                    )
-                  : const SizedBox.shrink(),
+                      child: Row(
+                        children: [
+                          Container(
+                            width: 28,
+                            height: 28,
+                            decoration: BoxDecoration(
+                              color: style.accentLight,
+                              shape: BoxShape.circle,
+                            ),
+                            child: Icon(
+                              Icons.schedule_rounded,
+                              size: 16,
+                              color: style.accent,
+                            ),
+                          ),
+                          const SizedBox(width: AppSpacing.sm),
+                          Expanded(
+                            child: Wrap(
+                              spacing: AppSpacing.sm,
+                              runSpacing: AppSpacing.xs,
+                              crossAxisAlignment: WrapCrossAlignment.center,
+                              children: [
+                                Text(
+                                  timeText,
+                                  style: AppTextStyles.headingMedium.copyWith(
+                                    color: style.primary,
+                                    fontWeight: FontWeight.w800,
+                                    height: 1.15,
+                                    fontFeatures: const [
+                                      FontFeature.tabularFigures(),
+                                    ],
+                                  ),
+                                ),
+                                statusBadge,
+                              ],
+                            ),
+                          ),
+                          const SizedBox(width: AppSpacing.xs),
+                          Icon(
+                            Icons.keyboard_arrow_up_rounded,
+                            size: 22,
+                            color: style.textSecondary,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                )
+              : Padding(
+                  padding: EdgeInsets.fromLTRB(
+                    AppSpacing.lg,
+                    widget.collapsible ? AppSpacing.xs : AppSpacing.md,
+                    AppSpacing.lg,
+                    AppSpacing.md,
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Container(
+                            width: 24,
+                            height: 24,
+                            decoration: BoxDecoration(
+                              color: style.accentLight,
+                              shape: BoxShape.circle,
+                            ),
+                            child: Icon(
+                              Icons.schedule_rounded,
+                              size: 14,
+                              color: style.accent,
+                            ),
+                          ),
+                          const SizedBox(width: AppSpacing.sm),
+                          Expanded(
+                            child: Text(
+                              widget.showTotal
+                                  ? OrderEtaStrings.completion
+                                  : OrderEtaStrings.predicted,
+                              style: AppTextStyles.labelMedium.copyWith(
+                                color: style.textSecondary,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                          if (widget.collapsible)
+                            SizedBox(
+                              width: 32,
+                              height: 32,
+                              child: IconButton(
+                                key: const ValueKey(
+                                  'order-eta-collapse-toggle',
+                                ),
+                                padding: EdgeInsets.zero,
+                                tooltip: 'Thu gọn thời gian dự kiến',
+                                onPressed: toggleCollapsed,
+                                icon: Icon(
+                                  Icons.keyboard_arrow_down_rounded,
+                                  size: 22,
+                                  color: style.textSecondary,
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+                      const SizedBox(height: AppSpacing.xs),
+                      SizedBox(
+                        width: double.infinity,
+                        child: Wrap(
+                          spacing: AppSpacing.sm,
+                          runSpacing: AppSpacing.xs,
+                          alignment: WrapAlignment.spaceBetween,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          children: [
+                            Text(
+                              timeText,
+                              style: AppTextStyles.displayMedium.copyWith(
+                                color: style.primary,
+                                fontSize: 28,
+                                fontWeight: FontWeight.w800,
+                                letterSpacing: -0.4,
+                                height: 1.12,
+                                fontFeatures: const [
+                                  FontFeature.tabularFigures(),
+                                ],
+                              ),
+                            ),
+                            statusBadge,
+                          ],
+                        ),
+                      ),
+                      if (total != null || deadline != null) ...[
+                        const SizedBox(height: AppSpacing.sm),
+                        Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: AppSpacing.md,
+                            vertical: AppSpacing.sm,
+                          ),
+                          decoration: BoxDecoration(
+                            color: widget.floating
+                                ? style.bgWarm
+                                : style.bgCard.withValues(alpha: 0.72),
+                            borderRadius: AppRadius.md,
+                            border: Border.all(
+                              color: style.border.withValues(alpha: 0.65),
+                            ),
+                          ),
+                          child: Wrap(
+                            spacing: AppSpacing.md,
+                            runSpacing: AppSpacing.xs,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            children: [
+                              if (total != null)
+                                Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(
+                                      Icons.timelapse_rounded,
+                                      size: 14,
+                                      color: style.textSecondary,
+                                    ),
+                                    const SizedBox(width: 5),
+                                    Flexible(
+                                      child: Text(
+                                        OrderEtaStrings.plannedDuration(total),
+                                        style: AppTextStyles.bodySmall.copyWith(
+                                          color: style.textSecondary,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              if (deadline != null)
+                                Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(
+                                      Icons.flag_rounded,
+                                      size: 14,
+                                      color: style.primary,
+                                    ),
+                                    const SizedBox(width: 5),
+                                    Flexible(
+                                      child: Text(
+                                        OrderEtaStrings.deadline(
+                                          '${_two(deadline.hour)}:${_two(deadline.minute)}',
+                                        ),
+                                        style: AppTextStyles.labelMedium
+                                            .copyWith(
+                                              color: style.textPrimary,
+                                              fontWeight: FontWeight.w700,
+                                            ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+        ),
+        if (canExpand && !isCollapsed) ...[
+          Divider(
+            height: 1,
+            thickness: 1,
+            color: style.border.withValues(alpha: 0.75),
+          ),
+          Material(
+            color: Colors.transparent,
+            child: InkWell(
+              onTap: () => setState(() => _expanded = !_expanded),
+              borderRadius: BorderRadius.vertical(
+                bottom: _expanded ? Radius.zero : style.radius.lg.bottomLeft,
+              ),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 48),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.lg,
+                    vertical: AppSpacing.sm,
+                  ),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          OrderEtaStrings.details,
+                          style: AppTextStyles.labelMedium.copyWith(
+                            color: style.textSecondary,
+                          ),
+                        ),
+                      ),
+                      Icon(
+                        _expanded
+                            ? Icons.keyboard_arrow_up_rounded
+                            : Icons.keyboard_arrow_down_rounded,
+                        size: 20,
+                        color: style.textSecondary,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
             ),
-          ],
+          ),
+          AnimatedSize(
+            duration: animDuration,
+            curve: AppCurve.standard,
+            alignment: Alignment.topCenter,
+            child: _expanded
+                ? Padding(
+                    padding: const EdgeInsets.fromLTRB(
+                      AppSpacing.md,
+                      0,
+                      AppSpacing.md,
+                      AppSpacing.md,
+                    ),
+                    child: _EtaDetailsCard(details: details),
+                  )
+                : const SizedBox.shrink(),
+          ),
         ],
-      ),
+      ],
+    );
+
+    return _EtaCardShell(
+      key: const ValueKey('order-eta-panel'),
+      style: style,
+      floating: widget.floating,
+      padding: EdgeInsets.zero,
+      child: mainContent,
     );
   }
 }
@@ -354,11 +563,13 @@ class _EtaCardShell extends StatelessWidget {
     super.key,
     required this.style,
     required this.child,
+    this.floating = false,
     this.padding = const EdgeInsets.all(AppSpacing.md),
   });
 
   final MobileUiStyle style;
   final Widget child;
+  final bool floating;
   final EdgeInsetsGeometry padding;
 
   @override
@@ -366,9 +577,14 @@ class _EtaCardShell extends StatelessWidget {
     return Container(
       padding: padding,
       decoration: BoxDecoration(
-        color: style.bgWarm,
-        borderRadius: style.radius.lg,
-        border: Border.all(color: style.border.withValues(alpha: 0.75)),
+        color: floating ? style.bgCard : style.bgWarm,
+        borderRadius: floating ? AppRadius.xl2 : style.radius.lg,
+        border: Border.all(
+          color: floating
+              ? style.border.withValues(alpha: 0.9)
+              : style.border.withValues(alpha: 0.75),
+        ),
+        boxShadow: floating ? AppShadow.elevated : null,
       ),
       clipBehavior: Clip.antiAlias,
       child: child,

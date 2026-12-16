@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:operations_web/features/support_orders/data/support_order_repository.dart';
 import 'package:operations_web/features/support_orders/models/support_order.dart';
@@ -41,6 +42,29 @@ void main() {
     expect(find.text('Hành trình'), findsOneWidget);
     expect(find.text('Lịch sử trạng thái'), findsOneWidget);
     expect(find.text('Tài xế đã nhận đơn'), findsOneWidget);
+    String? copied;
+    var blocked = false;
+    final messenger = tester.binding.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+      if (call.method == 'Clipboard.setData') {
+        if (blocked) throw PlatformException(code: 'denied');
+        copied = (call.arguments as Map)['text'] as String;
+      }
+      return null;
+    });
+    addTearDown(
+      () => messenger.setMockMethodCallHandler(SystemChannels.platform, null),
+    );
+    await tester.tap(find.byTooltip('Sao chép mã đơn'));
+    await tester.pumpAndSettle();
+    expect(copied, 'GH-2048');
+    expect(find.text('Đã sao chép mã đơn'), findsOneWidget);
+    blocked = true;
+    await tester.tap(find.byTooltip('Sao chép mã đơn'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Không sao chép được'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 3));
+    expect(find.textContaining('Không sao chép được'), findsNothing);
     expect(tester.takeException(), isNull);
   });
 
@@ -60,6 +84,54 @@ void main() {
     expect(find.text('CSKH'), findsOneWidget);
     expect(find.text('Tra cứu đơn'), findsNWidgets(2));
     expect(find.byKey(const Key('support-order-search')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('support-order-scope-active')));
+    await tester.pumpAndSettle();
+    expect(find.text('GH-1001'), findsNothing);
+    await tester.tap(find.text('GH-2048'));
+    await tester.pumpAndSettle();
+    expect(find.byTooltip('Sao chép mã đơn'), findsOneWidget);
+    expect(find.text('Hành trình'), findsOneWidget);
+    final more = find.text('Hàng hóa, thanh toán và thời gian');
+    await tester.ensureVisible(more);
+    await tester.pumpAndSettle();
+    await tester.tap(more);
+    await tester.pumpAndSettle();
+    expect(find.text('Tổng tiền đơn'), findsOneWidget);
+    await tester.tap(find.byTooltip('Đóng'));
+    await tester.pumpAndSettle();
+    expect(find.text('GH-1001'), findsNothing);
+    expect(find.text('GH-2048'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('empty search clears back to the filtered queue', (tester) async {
+    tester.view.physicalSize = const Size(1366, 768);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: SupportOrdersScreen(repository: _FakeSupportOrderRepository()),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('support-order-scope-completed')));
+    await tester.enterText(
+      find.byKey(const Key('support-order-search')),
+      '9999',
+    );
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pumpAndSettle();
+    expect(find.text('Không tìm thấy mã đơn này'), findsOneWidget);
+    await tester.tap(find.byTooltip('Xóa mã đơn'));
+    await tester.pumpAndSettle();
+    expect(find.text('GH-2048'), findsNothing);
+    await tester.tap(find.text('GH-1001'));
+    await tester.pumpAndSettle();
+    expect(
+      tester.getTopLeft(find.text('Thanh toán và khoản thu')).dy,
+      tester.getTopLeft(find.text('Hàng hóa đã khai báo')).dy,
+    );
     expect(tester.takeException(), isNull);
   });
 
@@ -78,9 +150,9 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('TỔNG QUAN PHÂN BỐ VẬN ĐƠN'), findsOneWidget);
-      expect(find.text('PHỄU CHẶNG GIAO HÀNG'), findsOneWidget);
-      expect(find.text('TÀI CHÍNH & THANH TOÁN'), findsOneWidget);
+      expect(find.text('Tổng quan đơn hàng'), findsOneWidget);
+      expect(find.text('Các chặng giao hàng'), findsOneWidget);
+      expect(find.text('Tài chính và thanh toán'), findsOneWidget);
 
       await tester.tap(find.byKey(const Key('overview-scope-completed')));
       await tester.pumpAndSettle();
@@ -89,12 +161,12 @@ void main() {
 
       await tester.tap(find.text('GH-1001'));
       await tester.pumpAndSettle();
-      expect(find.text('TỔNG QUAN PHÂN BỐ VẬN ĐƠN'), findsNothing);
+      expect(find.text('Tổng quan đơn hàng'), findsNothing);
       expect(find.text('Lịch sử trạng thái'), findsOneWidget);
 
       await tester.tap(find.byTooltip('Đóng'));
       await tester.pumpAndSettle();
-      expect(find.text('TỔNG QUAN PHÂN BỐ VẬN ĐƠN'), findsOneWidget);
+      expect(find.text('Tổng quan đơn hàng'), findsOneWidget);
       expect(tester.takeException(), isNull);
     },
   );

@@ -53,12 +53,12 @@ class _DriverDocumentPickerState extends State<DriverDocumentPicker> {
   Widget _preview() => SizedBox.square(
     dimension: widget.portrait ? 64 : 56,
     child: DecoratedBox(
-      decoration: const BoxDecoration(
-        color: DriverColors.bgLight,
-        borderRadius: DriverRadius.sm,
+      decoration: BoxDecoration(
+        color: SoftMinimalismColors.accentTint,
+        borderRadius: widget.portrait ? DriverRadius.full : DriverRadius.sm,
       ),
       child: _bytes == null
-          ? Icon(widget.icon, size: 24, color: DriverColors.textSecondary)
+          ? Icon(widget.icon, size: 24, color: DriverColors.accentInk)
           : FutureBuilder<Uint8List>(
               future: _bytes,
               builder: (context, snapshot) {
@@ -77,10 +77,12 @@ class _DriverDocumentPickerState extends State<DriverDocumentPicker> {
                   );
                 }
                 return ClipRRect(
-                  borderRadius: DriverRadius.sm,
+                  borderRadius: widget.portrait
+                      ? DriverRadius.full
+                      : DriverRadius.sm,
                   child: Image.memory(
                     snapshot.data!,
-                    fit: BoxFit.contain,
+                    fit: widget.portrait ? BoxFit.cover : BoxFit.contain,
                     cacheWidth: 320,
                     semanticLabel: widget.label,
                     errorBuilder: (_, error, stack) => const Icon(
@@ -111,7 +113,7 @@ class _DriverDocumentPickerState extends State<DriverDocumentPicker> {
             borderRadius: DriverRadius.md,
             side: BorderSide(
               color: widget.error == null
-                  ? DriverColors.border
+                  ? SoftMinimalismColors.outline
                   : DriverColors.error,
             ),
           ),
@@ -149,15 +151,20 @@ class _DriverDocumentPickerState extends State<DriverDocumentPicker> {
                           widget.file == null
                               ? DriverAuthStrings.pickPhoto
                               : DriverAuthStrings.changePhoto,
-                          style: AppTextStyles.bodySmall.copyWith(
-                            color: DriverColors.primary,
-                            decoration: TextDecoration.underline,
+                          style: AppTextStyles.labelMedium.copyWith(
+                            color: DriverColors.accentInk,
                           ),
                         ),
                       ],
                     ),
                   ),
-                  if (widget.file != null) ...[
+                  if (widget.file == null)
+                    const Icon(
+                      Icons.add_rounded,
+                      color: DriverColors.accentInk,
+                      size: 22,
+                    )
+                  else ...[
                     const SizedBox(width: AppSpacing.sm),
                     const Icon(
                       Icons.check_circle_rounded,

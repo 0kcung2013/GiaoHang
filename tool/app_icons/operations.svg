@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="sky" x2=".35" y2="1">
+      <stop stop-color="#fff"/><stop offset="1" stop-color="#ffe7d1"/>
+    </linearGradient>
+    <linearGradient id="rim" x2=".42" y2="1">
+      <stop stop-color="#354d71"/><stop offset="1" stop-color="#0b172e"/>
+    </linearGradient>
+    <linearGradient id="needle" x2=".44" y2="1">
+      <stop stop-color="#ff9a25"/><stop offset=".6" stop-color="#ff6b1b"/><stop offset="1" stop-color="#f4430d"/>
+    </linearGradient>
+    <filter id="shadow" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="5"/>
+    </filter>
+  </defs>
+  <rect id="background" width="256" height="256" fill="url(#sky)"/>
+  <g fill="none" stroke-linecap="round">
+    <circle cx="128" cy="134" r="82" stroke="#b6551d" stroke-width="19" filter="url(#shadow)" opacity=".24"/>
+    <circle cx="128" cy="128" r="82" stroke="url(#rim)" stroke-width="19"/>
+    <path d="M128 48V59M208 128H197M128 208V197M48 128H59" stroke="url(#rim)" stroke-width="12"/>
+  </g>
+  <g transform="translate(128 128) rotate(35) scale(.86) translate(-128 -128)">
+    <path fill="#a12400" opacity=".23" filter="url(#shadow)" transform="translate(4 5)" d="M120 69Q128 52 136 69L178 169Q182 182 169 177L128 160L87 177Q74 182 78 169Z"/>
+    <path fill="url(#needle)" d="M119 69Q128 50 137 69L178 169Q182 182 169 177L134 162Q128 159 122 162L87 177Q74 182 78 169Z"/>
+    <path fill="#c0350a" opacity=".32" d="M128 60Q133 60 137 69L178 169Q182 182 169 177L134 162Q131 160 128 160Z"/>
+    <circle cx="128" cy="129" r="14" fill="#fff"/>
+  </g>
+</svg>

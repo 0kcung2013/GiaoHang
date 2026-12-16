@@ -290,6 +290,13 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('17:24').hitTestable(), findsOneWidget);
     expect(find.text(OrderEtaStrings.plannedDuration(32)), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('order-eta-collapse-toggle')));
+    await tester.pumpAndSettle();
+    expect(find.text('17:24').hitTestable(), findsOneWidget);
+    expect(find.text(OrderEtaStrings.plannedDuration(32)), findsNothing);
+    await tester.tap(find.byKey(const ValueKey('order-eta-collapse-toggle')));
+    await tester.pumpAndSettle();
+    expect(find.text(OrderEtaStrings.plannedDuration(32)), findsOneWidget);
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox.shrink());
   });

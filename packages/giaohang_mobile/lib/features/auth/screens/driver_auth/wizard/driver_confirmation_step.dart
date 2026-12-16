@@ -69,13 +69,22 @@ class _SummarySection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
+    padding: const EdgeInsets.fromLTRB(
+      AppSpacing.lg,
+      AppSpacing.lg,
+      AppSpacing.lg,
+      AppSpacing.xs,
+    ),
+    decoration: const BoxDecoration(
+      color: DriverColors.bgLight,
+      borderRadius: DriverRadius.md,
+    ),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Row(
           children: [
-            Icon(icon, color: DriverColors.textPrimary, size: 20),
+            Icon(icon, color: DriverColors.accentInk, size: 20),
             const SizedBox(width: AppSpacing.sm),
             Expanded(
               child: Text(
@@ -91,24 +100,7 @@ class _SummarySection extends StatelessWidget {
         for (final row in rows)
           Padding(
             padding: const EdgeInsets.only(bottom: AppSpacing.md),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text(
-                  row.$1,
-                  style: AppTextStyles.bodySmall.copyWith(
-                    color: DriverColors.textSecondary,
-                  ),
-                ),
-                const SizedBox(height: AppSpacing.xs),
-                Text(
-                  row.$2.isEmpty ? '—' : row.$2,
-                  style: AppTextStyles.bodyMedium.copyWith(
-                    color: DriverColors.textPrimary,
-                  ),
-                ),
-              ],
-            ),
+            child: _SummaryRow(label: row.$1, value: row.$2),
           ),
         for (final photo in photos)
           Padding(
@@ -135,4 +127,41 @@ class _SummarySection extends StatelessWidget {
       ],
     ),
   );
+}
+
+class _SummaryRow extends StatelessWidget {
+  const _SummaryRow({required this.label, required this.value});
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    final stacked = MediaQuery.textScalerOf(context).scale(14) > 17;
+    final name = Text(
+      label,
+      style: AppTextStyles.bodySmall.copyWith(
+        color: DriverColors.textSecondary,
+      ),
+    );
+    final detail = Text(
+      value.isEmpty ? '—' : value,
+      textAlign: stacked ? TextAlign.start : TextAlign.end,
+      style: AppTextStyles.labelMedium.copyWith(color: DriverColors.primary),
+    );
+    if (stacked) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: AppSpacing.xs,
+        children: [name, detail],
+      );
+    }
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Expanded(flex: 2, child: name),
+        const SizedBox(width: AppSpacing.md),
+        Expanded(flex: 3, child: detail),
+      ],
+    );
+  }
 }

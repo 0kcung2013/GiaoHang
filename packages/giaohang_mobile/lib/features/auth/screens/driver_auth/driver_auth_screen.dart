@@ -1,11 +1,10 @@
 import 'package:flutter/material.dart';
-import '../../../driver/screens/widgets/driver_ui_tokens.dart';
 import 'package:flutter/services.dart';
 import 'package:giaohang_design/giaohang_design.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../driver/screens/widgets/driver_ui_tokens.dart';
 import 'driver_auth_strings.dart';
-import 'widgets/driver_auth_brand.dart';
 import 'widgets/driver_login_form.dart';
 import 'widgets/driver_register_form.dart';
 
@@ -18,57 +17,59 @@ class DriverAuthScreen extends StatelessWidget {
   Widget build(BuildContext context) => AnnotatedRegion<SystemUiOverlayStyle>(
     value: SystemUiOverlayStyle.dark,
     child: Scaffold(
-      backgroundColor: DriverColors.bgLight,
+      backgroundColor: DriverColors.bgCard,
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 520),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: AppSpacing.screenH,
-                    vertical: AppSpacing.md,
-                  ),
-                  child: Row(
+            constraints: const BoxConstraints(maxWidth: 500),
+            child: register
+                ? const Column(
                     children: [
-                      if (register) ...[
-                        IconButton(
-                          tooltip: DriverAuthStrings.backToLogin,
-                          onPressed: () => context.go('/login'),
-                          color: DriverColors.textPrimary,
-                          constraints: const BoxConstraints(
-                            minWidth: 48,
-                            minHeight: 48,
-                          ),
-                          icon: const Icon(Icons.arrow_back_rounded),
-                        ),
-                        const SizedBox(width: AppSpacing.sm),
-                      ],
-                      Expanded(
-                        child: register
-                            ? Text(
-                                DriverAuthStrings.registerTitle,
-                                style: AppTextStyles.headingSmall.copyWith(
-                                  color: DriverColors.textPrimary,
-                                ),
-                              )
-                            : const DriverAuthBrand(),
-                      ),
+                      _RegistrationHeader(),
+                      Expanded(child: DriverRegisterForm()),
                     ],
-                  ),
-                ),
-                Expanded(
-                  child: register
-                      ? const DriverRegisterForm()
-                      : const DriverLoginForm(),
-                ),
-              ],
-            ),
+                  )
+                : const DriverLoginForm(),
           ),
         ),
       ),
+    ),
+  );
+}
+
+class _RegistrationHeader extends StatelessWidget {
+  const _RegistrationHeader();
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(
+      horizontal: AppSpacing.md,
+      vertical: AppSpacing.xs,
+    ),
+    child: Row(
+      children: [
+        IconButton(
+          tooltip: DriverAuthStrings.backToLogin,
+          onPressed: () => context.go('/login'),
+          style: IconButton.styleFrom(
+            backgroundColor: DriverColors.bgLight,
+            foregroundColor: DriverColors.primary,
+            minimumSize: const Size.square(48),
+          ),
+          icon: const Icon(Icons.close_rounded),
+        ),
+        Expanded(
+          child: Text(
+            DriverAuthStrings.registerTitle,
+            textAlign: TextAlign.center,
+            style: AppTextStyles.headingSmall.copyWith(
+              fontWeight: FontWeight.w700,
+              color: DriverColors.textPrimary,
+            ),
+          ),
+        ),
+        const SizedBox(width: 48),
+      ],
     ),
   );
 }

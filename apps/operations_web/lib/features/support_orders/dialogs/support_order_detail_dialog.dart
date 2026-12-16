@@ -13,6 +13,8 @@ import '../widgets/support_order_information.dart';
 import '../widgets/support_order_information_components.dart';
 import '../widgets/support_order_proofs.dart';
 import '../widgets/support_orders_hud.dart';
+import '../widgets/support_order_lookup_header.dart';
+import '../widgets/support_order_lookup_style.dart';
 
 Future<void> showSupportOrderDetailDialog(
   BuildContext context, {
@@ -73,9 +75,7 @@ class SupportOrderDetailDialog extends StatelessWidget {
           : SupportWorkColors.panel,
       clipBehavior: Clip.antiAlias,
       shape: RoundedRectangleBorder(
-        borderRadius: useDarkHud
-            ? AppRadius.xl
-            : SupportWorkRadius.modalBorder,
+        borderRadius: useDarkHud ? AppRadius.xl : SupportWorkRadius.modalBorder,
         side: BorderSide(
           color: useDarkHud
               ? ReviewHudColors.borderStrong
@@ -132,121 +132,130 @@ class SupportOrderDetailContent extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final lookup = OrderLookupStyle.of(context);
     final statusColor = isDark
         ? _darkStatusColor(order.status)
         : orderStatusHudColor(order.status);
     return Column(
       children: [
-        Container(
-          color: isDark
-              ? ReviewHudColors.surfaceStrong
-              : SupportWorkColors.panel,
-          padding: const EdgeInsets.fromLTRB(
-            AppSpacing.xl,
-            AppSpacing.md,
-            AppSpacing.md,
-            AppSpacing.md,
-          ),
-          child: Row(
-            children: [
-              Container(
-                width: 40,
-                height: 40,
-                decoration: BoxDecoration(
-                  color: statusColor.withValues(alpha: isDark ? 0.16 : 0.10),
-                  borderRadius: isDark
-                      ? AppRadius.md
-                      : SupportWorkRadius.controlBorder,
-                  border: Border.all(
-                    color: statusColor.withValues(alpha: isDark ? 0.45 : 0.30),
+        if (lookup)
+          OrderLookupHeader(order: order, onClose: onClose)
+        else
+          Container(
+            color: isDark
+                ? ReviewHudColors.surfaceStrong
+                : SupportWorkColors.panel,
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.xl,
+              AppSpacing.md,
+              AppSpacing.md,
+              AppSpacing.md,
+            ),
+            child: Row(
+              children: [
+                Container(
+                  width: 40,
+                  height: 40,
+                  decoration: BoxDecoration(
+                    color: statusColor.withValues(alpha: isDark ? 0.16 : 0.10),
+                    borderRadius: isDark
+                        ? AppRadius.md
+                        : SupportWorkRadius.controlBorder,
+                    border: Border.all(
+                      color: statusColor.withValues(
+                        alpha: isDark ? 0.45 : 0.30,
+                      ),
+                    ),
+                  ),
+                  child: Icon(
+                    Icons.inventory_2_rounded,
+                    size: 20,
+                    color: statusColor,
                   ),
                 ),
-                child: Icon(
-                  Icons.inventory_2_rounded,
-                  size: 20,
-                  color: statusColor,
+                const SizedBox(width: AppSpacing.md),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      SelectableText(
+                        order.trackingCode,
+                        style: isDark
+                            ? AppTextStyles.mono.copyWith(
+                                color: ReviewHudColors.cyan,
+                                fontSize: 16,
+                                fontWeight: FontWeight.w700,
+                              )
+                            : SupportWorkText.mono(
+                                color: SupportWorkColors.text,
+                                fontSize: 16,
+                                fontWeight: FontWeight.w700,
+                              ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        SupportOrderUi.statusLabel(order.status),
+                        style: isDark
+                            ? AppTextStyles.labelSmall.copyWith(
+                                color: statusColor,
+                              )
+                            : SupportWorkText.sans(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                                color: statusColor,
+                              ),
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-              const SizedBox(width: AppSpacing.md),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    SelectableText(
-                      order.trackingCode,
-                      style: isDark
-                          ? AppTextStyles.mono.copyWith(
-                              color: ReviewHudColors.cyan,
-                              fontSize: 16,
-                              fontWeight: FontWeight.w700,
-                            )
-                          : SupportWorkText.mono(
-                              color: SupportWorkColors.text,
-                              fontSize: 16,
-                              fontWeight: FontWeight.w700,
-                            ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      SupportOrderUi.statusLabel(order.status),
-                      style: isDark
-                          ? AppTextStyles.labelSmall.copyWith(
-                              color: statusColor,
-                            )
-                          : SupportWorkText.sans(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w600,
-                              color: statusColor,
-                            ),
-                    ),
-                  ],
+                IconButton(
+                  tooltip: 'Đóng',
+                  onPressed: onClose,
+                  color: isDark
+                      ? ReviewHudColors.textSecondary
+                      : SupportWorkColors.textSecondary,
+                  icon: const Icon(Icons.close_rounded),
                 ),
-              ),
-              IconButton(
-                tooltip: 'Đóng',
-                onPressed: onClose,
-                color: isDark
-                    ? ReviewHudColors.textSecondary
-                    : SupportWorkColors.textSecondary,
-                icon: const Icon(Icons.close_rounded),
-              ),
-            ],
+              ],
+            ),
           ),
-        ),
         Divider(
           height: 1,
           color: isDark ? ReviewHudColors.border : SupportWorkColors.border,
         ),
         Expanded(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(AppSpacing.xl),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                SupportOrderInformation(
-                  order: order.information,
-                  showIdentity: false,
-                  compactLookup: compactLookup,
-                ),
-                if (repository is SupabaseSupportOrderRepository) ...[
+          child: ColoredBox(
+            color: lookup ? SupportWorkColors.bgPage : Colors.transparent,
+            child: SingleChildScrollView(
+              padding: EdgeInsets.all(lookup ? 14 : AppSpacing.xl),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  SupportOrderInformation(
+                    order: order.information,
+                    showIdentity: false,
+                    compactLookup: compactLookup,
+                  ),
+                  if (repository is SupabaseSupportOrderRepository) ...[
+                    const SizedBox(height: AppSpacing.lg),
+                    GoodsRecoveryEntry(
+                      key: ValueKey(order.id),
+                      orderId: order.id,
+                    ),
+                  ],
                   const SizedBox(height: AppSpacing.lg),
-                  GoodsRecoveryEntry(
-                    key: ValueKey(order.id),
-                    orderId: order.id,
+                  SupportOrderProofs(orderId: order.id, repository: repository),
+                  const SizedBox(height: AppSpacing.lg),
+                  SupportOrderInfoSection(
+                    icon: Icons.history_rounded,
+                    title: 'Lịch sử trạng thái',
+                    child: SupportOrderTimelineHistory(
+                      orderId: order.id,
+                      repository: repository,
+                    ),
                   ),
                 ],
-                const SizedBox(height: AppSpacing.lg),
-                SupportOrderProofs(orderId: order.id, repository: repository),
-                const SizedBox(height: AppSpacing.lg),
-                SupportOrderInfoSection(
-                  icon: Icons.history_rounded,
-                  title: 'Lịch sử trạng thái',
-                  child: SupportOrderTimelineHistory(
-                    orderId: order.id,
-                    repository: repository,
-                  ),
-                ),
-              ],
+              ),
             ),
           ),
         ),

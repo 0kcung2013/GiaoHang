@@ -210,33 +210,44 @@ class DriverNavigationView extends StatelessWidget {
               bottom: 0,
               child: SafeArea(top: false, child: _footer()),
             ),
-          if (!includeFooter && !arrivedAtTarget && showMapStart)
-            Positioned(
-              left: AppSpacing.lg,
-              right: AppSpacing.lg + 48 + AppSpacing.sm,
-              bottom: AppSpacing.lg,
-              child: SafeArea(
-                top: false,
-                child: Align(
-                  alignment: Alignment.centerLeft,
-                  child: DriverMapStartControl(
-                    running: simulationRunning,
-                    onStart: onStartSimulation,
-                    onStop: onStopSimulation,
-                  ),
-                ),
-              ),
-            ),
           if (!includeFooter)
             Positioned(
-              right: AppSpacing.lg,
-              bottom: AppSpacing.lg,
+              left: AppSpacing.md,
+              right: AppSpacing.md,
+              bottom: AppSpacing.md,
               child: SafeArea(
                 top: false,
-                child: _MapControlButton(
-                  icon: Icons.my_location_rounded,
-                  tooltip: 'Theo vị trí',
-                  onPressed: onFitMap,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      children: [
+                        if (!arrivedAtTarget && showMapStart)
+                          Flexible(
+                            child: DriverMapStartControl(
+                              running: simulationRunning,
+                              onStart: onStartSimulation,
+                              onStop: onStopSimulation,
+                            ),
+                          )
+                        else
+                          const SizedBox.shrink(),
+                        const SizedBox(width: AppSpacing.sm),
+                        _MapControlButton(
+                          icon: Icons.my_location_rounded,
+                          tooltip: 'Theo vị trí',
+                          onPressed: onFitMap,
+                        ),
+                      ],
+                    ),
+                    if (_etaPanel(floatingMap: true) case final eta?) ...[
+                      const SizedBox(height: AppSpacing.sm),
+                      eta,
+                    ],
+                  ],
                 ),
               ),
             ),
@@ -313,17 +324,19 @@ class DriverNavigationView extends StatelessWidget {
     children: [?_etaPanel(), _workflowFooter()],
   );
 
-  Widget? _etaPanel({bool inDetailsScroll = false}) =>
+  Widget? _etaPanel({bool inDetailsScroll = false, bool floatingMap = false}) =>
       currentUserId != null &&
           const {'assigned', 'picking_up', 'delivering'}.contains(order.status)
       ? Padding(
-          padding: inDetailsScroll
+          padding: inDetailsScroll || floatingMap
               ? EdgeInsets.zero
               : const EdgeInsets.all(AppSpacing.sm),
           child: OrderEtaPanel(
             order: order,
             showDetails: false,
             showTotal: true,
+            floating: floatingMap,
+            collapsible: floatingMap,
           ),
         )
       : null;
@@ -597,16 +610,23 @@ class _MapControlButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: DriverColors.bgCard,
-      borderRadius: DriverRadius.full,
-      elevation: 3,
-      shadowColor: DriverColors.primary.withValues(alpha: 0.2),
-      child: IconButton(
-        constraints: const BoxConstraints.tightFor(width: 48, height: 48),
-        onPressed: onPressed,
-        tooltip: tooltip,
-        icon: Icon(icon, color: DriverColors.primary, size: 22),
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: DriverColors.bgCard,
+        shape: BoxShape.circle,
+        border: Border.all(color: DriverColors.border.withValues(alpha: 0.85)),
+        boxShadow: AppShadow.card,
+      ),
+      child: Material(
+        color: Colors.transparent,
+        shape: const CircleBorder(),
+        clipBehavior: Clip.antiAlias,
+        child: IconButton(
+          constraints: const BoxConstraints.tightFor(width: 48, height: 48),
+          onPressed: onPressed,
+          tooltip: tooltip,
+          icon: Icon(icon, color: DriverColors.primary, size: 22),
+        ),
       ),
     );
   }

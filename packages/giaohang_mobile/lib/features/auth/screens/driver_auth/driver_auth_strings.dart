@@ -39,11 +39,11 @@ abstract final class DriverAuthStrings {
     'Kiểm tra hồ sơ',
   ];
   static const stepHints = [
-    'Dùng email để đăng nhập sau khi đăng ký.',
-    'Thông tin cá nhân và ảnh chân dung của bạn.',
-    'Khách hàng sẽ thấy thông tin phương tiện này.',
-    'Ảnh rõ nét, đủ góc và đọc được thông tin.',
-    'Kiểm tra thông tin trước khi gửi duyệt.',
+    'Bạn sẽ dùng email này để đăng nhập.',
+    'Nhập họ tên đúng như trên CCCD.',
+    'Thông tin này giúp khách hàng nhận ra xe của bạn.',
+    'Chọn ảnh rõ nét, đủ bốn góc và dễ đọc.',
+    'Đối chiếu thông tin với giấy tờ trước khi gửi.',
   ];
   static const prefilledAccount = 'Đã dùng tài khoản';
   static const fullName = 'Họ và tên';
@@ -53,7 +53,7 @@ abstract final class DriverAuthStrings {
   static const avatar = 'Ảnh đại diện';
   static const avatarHint = 'Ảnh chân dung rõ mặt';
   static const vehicleType = 'Loại xe';
-  static const vehicleModel = 'Hãng / model xe';
+  static const vehicleModel = 'Hãng và dòng xe';
   static const vehicleModelHint = 'Ví dụ: Honda Wave';
   static const vehicleColor = 'Màu xe';
   static const vehicleColorHint = 'Ví dụ: Đen';

@@ -11,6 +11,8 @@ import '../data/support_order_repository.dart';
 import '../dialogs/support_order_detail_dialog.dart';
 import '../models/support_order.dart';
 import '../widgets/support_orders_hud.dart';
+import '../widgets/support_order_lookup_style.dart';
+import '../widgets/support_order_hud_row.dart';
 import '../widgets/support_orders_overview.dart';
 
 class SupportOrdersScreen extends StatefulWidget {
@@ -101,7 +103,11 @@ class _SupportOrdersScreenState extends State<SupportOrdersScreen> {
     _loadOrders(showLoading: false);
   }
 
-  void _openOrder(SupportOrder order, {required bool splitDesktop}) {
+  void _openOrder(
+    BuildContext context,
+    SupportOrder order, {
+    required bool splitDesktop,
+  }) {
     if (splitDesktop) {
       setState(() => _selected = order);
       return;
@@ -127,30 +133,20 @@ class _SupportOrdersScreenState extends State<SupportOrdersScreen> {
       activeSection: SupportWorkspaceSection.orders,
       body: Theme(
         data: supportWorkThemeData(Theme.of(context)),
-        child: SizedBox.expand(
+        child: OrderLookupStyle(
           child: SupportWorkBackdrop(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 SupportOrdersTopHeader(
-                  totalCount: scopeCounts[SupportOrderScope.all] ?? 0,
-                  activeCount: scopeCounts[SupportOrderScope.active] ?? 0,
-                  completedCount: scopeCounts[SupportOrderScope.completed] ?? 0,
-                  attentionCount: scopeCounts[SupportOrderScope.attention] ?? 0,
                   onRefresh: _loading ? null : _loadOrders,
-                  onSelectScope: (scope) => setState(() => _scope = scope),
+                  recovery: widget.repository == null
+                      ? const GoodsRecoveryEntry()
+                      : null,
                 ),
-                if (widget.repository == null)
-                  const Padding(
-                    padding: EdgeInsets.fromLTRB(12, 0, 12, 8),
-                    child: Align(
-                      alignment: Alignment.centerLeft,
-                      child: GoodsRecoveryEntry(),
-                    ),
-                  ),
                 Expanded(
                   child: Padding(
-                    padding: const EdgeInsets.fromLTRB(12, 4, 12, 12),
+                    padding: const EdgeInsets.fromLTRB(14, 0, 14, 14),
                     child: LayoutBuilder(
                       builder: (context, constraints) {
                         final splitDesktop = constraints.maxWidth >= 960;
@@ -166,7 +162,6 @@ class _SupportOrdersScreenState extends State<SupportOrdersScreen> {
                                 onClearSearch: _clearSearch,
                                 onScopeChanged: (scope) =>
                                     setState(() => _scope = scope),
-                                onRefresh: _loading ? null : _loadOrders,
                               ),
                               const Divider(
                                 height: 1,
@@ -210,9 +205,7 @@ class _SupportOrdersScreenState extends State<SupportOrdersScreen> {
                                           key: const Key(
                                             'support-orders-scroll-view',
                                           ),
-                                          padding: const EdgeInsets.symmetric(
-                                            vertical: 6,
-                                          ),
+                                          padding: EdgeInsets.zero,
                                           itemCount: filtered.length,
                                           itemBuilder: (_, index) {
                                             final order = filtered[index];
@@ -222,6 +215,7 @@ class _SupportOrdersScreenState extends State<SupportOrdersScreen> {
                                                   splitDesktop &&
                                                   _selected?.id == order.id,
                                               onTap: () => _openOrder(
+                                                context,
                                                 order,
                                                 splitDesktop: splitDesktop,
                                               ),
@@ -240,9 +234,9 @@ class _SupportOrdersScreenState extends State<SupportOrdersScreen> {
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
                             SizedBox(
-                              width: (constraints.maxWidth * 0.42).clamp(
-                                380.0,
-                                490.0,
+                              width: (constraints.maxWidth * 0.36).clamp(
+                                388.0,
+                                476.0,
                               ),
                               child: listPane,
                             ),
@@ -317,7 +311,7 @@ class _SupportOrdersEmpty extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Center(
-      child: Padding(
+      child: SingleChildScrollView(
         padding: const EdgeInsets.all(AppSpacing.xl2),
         child: Column(
           mainAxisSize: MainAxisSize.min,

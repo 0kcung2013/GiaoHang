@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
-import '../../../../driver/screens/widgets/driver_ui_tokens.dart';
 import 'package:giaohang_design/giaohang_design.dart';
+
+import '../../../../driver/screens/widgets/driver_ui_tokens.dart';
 import '../driver_auth_strings.dart';
 
 class DriverRegistrationProgress extends StatelessWidget {
@@ -15,34 +16,47 @@ class DriverRegistrationProgress extends StatelessWidget {
   final String title;
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(
-      AppSpacing.screenH,
-      AppSpacing.sm,
-      AppSpacing.screenH,
-      AppSpacing.lg,
-    ),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Text(
-          '${DriverAuthStrings.step(current, total)} · $title',
-          style: AppTextStyles.labelMedium.copyWith(
-            color: DriverColors.textSecondary,
-          ),
+  Widget build(BuildContext context) {
+    final step = DriverAuthStrings.step(current, total);
+    return Semantics(
+      label: '$step · $title',
+      liveRegion: true,
+      excludeSemantics: true,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.xl2,
+          vertical: AppSpacing.md,
         ),
-        const SizedBox(height: AppSpacing.md),
-        ClipRRect(
-          borderRadius: DriverRadius.full,
-          child: LinearProgressIndicator(
-            value: current / total,
-            minHeight: 3,
-            color: DriverColors.accent,
-            backgroundColor: DriverColors.border,
-            semanticsLabel: DriverAuthStrings.step(current, total),
-          ),
+        child: Row(
+          children: [
+            Text(
+              step,
+              style: AppTextStyles.labelMedium.copyWith(
+                color: DriverColors.accentInk,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            const SizedBox(width: AppSpacing.lg),
+            for (var index = 0; index < total; index++) ...[
+              if (index > 0) const SizedBox(width: AppSpacing.xs),
+              Expanded(
+                child: AnimatedContainer(
+                  duration: MediaQuery.disableAnimationsOf(context)
+                      ? Duration.zero
+                      : AppDuration.fast,
+                  height: 5,
+                  decoration: BoxDecoration(
+                    borderRadius: DriverRadius.full,
+                    color: index < current
+                        ? DriverColors.accent
+                        : SoftMinimalismColors.outline,
+                  ),
+                ),
+              ),
+            ],
+          ],
         ),
-      ],
-    ),
-  );
+      ),
+    );
+  }
 }

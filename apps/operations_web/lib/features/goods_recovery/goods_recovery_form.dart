@@ -31,33 +31,87 @@ class RecoveryStatusChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     final dark = Theme.of(context).brightness == Brightness.dark;
-    final (background, foreground, icon) = switch (row['appeal_state']) {
+    final appeal = row['appeal_state'];
+    final (background, foreground, border, icon) = switch (appeal) {
       'pending' => (
         dark
-            ? ReviewHudColors.amber.withValues(alpha: 0.16)
+            ? ReviewHudColors.amber.withValues(alpha: 0.14)
             : colors.tertiaryContainer,
         dark ? ReviewHudColors.amber : colors.onTertiaryContainer,
+        dark
+            ? ReviewHudColors.amber.withValues(alpha: 0.45)
+            : Colors.transparent,
         Icons.flag_outlined,
       ),
+      'revoked' => (
+        dark
+            ? ReviewHudColors.red.withValues(alpha: 0.14)
+            : colors.errorContainer,
+        dark ? ReviewHudColors.red : colors.onErrorContainer,
+        dark ? ReviewHudColors.red.withValues(alpha: 0.45) : Colors.transparent,
+        Icons.cancel_outlined,
+      ),
+      'reduced' => (
+        dark
+            ? ReviewHudColors.violet.withValues(alpha: 0.15)
+            : colors.secondaryContainer,
+        dark ? ReviewHudColors.violet : colors.onSecondaryContainer,
+        dark
+            ? ReviewHudColors.violet.withValues(alpha: 0.45)
+            : Colors.transparent,
+        Icons.tune_rounded,
+      ),
       _ when row['approved_at'] == null => (
-        colors.secondaryContainer,
-        colors.onSecondaryContainer,
+        dark
+            ? ReviewHudColors.blue.withValues(alpha: 0.14)
+            : colors.secondaryContainer,
+        dark ? ReviewHudColors.blue : colors.onSecondaryContainer,
+        dark
+            ? ReviewHudColors.blue.withValues(alpha: 0.45)
+            : Colors.transparent,
         Icons.schedule_outlined,
       ),
       _ => (
-        colors.surfaceContainerHighest,
-        colors.onSurface,
+        dark
+            ? ReviewHudColors.emerald.withValues(alpha: 0.14)
+            : colors.surfaceContainerHighest,
+        dark ? ReviewHudColors.emerald : colors.onSurface,
+        dark
+            ? ReviewHudColors.emerald.withValues(alpha: 0.45)
+            : Colors.transparent,
         Icons.fact_check_outlined,
       ),
     };
-    return Chip(
-      avatar: Icon(icon, size: 16, color: foreground),
-      label: Text(
-        count == null ? recoveryStatus(row) : '$count kháng cáo hồ sơ tôi lập',
-        style: TextStyle(color: foreground),
+    final label = count == null
+        ? recoveryStatus(row)
+        : '$count kháng cáo hồ sơ tôi lập';
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+      decoration: BoxDecoration(
+        color: background,
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(color: border),
       ),
-      backgroundColor: background,
-      side: BorderSide.none,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 14, color: foreground),
+          const SizedBox(width: 6),
+          Flexible(
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: AppTextStyles.labelSmall.copyWith(
+                color: foreground,
+                fontWeight: FontWeight.w600,
+                fontSize: 12,
+                letterSpacing: 0,
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

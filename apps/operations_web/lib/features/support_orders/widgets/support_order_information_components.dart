@@ -3,7 +3,9 @@ import 'package:flutter/material.dart';
 import 'package:giaohang_design/giaohang_design.dart';
 
 import '../../support/widgets/support_work_theme.dart';
+import '../../support_reviews/twin/review_hud_theme.dart';
 import '../utils/support_order_information_strings.dart';
+import 'support_order_lookup_style.dart';
 
 class SupportOrderInfoSection extends StatelessWidget {
   const SupportOrderInfoSection({
@@ -23,8 +25,44 @@ class SupportOrderInfoSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    if (OrderLookupStyle.of(context)) {
+      return Material(
+        color: SupportWorkColors.panel,
+        shape: const RoundedRectangleBorder(
+          side: BorderSide(color: SupportWorkColors.border),
+          borderRadius: SupportWorkRadius.modalBorder,
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
+              child: Row(
+                children: [
+                  Icon(icon, size: 19, color: OrderLookupStyle.blue),
+                  const SizedBox(width: 9),
+                  Expanded(
+                    child: Text(
+                      title,
+                      style: SupportWorkText.sans(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w700,
+                        color: OrderLookupStyle.navy,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const Divider(height: 1, color: SupportWorkColors.border),
+            Padding(padding: const EdgeInsets.all(16), child: child),
+          ],
+        ),
+      );
+    }
     final leading = isDark
-        ? Icon(icon, size: 17, color: SupportWorkColors.textSecondary)
+        ? Icon(icon, size: 17, color: ReviewHudColors.cyan)
         : Icon(icon, size: 20, color: AppColors.accent);
     final heading = Text(
       title,
@@ -32,7 +70,7 @@ class SupportOrderInfoSection extends StatelessWidget {
           ? SupportWorkText.sans(
               fontSize: 13.5,
               fontWeight: FontWeight.w700,
-              color: SupportWorkColors.text,
+              color: ReviewHudColors.text,
             )
           : AppTextStyles.headingSmall.copyWith(
               fontWeight: FontWeight.w700,
@@ -41,10 +79,10 @@ class SupportOrderInfoSection extends StatelessWidget {
     );
     return Container(
       decoration: BoxDecoration(
-        color: isDark ? SupportWorkColors.bgPage : AppColors.bgLight,
-        borderRadius: isDark ? SupportWorkRadius.controlBorder : AppRadius.lg,
+        color: isDark ? ReviewHudColors.surface : AppColors.bgLight,
+        borderRadius: isDark ? AppRadius.md : AppRadius.lg,
         border: Border.all(
-          color: isDark ? SupportWorkColors.border : AppColors.border,
+          color: isDark ? ReviewHudColors.border : AppColors.border,
         ),
       ),
       clipBehavior: Clip.antiAlias,
@@ -54,17 +92,17 @@ class SupportOrderInfoSection extends StatelessWidget {
               shape: const Border(),
               collapsedShape: const Border(),
               minTileHeight: 46,
-              tilePadding: const EdgeInsets.symmetric(horizontal: 12),
-              childrenPadding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
-              iconColor: isDark ? SupportWorkColors.cyan : AppColors.accent,
+              tilePadding: const EdgeInsets.symmetric(horizontal: 14),
+              childrenPadding: const EdgeInsets.fromLTRB(14, 0, 14, 14),
+              iconColor: isDark ? ReviewHudColors.cyan : AppColors.accent,
               collapsedIconColor: isDark
-                  ? SupportWorkColors.textMuted
+                  ? ReviewHudColors.textMuted
                   : AppColors.textMuted,
               trailing: Icon(
                 CupertinoIcons.chevron_down,
                 size: 14,
                 color: isDark
-                    ? SupportWorkColors.textMuted
+                    ? ReviewHudColors.textMuted
                     : AppColors.textMuted,
               ),
               expandedCrossAxisAlignment: CrossAxisAlignment.stretch,
@@ -113,6 +151,38 @@ class SupportOrderInfoFact extends StatelessWidget {
         ? value!
         : SupportOrderInformationStrings.missing;
     final missing = value?.trim().isNotEmpty != true;
+    if (OrderLookupStyle.of(context)) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            label,
+            style: SupportWorkText.sans(
+              fontSize: 12,
+              color: SupportWorkColors.textSecondary,
+              fontWeight: FontWeight.w500,
+            ),
+          ),
+          const SizedBox(height: 3),
+          SelectableText(
+            display,
+            style: highlight && !missing
+                ? OrderLookupStyle.number(
+                    size: 21,
+                    color: OrderLookupStyle.blue,
+                  )
+                : SupportWorkText.sans(
+                    fontSize: 13.5,
+                    fontWeight: missing ? FontWeight.w400 : FontWeight.w600,
+                    color: missing
+                        ? SupportWorkColors.textMuted
+                        : OrderLookupStyle.navy,
+                    height: 1.4,
+                  ).copyWith(fontFeatures: SupportWorkText.tabular),
+          ),
+        ],
+      );
+    }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
@@ -123,7 +193,7 @@ class SupportOrderInfoFact extends StatelessWidget {
               ? SupportWorkText.sans(
                   fontSize: 11.5,
                   fontWeight: FontWeight.w500,
-                  color: SupportWorkColors.textSecondary,
+                  color: ReviewHudColors.textSecondary,
                 )
               : AppTextStyles.labelSmall.copyWith(
                   color: AppColors.textSecondary,
@@ -137,7 +207,7 @@ class SupportOrderInfoFact extends StatelessWidget {
                     ? SupportWorkText.mono(
                         fontSize: 20,
                         fontWeight: FontWeight.w700,
-                        color: SupportWorkColors.cyan,
+                        color: ReviewHudColors.cyan,
                         height: 1.25,
                       )
                     : mono
@@ -145,16 +215,16 @@ class SupportOrderInfoFact extends StatelessWidget {
                         fontSize: 15,
                         fontWeight: FontWeight.w600,
                         color: missing
-                            ? SupportWorkColors.textMuted
-                            : SupportWorkColors.text,
+                            ? ReviewHudColors.textMuted
+                            : ReviewHudColors.text,
                         height: 1.3,
                       )
                     : SupportWorkText.sans(
                         fontSize: 15,
                         fontWeight: FontWeight.w600,
                         color: missing
-                            ? SupportWorkColors.textMuted
-                            : SupportWorkColors.text,
+                            ? ReviewHudColors.textMuted
+                            : ReviewHudColors.text,
                         height: 1.35,
                       )
               : AppTextStyles.bodyMedium.copyWith(
@@ -182,22 +252,23 @@ class SupportOrderInfoFacts extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, constraints) {
         final textScale = MediaQuery.textScalerOf(context).scale(1);
+        final lookup = OrderLookupStyle.of(context);
         final colCount = textScale >= 1.4
             ? 1
             : columns == 3 && constraints.maxWidth >= 520
             ? 3
-            : constraints.maxWidth >= 420
+            : constraints.maxWidth >= (lookup ? 274 * textScale : 420)
             ? 2
             : 1;
 
         if (!isDark) {
+          final gap = lookup ? 12.0 : AppSpacing.xl;
           final width = colCount > 1
-              ? (constraints.maxWidth - AppSpacing.xl * (colCount - 1)) /
-                    colCount
+              ? (constraints.maxWidth - gap * (colCount - 1)) / colCount
               : constraints.maxWidth;
           return Wrap(
-            spacing: AppSpacing.xl,
-            runSpacing: AppSpacing.lg,
+            spacing: gap,
+            runSpacing: lookup ? 12 : AppSpacing.lg,
             children: [
               for (final child in children)
                 SizedBox(width: width, child: child),
@@ -218,9 +289,9 @@ class SupportOrderInfoFacts extends StatelessWidget {
 
         return Container(
           decoration: BoxDecoration(
-            color: SupportWorkColors.bgPage,
-            borderRadius: SupportWorkRadius.controlBorder,
-            border: Border.all(color: SupportWorkColors.border),
+            color: ReviewHudColors.surfaceSubtle,
+            borderRadius: AppRadius.md,
+            border: Border.all(color: ReviewHudColors.border),
           ),
           clipBehavior: Clip.antiAlias,
           child: Column(
@@ -231,7 +302,7 @@ class SupportOrderInfoFacts extends StatelessWidget {
                   const Divider(
                     height: 1,
                     thickness: 1,
-                    color: SupportWorkColors.border,
+                    color: ReviewHudColors.borderSubtle,
                   ),
                 IntrinsicHeight(
                   child: Row(
@@ -242,7 +313,7 @@ class SupportOrderInfoFacts extends StatelessWidget {
                           const VerticalDivider(
                             width: 1,
                             thickness: 1,
-                            color: SupportWorkColors.border,
+                            color: ReviewHudColors.borderSubtle,
                           ),
                         Expanded(
                           child: Padding(

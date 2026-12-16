@@ -1,4 +1,17 @@
 abstract final class SupportOrderInformationStrings {
+  static const refresh = 'Làm mới';
+  static const clearSearch = 'Xóa mã đơn';
+  static const searchCode = 'Tìm mã đơn';
+  static const codeExample = 'GH-10482';
+  static const lookupOverview = 'Tổng quan đơn hàng';
+  static const statusRatio = 'Tỷ lệ trạng thái';
+  static const stages = 'Các chặng giao hàng';
+  static const finances = 'Tài chính và thanh toán';
+  static const quickOrders = 'Đơn cần chú ý và mới cập nhật';
+  static const copyCode = 'Sao chép mã đơn';
+  static const copyFailed =
+      'Không sao chép được. Hãy chọn mã và sao chép thủ công.';
+  static const copiedCode = 'Đã sao chép mã đơn';
   static const lookupMore = 'Hàng hóa, thanh toán và thời gian';
   static const orderOverview = 'Thông tin đơn';
   static const cargo = 'Hàng hóa đã khai báo';

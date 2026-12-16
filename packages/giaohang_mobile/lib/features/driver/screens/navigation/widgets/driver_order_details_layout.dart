@@ -221,8 +221,6 @@ class _DriverOrderDetailsLayoutState extends State<DriverOrderDetailsLayout> {
                   ),
                 ),
               ),
-            if (_showMap && widget.etaPanel != null)
-              SafeArea(top: false, bottom: false, child: widget.etaPanel!),
             Offstage(
               offstage: _showMap,
               child: SafeArea(top: false, child: widget.footer),

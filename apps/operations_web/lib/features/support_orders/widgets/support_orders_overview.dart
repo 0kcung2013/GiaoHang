@@ -7,7 +7,9 @@ import 'package:giaohang_domain/giaohang_domain.dart' show formatVnd;
 import '../../support/widgets/support_work_theme.dart';
 import '../models/support_order.dart';
 import '../utils/support_order_ui.dart';
+import '../utils/support_order_information_strings.dart';
 import 'support_orders_hud.dart';
+import 'support_order_lookup_style.dart';
 
 const _stageBlue = Color(0xFF2563EB);
 const _stageViolet = Color(0xFF7C3AED);
@@ -46,19 +48,19 @@ class SupportOrdersOverviewPanel extends StatelessWidget {
         scope: SupportOrderScope.active,
         label: 'Đang xử lý',
         count: activeCount,
-        tone: SupportWorkColors.warning,
+        tone: OrderLookupStyle.amber,
       ),
       _DonutSegment(
         scope: SupportOrderScope.completed,
         label: 'Hoàn tất',
         count: completedCount,
-        tone: SupportWorkColors.success,
+        tone: OrderLookupStyle.green,
       ),
       _DonutSegment(
         scope: SupportOrderScope.attention,
         label: 'Cần chú ý',
         count: attentionCount,
-        tone: SupportWorkColors.error,
+        tone: OrderLookupStyle.red,
       ),
     ];
 
@@ -68,7 +70,7 @@ class SupportOrdersOverviewPanel extends StatelessWidget {
         count: orders
             .where((o) => o.status == 'pending' || o.status == 'confirmed')
             .length,
-        tone: SupportWorkColors.warning,
+        tone: OrderLookupStyle.amber,
         scope: SupportOrderScope.active,
       ),
       _PipelineStage(
@@ -82,13 +84,13 @@ class SupportOrdersOverviewPanel extends StatelessWidget {
       _PipelineStage(
         label: 'Đang giao hàng',
         count: orders.where((o) => o.status == 'delivering').length,
-        tone: SupportWorkColors.cyan,
+        tone: OrderLookupStyle.blue,
         scope: SupportOrderScope.active,
       ),
       _PipelineStage(
         label: 'Hoàn tất (Giao / Hoàn)',
         count: completedCount,
-        tone: SupportWorkColors.success,
+        tone: OrderLookupStyle.green,
         scope: SupportOrderScope.completed,
       ),
       _PipelineStage(
@@ -107,7 +109,7 @@ class SupportOrdersOverviewPanel extends StatelessWidget {
       _PipelineStage(
         label: 'Đã hủy',
         count: orders.where((o) => o.status == 'cancelled').length,
-        tone: SupportWorkColors.error,
+        tone: OrderLookupStyle.red,
         scope: SupportOrderScope.attention,
       ),
     ];
@@ -157,33 +159,14 @@ class SupportOrdersOverviewPanel extends StatelessWidget {
         children: [
           Row(
             children: [
-              const Icon(
-                Icons.insights_rounded,
-                size: 18,
-                color: SupportWorkColors.cyan,
-              ),
-              const SizedBox(width: 8),
               Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'TỔNG QUAN PHÂN BỐ VẬN ĐƠN',
-                      style: SupportWorkText.sans(
-                        fontSize: 13.5,
-                        color: SupportWorkColors.text,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: 0.3,
-                      ),
-                    ),
-                    Text(
-                      'Bấm vào biểu đồ hoặc thanh chặng để lọc nhanh danh sách · Bấm một đơn để xem chi tiết',
-                      style: SupportWorkText.sans(
-                        color: SupportWorkColors.textMuted,
-                        fontSize: 12,
-                      ),
-                    ),
-                  ],
+                child: Text(
+                  SupportOrderInformationStrings.lookupOverview,
+                  style: SupportWorkText.sans(
+                    fontSize: 19,
+                    fontWeight: FontWeight.w700,
+                    color: OrderLookupStyle.navy,
+                  ),
                 ),
               ),
               if (activeScope != SupportOrderScope.all)
@@ -197,11 +180,22 @@ class SupportOrdersOverviewPanel extends StatelessWidget {
           const SizedBox(height: 14),
           LayoutBuilder(
             builder: (context, constraints) {
-              final sideBySide = constraints.maxWidth >= 620;
+              final scale = MediaQuery.textScalerOf(context).scale(1);
+              final sideBySide = constraints.maxWidth >= 650 && scale <= 1.1;
+              final stackLegend = sideBySide
+                  ? constraints.maxWidth < 920
+                  : constraints.maxWidth < 390 * scale;
               final donutCard = _OverviewCard(
-                title: 'TỶ LỆ TRẠNG THÁI',
+                title: SupportOrderInformationStrings.statusRatio,
                 icon: Icons.donut_large_rounded,
+                centerContent: sideBySide,
                 child: _DonutBreakdown(
+                  stackLegend: stackLegend,
+                  diameter: stackLegend
+                      ? 112
+                      : sideBySide
+                      ? 164
+                      : 128,
                   total: total,
                   segments: segments,
                   activeScope: activeScope,
@@ -209,7 +203,7 @@ class SupportOrdersOverviewPanel extends StatelessWidget {
                 ),
               );
               final pipelineCard = _OverviewCard(
-                title: 'PHỄU CHẶNG GIAO HÀNG',
+                title: SupportOrderInformationStrings.stages,
                 icon: Icons.stacked_bar_chart_rounded,
                 child: _PipelineBreakdown(
                   total: total,
@@ -237,38 +231,55 @@ class SupportOrdersOverviewPanel extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           _OverviewCard(
-            title: 'TÀI CHÍNH & THANH TOÁN',
+            title: SupportOrderInformationStrings.finances,
             icon: Icons.account_balance_wallet_outlined,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Wrap(
-                  spacing: 10,
-                  runSpacing: 10,
-                  children: [
-                    _FinanceTile(
-                      label: 'Tổng giá trị đơn',
-                      value: formatVnd(sumTotal),
-                      tone: SupportWorkColors.cyan,
-                    ),
-                    _FinanceTile(
-                      label: 'Tổng phí giao',
-                      value: formatVnd(sumFee),
-                      tone: SupportWorkColors.success,
-                    ),
-                    _FinanceTile(
-                      label: 'Tổng thu hộ COD',
-                      value: formatVnd(sumCod),
-                      tone: SupportWorkColors.warning,
-                    ),
-                    _FinanceTile(
-                      label: 'Chưa có tài xế',
-                      value: '$unassignedActive đơn',
-                      tone: unassignedActive > 0
-                          ? SupportWorkColors.error
-                          : SupportWorkColors.textMuted,
-                    ),
-                  ],
+                LayoutBuilder(
+                  builder: (context, constraints) {
+                    final cols =
+                        constraints.maxWidth >=
+                            660 * MediaQuery.textScalerOf(context).scale(1)
+                        ? 4
+                        : 2;
+                    final tiles = [
+                      _FinanceTile(
+                        label: 'Tổng giá trị đơn',
+                        value: formatVnd(sumTotal),
+                        tone: OrderLookupStyle.blue,
+                      ),
+                      _FinanceTile(
+                        label: 'Tổng phí giao',
+                        value: formatVnd(sumFee),
+                        tone: OrderLookupStyle.green,
+                      ),
+                      _FinanceTile(
+                        label: 'Tổng thu hộ COD',
+                        value: formatVnd(sumCod),
+                        tone: OrderLookupStyle.amber,
+                      ),
+                      _FinanceTile(
+                        label: 'Chưa có tài xế',
+                        value: '$unassignedActive đơn',
+                        tone: unassignedActive > 0
+                            ? SupportWorkColors.error
+                            : SupportWorkColors.textMuted,
+                      ),
+                    ];
+                    return Wrap(
+                      spacing: 10,
+                      runSpacing: 10,
+                      children: [
+                        for (final tile in tiles)
+                          SizedBox(
+                            width:
+                                (constraints.maxWidth - 10 * (cols - 1)) / cols,
+                            child: tile,
+                          ),
+                      ],
+                    );
+                  },
                 ),
                 if (paymentCounts.isNotEmpty) ...[
                   const SizedBox(height: 12),
@@ -280,16 +291,13 @@ class SupportOrdersOverviewPanel extends StatelessWidget {
           if (quickOrders.isNotEmpty) ...[
             const SizedBox(height: 12),
             _OverviewCard(
-              title: 'LỐI TẮT ĐƠN CẦN CHÚ Ý & MỚI CẬP NHẬT',
+              title: SupportOrderInformationStrings.quickOrders,
               icon: Icons.bolt_rounded,
               child: Column(
                 children: [
                   for (var i = 0; i < quickOrders.length; i++) ...[
                     if (i > 0)
-                      const Divider(
-                        height: 1,
-                        color: SupportWorkColors.border,
-                      ),
+                      const Divider(height: 1, color: SupportWorkColors.border),
                     _QuickOrderRow(
                       order: quickOrders[i],
                       onTap: () => onOpenOrder(quickOrders[i]),
@@ -310,18 +318,20 @@ class _OverviewCard extends StatelessWidget {
     required this.title,
     required this.icon,
     required this.child,
+    this.centerContent = false,
   });
 
   final String title;
   final IconData icon;
   final Widget child;
+  final bool centerContent;
 
   @override
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.all(14),
     decoration: BoxDecoration(
-      color: SupportWorkColors.bgPage,
-      borderRadius: SupportWorkRadius.controlBorder,
+      color: SupportWorkColors.panel,
+      borderRadius: SupportWorkRadius.modalBorder,
       border: Border.all(color: SupportWorkColors.border),
     ),
     child: Column(
@@ -329,23 +339,22 @@ class _OverviewCard extends StatelessWidget {
       children: [
         Row(
           children: [
-            Icon(icon, size: 16, color: SupportWorkColors.cyan),
+            Icon(icon, size: 19, color: OrderLookupStyle.blue),
             const SizedBox(width: 7),
             Expanded(
               child: Text(
                 title,
                 style: SupportWorkText.sans(
-                  fontSize: 11.5,
+                  fontSize: 15,
                   fontWeight: FontWeight.w700,
-                  letterSpacing: 0.4,
-                  color: SupportWorkColors.textSecondary,
+                  color: OrderLookupStyle.navy,
                 ),
               ),
             ),
           ],
         ),
         const SizedBox(height: 12),
-        child,
+        if (centerContent) Expanded(child: Center(child: child)) else child,
       ],
     ),
   );
@@ -366,7 +375,12 @@ class _DonutSegment {
 }
 
 class _DonutBreakdown extends StatelessWidget {
+  final bool stackLegend;
+  final double diameter;
+
   const _DonutBreakdown({
+    required this.stackLegend,
+    required this.diameter,
     required this.total,
     required this.segments,
     required this.activeScope,
@@ -379,64 +393,79 @@ class _DonutBreakdown extends StatelessWidget {
   final ValueChanged<SupportOrderScope> onSelectScope;
 
   @override
-  Widget build(BuildContext context) => Row(
-    children: [
-      SizedBox(
-        width: 124,
-        height: 124,
-        child: Stack(
-          alignment: Alignment.center,
-          children: [
-            CustomPaint(
-              size: const Size.square(124),
-              painter: _LightDonutPainter(total: total, segments: segments),
-            ),
-            Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  '$total',
-                  style: SupportWorkText.mono(
-                    fontSize: 23,
-                    fontWeight: FontWeight.w700,
-                    color: SupportWorkColors.text,
+  Widget build(BuildContext context) {
+    final chart = SizedBox(
+      width: diameter,
+      height: diameter,
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          CustomPaint(
+            size: Size.square(diameter),
+            painter: _LightDonutPainter(total: total, segments: segments),
+          ),
+          SizedBox(
+            width: diameter * .58,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    '$total',
+                    style: SupportWorkText.mono(
+                      fontSize: 23,
+                      fontWeight: FontWeight.w700,
+                      color: SupportWorkColors.text,
+                    ),
                   ),
-                ),
-                Text(
-                  'VẬN ĐƠN',
-                  style: SupportWorkText.sans(
-                    fontSize: 9.5,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: 0.6,
-                    color: SupportWorkColors.textMuted,
+                  Text(
+                    'VẬN ĐƠN',
+                    style: SupportWorkText.sans(
+                      fontSize: 9.5,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 0.6,
+                      color: SupportWorkColors.textMuted,
+                    ),
                   ),
-                ),
-              ],
-            ),
-          ],
-        ),
-      ),
-      const SizedBox(width: 14),
-      Expanded(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            for (final seg in segments) ...[
-              _DonutLegendItem(
-                segment: seg,
-                total: total,
-                selected: activeScope == seg.scope,
-                onTap: () => onSelectScope(
-                  activeScope == seg.scope ? SupportOrderScope.all : seg.scope,
-                ),
+                ],
               ),
-              const SizedBox(height: 6),
-            ],
-          ],
-        ),
+            ),
+          ),
+        ],
       ),
-    ],
-  );
+    );
+
+    final legend = Column(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        for (final seg in segments) ...[
+          _DonutLegendItem(
+            segment: seg,
+            total: total,
+            selected: activeScope == seg.scope,
+            onTap: () => onSelectScope(
+              activeScope == seg.scope ? SupportOrderScope.all : seg.scope,
+            ),
+          ),
+          const SizedBox(height: 6),
+        ],
+      ],
+    );
+    if (stackLegend) {
+      return Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [chart, const SizedBox(height: 10), legend],
+      );
+    }
+    return Row(
+      children: [
+        chart,
+        const SizedBox(width: 16),
+        Expanded(child: legend),
+      ],
+    );
+  }
 }
 
 class _DonutLegendItem extends StatelessWidget {
@@ -488,8 +517,6 @@ class _DonutLegendItem extends StatelessWidget {
               Expanded(
                 child: Text(
                   segment.label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
                   style: SupportWorkText.sans(
                     color: SupportWorkColors.text,
                     fontSize: 12,
@@ -507,7 +534,7 @@ class _DonutLegendItem extends StatelessWidget {
               ),
               const SizedBox(width: 6),
               SizedBox(
-                width: 34,
+                width: MediaQuery.textScalerOf(context).scale(34),
                 child: Text(
                   '$pct%',
                   textAlign: TextAlign.right,
@@ -595,10 +622,6 @@ class _PipelineBreakdown extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final maxCount = stages.fold<int>(
-      1,
-      (peak, s) => s.count > peak ? s.count : peak,
-    );
     return Column(
       children: [
         for (final stage in stages)
@@ -636,7 +659,7 @@ class _PipelineBreakdown extends StatelessWidget {
                         ),
                         const SizedBox(width: 6),
                         SizedBox(
-                          width: 34,
+                          width: MediaQuery.textScalerOf(context).scale(34),
                           child: Text(
                             total == 0
                                 ? '0%'
@@ -658,9 +681,7 @@ class _PipelineBreakdown extends StatelessWidget {
                         color: SupportWorkColors.panelElevated,
                         alignment: Alignment.centerLeft,
                         child: FractionallySizedBox(
-                          widthFactor: stage.count == 0
-                              ? 0
-                              : (stage.count / maxCount).clamp(0.06, 1.0),
+                          widthFactor: total == 0 ? 0 : stage.count / total,
                           child: Container(
                             decoration: BoxDecoration(
                               color: stage.tone,
@@ -693,13 +714,10 @@ class _FinanceTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-    constraints: const BoxConstraints(minWidth: 145),
     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
     decoration: BoxDecoration(
-      color: SupportWorkColors.panel,
+      color: SupportWorkColors.bgPage,
       borderRadius: SupportWorkRadius.controlBorder,
-      border: Border.all(color: SupportWorkColors.border),
-      boxShadow: SupportWorkColors.cardShadow,
     ),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -714,14 +732,7 @@ class _FinanceTile extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 3),
-        Text(
-          value,
-          style: SupportWorkText.mono(
-            fontSize: 14,
-            fontWeight: FontWeight.w700,
-            color: tone,
-          ),
-        ),
+        Text(value, style: OrderLookupStyle.number(size: 16, color: tone)),
       ],
     ),
   );
@@ -786,11 +797,13 @@ class _PaymentMixBar extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(width: 5),
-                  Text(
-                    '${entries[i].key}: ${entries[i].value} (${total == 0 ? 0 : ((entries[i].value / total) * 100).round()}%)',
-                    style: SupportWorkText.sans(
-                      fontSize: 11.5,
-                      color: SupportWorkColors.textSecondary,
+                  Flexible(
+                    child: Text(
+                      '${entries[i].key}: ${entries[i].value} (${total == 0 ? 0 : ((entries[i].value / total) * 100).round()}%)',
+                      style: SupportWorkText.sans(
+                        fontSize: 11.5,
+                        color: SupportWorkColors.textSecondary,
+                      ),
                     ),
                   ),
                 ],
@@ -839,14 +852,37 @@ class _QuickOrderRow extends StatelessWidget {
                       color: SupportWorkColors.text,
                     ),
                   ),
-                  Text(
-                    '${order.pickupAddress} → ${order.deliveryAddress}',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: SupportWorkText.sans(
-                      fontSize: 11.5,
-                      color: SupportWorkColors.textSecondary,
-                    ),
+                  Row(
+                    children: [
+                      for (final (index, address) in [
+                        order.pickupAddress,
+                        order.deliveryAddress,
+                      ].indexed) ...[
+                        if (index > 0)
+                          const Padding(
+                            padding: EdgeInsets.symmetric(horizontal: 6),
+                            child: Icon(
+                              Icons.arrow_forward_rounded,
+                              size: 14,
+                              color: SupportWorkColors.textMuted,
+                            ),
+                          ),
+                        Flexible(
+                          child: Tooltip(
+                            message: address,
+                            child: Text(
+                              address,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: SupportWorkText.sans(
+                                fontSize: 12,
+                                color: SupportWorkColors.textSecondary,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ],
                   ),
                 ],
               ),

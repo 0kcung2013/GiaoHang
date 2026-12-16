@@ -36,9 +36,7 @@ class DriverAuthNotice extends StatelessWidget {
             Expanded(
               child: Text(
                 message,
-                style: AppTextStyles.bodySmall.copyWith(
-                  color: DriverColors.textSecondary,
-                ),
+                style: AppTextStyles.bodySmall.copyWith(color: color),
               ),
             ),
           ],
@@ -69,10 +67,12 @@ class DriverAuthButton extends StatelessWidget {
       foregroundColor: DriverColors.primary,
       disabledBackgroundColor: DriverColors.accent.withValues(alpha: 0.5),
       disabledForegroundColor: DriverColors.textPrimary,
-      minimumSize: const Size.fromHeight(52),
+      minimumSize: const Size.fromHeight(56),
       padding: const EdgeInsets.all(AppSpacing.lg),
-      shape: const RoundedRectangleBorder(borderRadius: DriverRadius.full),
-      textStyle: AppTextStyles.labelLarge,
+      shape: const RoundedRectangleBorder(borderRadius: DriverRadius.md),
+      textStyle: AppTextStyles.headingSmall.copyWith(
+        fontWeight: FontWeight.w700,
+      ),
     ),
     child: Row(
       mainAxisAlignment: MainAxisAlignment.center,
@@ -94,6 +94,10 @@ class DriverAuthButton extends StatelessWidget {
             textAlign: TextAlign.center,
           ),
         ),
+        if (!loading) ...[
+          const SizedBox(width: AppSpacing.sm),
+          const Icon(Icons.arrow_forward_rounded, size: 21),
+        ],
       ],
     ),
   );

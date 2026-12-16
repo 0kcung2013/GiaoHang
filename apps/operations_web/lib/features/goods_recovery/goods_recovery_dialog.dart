@@ -94,7 +94,8 @@ class _GoodsRecoveryDialogState extends State<_GoodsRecoveryDialog> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final lineColor = theme.brightness == Brightness.dark
+    final isDark = theme.brightness == Brightness.dark;
+    final lineColor = isDark
         ? ReviewHudColors.borderSubtle
         : theme.colorScheme.outlineVariant;
     final data = _data;
@@ -108,11 +109,32 @@ class _GoodsRecoveryDialogState extends State<_GoodsRecoveryDialog> {
         (data!['admin'] == true || item['created_by'] == data['actor']);
     return Dialog(
       insetPadding: const EdgeInsets.all(AppSpacing.md),
+      backgroundColor: isDark ? ReviewHudColors.surfaceStrong : null,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+        side: BorderSide(
+          color: isDark ? ReviewHudColors.border : Colors.transparent,
+        ),
+      ),
       clipBehavior: Clip.antiAlias,
       child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 1000, maxHeight: 820),
+        constraints: const BoxConstraints(maxWidth: 1120, maxHeight: 840),
         child: Column(
           children: [
+            if (isDark)
+              Container(
+                height: 2,
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    colors: [
+                      ReviewHudColors.cyan.withValues(alpha: 0.8),
+                      ReviewHudColors.cyan.withValues(alpha: 0.15),
+                      Colors.transparent,
+                    ],
+                    stops: const [0.0, 0.4, 1.0],
+                  ),
+                ),
+              ),
             Padding(
               padding: const EdgeInsets.fromLTRB(
                 AppSpacing.xl,
@@ -122,15 +144,53 @@ class _GoodsRecoveryDialogState extends State<_GoodsRecoveryDialog> {
               ),
               child: Row(
                 children: [
+                  Container(
+                    width: 38,
+                    height: 38,
+                    decoration: BoxDecoration(
+                      color: isDark
+                          ? ReviewHudColors.cyan.withValues(alpha: 0.14)
+                          : theme.colorScheme.primaryContainer,
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(
+                        color: isDark
+                            ? ReviewHudColors.cyan.withValues(alpha: 0.4)
+                            : Colors.transparent,
+                      ),
+                    ),
+                    child: Icon(
+                      Icons.fact_check_outlined,
+                      size: 20,
+                      color: isDark
+                          ? ReviewHudColors.cyan
+                          : theme.colorScheme.onPrimaryContainer,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
                           GoodsRecoveryStrings.title,
-                          style: theme.textTheme.titleLarge,
+                          style: theme.textTheme.titleLarge?.copyWith(
+                            fontWeight: FontWeight.w700,
+                            color: isDark ? ReviewHudColors.text : null,
+                          ),
                         ),
-                        if (data != null) Text('Đơn ${data['tracking_code']}'),
+                        if (data != null) ...[
+                          const SizedBox(height: 2),
+                          Text(
+                            'Đơn ${data['tracking_code']}',
+                            style: AppTextStyles.mono.copyWith(
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w600,
+                              color: isDark
+                                  ? ReviewHudColors.cyan
+                                  : theme.colorScheme.primary,
+                            ),
+                          ),
+                        ],
                       ],
                     ),
                   ),
@@ -231,7 +291,7 @@ class _GoodsRecoveryDialogState extends State<_GoodsRecoveryDialog> {
                         return Row(
                           children: [
                             Expanded(
-                              flex: 4,
+                              flex: 5,
                               child: ListView(
                                 padding: const EdgeInsets.all(AppSpacing.xl),
                                 children: [evidence],
@@ -239,7 +299,7 @@ class _GoodsRecoveryDialogState extends State<_GoodsRecoveryDialog> {
                             ),
                             VerticalDivider(width: 1, color: lineColor),
                             Expanded(
-                              flex: 5,
+                              flex: 6,
                               child: ListView(
                                 padding: const EdgeInsets.all(AppSpacing.xl),
                                 children: [decision],
@@ -269,9 +329,16 @@ class _RecoveryEvidence extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final item = data['case'] as RecoveryRow?;
     final events = List<RecoveryRow>.from(data['events'] as List);
     final value = data['goods_value'] as int;
+    final secondaryColor = isDark
+        ? ReviewHudColors.textSecondary
+        : Theme.of(context).colorScheme.onSurfaceVariant;
+    final primaryColor = isDark
+        ? ReviewHudColors.text
+        : Theme.of(context).colorScheme.onSurface;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: AppSpacing.lg,
@@ -281,14 +348,35 @@ class _RecoveryEvidence extends StatelessWidget {
           icon: Icons.inventory_2_outlined,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
-            spacing: AppSpacing.xs,
+            spacing: AppSpacing.sm,
             children: [
               Text(
                 value > 0
                     ? 'Giá trị hàng khai báo · ${formatVnd(value)}'
                     : 'Đơn chưa khai báo giá trị hàng. Dùng chứng từ đã đối chiếu.',
+                style: AppTextStyles.bodyMedium.copyWith(
+                  color: value > 0 ? primaryColor : secondaryColor,
+                  fontWeight: value > 0 ? FontWeight.w600 : FontWeight.w400,
+                ),
               ),
-              Text('Nhận hàng · ${recoveryDate(data['pickup_at'])} (GMT+7)'),
+              Row(
+                children: [
+                  Icon(
+                    Icons.schedule_rounded,
+                    size: 15,
+                    color: isDark ? ReviewHudColors.cyan : secondaryColor,
+                  ),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      'Nhận hàng · ${recoveryDate(data['pickup_at'])} (GMT+7)',
+                      style: AppTextStyles.bodySmall.copyWith(
+                        color: secondaryColor,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ],
           ),
         ),
@@ -310,21 +398,30 @@ class _RecoveryEvidence extends StatelessWidget {
                 for (final event in events)
                   ListTile(
                     contentPadding: EdgeInsets.zero,
-                    title: Text(switch (event['action']) {
-                      'proposed' => 'Lưu đề xuất',
-                      'approve' => 'Duyệt truy thu',
-                      'contact' => 'Yêu cầu giải trình',
-                      'collect' => 'Thu thêm từ ví',
-                      'appeal' => 'Gửi kháng cáo',
-                      'appeal_review' => 'CSKH gửi đề xuất kháng cáo',
-                      'withdraw' => 'Rút kháng cáo',
-                      'upheld' => 'Giữ nguyên quyết định',
-                      'reduced' => 'Giảm mức xử lý',
-                      'revoked' => 'Hủy quyết định',
-                      _ => 'Cập nhật hồ sơ',
-                    }),
+                    dense: true,
+                    title: Text(
+                      switch (event['action']) {
+                        'proposed' => 'Lưu đề xuất',
+                        'approve' => 'Duyệt truy thu',
+                        'contact' => 'Yêu cầu giải trình',
+                        'collect' => 'Thu thêm từ ví',
+                        'appeal' => 'Gửi kháng cáo',
+                        'appeal_review' => 'CSKH gửi đề xuất kháng cáo',
+                        'withdraw' => 'Rút kháng cáo',
+                        'upheld' => 'Giữ nguyên quyết định',
+                        'reduced' => 'Giảm mức xử lý',
+                        'revoked' => 'Hủy quyết định',
+                        _ => 'Cập nhật hồ sơ',
+                      },
+                      style: AppTextStyles.labelMedium.copyWith(
+                        color: primaryColor,
+                      ),
+                    ),
                     subtitle: Text(
                       '${event['actor_name'] ?? '—'} · ${recoveryDate(event['created_at'])}',
+                      style: AppTextStyles.bodySmall.copyWith(
+                        color: secondaryColor,
+                      ),
                     ),
                   ),
               ],

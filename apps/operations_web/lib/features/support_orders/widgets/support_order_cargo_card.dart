@@ -6,6 +6,7 @@ import 'package:giaohang_domain/giaohang_domain.dart';
 import '../../../core/widgets/stored_media_image.dart';
 import '../../support/widgets/support_work_theme.dart';
 import '../utils/support_order_information_strings.dart';
+import 'support_order_lookup_style.dart';
 import '../utils/support_order_ui.dart';
 import 'support_order_information_components.dart';
 
@@ -72,40 +73,115 @@ class SupportOrderCargoCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final lookup = OrderLookupStyle.of(context);
+    final hasPhoto = order.itemImageUrl?.trim().isNotEmpty == true;
+    final summary = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SelectableText(
+          order.itemName?.trim().isNotEmpty == true
+              ? order.itemName!
+              : SupportOrderInformationStrings.noCargoName,
+          style: lookup
+              ? OrderLookupStyle.number(size: 17)
+              : isDark
+              ? SupportWorkText.sans(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w700,
+                  color: SupportWorkColors.text,
+                )
+              : AppTextStyles.headingMedium,
+        ),
+        SizedBox(height: lookup ? 10 : AppSpacing.lg),
+        SupportOrderInfoFacts(
+          children: [
+            SupportOrderInfoFact(
+              label: SupportOrderInformationStrings.weight,
+              value: formatCargoWeightKg(order.itemWeightKg),
+              mono: true,
+            ),
+            SupportOrderInfoFact(
+              label: SupportOrderInformationStrings.category,
+              value: SupportOrderUi.cargoCategoryLabel(order.itemCategory),
+            ),
+          ],
+        ),
+      ],
+    );
+    final photo = hasPhoto
+        ? Align(
+            alignment: Alignment.centerLeft,
+            child: Semantics(
+              button: true,
+              label: SupportOrderInformationStrings.viewPhoto,
+              child: Material(
+                color: isDark ? SupportWorkColors.bgPage : AppColors.bgCard,
+                borderRadius: isDark
+                    ? SupportWorkRadius.controlBorder
+                    : AppRadius.md,
+                clipBehavior: Clip.antiAlias,
+                child: InkWell(
+                  onTap: () => _openPhoto(context),
+                  child: Container(
+                    width: lookup ? 96 : 160,
+                    height: lookup ? 88 : 120,
+                    decoration: isDark || lookup
+                        ? BoxDecoration(
+                            borderRadius: SupportWorkRadius.controlBorder,
+                            border: Border.all(color: SupportWorkColors.border),
+                          )
+                        : null,
+                    child: _photo(),
+                  ),
+                ),
+              ),
+            ),
+          )
+        : Text(
+            SupportOrderInformationStrings.noCargoPhoto,
+            style: isDark || lookup
+                ? SupportWorkText.sans(
+                    fontSize: 12.5,
+                    color: SupportWorkColors.textSecondary,
+                  )
+                : AppTextStyles.bodySmall.copyWith(
+                    color: AppColors.textSecondary,
+                  ),
+          );
     return SupportOrderInfoSection(
       title: SupportOrderInformationStrings.cargo,
-      icon: isDark ? CupertinoIcons.archivebox : Icons.inventory_2_rounded,
+      icon: isDark
+          ? CupertinoIcons.archivebox
+          : lookup
+          ? Icons.inventory_2_outlined
+          : Icons.inventory_2_rounded,
       collapsible: collapsible,
       initiallyExpanded: false,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          SelectableText(
-            order.itemName?.trim().isNotEmpty == true
-                ? order.itemName!
-                : SupportOrderInformationStrings.noCargoName,
-            style: isDark
-                ? SupportWorkText.sans(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w700,
-                    color: SupportWorkColors.text,
-                  )
-                : AppTextStyles.headingMedium,
-          ),
-          const SizedBox(height: AppSpacing.lg),
-          SupportOrderInfoFacts(
-            children: [
-              SupportOrderInfoFact(
-                label: SupportOrderInformationStrings.weight,
-                value: formatCargoWeightKg(order.itemWeightKg),
-                mono: true,
-              ),
-              SupportOrderInfoFact(
-                label: SupportOrderInformationStrings.category,
-                value: SupportOrderUi.cargoCategoryLabel(order.itemCategory),
-              ),
-            ],
-          ),
+          if (lookup && hasPhoto)
+            LayoutBuilder(
+              builder: (context, constraints) {
+                if (constraints.maxWidth < 328 ||
+                    MediaQuery.textScalerOf(context).scale(1) >= 1.4) {
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [summary, const SizedBox(height: 12), photo],
+                  );
+                }
+                return Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(child: summary),
+                    const SizedBox(width: 12),
+                    photo,
+                  ],
+                );
+              },
+            )
+          else
+            summary,
           if (order.cargoDetails != null) ...[
             const SizedBox(height: AppSpacing.lg),
             SupportOrderInfoFacts(
@@ -144,50 +220,10 @@ class SupportOrderCargoCard extends StatelessWidget {
               value: order.itemDescription,
             ),
           ],
-          const SizedBox(height: AppSpacing.lg),
-          if (order.itemImageUrl?.trim().isNotEmpty == true)
-            Align(
-              alignment: Alignment.centerLeft,
-              child: Semantics(
-                button: true,
-                label: SupportOrderInformationStrings.viewPhoto,
-                child: Material(
-                  color: isDark ? SupportWorkColors.bgPage : AppColors.bgCard,
-                  borderRadius: isDark
-                      ? SupportWorkRadius.controlBorder
-                      : AppRadius.md,
-                  clipBehavior: Clip.antiAlias,
-                  child: InkWell(
-                    onTap: () => _openPhoto(context),
-                    child: Container(
-                      width: 160,
-                      height: 120,
-                      decoration: isDark
-                          ? BoxDecoration(
-                              borderRadius: SupportWorkRadius.controlBorder,
-                              border: Border.all(
-                                color: SupportWorkColors.border,
-                              ),
-                            )
-                          : null,
-                      child: _photo(),
-                    ),
-                  ),
-                ),
-              ),
-            )
-          else
-            Text(
-              SupportOrderInformationStrings.noCargoPhoto,
-              style: isDark
-                  ? SupportWorkText.sans(
-                      fontSize: 12.5,
-                      color: SupportWorkColors.textSecondary,
-                    )
-                  : AppTextStyles.bodySmall.copyWith(
-                      color: AppColors.textSecondary,
-                    ),
-            ),
+          if (!lookup || !hasPhoto) ...[
+            SizedBox(height: lookup ? AppSpacing.md : AppSpacing.lg),
+            photo,
+          ],
           if (order.note?.trim().isNotEmpty == true) ...[
             const SizedBox(height: AppSpacing.lg),
             SupportOrderInfoFact(

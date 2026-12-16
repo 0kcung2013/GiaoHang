@@ -102,6 +102,7 @@ flutter:
     - assets/images/customer_home_courier_v2.png
     - assets/images/customer_orders_visual_header.png
     - assets/images/driver_home_courier_banner.png
+    - assets/images/driver_auth_mark.png
     - assets/images/driver_home_courier_banner_v2.png
     - assets/images/driver_help_ai.png
     - assets/images/driver_help_incident.png
@@ -110,6 +111,7 @@ flutter:
     - assets/images/app_splash_mascot.png
     - assets/images/app_splash_mascot_android12.png
     - assets/images/login_courier_hero.png
+    - assets/images/order_help/
 
   # To add more assets to your application, extend the section above:
   #   - images/a_dot_burr.jpeg

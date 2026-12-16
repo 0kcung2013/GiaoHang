@@ -13,6 +13,14 @@ Mẫu đã duyệt nằm trong [bản xem trước sáu tab](../design/previews/
 
 Trên màn hẹp, hồ sơ trong hàng đợi mở toàn chiều rộng và có nút về danh sách. Các bảng chuyển sang các dòng tự xuống hàng. Khung chi tiết tra cứu dùng chiều rộng sẵn có.
 
+Trong **Tra cứu đơn**, bốn bộ lọc dưới ô tìm kiếm hiển thị số đơn trong
+kết quả tra cứu theo mã. **Đang xử lý** gồm cả đơn chờ xác nhận, đã xác nhận,
+đã phân công, đang lấy và đang giao. **Làm mới** và **Truy thu hàng hóa**
+nằm ở đầu trang. Mở đơn để sao chép mã bằng nút bên cạnh mã đơn. Nếu trình
+duyệt chặn clipboard, có thể chọn trực tiếp mã để sao chép. Đóng chi tiết
+để về tổng quan và giữ bộ lọc. Trên màn hẹp, mở **Hàng hóa, thanh toán và
+thời gian** dưới hành trình để xem thêm.
+
 Trong **Sự cố**, khối **Xử lý đơn** hiện ngay dưới báo cáo khi đơn cần
 can thiệp hoặc theo dõi hoàn, bàn giao hàng. Khi trọng tâm là phản hồi,
 hội thoại mở sẵn cho người có quyền gửi. **Thông tin đối chiếu** gom

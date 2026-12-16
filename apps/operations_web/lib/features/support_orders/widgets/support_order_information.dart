@@ -3,6 +3,7 @@ import 'package:giaohang_design/giaohang_design.dart';
 import 'package:giaohang_domain/giaohang_domain.dart';
 
 import '../utils/support_order_information_strings.dart';
+import 'support_order_lookup_style.dart';
 import '../utils/support_order_ui.dart';
 import 'support_order_cargo_card.dart';
 import 'support_order_information_components.dart';
@@ -147,14 +148,17 @@ class SupportOrderInformation extends StatelessWidget {
               ],
             );
           }
-          if (constraints.maxWidth >= 900 &&
-              MediaQuery.textScalerOf(context).scale(1) < 1.4) {
+          final lookup = OrderLookupStyle.of(context);
+          final scale = MediaQuery.textScalerOf(context).scale(1);
+          if (constraints.maxWidth >=
+                  (lookup ? 664 * scale.clamp(1, 1.4) : 900) &&
+              scale < 1.4) {
             return Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Expanded(flex: 6, child: cargoAndRoute),
+                Expanded(flex: lookup ? 11 : 12, child: cargoAndRoute),
                 const SizedBox(width: AppSpacing.lg),
-                Expanded(flex: 5, child: financeAndTime),
+                Expanded(flex: 10, child: financeAndTime),
               ],
             );
           }

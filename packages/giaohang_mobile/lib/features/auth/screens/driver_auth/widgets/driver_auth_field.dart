@@ -10,23 +10,29 @@ InputDecoration driverInputDecoration({
   Widget? suffix,
   String? error,
 }) {
-  OutlineInputBorder border(Color color) => OutlineInputBorder(
-    borderRadius: DriverRadius.md,
-    borderSide: BorderSide(color: color),
-  );
+  OutlineInputBorder border(Color color, [double width = 1]) =>
+      OutlineInputBorder(
+        borderRadius: DriverRadius.md,
+        borderSide: BorderSide(color: color, width: width),
+      );
   return InputDecoration(
     hintText: hint,
-    hintStyle: AppTextStyles.bodyMedium.copyWith(color: DriverColors.textMuted),
+    hintStyle: AppTextStyles.bodyMedium.copyWith(
+      color: DriverColors.textSecondary,
+    ),
     filled: true,
     fillColor: DriverColors.bgLight,
-    prefixIcon: icon == null
-        ? null
-        : Icon(icon, size: 20, color: DriverColors.textSecondary),
+    prefixIcon: icon == null ? null : Icon(icon, size: 21),
+    prefixIconColor: WidgetStateColor.resolveWith(
+      (states) => states.contains(WidgetState.focused)
+          ? DriverColors.accentInk
+          : DriverColors.textSecondary,
+    ),
     suffixIcon: suffix,
     contentPadding: const EdgeInsets.all(AppSpacing.lg),
-    border: border(DriverColors.border),
-    enabledBorder: border(DriverColors.border),
-    focusedBorder: border(DriverColors.borderFocus),
+    border: border(SoftMinimalismColors.outline),
+    enabledBorder: border(SoftMinimalismColors.outline),
+    focusedBorder: border(DriverColors.accent, 2),
     errorBorder: border(DriverColors.error),
     focusedErrorBorder: border(DriverColors.error),
     errorText: error,
@@ -97,7 +103,7 @@ class _DriverAuthFieldState extends State<DriverAuthField> {
     children: [
       Text(
         widget.label,
-        style: AppTextStyles.labelMedium.copyWith(
+        style: AppTextStyles.labelLarge.copyWith(
           color: DriverColors.textPrimary,
         ),
       ),
@@ -115,7 +121,7 @@ class _DriverAuthFieldState extends State<DriverAuthField> {
             !widget.password &&
             widget.keyboardType != TextInputType.emailAddress,
         enableSuggestions: !widget.password,
-        style: AppTextStyles.bodyMedium.copyWith(
+        style: AppTextStyles.bodyLarge.copyWith(
           color: DriverColors.textPrimary,
         ),
         cursorColor: DriverColors.primary,
@@ -150,7 +156,7 @@ class _DriverAuthFieldState extends State<DriverAuthField> {
         onFieldSubmitted: widget.onSubmitted,
         validator: widget.validator,
       ),
-      if (widget.helper != null) ...[
+      if (widget.helper != null && widget.error == null) ...[
         const SizedBox(height: AppSpacing.sm),
         Text(
           widget.helper!,

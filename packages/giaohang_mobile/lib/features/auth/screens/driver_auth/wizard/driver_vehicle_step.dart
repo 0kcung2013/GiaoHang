@@ -17,34 +17,16 @@ class DriverVehicleStep extends StatelessWidget {
     children: [
       Text(
         DriverAuthStrings.vehicleType,
-        style: AppTextStyles.labelMedium.copyWith(
+        style: AppTextStyles.labelLarge.copyWith(
           color: DriverColors.textPrimary,
         ),
       ),
       const SizedBox(height: AppSpacing.sm),
-      DropdownButtonFormField<String>(
-        initialValue: data.vehicleType,
-        isExpanded: true,
-        dropdownColor: DriverColors.bgCard,
-        style: AppTextStyles.bodyMedium.copyWith(
-          color: DriverColors.textPrimary,
-        ),
-        iconEnabledColor: DriverColors.textMuted,
-        borderRadius: DriverRadius.md,
-        decoration: driverInputDecoration(
-          hint: DriverAuthStrings.vehicleType,
-          icon: Icons.two_wheeler_rounded,
-        ),
-        items: DriverRegisterData.vehicleTypes
-            .map((v) => DropdownMenuItem(value: v, child: Text(v)))
-            .toList(),
-        onChanged: (v) {
-          if (v != null) data.vehicleType = v;
-        },
-      ),
+      _VehicleTypes(data: data),
       const SizedBox(height: AppSpacing.lg),
       DriverAuthField(
         label: DriverAuthStrings.vehicleModel,
+        icon: Icons.commute_rounded,
         hint: DriverAuthStrings.vehicleModelHint,
         initialValue: data.vehicleBrandModel,
         error: issue?.forField(DriverRegisterField.model),
@@ -53,6 +35,7 @@ class DriverVehicleStep extends StatelessWidget {
       const SizedBox(height: AppSpacing.lg),
       DriverAuthField(
         label: DriverAuthStrings.vehicleColor,
+        icon: Icons.palette_outlined,
         hint: DriverAuthStrings.vehicleColorHint,
         initialValue: data.vehicleColor,
         error: issue?.forField(DriverRegisterField.color),
@@ -61,6 +44,7 @@ class DriverVehicleStep extends StatelessWidget {
       const SizedBox(height: AppSpacing.lg),
       DriverAuthField(
         label: DriverAuthStrings.licensePlate,
+        icon: Icons.pin_outlined,
         hint: DriverAuthStrings.licensePlateHint,
         initialValue: data.licensePlate,
         textCapitalization: TextCapitalization.characters,
@@ -70,4 +54,81 @@ class DriverVehicleStep extends StatelessWidget {
       ),
     ],
   );
+}
+
+class _VehicleTypes extends StatefulWidget {
+  const _VehicleTypes({required this.data});
+
+  final DriverRegisterData data;
+
+  @override
+  State<_VehicleTypes> createState() => _VehicleTypesState();
+}
+
+class _VehicleTypesState extends State<_VehicleTypes> {
+  static const _icons = [
+    Icons.two_wheeler_rounded,
+    Icons.directions_car_rounded,
+    Icons.local_shipping_rounded,
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    final vertical = MediaQuery.textScalerOf(context).scale(14) > 18;
+    const types = DriverRegisterData.vehicleTypes;
+    return Flex(
+      direction: vertical ? Axis.vertical : Axis.horizontal,
+      crossAxisAlignment: vertical
+          ? CrossAxisAlignment.stretch
+          : CrossAxisAlignment.center,
+      spacing: AppSpacing.sm,
+      children: [
+        for (final (index, type) in types.indexed)
+          if (vertical)
+            _choice(index, type, true)
+          else
+            Expanded(child: _choice(index, type, false)),
+      ],
+    );
+  }
+
+  Widget _choice(int index, String type, bool vertical) {
+    final selected = type == widget.data.vehicleType;
+    final color = selected
+        ? DriverColors.accentInk
+        : DriverColors.textSecondary;
+    return Semantics(
+      selected: selected,
+      child: OutlinedButton(
+        onPressed: () => setState(() => widget.data.vehicleType = type),
+        style: OutlinedButton.styleFrom(
+          backgroundColor: selected
+              ? SoftMinimalismColors.accentTint
+              : DriverColors.bgLight,
+          foregroundColor: color,
+          side: BorderSide(
+            color: selected
+                ? DriverColors.accent
+                : SoftMinimalismColors.outline,
+            width: selected ? 2 : 1,
+          ),
+          shape: const RoundedRectangleBorder(borderRadius: DriverRadius.md),
+          padding: const EdgeInsets.symmetric(
+            vertical: AppSpacing.md,
+            horizontal: AppSpacing.xs,
+          ),
+          textStyle: AppTextStyles.labelMedium,
+        ),
+        child: Flex(
+          direction: vertical ? Axis.horizontal : Axis.vertical,
+          mainAxisSize: MainAxisSize.min,
+          spacing: AppSpacing.xs,
+          children: [
+            Icon(_icons[index], size: 24),
+            Text(type, textAlign: TextAlign.center),
+          ],
+        ),
+      ),
+    );
+  }
 }
