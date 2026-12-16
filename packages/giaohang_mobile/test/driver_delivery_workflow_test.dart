@@ -84,11 +84,15 @@ void main() {
 
       expect(assigned.contactRoleLabel, 'Người gửi');
       expect(pickup.contactRoleLabel, 'Người gửi');
-      expect(pickup.allowsContactChat, isTrue);
       expect(awaitingDeliveryStart.contactRoleLabel, 'Người nhận');
-      expect(awaitingDeliveryStart.allowsContactChat, isFalse);
       expect(delivery.contactRoleLabel, 'Người nhận');
-      expect(delivery.allowsContactChat, isFalse);
+      // The call target changes by leg, but chat stays with the sender.
+      for (final leg in [assigned, pickup, awaitingDeliveryStart, delivery]) {
+        expect(leg.allowsContactChat, isTrue);
+        expect(leg.chatContactLabel, 'Nhắn người gửi');
+      }
+      expect(delivered.allowsContactChat, isFalse);
+      expect(delivered.chatContactLabel, isNull);
       expect(delivered.contactActionTooltip, 'Liên hệ đơn hàng');
       expect(delivered.callContactLabel, 'Gọi');
     });

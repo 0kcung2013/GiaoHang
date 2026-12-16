@@ -1,9 +1,33 @@
 import 'package:flutter/foundation.dart';
 import '../mobile_app_role.dart';
+import '../utils/identity_validation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 class AuthService {
   final SupabaseClient _supabase = Supabase.instance.client;
+
+  Future<IdentityConflicts> checkIdentityConflicts({
+    String? email,
+    String? phone,
+    String? idCardNumber,
+    String? driverLicenseNumber,
+    String? licensePlate,
+  }) async {
+    final response = await _supabase.rpc(
+      'check_identity_conflicts',
+      params: {
+        'p_email': email?.trim(),
+        'p_phone': phone?.trim(),
+        'p_id_card_number': idCardNumber?.trim(),
+        'p_driver_license_number': driverLicenseNumber?.trim(),
+        'p_license_plate': licensePlate?.trim(),
+      },
+    );
+    if (response is Map) {
+      return IdentityConflicts.fromJson(Map<String, dynamic>.from(response));
+    }
+    return const IdentityConflicts();
+  }
 
   Future<void> signInWithGoogle() async {
     await _supabase.auth.signInWithOAuth(

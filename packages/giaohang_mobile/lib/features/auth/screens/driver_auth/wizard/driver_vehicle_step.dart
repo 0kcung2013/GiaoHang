@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../../driver/screens/widgets/driver_ui_tokens.dart';
 import 'package:giaohang_design/giaohang_design.dart';
+import '../../../../../core/utils/identity_validation.dart';
 import '../driver_auth_strings.dart';
 import '../widgets/driver_auth_field.dart';
 import 'driver_register_data.dart';
@@ -48,6 +49,7 @@ class DriverVehicleStep extends StatelessWidget {
         hint: DriverAuthStrings.licensePlateHint,
         initialValue: data.licensePlate,
         textCapitalization: TextCapitalization.characters,
+        inputFormatters: IdentityValidation.licensePlateFormatters,
         textInputAction: TextInputAction.done,
         error: issue?.forField(DriverRegisterField.plate),
         onChanged: (v) => data.licensePlate = v,

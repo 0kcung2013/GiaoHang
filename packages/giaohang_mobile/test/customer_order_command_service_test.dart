@@ -51,6 +51,7 @@ void main() {
       expect(calls.single.functionName, 'create_customer_order_v2');
       expect(calls.single.params, {
         'p_order_payload': {
+          'business_owner_id': null,
           'pickup_address': 'Điểm lấy',
           'pickup_lat': 10.1,
           'pickup_lng': 106.1,
@@ -75,6 +76,24 @@ void main() {
         },
       });
       expect(calls.single.params, isNot(contains('p_customer_id')));
+    });
+
+    test('sends the business owner separately from the employee', () async {
+      final order = _order().copyWith(businessOwnerId: 'owner-1');
+      final service = CustomerOrderCommandService(
+        rpcInvoker: (functionName, params) async {
+          expect(functionName, 'create_customer_order_v2');
+          final payload = params['p_order_payload'] as Map<String, dynamic>;
+          expect(payload['business_owner_id'], 'owner-1');
+          expect(payload['business_owner_id'], isNot(order.customerId));
+          return [
+            {'order_id': 'order-2', 'tracking_code': '10002'},
+          ];
+        },
+      );
+
+      final result = await service.createOrder(order);
+      expect(result.orderId, 'order-2');
     });
 
     test('cancels an order through one atomic RPC command', () async {

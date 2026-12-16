@@ -4,8 +4,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:giaohang_design/giaohang_design.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../../core/models/user_model.dart';
+import '../../../../core/utils/identity_validation.dart';
 import 'utils/customer_profile_validation.dart';
 import 'constants/customer_account_strings.dart';
 import 'providers/customer_account_providers.dart';
@@ -118,6 +120,18 @@ class _CustomerProfileScreenState extends ConsumerState<CustomerProfileScreen> {
       await WidgetsBinding.instance.endOfFrame;
       if (!mounted) return;
       Navigator.pop(context, true);
+    } on PostgrestException catch (error) {
+      if (mounted) {
+        final msg = error.message.toUpperCase();
+        setState(() {
+          _busy = false;
+          _error = msg.contains('DUPLICATE_PHONE')
+              ? 'Số điện thoại này đã được sử dụng cho tài khoản khác.'
+              : msg.contains('INVALID_PHONE')
+              ? CustomerAccountStrings.phoneInvalid
+              : CustomerAccountStrings.saveError;
+        });
+      }
     } catch (_) {
       if (mounted) {
         setState(() {
@@ -206,8 +220,9 @@ class _CustomerProfileScreenState extends ConsumerState<CustomerProfileScreen> {
                   TextFormField(
                     controller: _phone,
                     enabled: !_busy,
-                    maxLength: 16,
+                    maxLength: IdentityValidation.phoneLength,
                     keyboardType: TextInputType.phone,
+                    inputFormatters: IdentityValidation.phoneFormatters,
                     autofillHints: const [AutofillHints.telephoneNumber],
                     textInputAction: TextInputAction.done,
                     onFieldSubmitted: (_) => _save(),

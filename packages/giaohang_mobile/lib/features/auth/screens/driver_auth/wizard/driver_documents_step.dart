@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:giaohang_design/giaohang_design.dart';
+import '../../../../../core/utils/identity_validation.dart';
 import '../driver_auth_strings.dart';
 import '../widgets/driver_auth_field.dart';
 import '../widgets/driver_auth_feedback.dart';
@@ -29,6 +30,7 @@ class DriverDocumentsStep extends StatelessWidget {
         hint: DriverAuthStrings.idNumberHint,
         initialValue: data.idCardNumber,
         keyboardType: TextInputType.number,
+        inputFormatters: IdentityValidation.idCardFormatters,
         error: issue?.forField(DriverRegisterField.idNumber),
         onChanged: (v) => data.idCardNumber = v,
       ),
@@ -74,6 +76,8 @@ class DriverDocumentsStep extends StatelessWidget {
         label: DriverAuthStrings.licenseNumber,
         hint: DriverAuthStrings.licenseNumberHint,
         initialValue: data.driverLicenseNumber,
+        keyboardType: TextInputType.number,
+        inputFormatters: IdentityValidation.driverLicenseFormatters,
         textInputAction: TextInputAction.done,
         error: issue?.forField(DriverRegisterField.licenseNumber),
         onChanged: (v) => data.driverLicenseNumber = v,

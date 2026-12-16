@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:giaohang_design/giaohang_design.dart';
 
 class RegisterField extends StatelessWidget {
@@ -16,6 +17,7 @@ class RegisterField extends StatelessWidget {
     this.textCapitalization = TextCapitalization.none,
     this.suffixIcon,
     this.hint,
+    this.inputFormatters,
   });
 
   final TextEditingController controller;
@@ -30,6 +32,7 @@ class RegisterField extends StatelessWidget {
   final TextCapitalization textCapitalization;
   final Widget? suffixIcon;
   final String? hint;
+  final List<TextInputFormatter>? inputFormatters;
 
   @override
   Widget build(BuildContext context) => Column(
@@ -56,6 +59,7 @@ class RegisterField extends StatelessWidget {
           validator: validator,
           autofillHints: autofillHints,
           textCapitalization: textCapitalization,
+          inputFormatters: inputFormatters,
           style: AppTextStyles.bodyMedium.copyWith(
             color: AppColors.textPrimary,
           ),

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:giaohang_design/giaohang_design.dart';
+import '../../../../../core/utils/identity_validation.dart';
 import '../driver_auth_strings.dart';
 import '../widgets/driver_auth_field.dart';
 import '../widgets/driver_document_picker.dart';
@@ -82,6 +83,7 @@ class DriverPersonalStep extends StatelessWidget {
           icon: Icons.person_outline_rounded,
           textCapitalization: TextCapitalization.words,
           autofillHints: const [AutofillHints.name],
+          inputFormatters: IdentityValidation.fullNameFormatters,
           error: issue?.forField(DriverRegisterField.name),
           onChanged: (v) => data.fullName = v,
         ),
@@ -93,6 +95,7 @@ class DriverPersonalStep extends StatelessWidget {
           icon: Icons.phone_outlined,
           keyboardType: TextInputType.phone,
           autofillHints: const [AutofillHints.telephoneNumber],
+          inputFormatters: IdentityValidation.phoneFormatters,
           textInputAction: TextInputAction.done,
           error: issue?.forField(DriverRegisterField.phone),
           onChanged: (v) => data.phone = v,

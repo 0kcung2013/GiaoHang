@@ -375,6 +375,57 @@ class DriverProfileChangeException implements Exception {
         'Yêu cầu này không còn có thể hủy.',
       );
     }
+    if (detail.contains('DUPLICATE_PHONE')) {
+      return const DriverProfileChangeException(
+        'Số điện thoại này đã được sử dụng cho tài khoản khác.',
+      );
+    }
+    if (detail.contains('DUPLICATE_EMAIL')) {
+      return const DriverProfileChangeException(
+        'Email này đã được sử dụng cho tài khoản khác.',
+      );
+    }
+    if (detail.contains('DUPLICATE_ID_CARD')) {
+      return const DriverProfileChangeException(
+        'Số CCCD này đã tồn tại trên hệ thống.',
+      );
+    }
+    if (detail.contains('DUPLICATE_DRIVER_LICENSE')) {
+      return const DriverProfileChangeException(
+        'Số giấy phép lái xe này đã tồn tại trên hệ thống.',
+      );
+    }
+    if (detail.contains('DUPLICATE_LICENSE_PLATE')) {
+      return const DriverProfileChangeException(
+        'Biển số xe này đã được đăng ký trước đó.',
+      );
+    }
+    if (detail.contains('INVALID_PHONE')) {
+      return const DriverProfileChangeException(
+        'Số điện thoại phải gồm đúng 10 chữ số, bắt đầu bằng 0.',
+      );
+    }
+    if (detail.contains('INVALID_EMAIL')) {
+      return const DriverProfileChangeException('Email không hợp lệ.');
+    }
+    if (detail.contains('INVALID_ID_CARD_NUMBER')) {
+      return const DriverProfileChangeException(
+        'Số CCCD phải gồm đúng 12 chữ số.',
+      );
+    }
+    if (detail.contains('INVALID_DRIVER_LICENSE_NUMBER')) {
+      return const DriverProfileChangeException(
+        'Số giấy phép lái xe chỉ gồm chữ số (9–12 chữ số).',
+      );
+    }
+    if (detail.contains('INVALID_LICENSE_PLATE')) {
+      return const DriverProfileChangeException('Biển số xe không hợp lệ.');
+    }
+    if (detail.contains('INVALID_FULL_NAME')) {
+      return const DriverProfileChangeException(
+        'Họ và tên cần từ 2 đến 100 ký tự.',
+      );
+    }
     return const DriverProfileChangeException(
       'Chưa thể xử lý yêu cầu chỉnh sửa. Vui lòng thử lại.',
     );

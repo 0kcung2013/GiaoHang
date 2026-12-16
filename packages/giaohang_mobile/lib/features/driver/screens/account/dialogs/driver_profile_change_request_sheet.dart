@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../../core/utils/identity_validation.dart';
 import '../../widgets/driver_ui_tokens.dart';
 import 'package:giaohang_design/giaohang_design.dart';
 import 'package:giaohang_domain/giaohang_domain.dart';
@@ -275,6 +276,11 @@ class _DriverProfileChangeRequestSheetState
       setState(() => _error = 'Vui lòng nhập ít nhất một thông tin mới.');
       return;
     }
+    final validationError = _validateChanges(changes);
+    if (validationError != null) {
+      setState(() => _error = validationError);
+      return;
+    }
     if (_form.reason.trim().length < 3) {
       setState(() => _error = 'Vui lòng nhập lý do thay đổi ít nhất 3 ký tự.');
       return;
@@ -283,6 +289,31 @@ class _DriverProfileChangeRequestSheetState
       _isReview = true;
       _error = null;
     });
+  }
+
+  String? _validateChanges(Map<DriverProfileChangeField, Object?> changes) {
+    for (final entry in changes.entries) {
+      final value = entry.value?.toString();
+      final error = switch (entry.key) {
+        DriverProfileChangeField.fullName =>
+          IdentityValidation.validateFullName(value),
+        DriverProfileChangeField.email => IdentityValidation.validateEmail(
+          value,
+        ),
+        DriverProfileChangeField.phone => IdentityValidation.validatePhone(
+          value,
+        ),
+        DriverProfileChangeField.idCardNumber =>
+          IdentityValidation.validateIdCard(value),
+        DriverProfileChangeField.driverLicenseNumber =>
+          IdentityValidation.validateDriverLicense(value),
+        DriverProfileChangeField.licensePlate =>
+          IdentityValidation.validateLicensePlate(value),
+        _ => null,
+      };
+      if (error != null) return error;
+    }
+    return null;
   }
 
   Future<void> _submit() async {

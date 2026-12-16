@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import '../../../../../core/utils/identity_validation.dart';
 import '../../widgets/driver_ui_tokens.dart';
 import 'package:giaohang_design/giaohang_design.dart';
 import 'package:giaohang_domain/giaohang_domain.dart';
@@ -84,6 +86,7 @@ class _ScalarEditor extends StatelessWidget {
       onChanged: onChanged,
       keyboardType: _keyboardType(field),
       textCapitalization: _capitalization(field),
+      inputFormatters: _inputFormatters(field),
       autofillHints: _autofillHints(field),
       style: AppTextStyles.bodyMedium.copyWith(color: DriverColors.textPrimary),
       decoration: InputDecoration(
@@ -121,10 +124,24 @@ class _ScalarEditor extends StatelessWidget {
   TextInputType _keyboardType(DriverProfileChangeField field) =>
       switch (field) {
         DriverProfileChangeField.email => TextInputType.emailAddress,
-        DriverProfileChangeField.phone ||
+        DriverProfileChangeField.phone => TextInputType.phone,
         DriverProfileChangeField.idCardNumber ||
-        DriverProfileChangeField.driverLicenseNumber => TextInputType.phone,
+        DriverProfileChangeField.driverLicenseNumber => TextInputType.number,
         _ => TextInputType.text,
+      };
+
+  List<TextInputFormatter>? _inputFormatters(DriverProfileChangeField field) =>
+      switch (field) {
+        DriverProfileChangeField.fullName =>
+          IdentityValidation.fullNameFormatters,
+        DriverProfileChangeField.phone => IdentityValidation.phoneFormatters,
+        DriverProfileChangeField.idCardNumber =>
+          IdentityValidation.idCardFormatters,
+        DriverProfileChangeField.driverLicenseNumber =>
+          IdentityValidation.driverLicenseFormatters,
+        DriverProfileChangeField.licensePlate =>
+          IdentityValidation.licensePlateFormatters,
+        _ => null,
       };
 
   TextCapitalization _capitalization(DriverProfileChangeField field) =>

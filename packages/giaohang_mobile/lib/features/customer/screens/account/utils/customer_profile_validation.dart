@@ -8,5 +8,5 @@ String normalizeCustomerContactPhone(String value) {
   } else if (!digits.startsWith('0')) {
     digits = '0$digits';
   }
-  return RegExp(r'^0\d{9,10}$').hasMatch(digits) ? digits : '';
+  return RegExp(r'^0\d{9}$').hasMatch(digits) ? digits : '';
 }

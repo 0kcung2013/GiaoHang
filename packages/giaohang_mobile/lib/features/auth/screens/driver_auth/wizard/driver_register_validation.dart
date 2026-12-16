@@ -1,3 +1,4 @@
+import '../../../../../core/utils/identity_validation.dart';
 import '../driver_auth_strings.dart';
 import 'driver_register_data.dart';
 
@@ -34,7 +35,7 @@ DriverRegisterIssue? validateDriverRegisterStep(
 ) {
   switch (step) {
     case 0:
-      if (!data.email.contains('@') || !data.email.contains('.')) {
+      if (!IdentityValidation.isValidEmail(data.email)) {
         return const DriverRegisterIssue(
           DriverRegisterField.email,
           DriverAuthStrings.invalidEmail,
@@ -53,11 +54,13 @@ DriverRegisterIssue? validateDriverRegisterStep(
           DriverAuthStrings.missingName,
         );
       }
-      if (data.phone.trim().length < 10) {
-        return const DriverRegisterIssue(
-          DriverRegisterField.phone,
-          DriverAuthStrings.invalidPhone,
-        );
+      final nameError = IdentityValidation.validateFullName(data.fullName);
+      if (nameError != null) {
+        return DriverRegisterIssue(DriverRegisterField.name, nameError);
+      }
+      final phoneError = IdentityValidation.validatePhone(data.phone);
+      if (phoneError != null) {
+        return DriverRegisterIssue(DriverRegisterField.phone, phoneError);
       }
       if (data.avatarFile == null) {
         return const DriverRegisterIssue(
@@ -84,12 +87,16 @@ DriverRegisterIssue? validateDriverRegisterStep(
           DriverAuthStrings.missingPlate,
         );
       }
+      final plateError = IdentityValidation.validateLicensePlate(
+        data.licensePlate,
+      );
+      if (plateError != null) {
+        return DriverRegisterIssue(DriverRegisterField.plate, plateError);
+      }
     case 3:
-      if (data.idCardNumber.trim().length < 9) {
-        return const DriverRegisterIssue(
-          DriverRegisterField.idNumber,
-          DriverAuthStrings.invalidId,
-        );
+      final idError = IdentityValidation.validateIdCard(data.idCardNumber);
+      if (idError != null) {
+        return DriverRegisterIssue(DriverRegisterField.idNumber, idError);
       }
       if (data.idCardFrontFile == null) {
         return const DriverRegisterIssue(
@@ -107,6 +114,15 @@ DriverRegisterIssue? validateDriverRegisterStep(
         return const DriverRegisterIssue(
           DriverRegisterField.licenseNumber,
           DriverAuthStrings.missingLicenseNumber,
+        );
+      }
+      final licenseError = IdentityValidation.validateDriverLicense(
+        data.driverLicenseNumber,
+      );
+      if (licenseError != null) {
+        return DriverRegisterIssue(
+          DriverRegisterField.licenseNumber,
+          licenseError,
         );
       }
       if (data.driverLicenseFile == null) {

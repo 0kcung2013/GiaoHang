@@ -4,6 +4,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'package:giaohang_design/giaohang_design.dart';
 import '../../../../core/services/auth_service.dart';
+import '../../../../core/utils/identity_validation.dart';
 import '../widgets/auth_form_components.dart';
 import '../widgets/auth_strings.dart';
 import 'widgets/register_field.dart';
@@ -47,6 +48,19 @@ class _RegisterScreenState extends State<RegisterScreen> {
       _errorMessage = null;
     });
     try {
+      final conflicts = await _authService.checkIdentityConflicts(
+        email: _emailController.text.trim(),
+        phone: _phoneController.text.trim(),
+      );
+      if (conflicts.hasAny) {
+        if (mounted) {
+          setState(
+            () => _errorMessage =
+                conflicts.firstMessage ?? AuthStrings.registerFailed,
+          );
+        }
+        return;
+      }
       await _authService.signUpCustomer(
         email: _emailController.text.trim(),
         password: _passwordController.text,
@@ -71,15 +85,15 @@ class _RegisterScreenState extends State<RegisterScreen> {
   }
 
   String? _validateName(String? value) {
-    return value == null || value.trim().isEmpty
-        ? AuthStrings.missingName
-        : null;
+    final name = value?.trim() ?? '';
+    if (name.isEmpty) return AuthStrings.missingName;
+    return IdentityValidation.validateFullName(name);
   }
 
   String? _validateEmail(String? value) {
     final email = value?.trim() ?? '';
     if (email.isEmpty) return AuthStrings.missingEmail;
-    if (!email.contains('@') || !email.contains('.')) {
+    if (!IdentityValidation.isValidEmail(email)) {
       return AuthStrings.invalidEmail;
     }
     return null;
@@ -88,7 +102,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
   String? _validatePhone(String? value) {
     final phone = value?.trim() ?? '';
     if (phone.isEmpty) return AuthStrings.missingPhone;
-    return phone.length < 10 ? AuthStrings.invalidPhone : null;
+    return IdentityValidation.validatePhone(phone);
   }
 
   String? _validatePassword(String? value) {
@@ -112,6 +126,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 textCapitalization: TextCapitalization.words,
                 textInputAction: TextInputAction.next,
                 autofillHints: const [AutofillHints.name],
+                inputFormatters: IdentityValidation.fullNameFormatters,
                 validator: _validateName,
               ),
               const SizedBox(height: AppSpacing.md),
@@ -132,6 +147,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 keyboardType: TextInputType.phone,
                 textInputAction: TextInputAction.next,
                 autofillHints: const [AutofillHints.telephoneNumber],
+                inputFormatters: IdentityValidation.phoneFormatters,
                 validator: _validatePhone,
               ),
               const SizedBox(height: AppSpacing.md),

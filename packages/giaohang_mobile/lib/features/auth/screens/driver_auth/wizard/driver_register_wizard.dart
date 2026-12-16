@@ -138,8 +138,25 @@ class _DriverRegisterWizardState extends State<DriverRegisterWizard> {
     });
 
     try {
-      // 1) Auth trước để có uid upload storage (tái sử dụng nếu đã có tài khoản)
+      // 0) Kiểm tra trùng lặp email / SĐT / CCCD / GPLX / biển số trước khi tạo Auth user
       final existingUser = _skipAccount ? _auth.getCurrentUser() : null;
+      final conflicts = await _auth.checkIdentityConflicts(
+        email: existingUser == null ? _data.email.trim() : null,
+        phone: _data.phone.trim(),
+        idCardNumber: _data.idCardNumber.trim(),
+        driverLicenseNumber: _data.driverLicenseNumber.trim(),
+        licensePlate: _data.licensePlate.trim(),
+      );
+      if (conflicts.hasAny) {
+        if (mounted) {
+          _showError(
+            conflicts.firstMessage ?? DriverAuthStrings.registerFailed,
+          );
+        }
+        return;
+      }
+
+      // 1) Auth trước để có uid upload storage (tái sử dụng nếu đã có tài khoản)
       final createdNewAccount = existingUser == null;
       final user =
           existingUser ??
@@ -219,10 +236,27 @@ class _DriverRegisterWizardState extends State<DriverRegisterWizard> {
       }
     } on PostgrestException catch (e) {
       if (!mounted) return;
-      final friendly = switch (e.message) {
-        'DRIVER_PROFILE_CHANGES_REQUIRE_ADMIN_APPROVAL' =>
+      final detail = '${e.message} ${e.details}'.toUpperCase();
+      final friendly = switch (detail) {
+        _ when detail.contains('DUPLICATE_PHONE') =>
+          'Số điện thoại này đã được sử dụng cho tài khoản khác.',
+        _ when detail.contains('DUPLICATE_ID_CARD') =>
+          'Số CCCD này đã tồn tại trên hệ thống.',
+        _ when detail.contains('DUPLICATE_DRIVER_LICENSE') =>
+          'Số giấy phép lái xe này đã tồn tại trên hệ thống.',
+        _ when detail.contains('DUPLICATE_LICENSE_PLATE') =>
+          'Biển số xe này đã được đăng ký trước đó.',
+        _ when detail.contains('INVALID_PHONE') =>
+          'Số điện thoại phải gồm đúng 10 chữ số, bắt đầu bằng 0.',
+        _ when detail.contains('INVALID_ID_CARD') =>
+          'Số CCCD phải gồm đúng 12 chữ số.',
+        _ when detail.contains('INVALID_DRIVER_LICENSE') =>
+          'Số giấy phép lái xe chỉ gồm chữ số (9–12 chữ số).',
+        _ when detail.contains('INVALID_LICENSE_PLATE') =>
+          'Biển số xe không hợp lệ.',
+        _ when detail.contains('DRIVER_PROFILE_CHANGES_REQUIRE_ADMIN_APPROVAL') =>
           'Hồ sơ tài xế đã được duyệt. Vui lòng gửi yêu cầu thay đổi thông tin để Admin xét duyệt.',
-        'FORBIDDEN_ROLE_CHANGE' =>
+        _ when detail.contains('FORBIDDEN_ROLE_CHANGE') =>
           'Tài khoản này không thể đăng ký làm tài xế.',
         _ => '${DriverAuthStrings.registerFailed}: ${e.message}',
       };

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../../../../driver/screens/widgets/driver_ui_tokens.dart';
 import 'package:giaohang_design/giaohang_design.dart';
 
@@ -56,6 +57,7 @@ class DriverAuthField extends StatefulWidget {
     this.autofillHints,
     this.textInputAction = TextInputAction.next,
     this.textCapitalization = TextCapitalization.none,
+    this.inputFormatters,
     this.onChanged,
     this.onSubmitted,
     this.validator,
@@ -74,6 +76,7 @@ class DriverAuthField extends StatefulWidget {
   final Iterable<String>? autofillHints;
   final TextInputAction textInputAction;
   final TextCapitalization textCapitalization;
+  final List<TextInputFormatter>? inputFormatters;
   final ValueChanged<String>? onChanged;
   final ValueChanged<String>? onSubmitted;
   final FormFieldValidator<String>? validator;
@@ -116,6 +119,7 @@ class _DriverAuthFieldState extends State<DriverAuthField> {
         autofillHints: widget.autofillHints,
         textInputAction: widget.textInputAction,
         textCapitalization: widget.textCapitalization,
+        inputFormatters: widget.inputFormatters,
         obscureText: widget.password && _obscure,
         autocorrect:
             !widget.password &&
