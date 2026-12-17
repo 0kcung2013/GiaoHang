@@ -85,3 +85,58 @@ class DriverMapStartControl extends StatelessWidget {
     );
   }
 }
+
+/// Demo playback rate beside Start: ×1 → ×5 → ×10. Only the simulated marker
+/// moves faster; ETA and the AI speed label keep the model's values.
+class DriverMapPlaybackRateControl extends StatelessWidget {
+  const DriverMapPlaybackRateControl({
+    required this.rate,
+    required this.onPressed,
+    super.key,
+  });
+
+  final int rate;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final fast = rate > 1;
+    return Tooltip(
+      message: 'Tốc độ phát lại mô phỏng (không đổi ETA)',
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          borderRadius: DriverRadius.full,
+          boxShadow: AppShadow.card,
+        ),
+        child: OutlinedButton.icon(
+          key: const ValueKey('driver-map-playback-rate'),
+          onPressed: onPressed,
+          icon: Icon(
+            Icons.fast_forward_rounded,
+            size: 18,
+            color: fast ? DriverColors.primary : DriverColors.textSecondary,
+          ),
+          label: Text('×$rate', maxLines: 1),
+          style: OutlinedButton.styleFrom(
+            textStyle: AppTextStyles.labelMedium.copyWith(
+              fontWeight: FontWeight.w700,
+            ),
+            backgroundColor: DriverColors.bgCard,
+            foregroundColor: fast
+                ? DriverColors.primary
+                : DriverColors.textSecondary,
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.sm,
+              vertical: AppSpacing.sm,
+            ),
+            minimumSize: const Size(64, 48),
+            side: BorderSide(color: DriverColors.border),
+            shape: const RoundedRectangleBorder(
+              borderRadius: DriverRadius.full,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

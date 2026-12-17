@@ -1,5 +1,36 @@
 # ETA cố định khi nhận đơn — OSRM và LightGBM
 
+## Bản triển khai ngày 17/12/2026
+
+Đơn thường và Demo TP.HCM dùng cùng LightGBM dự đoán vận tốc từng đoạn. Cộng thời gian các đoạn để tính từng chặng. Đơn thường dùng giờ nhận đơn. Demo dùng 12 giờ hoặc 18 giờ ngày thường theo giờ Việt Nam. Hai chặng dùng chung mốc dự đoán, chia theo khoảng 15 phút. Thời gian lấy hàng và quy tắc ETA v11 giữ nguyên. Xem [hướng dẫn lấy hàng](handoff/eta_lightgbm_pickup_duration.md).
+
+Kiểm tra `travel_duration_source` trên từng chặng của đơn mới. Giá trị kỳ vọng là `segment_speed_lightgbm_v1`. Khi gặp `osrm`, kiểm tra dữ liệu đoạn đường. Khi gặp `distance_25_kmh`, kiểm tra cả thời gian định tuyến OSRM. Đơn đã nhận vẫn đọc được bản ghi ETA cũ. Các công cụ huấn luyện và tệp mô hình dự đoán trực tiếp thời gian chỉ phục vụ đối chiếu lịch sử.
+
+### Kiểm tra và triển khai
+
+Giữ các migration ETA v11 và lấy hàng hiện có. Không cần migration hoặc secret mới. Hai hàm không còn dùng `ETA_LIGHTGBM_DEMO`. Dùng Node.js và Supabase CLI đã đăng nhập tài khoản có quyền triển khai.
+
+```sh
+node --test --test-reporter=spec experiments/eta_pickup/pickup_eta_test.mjs supabase/functions/_shared/delivery_eta_demo_test.mjs supabase/functions/_shared/delivery_eta_coverage_test.mjs supabase/functions/_shared/delivery_eta_test.mjs supabase/functions/assistant/faq_kb_test.mjs supabase/functions/assistant/playbooks_test.mjs supabase/functions/accept-driver-order/deadline_test.mjs
+node tool/check_fast_dispatch.mjs
+supabase functions deploy accept-driver-order refresh-order-eta --project-ref erlpzwfbpjogvaulcxni --use-api
+```
+
+Đợt này triển khai `accept-driver-order` v26 và `refresh-order-eta` v24. Kiểm tra cả hai ACTIVE, bật xác minh JWT và từ chối POST thiếu phiên người dùng. Chạy hai bộ SQL có rollback trong `supabase/tests` gồm `eta_delivery_arrival_target.sql` và `unified_lightgbm_pickup_duration.sql`. Nếu cần khôi phục, triển khai lại cả hai hàm cùng mã dùng chung từ bản ổn định trước đợt này. Giữ nguyên dữ liệu ETA đã ghi.
+
+### Thực nghiệm và demo ngoại tuyến
+
+Chạy `node experiments/eta_simulation/evaluate_segment_eta.mjs` với dữ liệu lưu sẵn trong `output/eta_simulation`. Cần `osrm_predictions.csv`, các tệp JSON trong `osrm_routes` và bốn tệp trong `segment_ai` gồm `training_speeds.csv`, `reserved_routes.json`, `held_out_route_features.json` và `held_out_routes.csv`. Nếu thiếu, khôi phục đúng bộ dữ liệu thí nghiệm. Không dùng lịch sử GPS.
+
+Xem `segment_ai/osrm_segment_report.json`. Trong 40 tuyến, 29 tuyến trùng đoạn đường với tập huấn luyện hoặc xác thực. Trên 11 tuyến còn lại ở 4 thời điểm, MAE của OSRM là 0,874 phút và của LightGBM là 0,944 phút, tăng 8,04%. Kết quả chỉ áp dụng cho 44 trường hợp mô phỏng này.
+
+Dùng Python và esbuild để tạo demo, playwright-core cùng Chrome hoặc Edge để kiểm tra. Mở `output/eta_pickup/demo/GiaoHang-ETA-demo.html` khi trình bày. Video MP4 cũ mô tả phiên bản trước.
+
+```sh
+node experiments/eta_pickup/demo/build.mjs
+node experiments/eta_pickup/demo/check.mjs
+```
+
 ### Kiểm tra bản đồ và thời gian giao trong Demo TP.HCM
 
 Mở cùng đơn trên hai app. Chọn Demo TP.HCM bằng tài khoản có điểm
@@ -189,5 +220,38 @@ Lượt mở rộng thu mẫu mọi điểm lấy hàng (10/12/2026):
 - Migration `20261210044700_capture_all_order_pickup_samples.sql`:
   - Mở rộng `warehouse_pickup_samples_warehouse_key_check` và `private.warehouse_pickup_key` để ngoài 2 kho demo (`warehouse_1`, `warehouse_2`), mọi tọa độ lấy hàng hợp lệ khác được gán key theo cụm tọa độ ~11m (`loc:<lat_4dp>,<lng_4dp>`).
   - Trigger `warehouse_pickup_sample_after_collection` tự động ghi mẫu `observed` cho mọi đơn hoàn tất lấy hàng hợp lệ (≤ 60 phút), đồng thời nạp lại các đơn lịch sử hợp lệ có sẵn.
-  - `predict_warehouse_pickup_minutes` ưu tiên: (1) ≥ 5 mẫu `observed` tại chính điểm lấy → `'observed'`; (2) 2 kho demo chưa đủ 5 mẫu thật → `'synthetic'`; (3) điểm lấy mới khác khi hệ thống đã có ≥ 5 mẫu thật → hồi quy trên tập `observed` chung (`'observed_global'`); (4) chưa đủ dữ liệu → trả rỗng để dùng mặc định 5 phút.
-  - Không cần đổi hay deploy lại Edge Functions vì `accept-driver-order` và `refresh-order-eta` đã gọi `predict_warehouse_pickup_minutes` cho mọi đơn.
+
+Lượt thống nhất LightGBM cho thời gian lấy hàng (17/12/2026):
+- Migration `20261217123000_unified_lightgbm_pickup_duration.sql`:
+  - Tạo bảng `private.pickup_duration_models` lưu phiên bản mô hình LightGBM, chỉ số đánh giá và rollback tức thì qua `private.activate_pickup_duration_model`.
+  - Hỗ trợ định danh điểm lấy ổn định theo doanh nghiệp `biz:<business_owner_id>@<lat_4dp>,<lng_4dp>`, giữ nguyên 2 kho demo và lưới chặt ~11m cho đơn cá nhân (không gộp bán kính rộng).
+  - Cập nhật `public.commit_order_delivery_eta` chấp nhận `warehouse_pickup_lightgbm_v1` cho cả đơn thường lẫn đơn demo, giữ nguyên hoàn toàn hạn giao thích ứng `30%` (5–15 phút).
+- Luồng ETA mới (`delivery_eta_predictors.mjs`, `delivery_eta_pickup_registry.mjs`, `delivery_eta.mjs`) bỏ hồi quy tuyến tính, dùng thống nhất LightGBM + mặc định 5 phút cho mọi đơn.
+- Flutter Debug và Release hiển thị thống nhất theo snapshot backend (`order_eta_providers.dart`). Xem chi tiết vận hành, GitHub Actions và rollback tại [docs/handoff/eta_lightgbm_pickup_duration.md](handoff/eta_lightgbm_pickup_duration.md).
+
+### Lượt điều chỉnh ETA v11: Dự kiến đến điểm giao (`eta_target = 'delivery_arrival'`)
+
+Từ phiên bản snapshot `version = 11` (`eta_target = 'delivery_arrival'`), ETA biểu diễn **giờ dự kiến tài xế đến điểm giao** (bỏ riêng 5 phút bàn giao cuối `H = 5` khỏi ETA, nhưng giữ nguyên `handoff_minutes = 5` trong snapshot để tính hạn hoàn thành đơn):
+
+- `T = T_tài_xế_đến_lấy + T_lấy_hàng + T_lấy_đến_giao` (`preparation_minutes = 0`).
+- `ETA = giờ nhận đơn trên server + T` (tính bằng thời lượng thực chính xác đến mili-giây, không làm tròn từng chặng).
+- `H = handoff_minutes = 5` phút (chỉ dùng cho hạn hoàn thành đơn).
+- `B = min(15, max(5, ceil(0,30 × (T + H))))` (phút dự phòng, làm tròn lên ở backend).
+- `Hạn hoàn thành đơn = ETA + H + B` (trùng khớp tuyệt đối với công thức hạn cũ trên cùng đầu vào).
+
+Ví dụ: tài xế nhận đơn lúc **17:00**, đi đến điểm lấy **4 phút**, lấy hàng **5 phút**, đi đến điểm giao **6 phút**:
+- `T = 15 phút` → **Dự kiến đến điểm giao (ETA): 17:15**.
+- `T + H = 20 phút` → `B = ceil(0,30 × 20) = 6 phút`.
+- **Hạn hoàn thành đơn (`estimated_delivery_at`): 17:26** (`17:15 + 5 + 6`).
+
+Tương thích phiên bản và giao diện:
+- Snapshot mới có `version = 11` và `eta_target = 'delivery_arrival'`. Snapshot cũ (`version <= 10`, không có `eta_target = 'delivery_arrival'`) giữ nguyên giá trị đã chốt, nhãn cũ và hạn cũ; không cập nhật hàng loạt đơn đang chạy hoặc đơn lịch sử.
+- Khi tài xế xác nhận đã đến điểm giao (`confirm_driver_delivery_arrival` ghi log `'Tài xế đã đến điểm giao'`), `refresh-order-eta` trả thêm `delivery_arrived_at` trong response (không sửa snapshot `orders.delivery_eta`) để ứng dụng dừng đếm ngược đến điểm giao và hiển thị **Đang chờ bàn giao**.
+- Quá giờ ETA nhưng chưa quá `estimated_delivery_at`: hiển thị **Đã qua giờ dự kiến đến** (cảnh báo nhẹ, không tính vi phạm giao muộn). Chỉ quá `estimated_delivery_at` khi hoàn tất đơn mới tính giao muộn theo quy tắc hiện có.
+- Chi tiết ETA v11 chỉ liệt kê 3 thành phần (`Đi đến điểm lấy`, `Lấy hàng`, `Đi đến điểm giao`); 5 phút bàn giao được giải thích ở phần **Hạn hoàn thành đơn** (trên app Tài xế).
+
+Thứ tự triển khai an toàn (rolling deploy) và khôi phục:
+1. Áp dụng migration `supabase/migrations/20261217133000_eta_delivery_arrival_target.sql` **trước** khi deploy Edge Functions. Hàm `commit_order_delivery_eta` mới đồng thời hỗ trợ cả snapshot v10 lẫn v11 nên không gây lệch hạn trong lúc nâng cấp từng phần.
+2. Deploy lại các Edge Functions liên quan: `accept-driver-order`, `refresh-order-eta` và `assistant` (trợ lý đọc riêng `predicted_at` và `estimated_delivery_at`).
+3. Cập nhật ứng dụng Flutter (`customer_app`, `driver_app`, `operations_web`).
+4. **Rollback:** chỉ cần deploy lại phiên bản cũ (v10) của `accept-driver-order` và `refresh-order-eta`; không bắt buộc hạ cấp SQL ngay vì `commit_order_delivery_eta` v11 vẫn xử lý chuẩn snapshot v10. Không dùng lại migration cũ `20261213061025_eta_lightgbm_demo_pickup_allowance.sql` (đặt hạn về +25 phút).

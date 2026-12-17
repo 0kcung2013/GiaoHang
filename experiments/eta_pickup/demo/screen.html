@@ -123,7 +123,7 @@
   </header>
   <main class="shell">
     <h1>Dự báo ETA bằng LightGBM</h1>
-    <p class="lead">OSRM cung cấp tuyến và thời gian cơ sở. LightGBM dự báo trực tiếp ba thời lượng.</p>
+    <p class="lead">OSRM cung cấp tuyến và thời gian cơ sở. LightGBM dự đoán vận tốc từng đoạn và thời gian lấy hàng.</p>
     <form id="controls" class="controls">
       <span class="field-label" id="warehouse-label">Điểm lấy</span>
       <div class="segments" role="group" aria-labelledby="warehouse-label">
@@ -153,7 +153,7 @@
       </section>
       <section class="result-panel" id="results" aria-label="Kết quả dự báo ETA">
         <div class="eta-head" aria-live="polite">
-          <div><div class="eta-kicker">Giờ giao dự kiến</div><output id="eta" class="eta-time">—</output></div>
+          <div><div class="eta-kicker">Dự kiến đến điểm giao</div><output id="eta" class="eta-time">—</output></div>
           <div class="eta-total"><strong id="total">—</strong> phút<br>Nhận đơn lúc <span id="accept-label">—</span></div>
         </div>
         <div class="table-wrap">
@@ -166,15 +166,14 @@
                 <td class="baseline">—</td><td><strong class="model-value pickup" id="pickup-ai">—</strong><span class="model-source" id="pickup-source"></span></td></tr>
               <tr><th scope="row"><span class="phase"><span class="dot delivery"></span>Chạy đến điểm giao</span><span class="phase-time">Dự kiến đi lúc <span id="delivery-clock">—</span></span></th>
                 <td class="baseline" id="delivery-osrm">—</td><td><strong class="model-value delivery" id="delivery-ai">—</strong><span class="model-source" id="delivery-source"></span></td></tr>
-              <tr><th scope="row">Bàn giao</th><td class="baseline">—</td><td>5 <span class="model-source">Cố định</span></td></tr>
             </tbody>
           </table>
         </div>
-        <p class="result-note">ETA tổng bằng ba thời lượng dự báo cộng 5 phút bàn giao.</p>
+        <p class="result-note">Hạn hoàn thành <strong id="deadline">—</strong> gồm 5 phút bàn giao và thời gian dự phòng.</p>
       </section>
     </div>
     <section class="evidence" aria-labelledby="evidence-title">
-      <div><h2 id="evidence-title">Kiểm thử ngoại tuyến</h2><p class="meta">MAE · sai số tuyệt đối trung bình</p></div>
+      <div><h2 id="evidence-title">Kiểm thử mô phỏng</h2><p class="meta">MAE · sai số tuyệt đối trung bình</p></div>
       <div class="evidence-cell"><strong><span id="mae-osrm" style="font:inherit;color:inherit">—</span> phút</strong><span>OSRM · <span id="route-test-count">—</span> trường hợp chạy xe</span></div>
       <div class="evidence-cell"><strong><span id="mae-route" style="font:inherit;color:inherit">—</span> phút</strong><span>LightGBM · chạy xe</span></div>
       <div class="evidence-cell"><strong><span id="mae-pickup" style="font:inherit;color:inherit">—</span> phút</strong><span>LightGBM · <span id="pickup-test-count">—</span> mẫu lấy hàng</span></div>

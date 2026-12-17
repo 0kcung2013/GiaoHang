@@ -14,8 +14,6 @@ import 'support_review_case_screen.dart';
 import 'support_review_labels.dart';
 import 'support_review_repository.dart';
 import 'twin/review_hud_theme.dart';
-import 'twin/review_twin_view.dart';
-import 'twin/review_view_switch.dart';
 import 'widgets/admin_reviews_analytics_view.dart';
 import 'widgets/review_empty_states.dart';
 import 'widgets/review_ops_style.dart';
@@ -23,18 +21,10 @@ import 'widgets/review_queue_card.dart';
 import 'widgets/review_queue_header.dart';
 
 class SupportReviewsScreen extends StatefulWidget {
-  const SupportReviewsScreen({
-    this.admin = false,
-    this.repository,
-    this.initialTwin = true,
-    super.key,
-  });
+  const SupportReviewsScreen({this.admin = false, this.repository, super.key});
 
   final bool admin;
   final SupportReviewRepository? repository;
-
-  /// CSKH mở trang ở chế độ mô hình 3D; đặt `false` để mở thẳng danh sách.
-  final bool initialTwin;
 
   @override
   State<SupportReviewsScreen> createState() => _SupportReviewsScreenState();
@@ -57,9 +47,6 @@ class _SupportReviewsScreenState extends State<SupportReviewsScreen> {
   bool _newest = false;
   String? _selectedId;
   GlobalKey? _selectedKey;
-  late bool _twin = widget.initialTwin;
-  int _twinRefresh = 0;
-  final _twinKey = GlobalKey();
   Map<String, int> _latestScopes = const {};
 
   bool get _hasActiveFilters =>
@@ -303,127 +290,13 @@ class _SupportReviewsScreenState extends State<SupportReviewsScreen> {
       ),
   ];
 
-  Widget _supportInbox() {
-    if (_twin) {
-      return Theme(
-        data: reviewHudThemeData(Theme.of(context)),
-        child: ReviewOpsTheme(
-          palette: ReviewOpsPalette.commandHud,
-          child: ReviewHudBackdrop(
-            child: Column(
-              children: [
-                ReviewViewSwitch(
-                  twin: true,
-                  onRefresh: () => setState(() => _twinRefresh++),
-                  onChanged: (value) => setState(() {
-                    _twin = value;
-                    if (!value) _load();
-                  }),
-                ),
-                Expanded(child: _supportTwin()),
-              ],
-            ),
-          ),
-        ),
-      );
-    }
-    return Theme(
-      data: supportWorkThemeData(Theme.of(context)),
-      child: ReviewOpsTheme(
-        palette: ReviewOpsPalette.light,
-        child: SupportWorkBackdrop(
-          child: Column(
-            children: [
-              ReviewViewSwitch(
-                twin: false,
-                onChanged: (value) => setState(() {
-                  _twin = value;
-                  if (!value) _load();
-                }),
-              ),
-              Expanded(child: _supportListView()),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _supportTwin() {
-    final selectedId = _selectedId;
-    void close() => setState(() => _selectedId = null);
-
-    return CallbackShortcuts(
-      bindings: {
-        const SingleActivator(LogicalKeyboardKey.escape): () {
-          if (_selectedId != null) close();
-        },
-      },
-      child: LayoutBuilder(
-        builder: (context, box) {
-          final twin = ReviewTwinView(
-            key: _twinKey,
-            repository: _repository,
-            selectedId: selectedId,
-            refreshToken: _twinRefresh,
-            onOpenCase: (id) {
-              if (selectedId != id) {
-                setState(() {
-                  _selectedId = id;
-                  _selectedKey = GlobalKey();
-                });
-              }
-            },
-          );
-          final detail = selectedId == null
-              ? const ReviewHudEmptyPanel()
-              : ReviewHudPanel(
-                  child: SupportReviewCaseScreen(
-                    key: _selectedKey,
-                    id: selectedId,
-                    embedded: true,
-                    repository: _repository,
-                    onClose: close,
-                    onChanged: () => setState(() {
-                      _load();
-                      _twinRefresh++;
-                    }),
-                  ),
-                );
-          if (box.maxWidth < 1000) {
-            return Stack(
-              children: [
-                Offstage(
-                  offstage: selectedId != null,
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(12, 4, 12, 12),
-                    child: twin,
-                  ),
-                ),
-                if (selectedId != null)
-                  Positioned.fill(
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(12, 4, 12, 12),
-                      child: detail,
-                    ),
-                  ),
-              ],
-            );
-          }
-          return Padding(
-            padding: const EdgeInsets.fromLTRB(12, 4, 12, 12),
-            child: Row(
-              children: [
-                Expanded(flex: 5, child: twin),
-                const SizedBox(width: 10),
-                Expanded(flex: 6, child: detail),
-              ],
-            ),
-          );
-        },
-      ),
-    );
-  }
+  Widget _supportInbox() => Theme(
+    data: supportWorkThemeData(Theme.of(context)),
+    child: ReviewOpsTheme(
+      palette: ReviewOpsPalette.light,
+      child: SupportWorkBackdrop(child: _supportListView()),
+    ),
+  );
 
   Widget _supportListView() {
     final selectedId = _selectedId;

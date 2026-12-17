@@ -115,6 +115,7 @@ class SupportWorkCategoryBar<T> extends StatelessWidget {
     required this.labelFor,
     required this.counts,
     this.iconFor,
+    this.iconAssetFor,
     this.itemKeyBuilder,
     this.title,
     this.actions = const [],
@@ -127,6 +128,7 @@ class SupportWorkCategoryBar<T> extends StatelessWidget {
   final String Function(T) labelFor;
   final Map<T, int> counts;
   final IconData Function(T)? iconFor;
+  final String? Function(T)? iconAssetFor;
   final Key Function(T)? itemKeyBuilder;
   final String? title;
   final List<Widget> actions;
@@ -139,21 +141,36 @@ class SupportWorkCategoryBar<T> extends StatelessWidget {
         color: SupportWorkColors.panel,
         border: Border(bottom: BorderSide(color: SupportWorkColors.border)),
       ),
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
       child: LayoutBuilder(
         builder: (context, constraints) {
-          final chips = [
-            for (final item in items)
-              _CategoryChip<T>(
-                chipKey: itemKeyBuilder?.call(item),
-                label: labelFor(item),
-                icon: iconFor?.call(item),
-                count: counts[item] ?? 0,
-                selected: item == selected,
-                isAll: item == items.first,
-                onTap: () => onSelected(item),
-              ),
-          ];
+          final tabStrip = Container(
+            padding: const EdgeInsets.all(3.5),
+            decoration: BoxDecoration(
+              color: SupportWorkColors.panelElevated,
+              borderRadius: BorderRadius.circular(11),
+              border: Border.all(color: SupportWorkColors.border),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                for (var i = 0; i < items.length; i++) ...[
+                  if (i > 0) const SizedBox(width: 4),
+                  _CategoryChip<T>(
+                    chipKey: itemKeyBuilder?.call(items[i]),
+                    label: labelFor(items[i]),
+                    icon: iconFor?.call(items[i]),
+                    assetPath: iconAssetFor?.call(items[i]),
+                    count: counts[items[i]] ?? 0,
+                    selected: items[i] == selected,
+                    isAll: i == 0,
+                    onTap: () => onSelected(items[i]),
+                  ),
+                ],
+              ],
+            ),
+          );
+
           final titleWidget = title == null
               ? null
               : Text(
@@ -161,8 +178,9 @@ class SupportWorkCategoryBar<T> extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: SupportWorkText.sans(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w700,
+                    fontSize: 16,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: -0.2,
                     color: SupportWorkColors.text,
                   ),
                 );
@@ -178,7 +196,7 @@ class SupportWorkCategoryBar<T> extends StatelessWidget {
                   ],
                 );
 
-          // Trên desktop (>= 900px): gom gọn thành 1 thanh header duy nhất 52px.
+          // Trên desktop (>= 900px): 1 thanh header rộng rãi, nổi bật, cuộn ngang mượt nếu nhiều danh mục.
           final singleHeaderRow = constraints.maxWidth >= 900;
           if (singleHeaderRow) {
             return Row(
@@ -187,26 +205,19 @@ class SupportWorkCategoryBar<T> extends StatelessWidget {
                   titleWidget,
                   Container(
                     width: 1,
-                    height: 18,
-                    margin: const EdgeInsets.symmetric(horizontal: 14),
-                    color: SupportWorkColors.border,
+                    height: 22,
+                    margin: const EdgeInsets.symmetric(horizontal: 12),
+                    color: SupportWorkColors.borderStrong,
                   ),
                 ],
                 Expanded(
                   child: SingleChildScrollView(
                     scrollDirection: Axis.horizontal,
-                    child: Row(
-                      children: [
-                        for (var i = 0; i < chips.length; i++) ...[
-                          if (i > 0) const SizedBox(width: 6),
-                          chips[i],
-                        ],
-                      ],
-                    ),
+                    child: tabStrip,
                   ),
                 ),
                 if (actionsRow != null) ...[
-                  const SizedBox(width: 12),
+                  const SizedBox(width: 10),
                   actionsRow,
                 ],
               ],
@@ -226,18 +237,11 @@ class SupportWorkCategoryBar<T> extends StatelessWidget {
                     ?actionsRow,
                   ],
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: 10),
               ],
               SingleChildScrollView(
                 scrollDirection: Axis.horizontal,
-                child: Row(
-                  children: [
-                    for (var i = 0; i < chips.length; i++) ...[
-                      if (i > 0) const SizedBox(width: 6),
-                      chips[i],
-                    ],
-                  ],
-                ),
+                child: tabStrip,
               ),
             ],
           );
@@ -272,38 +276,38 @@ class SupportWorkHeaderAction extends StatelessWidget {
       child: Material(
         key: buttonKey,
         color: SupportWorkColors.panelElevated,
-        borderRadius: SupportWorkRadius.controlBorder,
+        borderRadius: BorderRadius.circular(9),
         child: InkWell(
           onTap: onPressed,
           hoverColor: SupportWorkColors.cyanSoft,
-          borderRadius: SupportWorkRadius.controlBorder,
+          borderRadius: BorderRadius.circular(9),
           child: Container(
-            height: 32,
-            width: hasLabel ? null : 32,
+            height: 38,
+            width: hasLabel ? null : 38,
             padding: hasLabel
-                ? const EdgeInsets.symmetric(horizontal: 10)
+                ? const EdgeInsets.symmetric(horizontal: 12)
                 : EdgeInsets.zero,
             alignment: Alignment.center,
             decoration: BoxDecoration(
-              borderRadius: SupportWorkRadius.controlBorder,
-              border: Border.all(color: SupportWorkColors.border),
+              borderRadius: BorderRadius.circular(9),
+              border: Border.all(color: SupportWorkColors.borderStrong),
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
                 Icon(
                   icon,
-                  size: 14.5,
+                  size: 16,
                   color: enabled
                       ? SupportWorkColors.textSecondary
                       : SupportWorkColors.textMuted,
                 ),
                 if (hasLabel) ...[
-                  const SizedBox(width: 6),
+                  const SizedBox(width: 7),
                   Text(
                     label!,
                     style: SupportWorkText.sans(
-                      fontSize: 12.5,
+                      fontSize: 13,
                       fontWeight: FontWeight.w600,
                       color: enabled
                           ? SupportWorkColors.text
@@ -320,7 +324,7 @@ class SupportWorkHeaderAction extends StatelessWidget {
   }
 }
 
-class _CategoryChip<T> extends StatelessWidget {
+class _CategoryChip<T> extends StatefulWidget {
   const _CategoryChip({
     required this.label,
     required this.count,
@@ -328,95 +332,162 @@ class _CategoryChip<T> extends StatelessWidget {
     required this.isAll,
     required this.onTap,
     this.icon,
+    this.assetPath,
     this.chipKey,
   });
 
   final Key? chipKey;
   final String label;
   final IconData? icon;
+  final String? assetPath;
   final int count;
   final bool selected;
   final bool isAll;
   final VoidCallback onTap;
 
   @override
+  State<_CategoryChip<T>> createState() => _CategoryChipState<T>();
+}
+
+class _CategoryChipState<T> extends State<_CategoryChip<T>> {
+  bool _hovered = false;
+  bool _focused = false;
+
+  @override
   Widget build(BuildContext context) {
-    final muted = !selected && count == 0 && !isAll;
-    final fg = selected
-        ? SupportWorkColors.cyan
-        : muted
-        ? SupportWorkColors.textMuted
-        : SupportWorkColors.text;
-    final countColor = selected
-        ? SupportWorkColors.cyan
-        : muted
-        ? SupportWorkColors.textMuted
+    final hasItems = widget.count > 0;
+    final lively = widget.selected || _hovered || hasItems || widget.isAll;
+    final fg = widget.selected
+        ? SupportWorkColors.text
+        : hasItems || widget.isAll
+        ? SupportWorkColors.text
         : SupportWorkColors.textSecondary;
+
+    final badgeBg = widget.selected
+        ? SupportWorkColors.cyan
+        : hasItems
+        ? SupportWorkColors.cyanSoft
+        : SupportWorkColors.panel;
+    final badgeFg = widget.selected
+        ? Colors.white
+        : hasItems
+        ? SupportWorkColors.cyan
+        : SupportWorkColors.textSecondary;
+    final badgeBorder = widget.selected
+        ? SupportWorkColors.cyan
+        : hasItems
+        ? SupportWorkColors.cyanBorder
+        : SupportWorkColors.border;
+
+    final fallbackColor = widget.selected
+        ? SupportWorkColors.cyan
+        : hasItems || widget.isAll
+        ? SupportWorkColors.textSecondary
+        : SupportWorkColors.textMuted;
+
     return Semantics(
-      selected: selected,
+      selected: widget.selected,
       button: true,
       child: Material(
-        key: chipKey,
-        color: selected
-            ? SupportWorkColors.cyanSoft
-            : muted
-            ? SupportWorkColors.bgPage
-            : SupportWorkColors.panelElevated,
-        borderRadius: SupportWorkRadius.controlBorder,
+        key: widget.chipKey,
+        color: widget.selected
+            ? SupportWorkColors.panel
+            : _hovered
+            ? SupportWorkColors.panel.withValues(alpha: 0.78)
+            : Colors.transparent,
+        borderRadius: BorderRadius.circular(8.5),
+        elevation: widget.selected ? 1.2 : 0,
+        shadowColor: const Color(0x220F172A),
         child: InkWell(
-          onTap: onTap,
-          borderRadius: SupportWorkRadius.controlBorder,
-          hoverColor: SupportWorkColors.cyanSoft,
-          child: Container(
-            height: 32,
-            padding: const EdgeInsets.symmetric(horizontal: 10),
+          onTap: widget.onTap,
+          onHover: (v) => setState(() => _hovered = v),
+          onFocusChange: (v) => setState(() => _focused = v),
+          borderRadius: BorderRadius.circular(8.5),
+          hoverColor: SupportWorkColors.panel.withValues(alpha: 0.72),
+          child: AnimatedContainer(
+            duration: supportWorkMotion(context, 150),
+            height: 44,
+            padding: const EdgeInsets.symmetric(horizontal: 11),
             decoration: BoxDecoration(
-              borderRadius: SupportWorkRadius.controlBorder,
+              borderRadius: BorderRadius.circular(8.5),
               border: Border.all(
-                color: selected
-                    ? SupportWorkColors.cyanBorder
-                    : SupportWorkColors.border,
+                color: _focused
+                    ? SupportWorkColors.cyan
+                    : widget.selected
+                    ? SupportWorkColors.cyan
+                    : _hovered
+                    ? SupportWorkColors.borderStrong
+                    : Colors.transparent,
+                width: widget.selected || _focused ? 1.5 : 1,
               ),
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                if (icon != null) ...[
-                  Icon(
-                    icon,
-                    size: 13.5,
-                    color: selected
-                        ? SupportWorkColors.cyan
-                        : muted
-                        ? SupportWorkColors.textMuted
-                        : SupportWorkColors.textSecondary,
+                if (widget.assetPath != null || widget.icon != null) ...[
+                  AnimatedScale(
+                    scale: _hovered
+                        ? 1.12
+                        : widget.selected
+                        ? 1.06
+                        : 0.98,
+                    duration: supportWorkMotion(context, 160),
+                    curve: Curves.easeOutBack,
+                    child: AnimatedOpacity(
+                      opacity: lively ? 1.0 : 0.85,
+                      duration: supportWorkMotion(context, 140),
+                      child: widget.assetPath != null
+                          ? Image.asset(
+                              widget.assetPath!,
+                              width: 24,
+                              height: 24,
+                              filterQuality: FilterQuality.medium,
+                              errorBuilder: (_, _, _) => widget.icon == null
+                                  ? const SizedBox(width: 20, height: 20)
+                                  : Icon(
+                                      widget.icon,
+                                      size: 18,
+                                      color: fallbackColor,
+                                    ),
+                            )
+                          : Icon(
+                              widget.icon,
+                              size: 18,
+                              color: fallbackColor,
+                            ),
+                    ),
                   ),
-                  const SizedBox(width: 6),
+                  const SizedBox(width: 7),
                 ],
-                Text.rich(
-                  TextSpan(
-                    children: [
-                      TextSpan(
-                        text: label,
-                        style: SupportWorkText.sans(
-                          fontSize: 12.5,
-                          fontWeight: selected
-                              ? FontWeight.w700
-                              : FontWeight.w500,
-                          color: fg,
-                        ),
-                      ),
-                      TextSpan(
-                        text: '  $count',
-                        style: SupportWorkText.mono(
-                          fontSize: 11.5,
-                          fontWeight: selected
-                              ? FontWeight.w700
-                              : FontWeight.w500,
-                          color: countColor,
-                        ),
-                      ),
-                    ],
+                Text(
+                  widget.label,
+                  style: SupportWorkText.sans(
+                    fontSize: 13.5,
+                    fontWeight: widget.selected
+                        ? FontWeight.w700
+                        : FontWeight.w600,
+                    color: fg,
+                  ),
+                ),
+                const SizedBox(width: 6),
+                Container(
+                  height: 22,
+                  constraints: const BoxConstraints(minWidth: 23),
+                  padding: const EdgeInsets.symmetric(horizontal: 6),
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: badgeBg,
+                    borderRadius: SupportWorkRadius.pillBorder,
+                    border: Border.all(color: badgeBorder),
+                  ),
+                  child: Text(
+                    '${widget.count}',
+                    style: SupportWorkText.mono(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w700,
+                      color: badgeFg,
+                      height: 1.0,
+                    ),
                   ),
                 ),
               ],

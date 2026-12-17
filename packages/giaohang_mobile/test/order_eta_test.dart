@@ -406,6 +406,180 @@ void main() {
       await tester.pumpWidget(const SizedBox.shrink());
     },
   );
+
+  OrderEta arrivalEta({
+    double totalMinutes = 15,
+    double remainingOffsetMinutes = 15,
+    DateTime? deliveryArrivedAt,
+  }) => OrderEta(
+    observedAt: DateTime.now(),
+    serverNow: now,
+    deliveryArrivedAt: deliveryArrivedAt,
+    data: {
+      'version': 11,
+      'eta_target': OrderEta.deliveryArrivalTarget,
+      'driver_id': 'driver-1',
+      'phase': 'fixed',
+      'calculation_mode': OrderEta.fixedCalculationMode,
+      'computed_at': now.toIso8601String(),
+      'assigned_at': now.toIso8601String(),
+      'initial_total_minutes': totalMinutes,
+      'remaining_minutes': totalMinutes,
+      'initial_predicted_at': now
+          .add(
+            Duration(
+              milliseconds: (remainingOffsetMinutes *
+                      Duration.millisecondsPerMinute)
+                  .round(),
+            ),
+          )
+          .toIso8601String(),
+      'predicted_at': now
+          .add(
+            Duration(
+              milliseconds: (remainingOffsetMinutes *
+                      Duration.millisecondsPerMinute)
+                  .round(),
+            ),
+          )
+          .toIso8601String(),
+      'preparation_minutes': 0,
+      'preparation_removed_minutes': 0,
+      'pickup_minutes': 5,
+      'handoff_minutes': 5,
+      'pickup_duration_source': 'default_5m',
+      'approach': {'travel_minutes': 4, 'used_ai': true},
+      'delivery': {'travel_minutes': 6, 'used_ai': true},
+    },
+  );
+
+  OrderModel orderWithDeadline({
+    String status = 'assigned',
+    required DateTime deadlineUtc,
+  }) => OrderModel.fromJson({
+    'id': 'order-eta-v11',
+    'customer_id': 'customer-1',
+    'driver_id': 'driver-1',
+    'status': status,
+    'pickup_lat': 10.78,
+    'pickup_lng': 106.68,
+    'delivery_lat': 10.80,
+    'delivery_lng': 106.71,
+    'estimated_delivery_at': deadlineUtc.toIso8601String(),
+  });
+
+  testWidgets(
+    'v11 arrival ETA shows 3-leg breakdown without handoff in ETA sum and shows handoff note for driver deadline',
+    (tester) async {
+      final o = orderWithDeadline(
+        deadlineUtc: now.add(const Duration(minutes: 26)),
+      );
+      final value = arrivalEta();
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            orderEtaProvider(o.id).overrideWith((ref) => Stream.value(value)),
+          ],
+          child: MaterialApp(
+            home: Scaffold(
+              body: SingleChildScrollView(
+                child: OrderEtaPanel(order: o, showTotal: true),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      await tester.pump();
+
+      expect(find.text(OrderEtaStrings.predictedArrival), findsOneWidget);
+      expect(find.text('17:15'), findsOneWidget);
+      expect(find.text(OrderEtaStrings.plannedArrivalDuration(15)), findsOneWidget);
+      expect(find.text(OrderEtaStrings.deadline('17:26')), findsOneWidget);
+
+      await tester.tap(find.text(OrderEtaStrings.details));
+      await tester.pumpAndSettle();
+      expect(find.text(OrderEtaStrings.approach), findsOneWidget);
+      expect(find.text(OrderEtaStrings.pickupHandling), findsOneWidget);
+      expect(find.text(OrderEtaStrings.delivery), findsOneWidget);
+      // Handoff row must NOT be inside the ETA 3-leg breakdown.
+      expect(find.text(OrderEtaStrings.deliveryHandling), findsNothing);
+      expect(find.text(OrderEtaStrings.handoffInDeadlineNote(5)), findsOneWidget);
+      await tester.pumpWidget(const SizedBox.shrink());
+    },
+  );
+
+  testWidgets(
+    'v11 delivering order stops countdown with waiting-for-handoff once driver arrives at delivery point',
+    (tester) async {
+      final o = orderWithDeadline(
+        status: 'delivering',
+        deadlineUtc: now.add(const Duration(minutes: 11)),
+      );
+      final value = arrivalEta(
+        remainingOffsetMinutes: 2,
+        deliveryArrivedAt: now.subtract(const Duration(minutes: 1)),
+      );
+      await pumpPanel(tester, o, value: value);
+
+      expect(find.text(OrderEtaStrings.waitingHandoff), findsOneWidget);
+      expect(find.textContaining('Còn '), findsNothing);
+      await tester.pumpWidget(const SizedBox.shrink());
+    },
+  );
+
+  testWidgets(
+    'v11 past arrival ETA before completion deadline shows calm warning instead of late violation',
+    (tester) async {
+      final o = orderWithDeadline(
+        status: 'delivering',
+        deadlineUtc: now.add(const Duration(minutes: 6)),
+      );
+      final value = arrivalEta(remainingOffsetMinutes: -5);
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            orderEtaProvider(o.id).overrideWith((ref) => Stream.value(value)),
+          ],
+          child: MaterialApp(
+            home: Scaffold(body: OrderEtaPanel(order: o, showTotal: true)),
+          ),
+        ),
+      );
+      await tester.pump();
+      await tester.pump();
+
+      expect(find.text(OrderEtaStrings.pastArrivalEta), findsOneWidget);
+      expect(find.text(OrderEtaStrings.pastDeadline), findsNothing);
+      await tester.pumpWidget(const SizedBox.shrink());
+    },
+  );
+
+  testWidgets(
+    'v11 driver view past completion deadline shows pastDeadline status',
+    (tester) async {
+      final o = orderWithDeadline(
+        status: 'delivering',
+        deadlineUtc: now.subtract(const Duration(minutes: 2)),
+      );
+      final value = arrivalEta(remainingOffsetMinutes: -13);
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            orderEtaProvider(o.id).overrideWith((ref) => Stream.value(value)),
+          ],
+          child: MaterialApp(
+            home: Scaffold(body: OrderEtaPanel(order: o, showTotal: true)),
+          ),
+        ),
+      );
+      await tester.pump();
+      await tester.pump();
+
+      expect(find.text(OrderEtaStrings.pastDeadline), findsOneWidget);
+      await tester.pumpWidget(const SizedBox.shrink());
+    },
+  );
 }
 
 Future<void> _capture(WidgetTester tester, String name) async {

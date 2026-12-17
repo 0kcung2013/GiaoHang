@@ -59,7 +59,7 @@ export async function searchPolicyRag(params: {
   const { data, error } = await params.userClient.rpc('match_assistant_policy_chunks', {
     p_query_embedding: `[${vector.join(',')}]`,
     p_match_count: params.matchCount ?? 3,
-    p_min_similarity: 0.68,
+    p_min_similarity: 0.58,
   });
 
   if (error || !Array.isArray(data)) {

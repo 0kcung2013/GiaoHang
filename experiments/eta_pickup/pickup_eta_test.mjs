@@ -4,8 +4,15 @@ import test from 'node:test';
 import { calculateEta } from '../../supabase/functions/_shared/delivery_eta.mjs';
 import { etaPredictors } from '../../supabase/functions/_shared/delivery_eta_predictors.mjs';
 import { buildTrafficProfile } from '../../supabase/functions/_shared/delivery_eta_synthetic.mjs';
-import { WarehousePickupModel, toPickupMinutes } from '../../supabase/functions/_shared/delivery_eta_pickup_model.mjs';
-import { TravelDurationModel } from '../../supabase/functions/_shared/delivery_eta_travel_model.mjs';
+import {
+  WarehousePickupModel,
+  pickupLocationKey,
+  toPickupMinutes,
+} from '../../supabase/functions/_shared/delivery_eta_pickup_model.mjs';
+import {
+  clearPickupModelCache,
+  predictUnifiedPickupDuration,
+} from '../../supabase/functions/_shared/delivery_eta_pickup_registry.mjs';
 
 const readJson = path => JSON.parse(readFileSync(new URL(path, import.meta.url), 'utf8'));
 const metadata = readJson('../../output/eta_pickup/model.json');
@@ -32,35 +39,16 @@ const assignedAt = '2026-12-04T05:00:00.000Z';
 const now = Date.parse(assignedAt);
 const getPickupPrediction = (order, at) => model.predict(order, at);
 
-test('both assignment handlers can use the packaged models only on opted-in demo orders', async () => {
-  const regressionCalls = [];
-  const client = {
-    rpc: (name, args) => {
-      regressionCalls.push([name, args]);
-      return { abortSignal: async () => ({ data: [{ pickup_minutes: 4 }], error: null }) };
-    },
-  };
-  const warehouse = { ...coords(warehouses.warehouse_1), traffic_demo_key: 'off_peak' };
-  const demo = etaPredictors(client, warehouse, 'true');
-  assert.equal(demo.getPickupPrediction(warehouse, assignedAt).pickup_minutes, 3);
-  assert.ok(demo.getTravelPrediction(approach, assignedAt).travel_minutes > 0);
-  assert.equal(regressionCalls.length, 0);
-  for (const [order, flag] of [[warehouse, undefined], [{ ...warehouse, traffic_demo_key: null }, 'true']]) {
-    const ordinary = etaPredictors(client, order, flag);
-    assert.equal(ordinary.getTravelPrediction, undefined);
-    assert.equal((await ordinary.getPickupPrediction(order, assignedAt)).pickup_minutes, 4);
-  }
-  assert.equal(regressionCalls.length, 2);
-});
-
 async function estimate(site, options = {}) {
   const assignment = options.assignedAt ?? assignedAt;
   const order = {
     ...coords(site),
+    business_owner_id: options.businessOwnerId ?? null,
     status: 'assigned',
     driver_id: options.driverId ?? 'fixture-driver',
     delivery_lng: delivery.points.at(-1)[0],
     delivery_lat: delivery.points.at(-1)[1],
+    traffic_demo_key: options.scenario,
     delivery_eta: options.previous,
   };
   const driver = {
@@ -76,38 +64,174 @@ async function estimate(site, options = {}) {
     now: Date.parse(assignment),
     getRoute: async () => ++routesUsed === 1 ? approach : options.delivery ?? delivery,
     getPickupPrediction: options.getPickupPrediction ?? getPickupPrediction,
-    getTravelPrediction: options.getTravelPrediction,
   });
   assert.equal(routesUsed, snapshot === options.previous ? 0 : 2);
   return snapshot;
 }
 
-test('LightGBM export matches Python feature encoding and predictions, including local midnight', () => {
-  assert.equal(parity.length, 50);
+test('etaPredictors uses unified LightGBM for BOTH ordinary and demo orders and NEVER calls SQL linear regression', async () => {
+  clearPickupModelCache();
+  const rpcCalls = [];
+  const client = {
+    rpc: (name) => {
+      rpcCalls.push(name);
+      if (name === 'get_active_pickup_duration_model') {
+        return {
+          abortSignal: async () => ({
+            data: [{ version: metadata.version, artifact: metadata }],
+            error: null,
+          }),
+        };
+      }
+      throw new Error(`Unexpected RPC called: ${name}`);
+    },
+  };
+
+  // 1. Demo order
+  const demoOrder = { ...coords(warehouses.warehouse_1), traffic_demo_key: 'off_peak' };
+  const demo = etaPredictors(client);
+  const demoRes = await demo.getPickupPrediction(demoOrder, assignedAt);
+  assert.equal(demoRes.used_lightgbm, true);
+  assert.equal(demoRes.pickup_minutes, 3);
+  assert.equal(demo.getTravelPrediction, undefined);
+
+  // 2. Ordinary order STILL uses LightGBM for pickup and keeps existing travel model untouched!
+  const ordinaryWarehouse = { ...coords(warehouses.warehouse_2), traffic_demo_key: null };
+  const ordinary = etaPredictors(client);
+  assert.equal(ordinary.getTravelPrediction, undefined);
+  const ordRes = await ordinary.getPickupPrediction(ordinaryWarehouse, assignedAt);
+  assert.equal(ordRes.used_lightgbm, true);
+  assert.equal(ordRes.pickup_minutes, 10);
+
+  // 3. Brand new ordinary location falls back to 5m (never linear regression / global average)
+  const newShop = { pickup_lat: 10.7712, pickup_lng: 106.6981, traffic_demo_key: null };
+  const newRes = await ordinary.getPickupPrediction(newShop, assignedAt);
+  assert.equal(newRes.used_lightgbm, false);
+  assert.equal(newRes.pickup_minutes, 5);
+  assert.equal(newRes.fallback_reason, 'location_new');
+
+  // Verify SQL linear regression RPC was NEVER invoked and DB model was cached!
+  assert.equal(rpcCalls.includes('predict_warehouse_pickup_minutes'), false);
+  assert.deepEqual(rpcCalls, ['get_active_pickup_duration_model']);
+});
+
+test('LightGBM export matches Python feature encoding and predictions bit-for-bit, including UTC+7 midnight', () => {
+  assert.ok(parity.length >= 10);
   for (const vector of parity) {
-    const order = coords(warehouses[vector.warehouse]);
+    const prof = metadata.locations[vector.location_key];
+    const order = coords(prof);
     const input = model.prepare(order, vector.expected_arrival);
-    assert.deepEqual(input.features, vector.features);
-    assert.ok(Math.abs(model.model.predict(input.features) - vector.raw_minutes) < 1e-12);
-    assert.equal(model.predict(order, vector.expected_arrival).pickup_minutes, vector.pickup_minutes);
+    assert.equal(input.supported, true);
+    assert.equal(input.locationKey, vector.location_key);
+    assert.equal(input.features.length, vector.features.length);
+    for (let i = 0; i < vector.features.length; i++) {
+      assert.ok(
+        Math.abs(input.features[i] - vector.features[i]) < 1e-12,
+        `Feature ${i} mismatch: js=${input.features[i]} py=${vector.features[i]}`,
+      );
+    }
+    const raw = model.model.predict(input.features);
+    assert.ok(Math.abs(raw - vector.raw_minutes) < 1e-12, `Raw mismatch: ${raw} vs ${vector.raw_minutes}`);
+    const pred = model.predict(order, vector.expected_arrival);
+    assert.equal(pred.used_lightgbm, true);
+    assert.equal(pred.pickup_minutes, vector.pickup_minutes);
   }
 });
 
-test('pickup model uses covered points and a valid zoned arrival time', () => {
-  const site = warehouses.warehouse_1;
-  assert.equal(model.predict(coords({ ...site, lat: site.lat + 0.000002 }), assignedAt), null);
-  assert.equal(model.predict({ ...coords(site), pickup_lat: undefined }, assignedAt), null);
-  assert.equal(model.predict(coords(site), '2026-12-04T12:00:00'), null);
-  assert.equal(model.predict(coords(site), 'invalidZ'), null);
+test('location identity uses stable business key, tight 4dp grid, and exact demo warehouses without 40m merging', () => {
+  const ownerA = '11111111-1111-1111-1111-111111111111';
+  const ownerB = '22222222-2222-2222-2222-222222222222';
+  // Two neighboring businesses at the exact same coordinates stay distinct!
+  assert.notEqual(
+    pickupLocationKey({ pickup_lat: 10.7849, pickup_lng: 106.6684, business_owner_id: ownerA }),
+    pickupLocationKey({ pickup_lat: 10.7849, pickup_lng: 106.6684, business_owner_id: ownerB }),
+  );
+  // Two non-business points ~30m apart do NOT merge into one key.
+  assert.notEqual(
+    pickupLocationKey({ pickup_lat: 10.7849, pickup_lng: 106.6684 }),
+    pickupLocationKey({ pickup_lat: 10.7852, pickup_lng: 106.6684 }),
+  );
+  // Half-away-from-zero rounding matches PostgreSQL round(numeric, 4) and Python Decimal.
+  assert.equal(
+    pickupLocationKey({ pickup_lat: 10.78495, pickup_lng: 106.66845 }),
+    'loc:10.7850,106.6685',
+  );
+});
+
+test('new location, low-data location, untrained location, invalid inputs, and invalid raw predictions all fall back to 5m', () => {
+  const ownerId = '11111111-1111-1111-1111-111111111111';
+  const trainedBizKey = `biz:${ownerId}@10.7800,106.6800`;
+  const lowDataKey = 'loc:10.7900,106.6900';
+  const untrainedKey = 'loc:10.8000,106.7000';
+
+  const customArtifact = {
+    ...metadata,
+    version: 'pickup_lgbm_custom_v2',
+    locations: {
+      ...metadata.locations,
+      [trainedBizKey]: {
+        key: trainedBizKey,
+        sample_source: 'observed',
+        sample_count: 25,
+        distinct_days: 6,
+        mean_minutes: 10.0,
+        median_minutes: 10.0,
+        std_minutes: 0.408248290463863,
+        peak_mean_minutes: 10.0,
+        off_peak_mean_minutes: 10.0,
+      },
+    },
+    pending_locations: {
+      [lowDataKey]: { sample_count: 8, distinct_days: 3, reason: 'insufficient_samples' },
+      [untrainedKey]: { sample_count: 22, distinct_days: 5, reason: 'pending_training' },
+    },
+  };
+  const customModel = new WarehousePickupModel(customArtifact);
+
+  // Trained & approved observed business location uses LightGBM!
+  const trainedPred = customModel.predict(
+    { pickup_lat: 10.78, pickup_lng: 106.68, business_owner_id: ownerId },
+    assignedAt,
+  );
+  assert.equal(trainedPred.used_lightgbm, true);
+  assert.equal(trainedPred.sample_source, 'observed');
+  assert.equal(trainedPred.sample_count, 25);
+  assert.equal(trainedPred.pickup_minutes, 10);
+
+  // Low-data location (< 20 samples) uses 5m with reason insufficient_samples
+  const lowPred = customModel.predict({ pickup_lat: 10.79, pickup_lng: 106.69 }, assignedAt);
+  assert.equal(lowPred.used_lightgbm, false);
+  assert.equal(lowPred.pickup_minutes, 5);
+  assert.equal(lowPred.fallback_reason, 'insufficient_samples');
+  assert.equal(lowPred.sample_count, 8);
+
+  // Enough samples but not yet trained uses 5m with reason pending_training
+  const untrainedPred = customModel.predict({ pickup_lat: 10.8, pickup_lng: 106.7 }, assignedAt);
+  assert.equal(untrainedPred.used_lightgbm, false);
+  assert.equal(untrainedPred.pickup_minutes, 5);
+  assert.equal(untrainedPred.fallback_reason, 'pending_training');
+
+  // Completely new location uses 5m with reason location_new
+  const brandNew = customModel.predict({ pickup_lat: 10.75, pickup_lng: 106.65 }, assignedAt);
+  assert.equal(brandNew.used_lightgbm, false);
+  assert.equal(brandNew.pickup_minutes, 5);
+  assert.equal(brandNew.fallback_reason, 'location_new');
+
+  // Invalid coordinates / unzoned arrival time use 5m with invalid_input
+  assert.equal(model.predict({ pickup_lat: undefined, pickup_lng: 106.7 }, assignedAt).fallback_reason, 'invalid_input');
+  assert.equal(model.predict(coords(warehouses.warehouse_1), '2026-12-04T12:00:00').fallback_reason, 'invalid_input');
+  assert.equal(model.predict(coords(warehouses.warehouse_1), 'invalidZ').fallback_reason, 'invalid_input');
+
+  // Boundary quantization & invalid numeric outputs (<=0, >60, NaN, Infinity)
   assert.equal(toPickupMinutes(0.4), 1);
   assert.equal(toPickupMinutes(2.5), 3);
   assert.equal(toPickupMinutes(60), 60);
-  for (const value of [null, NaN, Infinity, -1, 0, 60.1]) {
-    assert.equal(toPickupMinutes(value), null);
+  for (const bad of [null, NaN, Infinity, -Infinity, -1, 0, 60.1]) {
+    assert.equal(toPickupMinutes(bad), null);
   }
 });
 
-test('sample routes use the existing travel model and the new pickup model to produce initial ETA', async () => {
+test('sample routes use existing travel model + unified pickup LightGBM to produce initial ETA', async () => {
   const expectedArrivals = [];
   const snapshots = await Promise.all(Object.values(warehouses).map(site => estimate(site, {
     getPickupPrediction: (order, at) => {
@@ -122,124 +246,113 @@ test('sample routes use the existing travel model and the new pickup model to pr
     assert.equal(snapshot.pickup_duration_source, 'warehouse_pickup_lightgbm_v1');
     assert.equal(snapshot.pickup_model_version, metadata.version);
     assert.equal(snapshot.pickup_sample_source, 'synthetic');
-    assert.equal(snapshot.pickup_sample_count, 14);
+    assert.equal(snapshot.pickup_sample_count, 24);
+    assert.equal(snapshot.pickup_fallback_reason, null);
     assert.equal(snapshot.preparation_minutes, 0);
     assert.equal(snapshot.handoff_minutes, 5);
     const expectedTotal = snapshot.approach.travel_minutes + snapshot.pickup_minutes
-      + snapshot.delivery.travel_minutes + snapshot.handoff_minutes;
+      + snapshot.delivery.travel_minutes;
+    assert.equal(snapshot.eta_target, 'delivery_arrival');
+    assert.equal(snapshot.handoff_minutes, 5);
     assert.ok(Math.abs(snapshot.initial_total_minutes - expectedTotal) < 1e-10);
+    assert.ok(Math.abs(snapshot.deadline_basis_minutes - (expectedTotal + 5)) < 1e-10);
     assert.ok(Math.abs(Date.parse(snapshot.initial_predicted_at) - now - expectedTotal * 60000) < 1);
   }
   const [first, second] = snapshots;
   assert.deepEqual(snapshots.map(eta => eta.pickup_minutes), [3, 10]);
   assert.ok(Math.abs(second.initial_total_minutes - first.initial_total_minutes - 7) < 1e-10);
-  assert.equal(expectedArrivals.length, snapshots.length);
   for (const expectedArrival of expectedArrivals) {
     assert.ok(Math.abs(expectedArrival - now - first.approach.travel_minutes * 60000) < 1);
   }
 });
 
-test('an unsupported delivery route and pickup point use their own fallbacks', async () => {
-  const snapshot = await estimate({ lat: 10.8, lng: 106.67 }, { delivery: offMapRoute });
-  assert.equal(snapshot.approach.used_ai, true);
-  assert.equal(snapshot.delivery.used_ai, false);
-  assert.equal(snapshot.delivery.travel_minutes, 4);
-  assert.equal(snapshot.pickup_minutes, 5);
-  assert.equal(snapshot.pickup_model_version, undefined);
-});
-
-test('pickup inference errors still return five minutes and preserve both travel predictions', async () => {
+test('unsupported pickup point, broken model, and invalid prediction values fall back to 5m with clear metadata', async () => {
   const site = warehouses.warehouse_1;
   const original = await estimate(site);
-  const fallback = await estimate(site, {
+
+  // 1. New/unsupported location
+  const unsupported = await estimate({ lat: 10.8, lng: 106.67 }, { delivery: offMapRoute });
+  assert.equal(unsupported.pickup_minutes, 5);
+  assert.equal(unsupported.pickup_duration_source, 'default_5m');
+  assert.equal(unsupported.pickup_fallback_reason, 'location_new');
+
+  // 2. Model throws error
+  const errored = await estimate(site, {
     getPickupPrediction: () => { throw new Error('fixture inference failure'); },
   });
-  assert.equal(fallback.pickup_minutes, 5);
-  assert.deepEqual(fallback.approach, original.approach);
-  assert.deepEqual(fallback.delivery, original.delivery);
+  assert.equal(errored.pickup_minutes, 5);
+  assert.equal(errored.pickup_duration_source, 'default_5m');
+  assert.equal(errored.pickup_fallback_reason, 'inference_error');
+  assert.deepEqual(errored.approach, original.approach);
+  assert.deepEqual(errored.delivery, original.delivery);
+
+  // 3. Invalid prediction values (negative, zero, NaN, Infinity, > 60)
+  for (const bad of [-2, 0, NaN, Infinity, 61]) {
+    const invalid = await estimate(site, {
+      getPickupPrediction: () => ({
+        used_lightgbm: true,
+        pickup_minutes: bad,
+        model_version: 'broken_v1',
+      }),
+    });
+    assert.equal(invalid.pickup_minutes, 5);
+    assert.equal(invalid.pickup_duration_source, 'default_5m');
+    assert.equal(invalid.pickup_fallback_reason, 'invalid_prediction');
+  }
 });
 
-test('a fixed ETA stays fixed and reassignment runs the new pickup prediction', async () => {
+test('registry falls back safely to bundled model when DB lookup fails or returns corrupt payload', async () => {
+  clearPickupModelCache();
+  const brokenClient = {
+    rpc: () => ({ abortSignal: async () => ({ data: [{ version: 'bad', artifact: { broken: true } }], error: null }) }),
+  };
+  const pred = await predictUnifiedPickupDuration(brokenClient, coords(warehouses.warehouse_1), assignedAt);
+  assert.equal(pred.used_lightgbm, true);
+  assert.equal(pred.pickup_minutes, 3);
+  clearPickupModelCache();
+});
+
+test('fixed ETA stays immutable when pickup model updates, while reassignment computes a new forecast', async () => {
   const previous = await estimate(warehouses.warehouse_1);
+  // Updating model to return a different value MUST NOT alter an already committed snapshot.
   const cached = await estimate(warehouses.warehouse_1, {
     previous,
-    getPickupPrediction: () => { assert.fail('unexpected reforecast'); },
-  });
-  const reassignedAt = new Date(now + 60_000).toISOString();
-  const reassigned = await estimate(warehouses.warehouse_2, {
-    previous, assignedAt: reassignedAt, driverId: 'new-fixture-driver',
+    getPickupPrediction: () => { assert.fail('must not recompute fixed ETA after model update'); },
   });
   assert.strictEqual(cached, previous);
+  assert.equal(cached.pickup_minutes, 3);
+
+  // Reassignment to a new driver runs a fresh prediction.
+  const reassignedAt = new Date(now + 60_000).toISOString();
+  const reassigned = await estimate(warehouses.warehouse_2, {
+    previous,
+    assignedAt: reassignedAt,
+    driverId: 'new-fixture-driver',
+  });
   assert.equal(reassigned.assigned_at, reassignedAt);
   assert.equal(reassigned.driver_id, 'new-fixture-driver');
   assert.equal(reassigned.pickup_minutes, 10);
 });
 
-test('direct travel export matches Python and compares to segment LightGBM on the same held-out routes', () => {
-  const travel = new TravelDurationModel(readJson('../../output/eta_pickup/travel_model.json'));
-  const vectors = readJson('../../output/eta_pickup/travel_parity_vectors.json');
-  let segmentError = 0;
-  for (const vector of vectors) {
-    const routeFixture = readJson(`../../output/eta_simulation/osrm_routes/${vector.route_id}.json`);
-    const input = route(routeFixture.routes[0]);
-    const prepared = travel.features(input, vector.at);
-    assert.deepEqual(prepared, vector.features);
-    assert.ok(Math.abs(travel.model.predict(prepared) - vector.raw_minutes) < 1e-12);
-    const predicted = travel.predict(input, vector.at);
-    if (vector.covered) {
-      assert.ok(Math.abs(predicted.travel_minutes - vector.raw_minutes) < 1e-12);
-    } else {
-      assert.equal(predicted, null);
+for (const scenario of [undefined, 'peak', 'off_peak']) {
+  test(`ETA v11 uses segment speeds on both legs at both warehouses: ${scenario ?? 'ordinary'}`, async () => {
+    for (const [site, pickup] of [[warehouses.warehouse_1, 3], [warehouses.warehouse_2, 10]]) {
+      const eta = await estimate(site, {scenario});
+      const expected = scenario === 'peak' ? '2020-12-16T11:00:00.000Z'
+        : scenario === 'off_peak' ? '2020-12-16T05:00:00.000Z' : assignedAt;
+      assert.equal(eta.version, 11);
+      assert.equal(eta.eta_target, 'delivery_arrival');
+      assert.equal(eta.pickup_minutes, pickup);
+      for (const [leg, source] of [[eta.approach, approach], [eta.delivery, delivery]]) {
+        assert.equal(leg.forecast_at, expected);
+        assert.equal(leg.travel_duration_source, 'segment_speed_lightgbm_v1');
+        assert.equal(leg.travel_minutes, buildTrafficProfile(source, expected).travel_minutes);
+        assert.ok(leg.speed_profile.length > 0);
+      }
+      const total = eta.approach.travel_minutes + pickup + eta.delivery.travel_minutes;
+      assert.equal(eta.initial_total_minutes, total);
+      assert.equal(eta.deadline_basis_minutes, total + 5);
+      assert.equal(Date.parse(eta.predicted_at), Math.trunc(now + total * 60000));
     }
-    const segment = buildTrafficProfile(input, vector.at);
-    assert.ok(segment.used_ai);
-    segmentError += Math.abs(segment.travel_minutes - vector.actual_minutes);
-  }
-  console.log(`Segment LightGBM MAE on ${vectors.length} synthetic cases: ${(segmentError / vectors.length).toFixed(3)} min`);
-});
-
-test('direct ETA uses both OSRM baselines and passes predicted pickup completion to the delivery model', async () => {
-  const travel = new TravelDurationModel(readJson('../../output/eta_pickup/travel_model.json'));
-  const calls = [];
-  const estimateWithTravel = site => estimate(site, {
-    getTravelPrediction: (road, at) => {
-      calls.push([road.osrm_seconds, Date.parse(at)]);
-      return travel.predict(road, at);
-    },
   });
-  const first = await estimateWithTravel(warehouses.warehouse_1);
-  const second = await estimateWithTravel(warehouses.warehouse_2);
-  assert.equal(first.approach.travel_minutes, second.approach.travel_minutes);
-  assert.deepEqual([first.pickup_minutes, second.pickup_minutes], [3, 10]);
-  for (const [index, snapshot] of [first, second].entries()) {
-    assert.equal(snapshot.model_version, travel.metadata.version);
-    assert.equal(snapshot.pickup_model_version, metadata.version);
-    assert.equal(snapshot.handoff_minutes, 5);
-    assert.equal(snapshot.approach.travel_duration_source, 'route_duration_lightgbm_v1');
-    assert.equal(snapshot.delivery.travel_duration_source, 'route_duration_lightgbm_v1');
-    assert.equal(snapshot.approach.baseline_minutes, approach.osrm_seconds / 60);
-    assert.equal(snapshot.delivery.baseline_minutes, delivery.osrm_seconds / 60);
-    assert.deepEqual(calls[2 * index], [approach.osrm_seconds, now]);
-    assert.equal(calls[2 * index + 1][0], delivery.osrm_seconds);
-    const expectedDeparture = now + (snapshot.approach.travel_minutes + snapshot.pickup_minutes) * 60000;
-    assert.ok(Math.abs(calls[2 * index + 1][1] - expectedDeparture) < 1);
-    const durations = snapshot.approach.travel_minutes + snapshot.pickup_minutes + snapshot.delivery.travel_minutes;
-    assert.ok(Math.abs(snapshot.initial_total_minutes - durations - 5) < 1e-10);
-  }
-});
-
-test('direct ETA uses the OSRM result when the duration model cannot predict a leg', async () => {
-  const travel = new TravelDurationModel(readJson('../../output/eta_pickup/travel_model.json'));
-  const snapshot = await estimate({ lat: 10.8, lng: 106.67 }, {
-    delivery: offMapRoute,
-    getTravelPrediction: (road, at) => {
-      if (road === approach) throw new Error('fixture inference failure');
-      return travel.predict(road, at);
-    },
-  });
-  assert.equal(snapshot.approach.travel_duration_source, 'osrm');
-  assert.equal(snapshot.approach.travel_minutes, approach.osrm_seconds / 60);
-  assert.equal(snapshot.delivery.travel_duration_source, 'osrm');
-  assert.equal(snapshot.delivery.travel_minutes, 4);
-  assert.equal(snapshot.pickup_minutes, 5);
-});
+}

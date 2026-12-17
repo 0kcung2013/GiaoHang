@@ -26,6 +26,7 @@ import '../widgets/support_monitoring_overview.dart';
 import '../widgets/support_monitoring_journey_button.dart';
 import '../constants/support_monitoring_strings.dart';
 import '../constants/support_ticket_strings.dart';
+import 'support_simulated_call_dialog.dart';
 import 'support_ticket_operation_dialogs.dart';
 
 class SupportTicketDetailDialog extends StatefulWidget {
@@ -42,6 +43,10 @@ class SupportTicketDetailDialog extends StatefulWidget {
     this.desktopSplitBreakpoint = 760.0,
     this.onOpenJourneyReplay,
     this.onSelectLinkedTicket,
+    this.monitoringTimeline,
+    this.channelSwitcher,
+    this.titleOverride,
+    this.headerExtraBadges = const [],
     this.onChanged,
     this.onClose,
     super.key,
@@ -59,6 +64,10 @@ class SupportTicketDetailDialog extends StatefulWidget {
   final double desktopSplitBreakpoint;
   final ValueChanged<String>? onOpenJourneyReplay;
   final ValueChanged<String>? onSelectLinkedTicket;
+  final Widget? monitoringTimeline;
+  final Widget? channelSwitcher;
+  final String? titleOverride;
+  final List<Widget> headerExtraBadges;
   final VoidCallback? onChanged;
   final VoidCallback? onClose;
 
@@ -432,6 +441,23 @@ class _SupportTicketDetailDialogState extends State<SupportTicketDetailDialog> {
     );
   }
 
+  void _openSimulatedCall(SupportCallTarget target) {
+    final canSave =
+        _assignedToMe &&
+        !_ticket.status.isClosed &&
+        widget.repository is SupportTicketConversationRepository;
+    unawaited(
+      showSupportSimulatedCallDialog(
+        context,
+        target: target,
+        canSaveInternalNote: canSave,
+        onSaveInternalNote: canSave
+            ? (note) => _sendMessage(note, CaseMessageVisibility.internal)
+            : null,
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final ticket = _ticket;
@@ -523,12 +549,44 @@ class _SupportTicketDetailDialogState extends State<SupportTicketDetailDialog> {
             return SupportTicketWorkspace(
               workQueue: widget.workQueue,
               desktopSplitBreakpoint: widget.desktopSplitBreakpoint,
+              hideChatColumn: widget.workQueue && automatic,
+              chatHeaderExtra: widget.workQueue && !automatic
+                  ? widget.channelSwitcher
+                  : null,
               header: widget.workQueue
                   ? SupportWorkCaseHeader(
                       ticket: ticket,
                       showContext: contextVisible,
+                      showContextToggle: !automatic,
+                      titleOverride: widget.titleOverride,
+                      extraBadges: widget.headerExtraBadges,
                       onToggleContext: () => setContextVisible(!contextVisible),
-                      actions: buildActions(context),
+                      onSimulatedCall: !automatic
+                          ? () => _openSimulatedCall(
+                              SupportCallTarget(
+                                name:
+                                    ticket.requesterName?.trim().isNotEmpty ==
+                                        true
+                                    ? ticket.requesterName!.trim()
+                                    : SupportTicketUi.requesterRoleLabel(
+                                        ticket.requesterRole,
+                                      ),
+                                phone:
+                                    ticket.requesterPhone?.trim().isNotEmpty ==
+                                        true
+                                    ? ticket.requesterPhone!.trim()
+                                    : 'Chưa có SĐT',
+                                roleLabel: SupportTicketUi.requesterRoleLabel(
+                                  ticket.requesterRole,
+                                ),
+                                isDriver: ticket.isDriverRequester,
+                                orderCode: ticket.trackingCode,
+                              ),
+                            )
+                          : null,
+                      actions: automatic
+                          ? const SizedBox.shrink()
+                          : buildActions(context),
                     )
                   : SupportTicketDetailHeader(
                       ticket: ticket,
@@ -594,6 +652,10 @@ class _SupportTicketDetailDialogState extends State<SupportTicketDetailDialog> {
                 onOrderChanged: (_) => unawaited(_checkCompletion()),
                 onOpenJourneyReplay: widget.onOpenJourneyReplay,
                 onSelectLinkedTicket: widget.onSelectLinkedTicket,
+                monitoringTimeline: widget.monitoringTimeline,
+                onStartManualIntervention: () =>
+                    setState(() => _manualMonitoringHandling = true),
+                onSimulatedCall: _openSimulatedCall,
                 canConvertToRisk:
                     widget.repository is SupportTicketRiskRepository &&
                     _assignedToMe &&

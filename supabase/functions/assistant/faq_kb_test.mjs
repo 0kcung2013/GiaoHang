@@ -1,9 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  checkHardRoleGuardrail,
   checkRoleScope,
   describeScreenContext,
   detectFallbackTools,
+  detectFastPathTool,
   extractTrackingCode,
   isInDomainScope,
   normalizeVietnamese,
@@ -61,6 +63,15 @@ test('screenContext enriches fallback routing and Vietnamese description', () =>
     name: 'get_order_status',
     args: { tracking_code: 'GH-7788' },
   });
+  assert.ok(tools.some((t) => t.name === 'search_faq'));
+
+  const cargoTools = detectFallbackTools('hàng sai kích thước', 'driver', 'tracking:GH-10669');
+  assert.ok(cargoTools.some((t) => t.name === 'get_order_status'));
+  assert.ok(cargoTools.some((t) => t.name === 'search_faq'));
+
+  const cargoFaq = searchFaq('hàng sai kích thước', 'driver');
+  assert.ok(cargoFaq.length > 0);
+  assert.equal(cargoFaq[0].id, 'driver-cargo-mismatch-cancel');
 });
 
 test('chunkMarkdownDocument splits headings cleanly and strips code blocks', () => {
@@ -103,4 +114,37 @@ test('checkRoleScope strictly isolates Customer, Driver, Ops/Admin, and out-of-s
   assert.equal(checkRoleScope('Truy thu hàng hóa là gì?', 'driver').allowed, true);
   assert.equal(checkRoleScope('Mã giảm giá giao hàng dùng sao?', 'customer').allowed, true);
   assert.equal(checkRoleScope('Đơn GH-1234 đang ở đâu?', 'customer').allowed, true);
+  assert.equal(checkRoleScope('thông tin của tôi', 'driver').allowed, true);
+
+  // Hard guardrail allows natural Vietnamese for Gemini while still blocking ops/cross-role
+  assert.equal(checkHardRoleGuardrail('xin chào bạn giúp được gì?', 'driver').allowed, true);
+  assert.equal(checkHardRoleGuardrail('thông tin của tôi', 'driver').allowed, true);
+  assert.equal(checkHardRoleGuardrail('Mở Operations Web duyệt hồ sơ tài xế thế nào?', 'driver').allowed, false);
+  assert.equal(checkHardRoleGuardrail('Mã giảm giá giao hàng dùng sao?', 'driver').allowed, false);
+
+  const profileTools = detectFallbackTools('thông tin của tôi', 'driver');
+  assert.ok(profileTools.some((t) => t.name === 'get_my_profile'));
+});
+
+test('detectFastPathTool matches unambiguous self-data lookups without hijacking open queries', () => {
+  assert.deepEqual(detectFastPathTool('thông tin của tôi', 'driver'), {
+    name: 'get_my_profile',
+    args: {},
+  });
+  assert.deepEqual(detectFastPathTool('số dư ví của tôi', 'customer'), {
+    name: 'get_wallet_summary',
+    args: {},
+  });
+  assert.deepEqual(detectFastPathTool('vì sao tôi bị khóa nhận đơn?', 'driver'), {
+    name: 'get_driver_acceptance_lock',
+    args: {},
+  });
+  assert.equal(detectFastPathTool('vì sao tôi bị khóa nhận đơn?', 'customer'), null);
+  assert.deepEqual(detectFastPathTool('đơn GH-10669 đang ở đâu?', 'driver'), {
+    name: 'get_order_status',
+    args: { tracking_code: 'GH-10669' },
+  });
+  // Open-ended & policy queries must return null so full Gemini Function Calling runs.
+  assert.equal(detectFastPathTool('xin chào bạn giúp được gì?', 'driver'), null);
+  assert.equal(detectFastPathTool('chính sách hủy đơn và hoàn tiền như thế nào?', 'customer'), null);
 });

@@ -10,11 +10,13 @@ import '../../support_reviews/twin/review_hud_theme.dart';
 import '../constants/support_monitoring_strings.dart';
 import '../constants/support_ticket_strings.dart';
 import '../data/support_order_context_repository.dart';
+import '../dialogs/support_simulated_call_dialog.dart';
 import '../models/support_completion_context.dart';
 import '../models/support_ticket.dart';
 import '../utils/support_ticket_ui.dart';
 import 'support_case_order_tools.dart';
 import 'support_monitoring_journey_button.dart';
+import 'support_monitoring_overview.dart';
 import 'support_next_steps.dart';
 import 'support_order_context.dart';
 import 'support_work_order_lookup.dart';
@@ -38,6 +40,9 @@ class SupportTicketChatSidebar extends StatelessWidget {
     this.automaticMonitoring,
     this.workQueue = false,
     this.orderLookup,
+    this.monitoringTimeline,
+    this.onStartManualIntervention,
+    this.onSimulatedCall,
     super.key,
   });
 
@@ -57,6 +62,9 @@ class SupportTicketChatSidebar extends StatelessWidget {
   final bool? automaticMonitoring;
   final bool workQueue;
   final SupportWorkOrderSearch? orderLookup;
+  final Widget? monitoringTimeline;
+  final VoidCallback? onStartManualIntervention;
+  final ValueChanged<SupportCallTarget>? onSimulatedCall;
 
   @override
   Widget build(BuildContext context) {
@@ -86,6 +94,7 @@ class SupportTicketChatSidebar extends StatelessWidget {
             onOrderChanged: onOrderChanged,
             onOpenJourneyReplay: onOpenJourneyReplay,
             onSelectLinkedTicket: onSelectLinkedTicket,
+            onSimulatedCall: onSimulatedCall,
           )
         : null;
     final orderDetails = orderContext != null
@@ -165,9 +174,11 @@ class SupportTicketChatSidebar extends StatelessWidget {
           );
     final resolution = ticket.resolution?.trim();
 
-    if (workQueue && !automatic) {
+    if (workQueue) {
       final blocked =
-          completionError != null || (completion?.blockers.isNotEmpty ?? false);
+          !automatic &&
+          (completionError != null ||
+              (completion?.blockers.isNotEmpty ?? false));
       final linkedOrder =
           orderContext ??
           SupportOrderInfoSection(
@@ -301,39 +312,39 @@ class SupportTicketChatSidebar extends StatelessWidget {
         color: SupportWorkColors.bgPage,
         child: SingleChildScrollView(
           controller: scrollController,
-          padding: const EdgeInsets.fromLTRB(20, 18, 20, 24),
+          padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
           child: Center(
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 920),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Row(
-                    children: [
-                      Icon(
-                        ticket.isMonitoring
-                            ? CupertinoIcons.antenna_radiowaves_left_right
-                            : CupertinoIcons.doc_text_search,
-                        size: 16,
-                        color: SupportWorkColors.textSecondary,
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          ticket.isMonitoring
-                              ? 'Giám sát, liên hệ & đối soát'
-                              : SupportTicketStrings.caseLookup,
-                          style: SupportWorkText.sans(
-                            fontSize: 14.5,
-                            fontWeight: FontWeight.w700,
-                            color: SupportWorkColors.text,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
+                  if (automatic) ...[
+                    _AutomaticAuditBanner(
+                      ticket: ticket,
+                      onOpenJourneyReplay:
+                          orderId != null && onOpenJourneyReplay != null
+                          ? () => onOpenJourneyReplay!(orderId)
+                          : null,
+                      onStartManualIntervention: onStartManualIntervention,
+                    ),
+                    const SizedBox(height: 16),
+                  ] else ...[
+                    _SectionEyebrow(
+                      title: ticket.isMonitoring
+                          ? 'GIÁM SÁT, LIÊN HỆ & ĐỐI SOÁT'
+                          : 'TRA CỨU & ĐỐI SOÁT ĐƠN HÀNG',
+                      accent: blocked
+                          ? SupportWorkColors.error
+                          : SupportWorkColors.cyan,
+                    ),
+                  ],
+                  if (monitoringTimeline != null) ...[
+                    if (!automatic) const SizedBox(height: 12),
+                    monitoringTimeline!,
+                  ],
                   if (blocked) ...[const SizedBox(height: 12), nextSteps],
-                  const SizedBox(height: 14),
+                  const SizedBox(height: 16),
                   KeyedSubtree(
                     key: ValueKey('support-work-order-${ticket.id}'),
                     child: search == null || ticket.isMonitoring
@@ -347,8 +358,8 @@ class SupportTicketChatSidebar extends StatelessWidget {
                                 SupportIssue.payment,
                           ),
                   ),
-                  if (ticket.isMonitoring) ...[
-                    const SizedBox(height: 14),
+                  if (ticket.isMonitoring && !automatic) ...[
+                    const SizedBox(height: 16),
                     MonitoringPlaybookCard(
                       ticket: ticket,
                       onOpenJourneyReplay: onOpenJourneyReplay,
@@ -356,19 +367,12 @@ class SupportTicketChatSidebar extends StatelessWidget {
                       onConvertToRisk: onConvertToRisk,
                     ),
                   ],
-                  const SizedBox(height: 18),
-                  Padding(
-                    padding: const EdgeInsets.only(left: 2, bottom: 8),
-                    child: Text(
-                      'HỒ SƠ & NGƯỜI GỬI',
-                      style: SupportWorkText.sans(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: 0.6,
-                        color: SupportWorkColors.textMuted,
-                      ),
-                    ),
+                  const SizedBox(height: 22),
+                  const _SectionEyebrow(
+                    title: 'HỒ SƠ & NGƯỜI GỬI',
+                    accent: SupportWorkColors.textSecondary,
                   ),
+                  const SizedBox(height: 10),
                   LayoutBuilder(
                     builder: (context, constraints) {
                       if (constraints.maxWidth >= 460) {
@@ -404,7 +408,10 @@ class SupportTicketChatSidebar extends StatelessWidget {
                       ),
                     ),
                   ],
-                  if (!blocked) ...[const SizedBox(height: 14), nextSteps],
+                  if (!blocked && !automatic) ...[
+                    const SizedBox(height: 14),
+                    nextSteps,
+                  ],
                 ],
               ),
             ),
@@ -662,6 +669,112 @@ class _Badge extends StatelessWidget {
             style: AppTextStyles.labelSmall.copyWith(
               color: darkHud ? color : AppColors.primary,
             ),
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
+class _SectionEyebrow extends StatelessWidget {
+  const _SectionEyebrow({required this.title, required this.accent});
+
+  final String title;
+  final Color accent;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    children: [
+      Container(
+        width: 3,
+        height: 13,
+        decoration: BoxDecoration(
+          color: accent,
+          borderRadius: SupportWorkRadius.pillBorder,
+        ),
+      ),
+      const SizedBox(width: 8),
+      Expanded(
+        child: Text(
+          title,
+          style: SupportWorkText.sans(
+            fontSize: 11.5,
+            fontWeight: FontWeight.w800,
+            letterSpacing: 0.7,
+            color: SupportWorkColors.textSecondary,
+          ),
+        ),
+      ),
+    ],
+  );
+}
+
+class _AutomaticAuditBanner extends StatelessWidget {
+  const _AutomaticAuditBanner({
+    required this.ticket,
+    this.onOpenJourneyReplay,
+    this.onStartManualIntervention,
+  });
+
+  final SupportTicket ticket;
+  final VoidCallback? onOpenJourneyReplay;
+  final VoidCallback? onStartManualIntervention;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    key: const Key('monitoring-automatic-audit-banner'),
+    decoration: BoxDecoration(
+      color: SupportWorkColors.panel,
+      borderRadius: SupportWorkRadius.modalBorder,
+      border: Border.all(color: SupportWorkColors.cyanBorder),
+      boxShadow: SupportWorkColors.cardShadow,
+    ),
+    clipBehavior: Clip.antiAlias,
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SupportMonitoringOverview(ticket: ticket, automatic: true),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+          child: Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              if (onOpenJourneyReplay != null)
+                OutlinedButton.icon(
+                  key: const Key('monitoring-automatic-open-replay'),
+                  onPressed: onOpenJourneyReplay,
+                  icon: const Icon(
+                    CupertinoIcons.map_pin_ellipse,
+                    size: 14.5,
+                    color: SupportWorkColors.cyan,
+                  ),
+                  label: const Text('Xem hành trình GPS'),
+                )
+              else if (ticket.orderId != null)
+                SupportMonitoringJourneyButton(ticket: ticket),
+              if (onStartManualIntervention != null)
+                OutlinedButton.icon(
+                  key: const Key('start-monitoring-intervention'),
+                  onPressed: onStartManualIntervention,
+                  style: ButtonStyle(
+                    foregroundColor: WidgetStateProperty.all(
+                      SupportWorkColors.cyan,
+                    ),
+                    backgroundColor: WidgetStateProperty.all(
+                      SupportWorkColors.cyanSoft,
+                    ),
+                    side: supportWorkFocusSide(SupportWorkColors.cyanBorder),
+                  ),
+                  icon: const Icon(
+                    CupertinoIcons.chat_bubble_text,
+                    size: 14.5,
+                    color: SupportWorkColors.cyan,
+                  ),
+                  label: const Text('Mở can thiệp thủ công'),
+                ),
+            ],
           ),
         ),
       ],

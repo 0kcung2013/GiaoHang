@@ -97,7 +97,6 @@ flutter:
     - assets/ml/eta_simulation_model.json
     - assets/ml/eta_simulation_context.json
     - assets/ml/eta_lightgbm_pickup_demo.json
-    - assets/ml/eta_lightgbm_travel_demo.json
     - assets/images/customer_home_courier.png
     - assets/images/customer_home_courier_v2.png
     - assets/images/customer_orders_visual_header.png

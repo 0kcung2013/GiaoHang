@@ -36,12 +36,14 @@ class SupportNextSteps extends StatefulWidget {
 
 class _SupportNextStepsState extends State<SupportNextSteps> {
   final _checkedSteps = <int>{};
+  bool _guideExpanded = false;
 
   @override
   void didUpdateWidget(covariant SupportNextSteps oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.ticket.id != widget.ticket.id) {
       _checkedSteps.clear();
+      _guideExpanded = false;
     }
   }
 
@@ -53,6 +55,21 @@ class _SupportNextStepsState extends State<SupportNextSteps> {
     final steps = ticket.isMonitoring
         ? SupportMonitoringStrings.verification
         : issue.verification;
+    final blockers =
+        widget.completion?.blockers ?? const <SupportCompletionBlocker>[];
+    final hasBlockers = widget.error != null || blockers.isNotEmpty;
+
+    if (darkHud && widget.collapsible) {
+      return _buildWorkQueueCard(
+        context: context,
+        ticket: ticket,
+        issue: issue,
+        steps: steps,
+        blockers: blockers,
+        hasBlockers: hasBlockers,
+      );
+    }
+
     final titleColor = darkHud ? SupportWorkColors.text : AppColors.textPrimary;
     final bodyColor = darkHud
         ? SupportWorkColors.textSecondary
@@ -112,9 +129,7 @@ class _SupportNextStepsState extends State<SupportNextSteps> {
             ),
             const SizedBox(height: 6),
           ],
-          for (final blocker
-              in widget.completion?.blockers ??
-                  <SupportCompletionBlocker>[]) ...[
+          for (final blocker in blockers) ...[
             const SizedBox(height: 6),
             Text(
               blocker.message,
@@ -202,13 +217,10 @@ class _SupportNextStepsState extends State<SupportNextSteps> {
 
     const title = 'Việc cần làm';
     if (widget.collapsible) {
-      final blocked =
-          widget.error != null ||
-          (widget.completion?.blockers.isNotEmpty ?? false);
       return SupportOrderInfoSection(
         title: title,
         icon: CupertinoIcons.checkmark_square,
-        collapsible: !blocked,
+        collapsible: !hasBlockers,
         initiallyExpanded: false,
         child: details,
       );
@@ -240,6 +252,363 @@ class _SupportNextStepsState extends State<SupportNextSteps> {
           ),
           const SizedBox(height: 8),
           details,
+        ],
+      ),
+    );
+  }
+
+  /// Thẻ "Việc cần làm" thiết kế sạch, phân cấp rõ cho workspace Công việc CSKH:
+  /// - Tách riêng cảnh báo cản trở + nút hành động gọn cùng hàng (không kéo dài 100%).
+  /// - Thu gọn hướng dẫn & checklist mặc định để giảm rối mắt.
+  Widget _buildWorkQueueCard({
+    required BuildContext context,
+    required SupportTicket ticket,
+    required SupportIssue issue,
+    required List<String> steps,
+    required List<SupportCompletionBlocker> blockers,
+    required bool hasBlockers,
+  }) {
+    final orderStatus = widget.completion?.orderStatus;
+    final completionHint = ticket.isMonitoring
+        ? SupportMonitoringStrings.completionHint
+        : issue.completionHint;
+
+    return Container(
+      decoration: BoxDecoration(
+        color: SupportWorkColors.panel,
+        borderRadius: SupportWorkRadius.modalBorder,
+        border: Border.all(
+          color: hasBlockers
+              ? SupportWorkColors.errorBorder
+              : SupportWorkColors.border,
+        ),
+        boxShadow: SupportWorkColors.cardShadow,
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Container(
+            padding: const EdgeInsets.fromLTRB(14, 10, 10, 10),
+            decoration: BoxDecoration(
+              color: hasBlockers
+                  ? SupportWorkColors.errorSoft.withValues(alpha: 0.48)
+                  : SupportWorkColors.bgPage,
+              border: const Border(
+                bottom: BorderSide(color: SupportWorkColors.border),
+              ),
+            ),
+            child: Row(
+              children: [
+                Icon(
+                  hasBlockers
+                      ? CupertinoIcons.exclamationmark_triangle_fill
+                      : CupertinoIcons.checkmark_shield_fill,
+                  size: 16,
+                  color: hasBlockers
+                      ? SupportWorkColors.error
+                      : SupportWorkColors.cyan,
+                ),
+                const SizedBox(width: 8),
+                Text(
+                  'Việc cần làm',
+                  style: SupportWorkText.sans(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w800,
+                    color: SupportWorkColors.text,
+                  ),
+                ),
+                if (orderStatus != null) ...[
+                  const SizedBox(width: 8),
+                  SupportWorkTag(
+                    label: SupportOrderUi.statusLabel(orderStatus),
+                    foreground: SupportWorkColors.cyan,
+                    background: SupportWorkColors.cyanSoft,
+                    border: SupportWorkColors.cyanBorder,
+                  ),
+                ],
+                const Spacer(),
+                if (widget.onRetry != null && !ticket.status.isClosed)
+                  TextButton.icon(
+                    onPressed: widget.loading ? null : widget.onRetry,
+                    style: TextButton.styleFrom(
+                      foregroundColor: SupportWorkColors.textSecondary,
+                      minimumSize: const Size(0, 30),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 4,
+                      ),
+                    ),
+                    icon: const Icon(
+                      CupertinoIcons.arrow_2_circlepath,
+                      size: 13,
+                      color: SupportWorkColors.textMuted,
+                    ),
+                    label: Text(
+                      'Kiểm tra lại điều kiện',
+                      style: SupportWorkText.sans(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: SupportWorkColors.textSecondary,
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          if (widget.loading)
+            const LinearProgressIndicator(
+              minHeight: 2,
+              color: SupportWorkColors.cyan,
+              backgroundColor: Colors.transparent,
+            ),
+          Padding(
+            padding: const EdgeInsets.all(14),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: 10,
+              children: [
+                if (ticket.status.isClosed)
+                  Text(
+                    SupportTicketStrings.caseClosed,
+                    style: SupportWorkText.sans(
+                      fontSize: 13,
+                      color: SupportWorkColors.textSecondary,
+                    ),
+                  )
+                else ...[
+                  if (ticket.assignedTo == null)
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 9,
+                      ),
+                      decoration: BoxDecoration(
+                        color: SupportWorkColors.cyanSoft.withValues(
+                          alpha: 0.45,
+                        ),
+                        borderRadius: SupportWorkRadius.controlBorder,
+                        border: Border.all(color: SupportWorkColors.cyanBorder),
+                      ),
+                      child: Row(
+                        children: [
+                          const Icon(
+                            CupertinoIcons.person_badge_plus,
+                            size: 15,
+                            color: SupportWorkColors.cyan,
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              'Nhận xử lý để phản hồi và thực hiện nghiệp vụ.',
+                              style: SupportWorkText.sans(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w600,
+                                color: SupportWorkColors.text,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  if (widget.error != null)
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 9,
+                      ),
+                      decoration: BoxDecoration(
+                        color: SupportWorkColors.errorSoft,
+                        borderRadius: SupportWorkRadius.controlBorder,
+                        border: Border.all(
+                          color: SupportWorkColors.errorBorder,
+                        ),
+                      ),
+                      child: Text(
+                        widget.error!,
+                        style: SupportWorkText.sans(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                          color: SupportWorkColors.error,
+                        ),
+                      ),
+                    ),
+                  for (final blocker in blockers)
+                    Container(
+                      padding: const EdgeInsets.fromLTRB(12, 10, 10, 10),
+                      decoration: BoxDecoration(
+                        color: SupportWorkColors.errorSoft.withValues(
+                          alpha: 0.55,
+                        ),
+                        borderRadius: SupportWorkRadius.controlBorder,
+                        border: Border.all(
+                          color: SupportWorkColors.errorBorder,
+                        ),
+                      ),
+                      child: LayoutBuilder(
+                        builder: (context, constraints) {
+                          final narrow = constraints.maxWidth < 400;
+                          final messageRow = Row(
+                            children: [
+                              const Icon(
+                                CupertinoIcons.exclamationmark_circle_fill,
+                                size: 16,
+                                color: SupportWorkColors.error,
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Text(
+                                  blocker.message,
+                                  style: SupportWorkText.sans(
+                                    fontSize: 13.5,
+                                    fontWeight: FontWeight.w700,
+                                    color: SupportWorkColors.text,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          );
+                          final actionButton = FilledButton.icon(
+                            onPressed: () => context.push(
+                              '/support-case/${blocker.riskReportId}',
+                            ),
+                            style: FilledButton.styleFrom(
+                              backgroundColor: SupportWorkColors.error,
+                              foregroundColor: Colors.white,
+                              minimumSize: const Size(0, 34),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                                vertical: 6,
+                              ),
+                            ),
+                            icon: const Icon(
+                              CupertinoIcons.arrow_up_right_square,
+                              size: 14,
+                              color: Colors.white,
+                            ),
+                            label: const Text('Xử lý việc còn lại'),
+                          );
+                          if (narrow) {
+                            return Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              spacing: 8,
+                              children: [
+                                messageRow,
+                                Align(
+                                  alignment: Alignment.centerRight,
+                                  child: actionButton,
+                                ),
+                              ],
+                            );
+                          }
+                          return Row(
+                            children: [
+                              Expanded(child: messageRow),
+                              const SizedBox(width: 12),
+                              actionButton,
+                            ],
+                          );
+                        },
+                      ),
+                    ),
+                  if (steps.isNotEmpty)
+                    Container(
+                      decoration: BoxDecoration(
+                        color: SupportWorkColors.bgPage,
+                        borderRadius: SupportWorkRadius.controlBorder,
+                        border: Border.all(color: SupportWorkColors.border),
+                      ),
+                      clipBehavior: Clip.antiAlias,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          InkWell(
+                            onTap: () => setState(
+                              () => _guideExpanded = !_guideExpanded,
+                            ),
+                            hoverColor: SupportWorkColors.panelElevated,
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                                vertical: 9,
+                              ),
+                              child: Row(
+                                children: [
+                                  const Icon(
+                                    CupertinoIcons.list_bullet,
+                                    size: 14,
+                                    color: SupportWorkColors.textSecondary,
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Expanded(
+                                    child: Text(
+                                      '${SupportTicketStrings.handlingGuide} (${_checkedSteps.length}/${steps.length} bước)',
+                                      style: SupportWorkText.sans(
+                                        fontSize: 12.5,
+                                        fontWeight: FontWeight.w700,
+                                        color: SupportWorkColors.textSecondary,
+                                      ),
+                                    ),
+                                  ),
+                                  Icon(
+                                    _guideExpanded
+                                        ? CupertinoIcons.chevron_up
+                                        : CupertinoIcons.chevron_down,
+                                    size: 13.5,
+                                    color: SupportWorkColors.textMuted,
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                          if (_guideExpanded) ...[
+                            const Divider(
+                              height: 1,
+                              color: SupportWorkColors.border,
+                            ),
+                            Padding(
+                              padding: const EdgeInsets.fromLTRB(
+                                12,
+                                8,
+                                12,
+                                10,
+                              ),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  for (var i = 0; i < steps.length; i++)
+                                    _ChecklistRow(
+                                      label: steps[i],
+                                      checked: _checkedSteps.contains(i),
+                                      darkHud: true,
+                                      onChanged: (value) => setState(() {
+                                        if (value) {
+                                          _checkedSteps.add(i);
+                                        } else {
+                                          _checkedSteps.remove(i);
+                                        }
+                                      }),
+                                    ),
+                                  const SizedBox(height: 6),
+                                  Text(
+                                    completionHint,
+                                    style: SupportWorkText.sans(
+                                      fontSize: 12,
+                                      color: SupportWorkColors.textMuted,
+                                      height: 1.45,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                ],
+              ],
+            ),
+          ),
         ],
       ),
     );

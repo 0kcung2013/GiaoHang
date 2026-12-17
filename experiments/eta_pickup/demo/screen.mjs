@@ -1,10 +1,8 @@
 import { calculateEta } from '../../../supabase/functions/_shared/delivery_eta.mjs';
 import { WarehousePickupModel } from '../../../supabase/functions/_shared/delivery_eta_pickup_model.mjs';
-import { TravelDurationModel } from '../../../supabase/functions/_shared/delivery_eta_travel_model.mjs';
 
 const el = id => document.getElementById(id);
 const data = JSON.parse(el('demo-data').textContent);
-const travel = new TravelDurationModel(data.travel);
 const pickup = new WarehousePickupModel(data.pickup);
 const decimal = digits => new Intl.NumberFormat('vi-VN', {
   minimumFractionDigits: digits, maximumFractionDigits: digits,
@@ -119,11 +117,11 @@ async function forecast() {
       driver: { current_lng, current_lat, location_updated_at: assignedAt },
       assignedAt, now: Date.parse(assignedAt),
       getRoute: async () => [current.routes.approach, current.routes.delivery][routeIndex++],
-      getTravelPrediction: (route, instant) => travel.predict(route, instant),
       getPickupPrediction: (order, instant) => pickup.predict(order, instant),
     });
     if (token !== runNumber) return;
     show('eta', clock(result.initial_predicted_at));
+    show('deadline', clock(Date.parse(result.initial_predicted_at) + (result.handoff_minutes + result.deadline_buffer_minutes) * 60000));
     show('total', short.format(result.initial_total_minutes));
     show('accept-label', clock(assignedAt));
     show('approach-osrm', short.format(result.approach.baseline_minutes));
@@ -132,11 +130,11 @@ async function forecast() {
     show('delivery-ai', short.format(result.delivery.travel_minutes));
     show('pickup-ai', result.pickup_minutes);
     show('pickup-clock', clock(Date.parse(assignedAt) + result.approach.travel_minutes * 60000));
-    show('delivery-clock', clock(result.delivery.forecast_at));
+    show('delivery-clock', clock(Date.parse(assignedAt) + (result.approach.travel_minutes + result.pickup_minutes) * 60000));
     show('approx-distance', short.format((result.approach.distance_meters + result.delivery.distance_meters) / 1000));
     show('approach-source', result.approach.used_ai ? 'LightGBM' : 'OSRM dự phòng');
     show('delivery-source', result.delivery.used_ai ? 'LightGBM' : 'OSRM dự phòng');
-    show('pickup-source', result.pickup_model_version ? 'LightGBM' : 'Mặc định');
+    show('pickup-source', result.pickup_duration_source === 'warehouse_pickup_lightgbm_v1' ? 'LightGBM' : 'Mặc định');
     const resultCard = el('results');
     resultCard.dataset.warehouse = current.id;
     resultCard.dataset.rendered = 'true';
@@ -162,9 +160,9 @@ el('controls').addEventListener('submit', event => {
 });
 el('accept-time').addEventListener('change', forecast);
 new ResizeObserver(drawMap).observe(el('route-map'));
-show('mae-route', precise.format(data.travelBenchmark.lightgbm_with_osrm_fallback.mae_minutes));
+show('mae-route', precise.format(data.travelBenchmark.segment.mae_minutes));
 show('mae-osrm', precise.format(data.travelBenchmark.osrm.mae_minutes));
-show('mae-pickup', precise.format(data.pickupBenchmark.test_metrics.lightgbm.mae_minutes));
+show('mae-pickup', precise.format(data.pickupBenchmark.demo_evaluation.overall.lightgbm.mae_minutes));
 show('route-test-count', data.travelBenchmark.test);
-show('pickup-test-count', data.pickupBenchmark.test);
+show('pickup-test-count', data.pickupBenchmark.demo_evaluation.overall.sample_count);
 forecast();

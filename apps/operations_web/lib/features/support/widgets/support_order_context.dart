@@ -13,6 +13,7 @@ import '../../support_orders/widgets/support_order_information.dart';
 import '../../support_orders/utils/support_order_information_strings.dart';
 import '../../support_reviews/twin/review_hud_theme.dart';
 import '../dialogs/create_support_ticket_dialog.dart';
+import '../dialogs/support_simulated_call_dialog.dart';
 import '../data/support_ticket_repository.dart';
 import '../data/support_order_context_repository.dart';
 import '../models/support_ticket.dart';
@@ -36,6 +37,7 @@ class SupportOrderContext extends StatefulWidget {
     this.onOrderChanged,
     this.onOpenJourneyReplay,
     this.onSelectLinkedTicket,
+    this.onSimulatedCall,
     super.key,
   });
   final String orderId;
@@ -50,6 +52,7 @@ class SupportOrderContext extends StatefulWidget {
   final ValueChanged<String>? onOrderChanged;
   final ValueChanged<String>? onOpenJourneyReplay;
   final ValueChanged<String>? onSelectLinkedTicket;
+  final ValueChanged<SupportCallTarget>? onSimulatedCall;
 
   @override
   State<SupportOrderContext> createState() => _SupportOrderContextState();
@@ -212,7 +215,7 @@ class _SupportOrderContextState extends State<SupportOrderContext> {
         }
         final order = row.order;
         final isAppealTicket =
-            widget.ticket != null && isSupportAppealTicket(widget.ticket!);
+            widget.ticket != null && isGoodsRecoveryAppealTicket(widget.ticket!);
         final showGoodsRecovery =
             isAppealTicket ||
             (widget.ticket?.requesterRole == 'customer' &&
@@ -229,16 +232,6 @@ class _SupportOrderContextState extends State<SupportOrderContext> {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            if (widget.showMiniGpsMap) ...[
-              MonitoringMiniGpsMap(
-                order: order,
-                tileProvider: widget.tileProvider,
-                onOpenJourneyReplay: widget.onOpenJourneyReplay == null
-                    ? null
-                    : () => widget.onOpenJourneyReplay!(order.id),
-              ),
-              const SizedBox(height: 12),
-            ],
             if (widget.showContactHub) ...[
               MonitoringContactHubCard(
                 order: order,
@@ -257,6 +250,16 @@ class _SupportOrderContextState extends State<SupportOrderContext> {
               ),
               const SizedBox(height: 12),
             ],
+            if (widget.showMiniGpsMap) ...[
+              MonitoringMiniGpsMap(
+                order: order,
+                tileProvider: widget.tileProvider,
+                onOpenJourneyReplay: widget.onOpenJourneyReplay == null
+                    ? null
+                    : () => widget.onOpenJourneyReplay!(order.id),
+              ),
+              const SizedBox(height: 12),
+            ],
             if (widget.showOverviewCard || showGoodsRecovery)
               SupportCaseOrderTools(
                 order: order,
@@ -267,6 +270,7 @@ class _SupportOrderContextState extends State<SupportOrderContext> {
                     SupportIssue.payment,
                 onContactCustomer: onContactCustomer,
                 onContactDriver: onContactDriver,
+                onSimulatedCall: widget.onSimulatedCall,
               )
             else
               SupportOrderInformation(

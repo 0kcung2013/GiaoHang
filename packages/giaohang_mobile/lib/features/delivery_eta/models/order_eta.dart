@@ -3,18 +3,25 @@ import 'dart:math' as math;
 /// An ETA snapshot for display. The operational deadline stays in OrderModel.
 class OrderEta {
   static const fixedCalculationMode = 'assignment_once_v1';
+  static const deliveryArrivalTarget = 'delivery_arrival';
   OrderEta({
     required this.data,
     required this.serverNow,
     required this.observedAt,
     this.issue,
+    this.deliveryArrivedAt,
   });
 
   final Map<String, dynamic>? data;
   final DateTime serverNow;
   final DateTime observedAt;
   final String? issue;
+  final DateTime? deliveryArrivedAt;
   String? get phase => data?['phase'] as String?;
+  bool get isDeliveryArrival =>
+      data?['eta_target'] == deliveryArrivalTarget;
+  bool get hasArrivedAtDelivery => deliveryArrivedAt != null;
+  int get handoffMinutes => (data?['handoff_minutes'] as num?)?.round() ?? 5;
   DateTime? get predictedAt =>
       DateTime.tryParse(data?['predicted_at']?.toString() ?? '');
   DateTime? get computedAt =>
@@ -40,8 +47,17 @@ class OrderEta {
   bool get usesAi =>
       data?['approach']?['used_ai'] == true ||
       data?['delivery']?['used_ai'] == true;
-  bool get usesDirectLightgbm =>
-      data?['pickup_duration_source'] == 'warehouse_pickup_lightgbm_v1' ||
+  String? get pickupDurationSource =>
+      data?['pickup_duration_source'] as String?;
+  String? get pickupModelVersion => data?['pickup_model_version'] as String?;
+  String? get pickupFallbackReason =>
+      data?['pickup_fallback_reason'] as String?;
+  bool get usesLightgbmPickup =>
+      pickupDurationSource == 'warehouse_pickup_lightgbm_v1';
+  bool get hasLightgbmDetails =>
+      data?['approach']?['travel_duration_source'] == 'segment_speed_lightgbm_v1' ||
+      data?['delivery']?['travel_duration_source'] == 'segment_speed_lightgbm_v1' ||
+      usesLightgbmPickup ||
       data?['approach']?['travel_duration_source'] ==
           'route_duration_lightgbm_v1' ||
       data?['delivery']?['travel_duration_source'] ==
@@ -109,6 +125,9 @@ class OrderEta {
       serverNow: DateTime.tryParse(json['server_now']?.toString() ?? '') ?? now,
       observedAt: now,
       issue: json['issue'] as String?,
+      deliveryArrivedAt: DateTime.tryParse(
+        json['delivery_arrived_at']?.toString() ?? '',
+      ),
     );
   }
 }

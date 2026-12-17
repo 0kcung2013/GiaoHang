@@ -138,8 +138,11 @@ class _SupportLiveConversationState extends State<SupportLiveConversation> {
       child: LayoutBuilder(
         builder: (context, constraints) {
           final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
+          final workThreshold = constraints.maxWidth < 460
+              ? 360 * scale
+              : 240 * scale;
           final compact =
-              constraints.maxHeight < (widget.workQueue ? 240 * scale : 400);
+              constraints.maxHeight < (widget.workQueue ? workThreshold : 400);
           final messages = SupportLiveMessages(
             messages: _messages,
             currentUserId: widget.currentUserId,

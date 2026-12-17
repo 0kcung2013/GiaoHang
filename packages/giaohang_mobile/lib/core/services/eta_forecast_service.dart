@@ -12,7 +12,7 @@ import 'osrm_service.dart';
 class EtaForecastService {
   EtaForecastService({AssetBundle? assets}) : _assets = assets ?? rootBundle;
   static final instance = EtaForecastService();
-  static const modelVersion = 'hcm_synthetic_segment_speed_v2';
+  static const modelVersion = 'hcm_synthetic_segment_speed_v3';
   static const profileVersion = 6;
   static const datasetLabel = EtaSimulationStrings.datasetLabel;
   static const datasetScope = EtaSimulationStrings.datasetScope;

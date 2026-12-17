@@ -4,17 +4,14 @@ import { buildRouteSpeedProfile, demoForecastOrigin } from './delivery_eta_speed
 import { routeJunctions } from './delivery_eta_sim_junction_speeds.mjs';
 
 export const ETA_MODE = 'assignment_once_v1';
+export const ETA_TARGET = 'delivery_arrival';
 export const ETA_POLICY = Object.freeze({ speed_kmh:25, preparation_minutes:0,
   pickup_minutes:5, handoff_minutes:5, gps_max_age_ms:180000 });
 
-export async function predictWarehousePickup(client, order, expectedArrival) {
-  const { data, error } = await client.rpc('predict_warehouse_pickup_minutes', {
-    p_lat: order.pickup_lat,
-    p_lng: order.pickup_lng,
-    p_expected_arrival: expectedArrival,
-  }).abortSignal(AbortSignal.timeout(1500));
-  if (error) throw new Error('WAREHOUSE_PICKUP_PREDICTION_UNAVAILABLE');
-  return data?.[0] ?? null;
+export function completionDeadlineBufferMinutes(totalArrivalMinutes, handoffMinutes = ETA_POLICY.handoff_minutes) {
+  const basis = totalArrivalMinutes + handoffMinutes;
+  const rawBuffer = Number((basis * 0.30).toFixed(9));
+  return Math.min(15, Math.max(5, Math.ceil(rawBuffer)));
 }
 
 export const activeEtaStatuses = ['assigned','picking_up','delivering'];
@@ -74,7 +71,7 @@ export async function roadRoute(from, to, fetcher = fetch) {
 }
 
 export async function calculateEta({order,driver,assignedAt,departedAt,now=Date.now(),
-  getRoute=roadRoute,predict=routeTravelMinutes,getPickupPrediction,getTravelPrediction}) {
+  getRoute=roadRoute,predict=routeTravelMinutes,getPickupPrediction}) {
   const phase = etaPhase(order);
   if (!phase) return null;
   const existing = fixedEtaForOrder(order);
@@ -89,23 +86,6 @@ export async function calculateEta({order,driver,assignedAt,departedAt,now=Date.
   const leg = (route, time) => {
     const validRoutingSeconds=Number.isFinite(route.osrm_seconds)&&route.osrm_seconds>0&&route.distance_meters/route.osrm_seconds*3.6>=1&&route.distance_meters/route.osrm_seconds*3.6<=90;
     const timestamp = new Date(time).toISOString();
-    if (getTravelPrediction) {
-      const baseline = validRoutingSeconds ? route.osrm_seconds/60 : route.distance_meters/1000/ETA_POLICY.speed_kmh*60;
-      let forecast;
-      try {
-        if (validRoutingSeconds) forecast = getTravelPrediction(route, timestamp);
-      } catch {
-        // A failed direct forecast still has the routing baseline.
-      }
-      const usedAi = Number.isFinite(forecast?.travel_minutes) && forecast.travel_minutes > 0;
-      const minutes = usedAi ? forecast.travel_minutes : baseline;
-      return {
-        distance_meters: route.distance_meters, osrm_seconds: route.osrm_seconds,
-        baseline_minutes: baseline, travel_minutes: minutes, forecast_at: timestamp, used_ai: usedAi,
-        travel_duration_source: usedAi ? 'route_duration_lightgbm_v1' : validRoutingSeconds ? 'osrm' : 'distance_25_kmh',
-        ...(usedAi ? { travel_model_version: forecast.model_version } : {}),
-      };
-    }
     const base=predict===routeTravelMinutes&&validRoutingSeconds?route.osrm_seconds/60:route.distance_meters/1000/ETA_POLICY.speed_kmh*60;
     const profile=predict===routeTravelMinutes
       ?buildRouteSpeedProfile(route,timestamp):null;
@@ -117,54 +97,76 @@ export async function calculateEta({order,driver,assignedAt,departedAt,now=Date.
     return {...profile,distance_meters:route.distance_meters,baseline_minutes:base,
       travel_minutes:travel,multiplier:base>0?travel/base:1,
       predicted_speed_kmh:(validProfile||usedAi)&&travel>0?route.distance_meters/1000/(travel/60):null,
+      travel_duration_source:usedAi?'segment_speed_lightgbm_v1':validRoutingSeconds?'osrm':'distance_25_kmh',
       used_ai:usedAi,osrm_seconds:route.osrm_seconds};
   };
   const forecastOrigin=demoForecastOrigin(order.traffic_demo_key,assignedAt);
   // The existing speed profiles share the frozen traffic snapshot.
   const approach=leg(await getRoute(origin,pick),forecastOrigin);
   const deliveryRoute=await getRoute(pick,drop);
-  const fixedDelivery=getTravelPrediction ? null : leg(deliveryRoute,forecastOrigin);
+  const delivery=leg(deliveryRoute,forecastOrigin);
   let pickupPrediction;
+  let pickupErrored = false;
   if (getPickupPrediction) {
     try {
       const expectedArrival = new Date(accepted + (prep + approach.travel_minutes) * 60000);
       pickupPrediction = await getPickupPrediction(order, expectedArrival.toISOString());
     } catch {
-      console.warn('[OrderETA] Warehouse pickup prediction unavailable; using default.');
+      pickupErrored = true;
+      console.warn('[OrderETA] LightGBM pickup prediction unavailable; using default 5m.');
     }
   }
   const learnedMinutes = pickupPrediction?.pickup_minutes;
-  const learnedPickup = Number.isInteger(learnedMinutes) && learnedMinutes >= 1 && learnedMinutes <= 60;
-  const pickup = learnedPickup ? learnedMinutes : ETA_POLICY.pickup_minutes;
-  const delivery = fixedDelivery ?? leg(deliveryRoute, forecastOrigin + (prep + approach.travel_minutes + pickup) * 60000);
-  const total=prep+pickup+handoff+approach.travel_minutes+delivery.travel_minutes;
+  const validLightgbm = pickupPrediction?.used_lightgbm !== false
+    && typeof pickupPrediction?.model_version === 'string'
+    && pickupPrediction.model_version.trim().length > 0
+    && Number.isInteger(learnedMinutes)
+    && learnedMinutes >= 1
+    && learnedMinutes <= 60;
+  const pickup = validLightgbm ? learnedMinutes : ETA_POLICY.pickup_minutes;
+  const pickupFallbackReason = validLightgbm
+    ? null
+    : pickupErrored
+      ? 'inference_error'
+      : (pickupPrediction?.fallback_reason
+          ?? (pickupPrediction ? 'invalid_prediction' : 'model_unavailable'));
+  // ETA targets driver arrival at the delivery point (excludes 5-minute handoff).
+  // handoff_minutes remains 5 so completion deadline = ETA + handoff + adaptive buffer.
+  const total=prep+approach.travel_minutes+pickup+delivery.travel_minutes;
+  const deadlineBasisMinutes=total+handoff;
+  const deadlineBufferMinutes=completionDeadlineBufferMinutes(total,handoff);
   const predictedAt=new Date(accepted+total*60000).toISOString();
-  const estimate = {version:10,calculation_mode:ETA_MODE,driver_id:order.driver_id,
+  const estimate = {version:11,eta_target:ETA_TARGET,calculation_mode:ETA_MODE,driver_id:order.driver_id,
     assigned_at:assignedAt,departed_at:null,
     phase,computed_at:at,location_updated_at:driver.location_updated_at,
     initial_predicted_at:predictedAt,predicted_at:predictedAt,
     initial_total_minutes:total,remaining_minutes:total,preparation_removed_minutes:0,
     preparation_minutes:prep,pickup_minutes:pickup,handoff_minutes:handoff,
-    ...(learnedPickup ? {
-      ...(pickupPrediction.model_version ? {
-        pickup_duration_source: 'warehouse_pickup_lightgbm_v1',
-        pickup_model_version: pickupPrediction.model_version,
-      } : { pickup_duration_source: 'warehouse_pickup_regression_v1' }),
-      pickup_sample_source: pickupPrediction.sample_source,
-      pickup_sample_count: pickupPrediction.sample_count,
-    } : {}),
+    deadline_basis_minutes:deadlineBasisMinutes,
+    deadline_buffer_minutes:deadlineBufferMinutes,
+    pickup_duration_source: validLightgbm ? 'warehouse_pickup_lightgbm_v1' : 'default_5m',
+    ...(validLightgbm ? {
+      pickup_model_version: pickupPrediction.model_version,
+      pickup_sample_source: pickupPrediction.sample_source ?? null,
+      pickup_sample_count: pickupPrediction.sample_count ?? null,
+      pickup_fallback_reason: null,
+    } : {
+      ...(typeof pickupPrediction?.model_version === 'string'
+        ? { pickup_model_version: pickupPrediction.model_version }
+        : {}),
+      ...(Number.isInteger(pickupPrediction?.sample_count)
+        ? { pickup_sample_count: pickupPrediction.sample_count }
+        : {}),
+      pickup_fallback_reason: pickupFallbackReason,
+    }),
     approach,delivery,
-    model_version:getTravelPrediction ? approach.travel_model_version??delivery.travel_model_version??null : modelVersion,
+    model_version:modelVersion,
     reference_speed_kmh:ETA_POLICY.speed_kmh,
     traffic_demo_key:order.traffic_demo_key??null,ai_clock_at:new Date(forecastOrigin).toISOString(),
     uses_realtime_traffic:false,
-    ...(getTravelPrediction ? {
-      dataset_source:'OSRM routes + LightGBM trained on synthetic route durations',
-      is_synthetic:approach.used_ai || delivery.used_ai,
-    } : {
-      dataset_source:'OpenStreetMap road attributes + LightGBM trained on synthetic segment speeds',
-      is_synthetic:approach.is_synthetic===true||delivery.is_synthetic===true,
-      dataset_version:3,velocity_unit_status:'synthetic segment speed labels in km/h; minimum moving speed 15 km/h',
-    })};
+    dataset_source:'OpenStreetMap road attributes + LightGBM trained on synthetic segment speeds',
+    is_synthetic:approach.is_synthetic===true||delivery.is_synthetic===true,
+    dataset_version:4,velocity_unit_status:'synthetic effective trip speed labels in km/h, expected stop time included; minimum 5 km/h',
+  };
   return applyEarlyDeparture(estimate,departedAt);
 }

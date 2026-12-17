@@ -523,6 +523,10 @@ Widget _messageContent(
   bool workQueue = false,
 }) {
   final content = CaseMessageContent.decode(body);
+  final handoff = workQueue ? _parseAiHandoff(content.text) : null;
+  if (handoff != null && content.images.isEmpty) {
+    return _StructuredHandoffBody(handoff: handoff);
+  }
   if (!workQueue || content.images.isEmpty) {
     return ChatMessageBody(
       text: content.text,
@@ -535,7 +539,10 @@ Widget _messageContent(
     mainAxisSize: MainAxisSize.min,
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      if (content.text.isNotEmpty) Text(content.text, style: style),
+      if (handoff != null)
+        _StructuredHandoffBody(handoff: handoff)
+      else if (content.text.isNotEmpty)
+        Text(content.text, style: style),
       if (content.text.isNotEmpty) const SizedBox(height: 10),
       Wrap(
         spacing: 8,
@@ -772,4 +779,134 @@ String _timeOnlyLabel(DateTime date) {
   final h = local.hour.toString().padLeft(2, '0');
   final m = local.minute.toString().padLeft(2, '0');
   return '$h:$m';
+}
+
+class _AiHandoffSummary {
+  const _AiHandoffSummary({
+    required this.headline,
+    required this.fields,
+    this.note,
+  });
+
+  final String headline;
+  final List<({String label, String value})> fields;
+  final String? note;
+}
+
+_AiHandoffSummary? _parseAiHandoff(String text) {
+  if (!text.contains('Chuyển từ Trợ lý AI')) return null;
+  final lines = text
+      .split('\n')
+      .map((line) => line.trim())
+      .where((line) => line.isNotEmpty)
+      .toList();
+  if (lines.length < 3) return null;
+
+  var headline = '';
+  String? note;
+  final fields = <({String label, String value})>[];
+  for (final line in lines) {
+    if (line.startsWith('•')) {
+      final clean = line.substring(1).trim();
+      final sep = clean.indexOf(':');
+      if (sep <= 0) continue;
+      final key = clean.substring(0, sep).trim();
+      final value = clean.substring(sep + 1).trim();
+      if (value.isEmpty) continue;
+      if (key == 'Nguồn') continue;
+      if (key == 'Ghi chú') {
+        note = value;
+      } else {
+        fields.add((label: key, value: value));
+      }
+    } else if (headline.isEmpty) {
+      headline = line;
+    }
+  }
+  if (headline.isEmpty && fields.isEmpty) return null;
+  return _AiHandoffSummary(headline: headline, fields: fields, note: note);
+}
+
+class _StructuredHandoffBody extends StatelessWidget {
+  const _StructuredHandoffBody({required this.handoff});
+
+  final _AiHandoffSummary handoff;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    mainAxisSize: MainAxisSize.min,
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      const SupportWorkTag(
+        icon: CupertinoIcons.sparkles,
+        label: 'Chuyển từ Trợ lý AI',
+        foreground: SupportWorkColors.cyan,
+        background: SupportWorkColors.cyanSoft,
+        border: SupportWorkColors.cyanBorder,
+      ),
+      if (handoff.headline.isNotEmpty) ...[
+        const SizedBox(height: 8),
+        Text(
+          handoff.headline,
+          style: SupportWorkText.sans(
+            fontSize: 13.5,
+            fontWeight: FontWeight.w700,
+            color: SupportWorkColors.text,
+            height: 1.35,
+          ),
+        ),
+      ],
+      if (handoff.note != null && handoff.note!.isNotEmpty) ...[
+        const SizedBox(height: 8),
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+          decoration: BoxDecoration(
+            color: SupportWorkColors.warningSoft.withValues(alpha: 0.7),
+            borderRadius: SupportWorkRadius.controlBorder,
+            border: Border.all(color: SupportWorkColors.warningBorder),
+          ),
+          child: Text(
+            'Ghi chú: ${handoff.note!}',
+            style: SupportWorkText.sans(
+              fontSize: 12.5,
+              fontWeight: FontWeight.w600,
+              color: SupportWorkColors.text,
+              height: 1.35,
+            ),
+          ),
+        ),
+      ],
+      if (handoff.fields.isNotEmpty) ...[
+        const SizedBox(height: 8),
+        const Divider(height: 1, color: SupportWorkColors.border),
+        const SizedBox(height: 7),
+        for (var i = 0; i < handoff.fields.length; i++) ...[
+          if (i > 0) const SizedBox(height: 5),
+          RichText(
+            text: TextSpan(
+              children: [
+                TextSpan(
+                  text: '${handoff.fields[i].label}: ',
+                  style: SupportWorkText.sans(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    color: SupportWorkColors.textMuted,
+                  ),
+                ),
+                TextSpan(
+                  text: handoff.fields[i].value,
+                  style: SupportWorkText.sans(
+                    fontSize: 12.5,
+                    color: SupportWorkColors.textSecondary,
+                    height: 1.4,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ],
+    ],
+  );
 }

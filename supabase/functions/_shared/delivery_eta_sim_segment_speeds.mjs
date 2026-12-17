@@ -1,7 +1,8 @@
 import {distance, contextAt} from './delivery_eta_sim_features.mjs';
 import {roadIndex, roadFeatures, trafficClock} from './delivery_eta_sim_speed_features.mjs';
 import {routeTurns,turnIntensity,turnCuts,roadVariation} from './delivery_eta_sim_turn_features.mjs';
-export const segmentSpeedVersion = 'hcm_synthetic_segment_speed_v2';
+import {routeStops,stopFeatures,stopCuts} from './delivery_eta_sim_stop_features.mjs';
+export const segmentSpeedVersion = 'hcm_synthetic_segment_speed_v3';
 const CELL = .001;
 export const coverageVersion = 'hcm_training_bounds_v1';
 // Training graph bounds, independent of the expanded OSM attribute index.
@@ -31,6 +32,8 @@ export function buildSegmentSpeeds(route, context, at, model) {
   const annotation = route.legs?.[0]?.annotation;
   const alignedNodes = annotation?.nodes?.length === points.length;
   const aligned = annotation?.distance?.length === lengths.length && annotation?.duration?.length === lengths.length;
+  const stops = routeStops(lengths, alignedNodes ? annotation.nodes : null, index);
+  const low = model.metadata.minimum_speed_kmh ?? 15, high = model.metadata.maximum_speed_kmh ?? 50;
   const sections = [], predictions = new Map(); let along = 0;
   for (let i = 0; i < lengths.length; i++) {
     const a = points[i], b = points[i + 1], length = lengths[i];
@@ -40,15 +43,15 @@ export function buildSegmentSpeeds(route, context, at, model) {
     const raw = aligned && Number.isFinite(annotation.distance[i]) && annotation.distance[i] > 0 && Number.isFinite(annotation.duration[i]) && annotation.duration[i] > 0
       ? annotation.distance[i] * 3.6 / annotation.duration[i] : null;
     const cuts = [...gridCuts(a, b),
-      ...turnCuts(turns,geometryAlong,length)].sort((a,b)=>a-b).filter((v,i,all)=>i===0||v-all[i-1]>1e-9);
+      ...turnCuts(turns,geometryAlong,length),...stopCuts(stops,geometry,geometryAlong,length)].sort((a,b)=>a-b).filter((v,i,all)=>i===0||v-all[i-1]>1e-9);
     for (let j = 1; j < cuts.length; j++) {
       const t = (cuts[j - 1] + cuts[j]) / 2;
       const x = Math.floor((a[0] + (b[0] - a[0]) * t) / CELL), y = Math.floor((a[1] + (b[1] - a[1]) * t) / CELL);
       const minor = contextAt([(x + .5) * CELL, (y + .5) * CELL], context)[0];
       const fallbackClass = raw !== null ? (raw < 20 ? 0 : raw < 35 ? 1 : 2) : minor >= .8 ? 0 : minor >= .45 ? 1 : 2;
       const middle=[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t];
-      const vector = [...roadFeatures(first, second, fallbackClass, clock),roadVariation(middle,middle),turnIntensity(turns,geometryAlong+length*t)], key = vector.map(v=>v.toFixed(6)).join(':');
-      if (!predictions.has(key)) predictions.set(key, Math.round(Math.max(15, Math.min(50, model.predict(vector))) * 10) / 10);
+      const vector = [...roadFeatures(first, second, fallbackClass, clock),roadVariation(middle,middle),turnIntensity(turns,geometryAlong+length*t),...stopFeatures(stops,geometry,geometryAlong+length*t)], key = vector.map(v=>v.toFixed(6)).join(':');
+      if (!predictions.has(key)) predictions.set(key, Math.round(Math.max(low, Math.min(high, model.predict(vector))) * 10) / 10);
       const speed = predictions.get(key), meters = length * (cuts[j] - cuts[j - 1]) * scale;
       const end = along + meters, travel = meters * .06 / speed, last = sections.at(-1);
       if (last?.segment_id === key) { last.end_meters = end; last.travel_minutes += travel; }

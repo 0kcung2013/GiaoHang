@@ -3,9 +3,10 @@ import 'features.dart';
 import 'coverage.dart';
 import 'model.dart';
 import 'speed_features.dart';
+import 'stop_features.dart';
 import 'turn_features.dart';
 
-const segmentSpeedVersion = 'hcm_synthetic_segment_speed_v2';
+const segmentSpeedVersion = 'hcm_synthetic_segment_speed_v3';
 const _cellDegrees = .001;
 bool supportsSpeedSimulation(Map<String, dynamic> route) =>
     EtaSimulationCoverage.containsRoute(etaPoints(route));
@@ -60,6 +61,9 @@ List<Map<String, dynamic>> buildSegmentSpeeds(
   final aligned =
       distances?.length == lengths.length &&
       durations?.length == lengths.length;
+  final stops = routeStops(lengths, alignedNodes ? nodes : null, index);
+  final low = (model.metadata['minimum_speed_kmh'] as num?)?.toDouble() ?? 15,
+      high = (model.metadata['maximum_speed_kmh'] as num?)?.toDouble() ?? 50;
   final sections = <Map<String, dynamic>>[], predictions = <String, double>{};
   var along = 0.0;
   for (var i = 0; i < lengths.length; i++) {
@@ -81,6 +85,7 @@ List<Map<String, dynamic>> buildSegmentSpeeds(
     final candidates = [
       ..._gridCuts(a, b),
       ...turnCuts(turns, geometryAlong, length),
+      ...stopCuts(stops, geometry, geometryAlong, length),
     ]..sort();
     final cuts = [
       for (var k = 0; k < candidates.length; k++)
@@ -110,11 +115,12 @@ List<Map<String, dynamic>> buildSegmentSpeeds(
         ...roadFeatures(first, second, fallbackClass, clock),
         roadVariation(middle, middle),
         turnIntensity(turns, geometryAlong + length * t),
+        ...stopFeatures(stops, geometry, geometryAlong + length * t),
       ];
       final key = vector.map((v) => v.toStringAsFixed(6)).join(':');
       final speed = predictions.putIfAbsent(
         key,
-        () => (model.predict(vector).clamp(15, 50) * 10).round() / 10,
+        () => (model.predict(vector).clamp(low, high) * 10).round() / 10,
       );
       final meters = length * (cuts[j] - cuts[j - 1]) * scale;
       final end = along + meters, travel = meters * .06 / speed;

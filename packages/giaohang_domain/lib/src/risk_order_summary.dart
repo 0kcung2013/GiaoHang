@@ -105,6 +105,11 @@ class RiskOrderSummary {
       ? _date(deliveryEta?['predicted_at'])
       : null;
 
+  bool get isArrivalEta =>
+      driverId != null &&
+      deliveryEta?['driver_id'] == driverId &&
+      deliveryEta?['eta_target'] == 'delivery_arrival';
+
   bool get hasPickedUp =>
       actualPickedUpAt != null ||
       const [

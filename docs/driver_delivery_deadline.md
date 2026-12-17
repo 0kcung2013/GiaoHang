@@ -5,16 +5,21 @@ Ngoại lệ giữ đơn theo yêu cầu người nhận được triển khai n
 Khoảng giữ được ghi trên server mới được miễn; chờ người nhận thông thường
 không tự động kéo dài hạn giao.
 
-Chính sách ngày 13/12/2026 áp dụng khi backend lưu ETA lần đầu cho lượt nhận đơn.
+Chính sách ngày 13/12/2026 (giữ nguyên giá trị hạn ở ETA v11 `eta_target = 'delivery_arrival'`):
 
 ```
-Dự phòng (phút) = min(15, max(5, ceil(initial_total_minutes × 0.30)))
-Hạn hoàn thành = initial_predicted_at + dự phòng
+T = đi đến điểm lấy + lấy hàng + đi từ điểm lấy đến điểm giao
+H = 5 phút bàn giao (chỉ phục vụ tính hạn hoàn thành, không cộng vào ETA v11)
+ETA (v11) = giờ nhận đơn trên server + T
+Dự phòng B (phút) = min(15, max(5, ceil(0,30 × (T + H))))
+Hạn hoàn thành đơn = ETA + H + B
 ```
 
-Ví dụ ETA 10, 20, 21 và 60 phút tương ứng với hạn sau 15, 26, 28 và 75 phút.
+Với snapshot v10 trở về trước (`initial_total_minutes` đã gồm sẵn `H = 5`), `Hạn hoàn thành = initial_predicted_at + min(15, max(5, ceil(initial_total_minutes × 0,30)))`. Trên cùng đầu vào, hạn hoàn thành đơn v11 và v10 bằng nhau tuyệt đối đến từng mili-giây.
+
+Ví dụ: nhận đơn lúc **17:00**, đi lấy 4 phút + lấy hàng 5 phút + đi giao 6 phút (`T = 15`, `H = 5`, `T + H = 20`) → **ETA đến điểm giao 17:15**, dự phòng `B = 6 phút`, **Hạn hoàn thành đơn 17:26**. Với `T + H` bằng 10, 20, 21 và 60 phút, hạn hoàn thành lần lượt sau 15, 26, 28 và 75 phút kể từ lúc nhận đơn.
 Thẻ điều hướng tài xế đọc hạn từ `orders.estimated_delivery_at` theo giờ Việt Nam.
-Khách chỉ thấy ETA. Vượt ETA chưa bị tính giao muộn nếu vẫn trong hạn.
+Khách chỉ thấy ETA đến điểm giao. Đến điểm giao đúng hoặc sau ETA nhưng hoàn tất bàn giao trước `estimated_delivery_at` không bị tính giao muộn.
 Mốc so sánh của server giữ độ chính xác đến giây dù giao diện hiện giờ và phút.
 
 accept-driver-order nhận đơn qua RPC hiện có, sau đó tính ETA dùng chung

@@ -297,6 +297,25 @@ class SupportWorkRow extends StatelessWidget {
     ).text.trim();
     final preview = _cleanRowPreview(rawPreview);
 
+    final isHighPriority = ticket.priority == SupportTicketPriority.high;
+    final primaryBadge = statusLabel != null
+        ? (
+            label: statusLabel,
+            foreground: ticket.status == SupportTicketStatus.waitingAdmin
+                ? SupportWorkColors.error
+                : SupportWorkColors.warning,
+            background: ticket.status == SupportTicketStatus.waitingAdmin
+                ? SupportWorkColors.errorSoft
+                : SupportWorkColors.warningSoft,
+            dot: true,
+          )
+        : (
+            label: sla.label,
+            foreground: sla.foreground,
+            background: sla.background,
+            dot: sla.urgent,
+          );
+
     return Semantics(
       selected: selected,
       button: true,
@@ -319,10 +338,10 @@ class SupportWorkRow extends StatelessWidget {
                 children: [
                   AnimatedContainer(
                     duration: supportWorkMotion(context, 120),
-                    width: 3,
+                    width: 4,
                     color: selected
                         ? SupportWorkColors.cyan
-                        : sla.urgent
+                        : (sla.urgent || isHighPriority)
                         ? SupportWorkColors.error
                         : Colors.transparent,
                   ),
@@ -340,9 +359,7 @@ class SupportWorkRow extends StatelessWidget {
                                   displayTitle,
                                   style: SupportWorkText.sans(
                                     fontSize: 14,
-                                    fontWeight: selected
-                                        ? FontWeight.w700
-                                        : FontWeight.w600,
+                                    fontWeight: FontWeight.w700,
                                     color: SupportWorkColors.text,
                                     height: 1.35,
                                   ),
@@ -352,9 +369,10 @@ class SupportWorkRow extends StatelessWidget {
                               ),
                               const SizedBox(width: 8),
                               SupportWorkTag(
-                                label: sla.label,
-                                foreground: sla.foreground,
-                                background: sla.background,
+                                label: primaryBadge.label,
+                                foreground: primaryBadge.foreground,
+                                background: primaryBadge.background,
+                                dot: primaryBadge.dot,
                               ),
                             ],
                           ),
@@ -372,76 +390,71 @@ class SupportWorkRow extends StatelessWidget {
                             ),
                           ],
                           const SizedBox(height: 8),
-                          Wrap(
-                            spacing: 6,
-                            runSpacing: 4,
-                            crossAxisAlignment: WrapCrossAlignment.center,
+                          Row(
                             children: [
-                              Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Icon(
-                                    isOrderRef
-                                        ? CupertinoIcons.cube_box
-                                        : CupertinoIcons.person,
-                                    size: 13,
+                              Icon(
+                                isOrderRef
+                                    ? CupertinoIcons.cube_box
+                                    : CupertinoIcons.person,
+                                size: 13,
+                                color: SupportWorkColors.textMuted,
+                              ),
+                              const SizedBox(width: 4),
+                              Flexible(
+                                child: Text(
+                                  reference,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: isOrderRef
+                                      ? SupportWorkText.mono(
+                                          fontSize: 12,
+                                          fontWeight: FontWeight.w600,
+                                          color:
+                                              SupportWorkColors.textSecondary,
+                                        )
+                                      : SupportWorkText.sans(
+                                          fontSize: 12,
+                                          color:
+                                              SupportWorkColors.textSecondary,
+                                        ),
+                                ),
+                              ),
+                              if (isHighPriority) ...[
+                                const SizedBox(width: 6),
+                                const Text(
+                                  '·',
+                                  style: TextStyle(
                                     color: SupportWorkColors.textMuted,
                                   ),
-                                  const SizedBox(width: 4),
-                                  Flexible(
-                                    child: Text(
-                                      reference,
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: isOrderRef
-                                          ? SupportWorkText.mono(
-                                              fontSize: 12,
-                                              fontWeight: FontWeight.w500,
-                                              color: SupportWorkColors
-                                                  .textSecondary,
-                                            )
-                                          : SupportWorkText.sans(
-                                              fontSize: 12,
-                                              color: SupportWorkColors
-                                                  .textSecondary,
-                                            ),
-                                    ),
+                                ),
+                                const SizedBox(width: 6),
+                                Text(
+                                  'Ưu tiên cao',
+                                  style: SupportWorkText.sans(
+                                    fontSize: 11.5,
+                                    fontWeight: FontWeight.w700,
+                                    color: SupportWorkColors.error,
                                   ),
-                                ],
-                              ),
-                              if (ticket.isMonitoring)
-                                const SupportWorkTag(
-                                  label: 'Giám sát',
-                                  foreground: SupportWorkColors.cyan,
-                                  background: SupportWorkColors.cyanSoft,
                                 ),
-                              if (fromAi)
-                                const SupportWorkTag(
-                                  label: 'Trợ lý AI',
-                                  foreground: SupportWorkColors.cyan,
-                                  background: SupportWorkColors.cyanSoft,
+                              ],
+                              if (ticket.isMonitoring || fromAi) ...[
+                                const SizedBox(width: 6),
+                                const Text(
+                                  '·',
+                                  style: TextStyle(
+                                    color: SupportWorkColors.textMuted,
+                                  ),
                                 ),
-                              if (ticket.priority ==
-                                  SupportTicketPriority.high)
-                                const SupportWorkTag(
-                                  label: 'Ưu tiên cao',
-                                  foreground: SupportWorkColors.error,
-                                  background: SupportWorkColors.errorSoft,
+                                const SizedBox(width: 6),
+                                Text(
+                                  ticket.isMonitoring ? 'Giám sát' : 'AI',
+                                  style: SupportWorkText.sans(
+                                    fontSize: 11.5,
+                                    fontWeight: FontWeight.w600,
+                                    color: SupportWorkColors.cyan,
+                                  ),
                                 ),
-                              if (statusLabel != null)
-                                SupportWorkTag(
-                                  label: statusLabel,
-                                  foreground:
-                                      ticket.status ==
-                                          SupportTicketStatus.waitingAdmin
-                                      ? SupportWorkColors.error
-                                      : SupportWorkColors.warning,
-                                  background:
-                                      ticket.status ==
-                                          SupportTicketStatus.waitingAdmin
-                                      ? SupportWorkColors.errorSoft
-                                      : SupportWorkColors.warningSoft,
-                                ),
+                              ],
                             ],
                           ),
                         ],

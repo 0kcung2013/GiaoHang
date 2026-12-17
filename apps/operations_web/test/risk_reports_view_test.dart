@@ -7,6 +7,7 @@ import 'package:operations_web/features/risk_reports/models/risk_message_evidenc
 import 'package:operations_web/features/risk_reports/models/risk_report.dart';
 import 'package:operations_web/features/risk_reports/screens/risk_reports_view.dart';
 import 'package:operations_web/features/risk_reports/widgets/risk_report_actions.dart';
+import 'package:operations_web/features/risk_reports/widgets/risk_work_hud.dart';
 
 void main() {
   testWidgets('shows report metrics, filters and risk card', (tester) async {
@@ -105,7 +106,13 @@ void main() {
         findsOneWidget,
       );
       expect(find.text('Nghiêm trọng'), findsOneWidget);
-      expect(find.text('Địa chỉ đáng ngờ'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byType(RiskWorkQueueRow),
+          matching: find.text('Địa chỉ đáng ngờ'),
+        ),
+        findsOneWidget,
+      );
       expect(find.text('Chưa tiếp nhận'), findsOneWidget);
       expect(find.text('GH-00001'), findsOneWidget);
       await tester.tap(find.byKey(const Key('risk-queue-filter')));

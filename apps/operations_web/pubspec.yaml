@@ -42,6 +42,7 @@ flutter:
   uses-material-design: true
   assets:
     - assets/journeys/
+    - assets/support_tabs/
     - assets/admin/driver_approval/
     - assets/admin/users/
     - assets/admin/coupons/

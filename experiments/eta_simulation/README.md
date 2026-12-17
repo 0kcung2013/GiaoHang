@@ -1,5 +1,9 @@
 # LightGBM dự đoán tốc độ từng đoạn cho demo ETA
 
+> **Cập nhật 2026-12-18 (v3):** mô hình học vận tốc hành trình gồm thời gian dừng trung bình ở đèn,
+> nút giao và đầu/cuối chặng; 11 đặc trưng; tối thiểu 5 km/h. Xem
+> [bàn giao v3](../../docs/handoff/eta_segment_speed_v3.md). Các số v2 bên dưới là lịch sử.
+
 Runtime hiện dùng `hcm_synthetic_segment_speed_v2`: AI dự đoán tốc độ đoạn,
 ETA cộng thời gian các đoạn; cùng tốc độ dùng cho xe mô phỏng và màu đường.
 Tốc độ khi chạy 15–50 km/h, giảm trước ngã rẽ rồi tăng sau cua. Dữ liệu là mô phỏng trên đường OSM thật,

@@ -9,6 +9,15 @@ class DriverNavigationMotion {
 
   static const defaultSimulationSpeedKmh = 25.0;
 
+  /// Demo playback only: the marker covers N seconds of predicted travel per
+  /// real second. ETA, deadlines and the shown AI speed stay unchanged.
+  static const playbackRates = [1, 5, 10];
+  static const defaultPlaybackRate = 10;
+  static int nextPlaybackRate(int rate) {
+    final index = playbackRates.indexOf(rate);
+    return playbackRates[(index + 1) % playbackRates.length];
+  }
+
   static ({LatLng position, int nextRouteIndex, bool reachedEnd})
   advanceAlongRoute({
     required List<LatLng> route,

@@ -216,7 +216,8 @@ void main() {
             ),
           );
 
-          expect(find.text('Dự kiến giao'), findsOneWidget);
+          expect(find.text(DeliveryEtaStrings.estimatedDelivery), findsOneWidget);
+          expect(DeliveryEtaStrings.handlingLabel, 'Lấy hàng mặc định');
           expect(find.text(eta.rangeLabel), findsNothing);
           expect(
             find.text(DeliveryEtaStrings.waitingForDriver),

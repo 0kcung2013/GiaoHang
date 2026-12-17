@@ -14,6 +14,9 @@ import {
 
 test('classifyIssue nhận diện các câu mô tả phổ biến', () => {
   const cases = [
+    ['hàng sai kích thước', 'driver', 'cargo_mismatch'],
+    ['kiện hàng quá khổ không vừa xe', 'driver', 'cargo_mismatch'],
+    ['hàng quá cân cồng kềnh', 'customer', 'cargo_mismatch'],
     ['Người nhận từ chối nhận hàng', 'driver', 'receiver_refused'],
     ['khách không muốn lấy hàng nữa', 'driver', 'receiver_refused'],
     ['người nhận không nghe máy', 'driver', 'receiver_unreachable'],
@@ -48,7 +51,7 @@ test('mọi loại sự cố đều có playbook cho cả hai vai trò', () => {
       }
     }
   }
-  assert.equal(issueOptions('driver').length, 7);
+  assert.equal(issueOptions('driver').length, 8);
 });
 
 test('tài xế: người nhận từ chối khi đang giao => giữ hàng, chuyển CSKH ưu tiên cao', () => {
@@ -84,6 +87,7 @@ test('issueOptionsForStatus lọc gợi ý theo trạng thái đơn (picking_up 
   assert.ok(!prePickupIds.includes('receiver_refused'));
   assert.ok(!prePickupIds.includes('receiver_unreachable'));
   assert.equal(prePickupIds[0], 'pickup_issue');
+  assert.ok(prePickupIds.includes('cargo_mismatch'));
   assert.ok(prePickupIds.includes('driver_delay'));
 
   const deliveringIds = issueOptionsForStatus('driver', 'delivering').map((o) => o.id);

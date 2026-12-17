@@ -103,7 +103,7 @@ void main() {
           section.referenceSpeedKmh,
           closeTo(expected[i]['reference_speed_kmh'], 1e-8),
         );
-        expect(section.speedKmh, inInclusiveRange(15, 50));
+        expect(section.speedKmh, inInclusiveRange(5, 50));
       }
       expect(colors.length, lessThanOrEqualTo(profile.sections.length));
       expect(colors.every((s) => s.isSynthetic), isTrue);

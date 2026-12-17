@@ -6,13 +6,21 @@ abstract final class OrderEtaStrings {
   static const retrying = 'Chờ cập nhật vị trí hoặc tuyến đường';
   static const stale = 'Chưa cập nhật được · dự báo gần nhất';
   static const delayed = 'Đã quá giờ giao dự kiến';
+  static const pastArrivalEta = 'Đã qua giờ dự kiến đến';
+  static const pastDeadline = 'Đã quá hạn hoàn thành';
+  static const waitingHandoff = 'Đang chờ bàn giao';
   static const pickup = 'Đang lấy hàng';
   static const handoff = 'Đang bàn giao';
+  static const predictedArrival = 'Dự kiến đến điểm giao';
   static const predicted = 'Dự kiến giao';
   static const completion = 'Dự kiến giao xong';
+  static String plannedArrivalDuration(int minutes) =>
+      'Tổng đến điểm giao · $minutes phút';
   static String plannedDuration(int minutes) =>
       'Tổng từ lúc nhận đơn · $minutes phút';
-  static String deadline(String time) => 'Hạn hoàn thành · $time';
+  static String deadline(String time) => 'Hạn hoàn thành đơn · $time';
+  static String handoffInDeadlineNote(int minutes) =>
+      'Hạn hoàn thành đơn đã gồm $minutes phút bàn giao cuối.';
   static const details = 'Chi tiết thời gian';
   static const initialEstimate = 'Ước tính khi nhận đơn';
   static const preparationRemoved = 'Đã trừ 5 phút chuẩn bị';

@@ -22,14 +22,11 @@ void main() {
       addTearDown(tester.view.resetDevicePixelRatio);
       final repository = _QueueRepository();
       await tester.pumpWidget(
-        MaterialApp(
-          home: SupportReviewsScreen(
-            repository: repository,
-            initialTwin: false,
-          ),
-        ),
+        MaterialApp(home: SupportReviewsScreen(repository: repository)),
       );
       await tester.pumpAndSettle();
+      expect(find.text('Mô hình 3D'), findsNothing);
+      expect(find.byKey(const Key('review-view-switch')), findsNothing);
       expect(find.text('GH-1042'), findsOneWidget);
       expect(find.text('3★'), findsWidgets);
       await tester.tap(find.text('GH-1042'));
@@ -83,9 +80,7 @@ void main() {
     ))!;
     addTearDown(repository.client.dispose);
     await tester.pumpWidget(
-      MaterialApp(
-        home: SupportReviewsScreen(repository: repository, initialTwin: false),
-      ),
+      MaterialApp(home: SupportReviewsScreen(repository: repository)),
     );
     await tester.pumpAndSettle();
     await tester.tap(find.text('GH-1042'));
@@ -109,12 +104,7 @@ void main() {
       addTearDown(tester.view.resetDevicePixelRatio);
       final repository = _QueueRepository(empty: true);
       await tester.pumpWidget(
-        MaterialApp(
-          home: SupportReviewsScreen(
-            repository: repository,
-            initialTwin: false,
-          ),
-        ),
+        MaterialApp(home: SupportReviewsScreen(repository: repository)),
       );
       await tester.pumpAndSettle();
 
@@ -191,6 +181,89 @@ void main() {
     expect(saved?['p_loss'], 150000);
     expect(saved?['p_balance'], 50000);
   });
+
+  testWidgets(
+    'Bad review case header opens demo simulated call and saves internal call log',
+    (tester) async {
+      tester.view.physicalSize = const Size(1440, 900);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final repository = _QueueRepository(
+        detail: {
+          ..._QueueRepository._review,
+          'mine': true,
+          'sender_name': 'Dat65',
+          'sender_phone': '0987654321',
+          'recipient_name': 'dat dat',
+          'recipient_phone': '0909111222',
+        },
+      );
+      await tester.pumpWidget(
+        MaterialApp(home: SupportReviewsScreen(repository: repository)),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('GH-1042'));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.byKey(const Key('review-call-customer-button')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const Key('review-call-driver-button')),
+        findsOneWidget,
+      );
+      expect(find.text('0987654321'), findsOneWidget);
+      expect(find.text('0909111222'), findsOneWidget);
+
+      await tester.tap(find.byKey(const Key('review-call-driver-button')));
+      await tester.pump();
+      expect(
+        find.byKey(const Key('support-simulated-call-dialog')),
+        findsOneWidget,
+      );
+      expect(find.text('Đang đổ chuông...'), findsOneWidget);
+
+      // Bắt máy, kiểm tra Giữ máy + Bàn phím số DTMF, rồi kết thúc và lưu nhật ký.
+      await tester.tap(find.byKey(const Key('simulated-call-connect-now')));
+      await tester.pump();
+      expect(find.textContaining('Đang kết nối'), findsOneWidget);
+
+      await tester.tap(find.byKey(const Key('simulated-call-hold')));
+      await tester.pump();
+      expect(find.textContaining('Đang giữ máy'), findsOneWidget);
+
+      await tester.tap(find.byKey(const Key('simulated-call-keypad-toggle')));
+      await tester.pump();
+      expect(find.byKey(const Key('simulated-call-keypad')), findsOneWidget);
+
+      await tester.tap(find.byKey(const Key('simulated-call-hangup')));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.byKey(const Key('simulated-call-note-field')),
+        'Tài xế xác nhận đã giao tận tay lúc 09:35.',
+      );
+      await tester.tap(find.byKey(const Key('simulated-call-save-note')));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.byKey(const Key('support-simulated-call-dialog')),
+        findsNothing,
+      );
+      expect(repository.lastUpdateAction, 'state');
+      expect(repository.lastUpdateValues?['p_value'], 'investigating');
+      expect(
+        repository.lastUpdateValues?['p_reason'],
+        contains('0909111222'),
+      );
+      expect(
+        repository.lastUpdateValues?['p_reason'],
+        contains('Tài xế xác nhận đã giao tận tay lúc 09:35.'),
+      );
+      expect(tester.takeException(), isNull);
+    },
+  );
 }
 
 class _QueueRepository extends SupportReviewRepository {
@@ -213,6 +286,8 @@ class _QueueRepository extends SupportReviewRepository {
   final ReviewRow detail;
   final bool empty;
   String? lastScope;
+  String? lastUpdateAction;
+  ReviewRow? lastUpdateValues;
   static const _review = {
     'review_id': 'review-1',
     'order_id': 'order-1',
@@ -229,6 +304,16 @@ class _QueueRepository extends SupportReviewRepository {
 
   @override
   Future<ReviewRow?> fetch(String id) async => detail;
+
+  @override
+  Future<void> update(
+    ReviewRow item,
+    String action, [
+    ReviewRow values = const {},
+  ]) async {
+    lastUpdateAction = action;
+    lastUpdateValues = values;
+  }
 
   @override
   Future<ReviewPage> list(ReviewRow filters) async {

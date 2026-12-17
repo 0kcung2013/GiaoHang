@@ -1,5 +1,9 @@
 # Cách trình bày AI và ETA
 
+> **Cập nhật 2026-12-18 (v3):** mô hình học vận tốc hành trình gồm thời gian dừng trung bình ở đèn,
+> nút giao và đầu/cuối chặng; 11 đặc trưng; tối thiểu 5 km/h. Xem
+> [bàn giao v3](handoff/eta_segment_speed_v3.md). Các số v2 bên dưới là lịch sử.
+
 **AI dự đoán tốc độ xe. Hệ thống dùng quãng đường và tốc độ đó để tính ETA.**
 
 Mô hình LightGBM đã học 216.000 mẫu tốc độ mô phỏng trên đường OSM thật.

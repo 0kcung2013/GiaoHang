@@ -3,7 +3,7 @@ import { conciseExcerpt, searchFaq, stripMarkdown } from './faq_kb.mjs';
 import { searchPolicyRag } from './rag.ts';
 
 export interface AssistantCard {
-  type: 'order' | 'wallet' | 'lock' | 'violations' | 'kyc' | 'faq';
+  type: 'order' | 'wallet' | 'lock' | 'violations' | 'kyc' | 'faq' | 'profile';
   title: string;
   subtitle?: string;
   badge?: string;
@@ -81,6 +81,8 @@ export async function runReadOnlyTool(
   ctx: { userClient: SupabaseClient; userId: string; role: string },
 ): Promise<ToolExecutionResult> {
   switch (toolName) {
+    case 'get_my_profile':
+      return getMyProfile(ctx);
     case 'get_order_status':
       return getOrderStatus(args, ctx);
     case 'get_wallet_summary':
@@ -101,6 +103,106 @@ export async function runReadOnlyTool(
         cards: [],
       };
   }
+}
+
+function maskPhone(raw: unknown): string | null {
+  const s = String(raw ?? '').replace(/\s+/g, '').trim();
+  if (s.length < 7) return s || null;
+  return `${s.slice(0, 3)}***${s.slice(-4)}`;
+}
+
+function maskEmail(raw: unknown): string | null {
+  const s = String(raw ?? '').trim();
+  const at = s.indexOf('@');
+  if (at <= 1) return s || null;
+  return `${s.slice(0, 2)}***${s.slice(at)}`;
+}
+
+async function getMyProfile(ctx: {
+  userClient: SupabaseClient;
+  userId: string;
+  role: string;
+}): Promise<ToolExecutionResult> {
+  const { data: userRow, error: userErr } = await ctx.userClient
+    .from('users')
+    .select('full_name, email, phone, role, created_at')
+    .eq('id', ctx.userId)
+    .maybeSingle();
+
+  if (userErr || !userRow) {
+    return { tool: 'get_my_profile', ok: false, data: { error: 'PROFILE_UNAVAILABLE' }, cards: [] };
+  }
+
+  const roleLabel = ctx.role === 'driver' ? 'Tài xế' : 'Khách hàng';
+  const rows: Array<{ label: string; value: string }> = [
+    { label: 'Họ tên', value: String(userRow.full_name ?? 'Chưa cập nhật') },
+    { label: 'Vai trò', value: roleLabel },
+  ];
+  const maskedPhone = maskPhone(userRow.phone);
+  if (maskedPhone) rows.push({ label: 'Số điện thoại', value: maskedPhone });
+  const maskedEmail = maskEmail(userRow.email);
+  if (maskedEmail) rows.push({ label: 'Email', value: maskedEmail });
+
+  const safeData: Record<string, unknown> = {
+    full_name: userRow.full_name ?? null,
+    role: ctx.role,
+    role_label: roleLabel,
+    phone_masked: maskedPhone,
+    email_masked: maskedEmail,
+  };
+
+  let badge = 'Đang hoạt động';
+  let badgeTone: 'info' | 'success' | 'warning' | 'error' = 'success';
+
+  if (ctx.role === 'driver') {
+    const { data: driverRow } = await ctx.userClient
+      .from('drivers')
+      .select('approval_status, vehicle_type, license_plate, rating, total_deliveries, is_available')
+      .eq('user_id', ctx.userId)
+      .maybeSingle();
+
+    if (driverRow) {
+      const kycStatus = String(driverRow.approval_status ?? 'pending');
+      const kycLabel = KYC_STATUS_LABELS[kycStatus] ?? kycStatus;
+      badge = kycLabel;
+      badgeTone = kycStatus === 'approved' ? 'success' : kycStatus === 'rejected' ? 'error' : 'warning';
+      safeData.approval_status = kycStatus;
+      safeData.approval_status_label = kycLabel;
+      safeData.vehicle_type = driverRow.vehicle_type ?? null;
+      safeData.license_plate = driverRow.license_plate ?? null;
+      safeData.rating = driverRow.rating ?? null;
+      safeData.total_deliveries = driverRow.total_deliveries ?? 0;
+      safeData.is_available = Boolean(driverRow.is_available);
+
+      const vehicle = [driverRow.vehicle_type, driverRow.license_plate].filter(Boolean).join(' · ');
+      if (vehicle) rows.push({ label: 'Phương tiện', value: vehicle });
+      if (driverRow.rating != null) {
+        rows.push({
+          label: 'Đánh giá & lượt giao',
+          value: `${Number(driverRow.rating).toFixed(1)}★ · ${driverRow.total_deliveries ?? 0} đơn`,
+        });
+      }
+      rows.push({
+        label: 'Trạng thái trực tuyến',
+        value: driverRow.is_available ? 'Đang bật nhận đơn' : 'Đang tắt nhận đơn',
+      });
+    }
+  }
+
+  return {
+    tool: 'get_my_profile',
+    ok: true,
+    data: safeData,
+    cards: [
+      {
+        type: 'kyc',
+        title: `Thông tin ${roleLabel.toLowerCase()}`,
+        badge,
+        badgeTone,
+        rows,
+      },
+    ],
+  };
 }
 
 async function getOrderStatus(
@@ -147,7 +249,9 @@ async function getOrderStatus(
   const orders = rows.map((row: Record<string, unknown>) => {
     const status = String(row.status ?? 'unknown');
     const etaObj = row.delivery_eta as Record<string, unknown> | null;
-    const etaIso = etaObj?.eta_at ?? row.estimated_delivery_at ?? row.estimated_pickup_at;
+    const isArrivalEta = etaObj?.eta_target === 'delivery_arrival';
+    const etaIso = etaObj?.predicted_at ?? etaObj?.eta_at ?? row.estimated_pickup_at;
+    const deadlineIso = row.estimated_delivery_at;
     return {
       id: row.id,
       tracking_code: row.tracking_code,
@@ -161,7 +265,9 @@ async function getOrderStatus(
       payment_method: row.payment_method,
       payment_status: row.payment_status,
       driver_net_earning: ctx.role === 'driver' ? row.driver_net_earning : undefined,
+      eta_is_arrival: isArrivalEta,
       eta_label: formatGmt7(etaIso),
+      deadline_label: ctx.role !== 'customer' ? formatGmt7(deadlineIso) : null,
       updated_at_label: formatGmt7(row.updated_at),
     };
   });
@@ -179,7 +285,13 @@ async function getOrderStatus(
       cardRows.push({ label: 'Thu nhập dự kiến', value: formatVnd(o.driver_net_earning) });
     }
     if (o.eta_label) {
-      cardRows.push({ label: 'Dự kiến (GMT+7)', value: o.eta_label });
+      cardRows.push({
+        label: o.eta_is_arrival ? 'Dự kiến đến điểm giao (GMT+7)' : 'Dự kiến giao (GMT+7)',
+        value: o.eta_label,
+      });
+    }
+    if (o.deadline_label) {
+      cardRows.push({ label: 'Hạn hoàn thành đơn (GMT+7)', value: o.deadline_label });
     }
     return {
       type: 'order',
@@ -468,54 +580,67 @@ async function runFaqSearch(
 ): Promise<ToolExecutionResult> {
   const query = typeof args.query === 'string' ? args.query : '';
 
-  // Try semantic RAG over pgvector policy chunks first (enforces role RLS).
-  const ragHits = await searchPolicyRag({
-    query,
-    userClient: ctx.userClient,
-    matchCount: 3,
-  });
-  if (ragHits.length > 0) {
+  // Try semantic RAG over pgvector policy chunks first (enforces role RLS),
+  // and blend with curated FAQ hits when RAG has fewer than 2 matches.
+  const [ragHits, curatedHits] = await Promise.all([
+    searchPolicyRag({
+      query,
+      userClient: ctx.userClient,
+      matchCount: 3,
+    }),
+    Promise.resolve(searchFaq(query, ctx.role, 2)),
+  ]);
+
+  if (ragHits.length > 0 || curatedHits.length > 0) {
+    const mergedHits = [
+      ...curatedHits.map((h) => ({
+        title: h.title,
+        doc_path: 'faq_kb',
+        answer: h.answer,
+        similarity: 1,
+      })),
+      ...ragHits.map((h) => ({
+        title: h.section_title,
+        doc_path: h.doc_path,
+        answer: h.content,
+        similarity: Number(h.similarity.toFixed(3)),
+      })),
+    ].slice(0, 4);
+
+    const cards: AssistantCard[] = [
+      ...curatedHits.slice(0, 1).map((h) => ({
+        type: 'faq' as const,
+        title: h.title,
+        badge: 'Hướng dẫn',
+        badgeTone: 'info' as const,
+        rows: [{ label: 'Nội dung', value: h.answer }],
+      })),
+      ...ragHits.slice(0, curatedHits.length > 0 ? 1 : 2).map((h) => ({
+        type: 'faq' as const,
+        title: stripMarkdown(h.section_title),
+        subtitle: `Nguồn: ${h.doc_path}`,
+        badge: 'Tài liệu chính sách',
+        badgeTone: 'info' as const,
+        rows: [{ label: 'Trích dẫn', value: conciseExcerpt(h.content, 240) }],
+      })),
+    ];
+
     return {
       tool: 'search_faq',
       ok: true,
       data: {
-        source: 'pgvector_rag',
-        hits: ragHits.map((h) => ({
-          title: h.section_title,
-          doc_path: h.doc_path,
-          answer: h.content,
-          similarity: Number(h.similarity.toFixed(3)),
-        })),
+        source: ragHits.length > 0 ? 'pgvector_rag+faq_kb' : 'faq_kb',
+        hits: mergedHits,
       },
-      cards: ragHits.slice(0, 2).map((h) => ({
-        type: 'faq',
-        title: stripMarkdown(h.section_title),
-        subtitle: `Nguồn: ${h.doc_path}`,
-        badge: 'Tài liệu chính sách',
-        badgeTone: 'info',
-        rows: [
-          {
-            label: 'Trích dẫn',
-            value: conciseExcerpt(h.content, 240),
-          },
-        ],
-      })),
+      cards,
     };
   }
 
-  // Fallback to curated in-memory FAQ knowledge base.
-  const hits = searchFaq(query, ctx.role, 3);
   return {
     tool: 'search_faq',
     ok: true,
-    data: { source: 'faq_kb', hits },
-    cards: hits.map((h) => ({
-      type: 'faq',
-      title: h.title,
-      badge: 'Hướng dẫn',
-      badgeTone: 'info',
-      rows: [{ label: 'Nội dung', value: h.answer }],
-    })),
+    data: { source: 'faq_kb', hits: [] },
+    cards: [],
   };
 }
 

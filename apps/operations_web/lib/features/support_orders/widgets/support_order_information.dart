@@ -209,7 +209,9 @@ class SupportOrderTiming extends StatelessWidget {
           value: _time(order.updatedAt),
         ),
         SupportOrderInfoFact(
-          label: SupportOrderInformationStrings.predicted,
+          label: order.isArrivalEta
+              ? SupportOrderInformationStrings.predictedArrival
+              : SupportOrderInformationStrings.predicted,
           value:
               _time(order.predictedDeliveryAt) ??
               (order.driverId == null

@@ -183,7 +183,8 @@ export async function generateOrderSupportReply(
     });
     const hasUsefulAiAnswer =
       aiReply.provider === 'gemini' ||
-      (aiReply.tools_used.length > 0 && aiReply.cards.length > 0);
+      (aiReply.tools_used.includes('search_faq') &&
+        !aiReply.answer.includes('Mình chưa tìm thấy hướng dẫn khớp'));
     if (hasUsefulAiAnswer) {
       return {
         answer: aiReply.answer,

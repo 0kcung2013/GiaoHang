@@ -32,6 +32,19 @@ enum RiskCategoryFilter {
       ? CupertinoIcons.square_grid_2x2
       : RiskReportUi.categoryIcon(category!);
 
+  String get assetPath => switch (this) {
+    all => 'assets/support_tabs/tab_all.webp',
+    deliveryDelay => 'assets/support_tabs/tab_risk_delay.webp',
+    suspiciousAddress => 'assets/support_tabs/tab_risk_address.webp',
+    contactIssue => 'assets/support_tabs/tab_risk_contact.webp',
+    cargoIssue => 'assets/support_tabs/tab_risk_cargo.webp',
+    repeatedCancellation => 'assets/support_tabs/tab_risk_cancel.webp',
+    payment => 'assets/support_tabs/tab_risk_payment.webp',
+    safety => 'assets/support_tabs/tab_risk_safety.webp',
+    system => 'assets/support_tabs/tab_risk_system.webp',
+    other => 'assets/support_tabs/tab_risk_other.webp',
+  };
+
   bool matches(RiskReport report) =>
       category == null || report.category == category;
 }

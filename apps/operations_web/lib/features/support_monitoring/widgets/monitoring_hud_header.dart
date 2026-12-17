@@ -2,294 +2,371 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 
 import '../../support/widgets/support_work_theme.dart';
-import 'monitoring_iso_radar_banner.dart';
 
 enum MonitoringWorkspaceMode { incidents, journeys }
 
-/// Thanh KPI 4 ô nhỏ gọn + thanh chuyển chế độ (Sự cố giám sát | Hành trình GPS).
+abstract final class _MonitoringTabAssets {
+  static const interventionAlert =
+      'assets/journeys/tab_intervention_alert.webp';
+  static const interventionCalm = 'assets/journeys/tab_intervention_calm.webp';
+  static const gpsJourney = 'assets/journeys/tab_gps_journey.webp';
+}
+
+/// Thanh Top Bar gọn 1 tầng (High-Contrast Light Ops):
+/// Trạng thái GPS live + Tiêu đề | 2 tab chính có icon minh họa linh động (Cần xử lý / Hành trình GPS) | Làm mới.
 class MonitoringHudHeader extends StatelessWidget {
   const MonitoringHudHeader({
     required this.mode,
-    required this.onModeChanged,
     required this.interventionCount,
-    required this.trackingCount,
-    required this.automaticCount,
     required this.archiveCount,
+    required this.onModeChanged,
     this.loadingIncidents = false,
     this.loadingArchives = false,
-    this.activeKpi,
-    this.onTapIntervention,
-    this.onTapTracking,
-    this.onTapAutomatic,
-    this.onTapArchives,
+    this.refreshing = false,
+    this.onRefresh,
     super.key,
   });
 
   final MonitoringWorkspaceMode mode;
-  final ValueChanged<MonitoringWorkspaceMode> onModeChanged;
   final int interventionCount;
-  final int trackingCount;
-  final int automaticCount;
   final int archiveCount;
+  final ValueChanged<MonitoringWorkspaceMode> onModeChanged;
   final bool loadingIncidents;
   final bool loadingArchives;
-  final String? activeKpi;
-  final VoidCallback? onTapIntervention;
-  final VoidCallback? onTapTracking;
-  final VoidCallback? onTapAutomatic;
-  final VoidCallback? onTapArchives;
+  final bool refreshing;
+  final VoidCallback? onRefresh;
 
   @override
-  Widget build(BuildContext context) => LayoutBuilder(
-    builder: (context, constraints) {
-      final narrow = constraints.maxWidth < 720;
-      final veryShort = MediaQuery.sizeOf(context).height < 620;
-      final cards = [
-        _MonitoringKpiTile(
-          key: const Key('monitoring-kpi-intervention'),
-          icon: CupertinoIcons.exclamationmark_shield_fill,
-          label: 'Cần can thiệp',
-          value: loadingIncidents ? null : '$interventionCount',
-          danger: interventionCount > 0,
-          selected: activeKpi == 'intervention',
-          compact: narrow || veryShort,
-          onTap: onTapIntervention,
-        ),
-        _MonitoringKpiTile(
-          key: const Key('monitoring-kpi-tracking'),
-          icon: CupertinoIcons.eye_fill,
-          label: 'Đang theo dõi',
-          value: loadingIncidents ? null : '$trackingCount',
-          selected: activeKpi == 'tracking',
-          compact: narrow || veryShort,
-          onTap: onTapTracking,
-        ),
-        _MonitoringKpiTile(
-          key: const Key('monitoring-kpi-automatic'),
-          icon: CupertinoIcons.arrow_2_circlepath_circle_fill,
-          label: 'Thu hồi tự động',
-          value: loadingIncidents ? null : '$automaticCount',
-          selected: activeKpi == 'automatic',
-          compact: narrow || veryShort,
-          onTap: onTapAutomatic,
-        ),
-        _MonitoringKpiTile(
-          key: const Key('monitoring-kpi-archives'),
-          icon: CupertinoIcons.map_pin_ellipse,
-          label: 'Hành trình GPS 14 ngày',
-          value: loadingArchives ? null : '$archiveCount',
-          selected: activeKpi == 'archives',
-          compact: narrow || veryShort,
-          onTap: onTapArchives,
-        ),
-      ];
+  Widget build(BuildContext context) {
+    final hasAlert = interventionCount > 0;
+    final statusColor = hasAlert
+        ? SupportWorkColors.error
+        : SupportWorkColors.success;
+    final statusBg = hasAlert
+        ? SupportWorkColors.errorSoft
+        : SupportWorkColors.successSoft;
+    final statusBorder = hasAlert
+        ? SupportWorkColors.errorBorder
+        : SupportWorkColors.successBorder;
+    final statusLabel = hasAlert
+        ? '$interventionCount CẦN CAN THIỆP'
+        : 'GPS ỔN ĐỊNH';
 
-      final Widget kpiBar;
-      if (narrow && veryShort) {
-        kpiBar = SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
+    final brandBlock = Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          key: const Key('monitoring-live-status-pill'),
+          padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+          decoration: BoxDecoration(
+            color: statusBg,
+            borderRadius: SupportWorkRadius.pillBorder,
+            border: Border.all(color: statusBorder),
+          ),
           child: Row(
+            mainAxisSize: MainAxisSize.min,
             children: [
-              for (var i = 0; i < cards.length; i++) ...[
-                if (i > 0) const SizedBox(width: 8),
-                SizedBox(width: 152, child: cards[i]),
-              ],
+              Container(
+                width: 7,
+                height: 7,
+                decoration: BoxDecoration(
+                  color: statusColor,
+                  shape: BoxShape.circle,
+                ),
+              ),
+              const SizedBox(width: 6),
+              Text(
+                statusLabel,
+                style: SupportWorkText.mono(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w700,
+                  color: statusColor,
+                ),
+              ),
             ],
           ),
-        );
-      } else if (narrow) {
-        kpiBar = Column(
-          children: [
-            Row(
-              children: [
-                Expanded(child: cards[0]),
-                const SizedBox(width: 8),
-                Expanded(child: cards[1]),
-              ],
-            ),
-            const SizedBox(height: 8),
-            Row(
-              children: [
-                Expanded(child: cards[2]),
-                const SizedBox(width: 8),
-                Expanded(child: cards[3]),
-              ],
-            ),
-          ],
-        );
-      } else {
-        kpiBar = Row(
-          children: [
-            for (var i = 0; i < cards.length; i++) ...[
-              if (i > 0) const SizedBox(width: 10),
-              Expanded(child: cards[i]),
-            ],
-          ],
-        );
-      }
-
-      final showBanner = !veryShort && constraints.maxWidth >= 720;
-
-      return Padding(
-        padding: EdgeInsets.fromLTRB(10, veryShort ? 6 : 10, 10, 0),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            if (showBanner) ...[
-              MonitoringIsoRadarBanner(
-                mode: mode,
-                interventionCount: interventionCount,
-                trackingCount: trackingCount,
-                automaticCount: automaticCount,
-                archiveCount: archiveCount,
-              ),
-              const SizedBox(height: 10),
-            ],
-            kpiBar,
-            SizedBox(height: veryShort ? 6 : 10),
-            Align(
-              alignment: Alignment.centerLeft,
-              child: _ModeSegmentedControl(
-                mode: mode,
-                onChanged: onModeChanged,
-              ),
-            ),
-          ],
         ),
-      );
-    },
-  );
+        const SizedBox(width: 12),
+        Flexible(
+          child: Text(
+            'Giám sát hành trình',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: SupportWorkText.sans(
+              fontSize: 15.5,
+              fontWeight: FontWeight.w700,
+              color: SupportWorkColors.text,
+            ),
+          ),
+        ),
+      ],
+    );
+
+    final tabStrip = Container(
+      padding: const EdgeInsets.all(3),
+      decoration: BoxDecoration(
+        color: SupportWorkColors.panelElevated,
+        borderRadius: SupportWorkRadius.controlBorder,
+        border: Border.all(color: SupportWorkColors.border),
+      ),
+      child: Wrap(
+        spacing: 4,
+        runSpacing: 4,
+        children: [
+          _TopTabButton(
+            key: const Key('monitoring-mode-incidents'),
+            assetPath: hasAlert
+                ? _MonitoringTabAssets.interventionAlert
+                : _MonitoringTabAssets.interventionCalm,
+            fallbackIcon: CupertinoIcons.exclamationmark_shield_fill,
+            label: 'Cần xử lý',
+            count: loadingIncidents ? null : interventionCount,
+            urgent: hasAlert,
+            selected: mode == MonitoringWorkspaceMode.incidents,
+            onTap: () => onModeChanged(MonitoringWorkspaceMode.incidents),
+          ),
+          _TopTabButton(
+            key: const Key('monitoring-mode-journeys'),
+            assetPath: _MonitoringTabAssets.gpsJourney,
+            fallbackIcon: CupertinoIcons.map_pin_ellipse,
+            label: 'Hành trình GPS',
+            count: loadingArchives ? null : archiveCount,
+            urgent: false,
+            selected: mode == MonitoringWorkspaceMode.journeys,
+            onTap: () => onModeChanged(MonitoringWorkspaceMode.journeys),
+          ),
+        ],
+      ),
+    );
+
+    final refreshButton = onRefresh == null
+        ? const SizedBox.shrink()
+        : Tooltip(
+            message: 'Làm mới dữ liệu giám sát',
+            child: Material(
+              color: SupportWorkColors.panel,
+              borderRadius: SupportWorkRadius.controlBorder,
+              child: InkWell(
+                key: const Key('monitoring-topbar-refresh'),
+                onTap: refreshing ? null : onRefresh,
+                borderRadius: SupportWorkRadius.controlBorder,
+                hoverColor: SupportWorkColors.panelElevated,
+                child: Container(
+                  width: 34,
+                  height: 34,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    borderRadius: SupportWorkRadius.controlBorder,
+                    border: Border.all(color: SupportWorkColors.borderStrong),
+                  ),
+                  child: Icon(
+                    CupertinoIcons.arrow_2_circlepath,
+                    size: 15,
+                    color: refreshing
+                        ? SupportWorkColors.textMuted
+                        : SupportWorkColors.textSecondary,
+                  ),
+                ),
+              ),
+            ),
+          );
+
+    return Container(
+      key: const Key('monitoring-top-bar'),
+      decoration: const BoxDecoration(
+        color: SupportWorkColors.panel,
+        border: Border(bottom: BorderSide(color: SupportWorkColors.border)),
+      ),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final wide = constraints.maxWidth >= 860;
+          if (wide) {
+            return Row(
+              children: [
+                Expanded(child: brandBlock),
+                const SizedBox(width: 12),
+                tabStrip,
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Align(
+                    alignment: Alignment.centerRight,
+                    child: refreshButton,
+                  ),
+                ),
+              ],
+            );
+          }
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  Expanded(child: brandBlock),
+                  const SizedBox(width: 8),
+                  refreshButton,
+                ],
+              ),
+              const SizedBox(height: 8),
+              SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: tabStrip,
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
 }
 
-class _MonitoringKpiTile extends StatefulWidget {
-  const _MonitoringKpiTile({
-    required this.icon,
+class _TopTabButton extends StatefulWidget {
+  const _TopTabButton({
+    required this.assetPath,
+    required this.fallbackIcon,
     required this.label,
-    required this.value,
-    this.danger = false,
-    this.selected = false,
-    this.compact = false,
-    this.onTap,
+    required this.count,
+    required this.urgent,
+    required this.selected,
+    required this.onTap,
     super.key,
   });
 
-  final IconData icon;
+  final String assetPath;
+  final IconData fallbackIcon;
   final String label;
-  final String? value;
-  final bool danger;
+  final int? count;
+  final bool urgent;
   final bool selected;
-  final bool compact;
-  final VoidCallback? onTap;
+  final VoidCallback onTap;
 
   @override
-  State<_MonitoringKpiTile> createState() => _MonitoringKpiTileState();
+  State<_TopTabButton> createState() => _TopTabButtonState();
 }
 
-class _MonitoringKpiTileState extends State<_MonitoringKpiTile> {
+class _TopTabButtonState extends State<_TopTabButton> {
   bool _focused = false;
   bool _hovered = false;
 
   @override
   Widget build(BuildContext context) {
-    final tone = widget.danger
+    final badgeBg = widget.urgent
         ? SupportWorkColors.error
-        : SupportWorkColors.cyan;
-    final borderColor = _focused
-        ? SupportWorkColors.cyan
-        : widget.danger
-        ? SupportWorkColors.errorBorder
         : widget.selected
-        ? SupportWorkColors.cyanBorder
-        : _hovered
-        ? SupportWorkColors.borderStrong
-        : SupportWorkColors.border;
-    final bgColor = widget.selected
-        ? SupportWorkColors.selectedRow
-        : widget.danger
-        ? Color.alphaBlend(
-            SupportWorkColors.errorSoft.withValues(alpha: 0.55),
-            SupportWorkColors.panel,
-          )
+        ? SupportWorkColors.cyanSoft
         : SupportWorkColors.panel;
+    final badgeFg = widget.urgent
+        ? Colors.white
+        : widget.selected
+        ? SupportWorkColors.cyan
+        : SupportWorkColors.textSecondary;
+    final fallbackColor = widget.urgent
+        ? SupportWorkColors.error
+        : widget.selected
+        ? SupportWorkColors.cyan
+        : SupportWorkColors.textSecondary;
+    final lively = widget.selected || _hovered || widget.urgent;
 
-    return Container(
-      decoration: BoxDecoration(
-        color: bgColor,
-        borderRadius: SupportWorkRadius.modalBorder,
-        boxShadow: SupportWorkColors.cardShadow,
-      ),
+    return Semantics(
+      button: true,
+      selected: widget.selected,
       child: Material(
-        color: bgColor,
-        borderRadius: SupportWorkRadius.modalBorder,
-        clipBehavior: Clip.antiAlias,
+        color: widget.selected ? SupportWorkColors.panel : Colors.transparent,
+        borderRadius: BorderRadius.circular(7),
+        elevation: widget.selected ? 0.6 : 0,
+        shadowColor: const Color(0x180F172A),
         child: InkWell(
           onTap: widget.onTap,
           onHover: (v) => setState(() => _hovered = v),
           onFocusChange: (v) => setState(() => _focused = v),
-          hoverColor: SupportWorkColors.panelElevated,
-          focusColor: SupportWorkColors.cyanSoft,
-          child: Container(
-            constraints: BoxConstraints(minHeight: widget.compact ? 54 : 66),
-            padding: EdgeInsets.symmetric(
-              horizontal: widget.compact ? 10 : 12,
-              vertical: widget.compact ? 6 : 8,
-            ),
+          borderRadius: BorderRadius.circular(7),
+          hoverColor: SupportWorkColors.panel.withValues(alpha: 0.72),
+          child: AnimatedContainer(
+            duration: supportWorkMotion(context, 150),
+            height: 38,
+            padding: const EdgeInsets.symmetric(horizontal: 12),
             decoration: BoxDecoration(
-              borderRadius: SupportWorkRadius.modalBorder,
+              borderRadius: BorderRadius.circular(7),
               border: Border.all(
-                color: borderColor,
-                width: _focused ? 2 : (widget.selected ? 1.5 : 1),
+                color: _focused
+                    ? SupportWorkColors.cyan
+                    : widget.selected
+                    ? (widget.urgent
+                          ? SupportWorkColors.errorBorder
+                          : SupportWorkColors.borderStrong)
+                    : Colors.transparent,
+                width: _focused ? 1.8 : 1,
               ),
             ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisAlignment: MainAxisAlignment.center,
+            child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Row(
-                  children: [
-                    Icon(widget.icon, size: 13, color: tone),
-                    const SizedBox(width: 5),
-                    Expanded(
-                      child: Text(
-                        widget.label,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: SupportWorkText.sans(
-                          fontSize: widget.compact ? 11.5 : 12,
-                          fontWeight: FontWeight.w600,
-                          color: SupportWorkColors.textSecondary,
-                          height: 1.2,
+                AnimatedScale(
+                  scale: _hovered ? 1.12 : (widget.selected ? 1.05 : 0.96),
+                  duration: supportWorkMotion(context, 160),
+                  curve: Curves.easeOutBack,
+                  child: AnimatedOpacity(
+                    opacity: lively ? 1.0 : 0.82,
+                    duration: supportWorkMotion(context, 140),
+                    child: AnimatedSwitcher(
+                      duration: supportWorkMotion(context, 180),
+                      child: Image.asset(
+                        widget.assetPath,
+                        key: ValueKey(widget.assetPath),
+                        width: 22,
+                        height: 22,
+                        filterQuality: FilterQuality.medium,
+                        errorBuilder: (_, _, _) => Icon(
+                          widget.fallbackIcon,
+                          size: 16,
+                          color: fallbackColor,
                         ),
                       ),
                     ),
-                  ],
+                  ),
                 ),
-                const SizedBox(height: 3),
-                if (widget.value == null)
+                const SizedBox(width: 8),
+                Text(
+                  widget.label,
+                  style: SupportWorkText.sans(
+                    fontSize: 13,
+                    fontWeight: widget.selected
+                        ? FontWeight.w700
+                        : FontWeight.w600,
+                    color: widget.selected
+                        ? SupportWorkColors.text
+                        : SupportWorkColors.textSecondary,
+                  ),
+                ),
+                if (widget.count != null) ...[
+                  const SizedBox(width: 7),
                   Container(
-                    width: 44,
                     height: 20,
+                    constraints: const BoxConstraints(minWidth: 22),
+                    padding: const EdgeInsets.symmetric(horizontal: 6),
+                    alignment: Alignment.center,
                     decoration: BoxDecoration(
-                      color: SupportWorkColors.panelElevated,
-                      borderRadius: BorderRadius.circular(4),
+                      color: badgeBg,
+                      borderRadius: SupportWorkRadius.pillBorder,
+                      border: widget.urgent
+                          ? null
+                          : Border.all(
+                              color: widget.selected
+                                  ? SupportWorkColors.cyanBorder
+                                  : SupportWorkColors.border,
+                            ),
                     ),
-                  )
-                else
-                  FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: Alignment.centerLeft,
                     child: Text(
-                      widget.value!,
-                      maxLines: 1,
+                      '${widget.count}',
                       style: SupportWorkText.mono(
-                        fontSize: widget.compact ? 20 : 24,
+                        fontSize: 11,
                         fontWeight: FontWeight.w700,
-                        color: tone,
-                        height: 1.05,
+                        color: badgeFg,
+                        height: 1.0,
                       ),
                     ),
                   ),
+                ],
               ],
             ),
           ),
@@ -297,122 +374,6 @@ class _MonitoringKpiTileState extends State<_MonitoringKpiTile> {
       ),
     );
   }
-}
-
-class _ModeSegmentedControl extends StatelessWidget {
-  const _ModeSegmentedControl({required this.mode, required this.onChanged});
-
-  final MonitoringWorkspaceMode mode;
-  final ValueChanged<MonitoringWorkspaceMode> onChanged;
-
-  @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.all(3),
-    decoration: BoxDecoration(
-      color: SupportWorkColors.panel,
-      borderRadius: SupportWorkRadius.controlBorder,
-      border: Border.all(color: SupportWorkColors.border),
-      boxShadow: SupportWorkColors.cardShadow,
-    ),
-    child: Wrap(
-      spacing: 4,
-      runSpacing: 4,
-      children: [
-        _SegmentButton(
-          key: const Key('monitoring-mode-incidents'),
-          icon: CupertinoIcons.exclamationmark_shield,
-          label: 'Sự cố giám sát',
-          selected: mode == MonitoringWorkspaceMode.incidents,
-          onTap: () => onChanged(MonitoringWorkspaceMode.incidents),
-        ),
-        _SegmentButton(
-          key: const Key('monitoring-mode-journeys'),
-          icon: CupertinoIcons.location_north,
-          label: 'Hành trình GPS',
-          selected: mode == MonitoringWorkspaceMode.journeys,
-          onTap: () => onChanged(MonitoringWorkspaceMode.journeys),
-        ),
-      ],
-    ),
-  );
-}
-
-class _SegmentButton extends StatefulWidget {
-  const _SegmentButton({
-    required this.icon,
-    required this.label,
-    required this.selected,
-    required this.onTap,
-    super.key,
-  });
-
-  final IconData icon;
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  State<_SegmentButton> createState() => _SegmentButtonState();
-}
-
-class _SegmentButtonState extends State<_SegmentButton> {
-  bool _focused = false;
-
-  @override
-  Widget build(BuildContext context) => Semantics(
-    button: true,
-    selected: widget.selected,
-    child: Material(
-      color: widget.selected ? SupportWorkColors.cyanSoft : Colors.transparent,
-      borderRadius: SupportWorkRadius.controlBorder,
-      child: InkWell(
-        onTap: widget.onTap,
-        onFocusChange: (v) => setState(() => _focused = v),
-        borderRadius: SupportWorkRadius.controlBorder,
-        hoverColor: SupportWorkColors.panelElevated,
-        child: Container(
-          height: 32,
-          padding: const EdgeInsets.symmetric(horizontal: 12),
-          decoration: BoxDecoration(
-            borderRadius: SupportWorkRadius.controlBorder,
-            border: Border.all(
-              color: _focused
-                  ? SupportWorkColors.cyan
-                  : widget.selected
-                  ? SupportWorkColors.cyanBorder
-                  : SupportWorkColors.border,
-              width: _focused ? 2 : 1,
-            ),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(
-                widget.icon,
-                size: 14,
-                color: widget.selected
-                    ? SupportWorkColors.cyan
-                    : SupportWorkColors.textSecondary,
-              ),
-              const SizedBox(width: 6),
-              Text(
-                widget.label,
-                style: SupportWorkText.sans(
-                  fontSize: 12.5,
-                  fontWeight: widget.selected
-                      ? FontWeight.w700
-                      : FontWeight.w500,
-                  color: widget.selected
-                      ? SupportWorkColors.cyan
-                      : SupportWorkColors.textSecondary,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    ),
-  );
 }
 
 /// Khung skeleton gọn gàng cho trạng thái đang tải (không dùng spinner lớn).

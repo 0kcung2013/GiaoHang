@@ -125,8 +125,50 @@ void main() {
         'driver_id': 'new-driver',
       });
       expect(stale.predictedDeliveryAt, isNull);
+      expect(order.isArrivalEta, isFalse);
+      final arrival = RiskOrderSummary.fromJson({
+        ...order.toJson(),
+        'delivery_eta': {
+          'driver_id': 'driver',
+          'eta_target': 'delivery_arrival',
+          'predicted_at': '2026-10-11T01:30:00Z',
+        },
+      });
+      expect(arrival.isArrivalEta, isTrue);
     },
   );
+
+  testWidgets('arrival ETA v11 displays arrival label and completion deadline label', (
+    tester,
+  ) async {
+    final arrivalOrder = RiskOrderSummary.fromJson({
+      ..._order().toJson(),
+      'delivery_eta': {
+        'version': 11,
+        'eta_target': 'delivery_arrival',
+        'driver_id': 'driver',
+        'predicted_at': '2026-10-11T01:30:00Z',
+      },
+    });
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SingleChildScrollView(
+            child: SupportOrderInformation(order: arrivalOrder),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(
+      find.text(SupportOrderInformationStrings.predictedArrival),
+      findsOneWidget,
+    );
+    expect(
+      find.text(SupportOrderInformationStrings.deadline),
+      findsOneWidget,
+    );
+  });
 
   for (final viewport in [
     (size: const Size(320, 568), scale: 1.6),

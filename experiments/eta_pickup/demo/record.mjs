@@ -43,7 +43,7 @@ try {
   assert.ok(first.approach.used_ai && first.delivery.used_ai);
   await page.screenshot({ path: file('preview-desktop.png') });
   await scene('osrm', 'OSRM cung cấp tuyến đường và thời gian cơ sở cho hai chặng chạy.', 5600);
-  await scene('predictions', 'LightGBM dự báo ba thời lượng. Cộng thêm 5 phút bàn giao để ra ETA.', 6000);
+  await scene('predictions', 'ETA gồm hai chặng theo vận tốc từng đoạn và thời gian lấy hàng.', 6000);
 
   await page.locator('[data-select-warehouse="warehouse_2"]').click();
   await page.locator('#results[data-warehouse=warehouse_2]').waitFor();
@@ -60,7 +60,7 @@ try {
   assert.ok(rush.approach.used_ai && rush.delivery.used_ai);
   assert.notEqual(rush.approach.travel_minutes, second.approach.travel_minutes);
   await scene('time', 'Đổi giờ nhận đơn sang 17:55 để tính lại ETA cho cả ba phần.', 6700);
-  await scene('test', 'Trên 24 trường hợp mô phỏng, MAE chạy xe là 1,04 phút với LightGBM và 4,59 phút với OSRM.', 8200);
+  await scene('test', 'Đối chiếu MAE trên các tuyến mô phỏng không trùng đoạn huấn luyện và xác thực.', 8200);
   assert.deepEqual(pageErrors, []);
 
   const recording = page.video();

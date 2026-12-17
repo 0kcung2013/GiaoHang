@@ -2,7 +2,7 @@ class EtaSimulationStrings {
   EtaSimulationStrings._();
   static const datasetLabel = 'AI · ETA mô phỏng TP.HCM';
   static const datasetScope =
-      'LightGBM dự đoán tốc độ từng đoạn từ dữ liệu giao thông mô phỏng';
+      'LightGBM dự đoán vận tốc hành trình từng đoạn (gồm thời gian dừng) từ dữ liệu giao thông mô phỏng';
   static const legendTitle = 'Tốc độ AI dự đoán · km/h';
   static const clear = 'Nhanh ≥35';
   static const moderate = 'Vừa 25–<35';

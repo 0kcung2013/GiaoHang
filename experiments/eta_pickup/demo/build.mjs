@@ -16,8 +16,7 @@ const payload = {
   scenarios: json(output + 'routes.json'),
   map: json(output + 'map.json'),
   pickup: json('../../../output/eta_pickup/model.json'),
-  travel: json('../../../output/eta_pickup/travel_model.json'),
-  travelBenchmark: json('../../../output/eta_pickup/travel_benchmark.json'),
+  travelBenchmark: json('../../../output/eta_simulation/segment_ai/osrm_segment_report.json'),
   pickupBenchmark: json('../../../output/eta_pickup/benchmark.json'),
 };
 

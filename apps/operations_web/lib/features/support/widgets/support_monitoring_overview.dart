@@ -21,7 +21,7 @@ class SupportMonitoringOverview extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final useWorkTokens = isSupportWorkSurface(context);
     final isAutomatic = automatic ?? ticket.isAutomaticMonitoringNotice;
     final body = ticket.lastMessageBody ?? ticket.message;
     final lostGps =
@@ -38,7 +38,7 @@ class SupportMonitoringOverview extends StatelessWidget {
             ) ??
             false);
 
-    final accentColor = isDark
+    final accentColor = useWorkTokens
         ? (isAutomatic
               ? SupportWorkColors.cyan
               : custody
@@ -50,12 +50,12 @@ class SupportMonitoringOverview extends StatelessWidget {
               ? AppColors.error
               : AppColors.warning);
 
-    final bgColor = isDark
+    final bgColor = useWorkTokens
         ? (isAutomatic
-              ? SupportWorkColors.cyanSoft
+              ? SupportWorkColors.cyanSoft.withValues(alpha: 0.55)
               : custody
-              ? SupportWorkColors.errorSoft
-              : SupportWorkColors.warningSoft)
+              ? SupportWorkColors.errorSoft.withValues(alpha: 0.7)
+              : SupportWorkColors.warningSoft.withValues(alpha: 0.7))
         : accentColor.withValues(alpha: 0.06);
 
     final elapsed = DateTime.now().toUtc().difference(
@@ -85,9 +85,9 @@ class SupportMonitoringOverview extends StatelessWidget {
       decoration: BoxDecoration(
         color: bgColor,
         border: Border(
-          left: BorderSide(color: accentColor, width: 3),
+          left: BorderSide(color: accentColor, width: 3.5),
           bottom: BorderSide(
-            color: isDark ? SupportWorkColors.border : AppColors.border,
+            color: useWorkTokens ? SupportWorkColors.border : AppColors.border,
           ),
         ),
       ),
@@ -97,10 +97,10 @@ class SupportMonitoringOverview extends StatelessWidget {
         children: [
           Icon(
             isAutomatic
-                ? CupertinoIcons.clock
-                : CupertinoIcons.exclamationmark_triangle,
-            size: 18,
-            color: isDark ? SupportWorkColors.cyan : accentColor,
+                ? CupertinoIcons.clock_fill
+                : CupertinoIcons.exclamationmark_triangle_fill,
+            size: 17,
+            color: accentColor,
           ),
           const SizedBox(width: 10),
           Expanded(
@@ -114,7 +114,7 @@ class SupportMonitoringOverview extends StatelessWidget {
                   children: [
                     Text(
                       headline,
-                      style: isDark
+                      style: useWorkTokens
                           ? SupportWorkText.sans(
                               fontSize: 13.5,
                               fontWeight: FontWeight.w700,
@@ -124,7 +124,7 @@ class SupportMonitoringOverview extends StatelessWidget {
                     ),
                     Text(
                       'Phát sinh $createdText',
-                      style: isDark
+                      style: useWorkTokens
                           ? SupportWorkText.mono(
                               fontSize: 11.5,
                               color: SupportWorkColors.textSecondary,
@@ -146,7 +146,7 @@ class SupportMonitoringOverview extends StatelessWidget {
                 const SizedBox(height: 4),
                 Text(
                   summary,
-                  style: isDark
+                  style: useWorkTokens
                       ? SupportWorkText.sans(
                           fontSize: 13,
                           color: SupportWorkColors.text,
@@ -156,7 +156,7 @@ class SupportMonitoringOverview extends StatelessWidget {
                 const SizedBox(height: 2),
                 Text(
                   help,
-                  style: isDark
+                  style: useWorkTokens
                       ? SupportWorkText.sans(
                           fontSize: 12,
                           color: SupportWorkColors.textSecondary,

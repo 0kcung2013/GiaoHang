@@ -47,13 +47,18 @@ void main() {
         for (final s in buildEtaProfile(b, at, model, context)['speed_profile'])
           s['segment_id']: s['speed_kmh'],
       };
+      var compared = 0;
       for (final s in buildEtaProfile(a, at, model, context)['speed_profile']) {
+        // v3 leg-end proximity (last feature) depends on the endpoints by design.
+        if ((s['features'] as List).last != 0) continue;
         expect(s['speed_kmh'], shared[s['segment_id']]);
+        compared++;
       }
+      expect(compared, greaterThan(10));
     },
   );
   test(
-    'unknown short and long suburban roads use AI and respect 15 km/h floor',
+    'unknown short and long suburban roads use AI and respect 5 km/h floor',
     () {
       for (final r in [
         route([
@@ -78,7 +83,7 @@ void main() {
         final p = DeliveryEtaRouteProfile.fromJson(raw)!;
         expect(p.usesAi, isTrue);
         expect(
-          p.sections.every((s) => s.speedKmh >= 15 && s.speedKmh <= 50),
+          p.sections.every((s) => s.speedKmh >= 5 && s.speedKmh <= 50),
           isTrue,
         );
         expect(
@@ -129,18 +134,17 @@ void main() {
       final wide = DeliveryEtaRouteProfile.fromJson(
         buildEtaProfile(withSpeed(50), noon, model, context),
       )!;
-      expect(
-        narrow.trafficSegments.every(
-          (s) => s.level == DeliveryTrafficLevel.heavy,
-        ),
-        isTrue,
-      );
-      expect(
-        wide.trafficSegments.every(
-          (s) => s.level == DeliveryTrafficLevel.clear,
-        ),
-        isTrue,
-      );
+      // Compare the road itself, outside the 80 m leg-end zones of v3.
+      for (var m = 90.0; m < wide.distanceMeters - 90; m += 10) {
+        expect(
+          DeliveryTrafficRouteAnalyzer.classifySpeed(narrow.speedAtDistance(m)),
+          DeliveryTrafficLevel.heavy,
+        );
+        expect(
+          DeliveryTrafficRouteAnalyzer.classifySpeed(wide.speedAtDistance(m)),
+          DeliveryTrafficLevel.clear,
+        );
+      }
       expect(
         narrow.remainingMinutes(narrow.points.first),
         greaterThan(wide.remainingMinutes(wide.points.first)),

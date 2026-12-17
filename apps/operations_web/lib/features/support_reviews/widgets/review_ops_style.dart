@@ -3,8 +3,8 @@ import 'package:flutter/material.dart';
 import '../../support/widgets/support_work_theme.dart';
 import '../twin/review_hud_theme.dart';
 
-/// Bảng màu động cho các màn hình Đánh giá xấu: sáng (Danh sách) hoặc
-/// dark/neon HUD (Mô hình 3D đồng bộ tab Giám sát).
+/// Bảng màu động cho các màn hình Đánh giá xấu: sáng (CSKH) hoặc
+/// dark/neon HUD (Admin).
 class ReviewOpsPalette {
   const ReviewOpsPalette({
     required this.isDarkHud,

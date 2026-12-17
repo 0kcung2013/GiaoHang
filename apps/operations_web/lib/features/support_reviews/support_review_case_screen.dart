@@ -1,9 +1,12 @@
+import 'dart:async';
+
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:giaohang_design/giaohang_design.dart';
 import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../support/dialogs/support_simulated_call_dialog.dart';
 import '../support/widgets/support_lookup_rows.dart';
 import '../support/widgets/support_work_theme.dart';
 import '../support/widgets/support_workspace_scaffold.dart';
@@ -17,6 +20,13 @@ import 'support_review_repository.dart';
 import 'twin/review_hud_theme.dart';
 import 'widgets/review_case_sections.dart';
 import 'widgets/review_ops_style.dart';
+
+const _reviewCallQuickNotes = <String>[
+  'Đã gọi đối chiếu với khách hàng về đánh giá và bằng chứng giao hàng.',
+  'Tài xế xác nhận tình huống giao nhận, đang chờ bổ sung bằng chứng.',
+  'Đã xác minh hai bên, đủ căn cứ để kết luận hồ sơ đánh giá.',
+  'Đã gọi 2 lần nhưng không nghe máy, chuyển trạng thái chờ phản hồi.',
+];
 
 class SupportReviewCaseScreen extends StatefulWidget {
   const SupportReviewCaseScreen({
@@ -201,10 +211,10 @@ class _SupportReviewCaseScreenState extends State<SupportReviewCaseScreen> {
     if (mounted) _refresh();
   }
 
-  void _quickCall(ReviewRow row, String side) {
+  void _openSimulatedCall(ReviewRow row, String side) {
     final isCustomerToDriver = row['direction'] != 'driver_to_customer';
     final isCustomer = side == 'customer';
-    final name =
+    final rawName =
         (isCustomer
                 ? (isCustomerToDriver
                       ? row['sender_name']
@@ -212,36 +222,62 @@ class _SupportReviewCaseScreenState extends State<SupportReviewCaseScreen> {
                 : (isCustomerToDriver
                       ? row['recipient_name']
                       : row['sender_name']))
-            as String? ??
-        (isCustomer ? 'Khách hàng' : 'Tài xế');
-    final phone =
-        (isCustomer
-                ? (isCustomerToDriver
-                      ? row['sender_phone']
-                      : row['recipient_phone'])
-                : (isCustomerToDriver
-                      ? row['recipient_phone']
-                      : row['sender_phone']))
             as String?;
+    final name = rawName != null && rawName.trim().isNotEmpty
+        ? rawName.trim()
+        : (isCustomer ? 'Khách hàng' : 'Tài xế');
+    final phone =
+        ((isCustomer
+                    ? (isCustomerToDriver
+                          ? row['sender_phone']
+                          : row['recipient_phone'])
+                    : (isCustomerToDriver
+                          ? row['recipient_phone']
+                          : row['sender_phone']))
+                as String?)
+            ?.trim() ??
+        '';
+    final state = row['state'] as String?;
+    final canSave =
+        row['mine'] == true &&
+        state != null &&
+        state != 'new' &&
+        state != 'closed';
+    final saveNoteHint = canSave
+        ? null
+        : state == 'closed'
+        ? 'Hồ sơ đã đóng nên không thể lưu thêm nhật ký cuộc gọi.'
+        : 'Nhận xử lý hồ sơ để lưu nhật ký cuộc gọi vào mục Ghi chú & Lịch sử.';
 
-    if (phone != null && phone.trim().isNotEmpty) {
-      Clipboard.setData(ClipboardData(text: phone.trim()));
-      _showSnack(
-        'Đã sao chép SĐT $name: $phone',
-        action: SnackBarAction(
-          label: 'Mở chat',
-          onPressed: () => _conversation(row, side),
+    unawaited(
+      showSupportSimulatedCallDialog(
+        context,
+        target: SupportCallTarget(
+          name: name,
+          phone: phone,
+          roleLabel: isCustomer ? 'Khách hàng' : 'Tài xế',
+          isDriver: !isCustomer,
+          orderCode: (row['tracking_code'] as String?)?.trim(),
         ),
-      );
-    } else {
-      _showSnack(
-        '$name chưa có số điện thoại.',
-        action: SnackBarAction(
-          label: 'Mở chat',
-          onPressed: () => _conversation(row, side),
-        ),
-      );
+        canSaveInternalNote: canSave,
+        onSaveInternalNote: canSave ? (note) => _saveCallNote(row, note) : null,
+        quickNotes: _reviewCallQuickNotes,
+        saveNoteHint: saveNoteHint,
+        onOpenChat: () => _conversation(row, side),
+      ),
+    );
+  }
+
+  Future<void> _saveCallNote(ReviewRow row, String note) async {
+    final state = row['state'] as String?;
+    if (row['mine'] != true ||
+        state == null ||
+        state == 'new' ||
+        state == 'closed') {
+      throw StateError('Review case is not claimable for internal notes');
     }
+    await _repository.update(row, 'state', {'p_value': state, 'p_reason': note});
+    _changed();
   }
 
   void _handlePrimaryAction(ReviewRow row) {
@@ -422,8 +458,9 @@ class _SupportReviewCaseScreenState extends State<SupportReviewCaseScreen> {
                       ReviewCaseHeaderCard(
                         row: row,
                         busy: _busy,
-                        onCallCustomer: () => _quickCall(row, 'customer'),
-                        onCallDriver: () => _quickCall(row, 'driver'),
+                        onCallCustomer: () =>
+                            _openSimulatedCall(row, 'customer'),
+                        onCallDriver: () => _openSimulatedCall(row, 'driver'),
                         onPrimaryAction: () => _handlePrimaryAction(row),
                         onOpenOrder: () => _openOrder(row),
                         onRefresh: _refresh,
@@ -512,6 +549,8 @@ class _SupportReviewCaseScreenState extends State<SupportReviewCaseScreen> {
           row: row,
           busy: _busy,
           extraLinks: extraLinks,
+          onCallDriver: () => _openSimulatedCall(row, 'driver'),
+          onCallCustomer: () => _openSimulatedCall(row, 'customer'),
           onOpenJourney: () =>
               context.push('/support-monitoring?order=$orderId'),
         ),
@@ -631,6 +670,18 @@ class _SupportReviewCaseScreenState extends State<SupportReviewCaseScreen> {
           spacing: AppSpacing.sm,
           runSpacing: AppSpacing.sm,
           children: [
+            OutlinedButton.icon(
+              onPressed: _busy
+                  ? null
+                  : () => _openSimulatedCall(row, 'customer'),
+              icon: const Icon(CupertinoIcons.phone_fill, size: 14),
+              label: const Text('Gọi khách (Demo)'),
+            ),
+            OutlinedButton.icon(
+              onPressed: _busy ? null : () => _openSimulatedCall(row, 'driver'),
+              icon: const Icon(CupertinoIcons.phone_fill, size: 14),
+              label: const Text('Gọi tài xế (Demo)'),
+            ),
             OutlinedButton(
               onPressed: _busy ? null : () => _conversation(row, 'customer'),
               child: const Text('Trao đổi với khách'),

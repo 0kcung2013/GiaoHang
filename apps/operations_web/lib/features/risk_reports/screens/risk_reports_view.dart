@@ -390,6 +390,7 @@ class _RiskReportsViewState extends State<RiskReportsView> {
                 setState(() => _categoryFilter = category),
             labelFor: (item) => item.label,
             iconFor: (item) => item.icon,
+            iconAssetFor: (item) => item.assetPath,
             itemKeyBuilder: (item) => Key('risk-category-${item.name}'),
             counts: categoryCounts,
             actions: [

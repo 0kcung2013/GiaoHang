@@ -8,6 +8,7 @@
 import { normalizeVietnamese } from './faq_kb.mjs';
 
 export const ISSUE_TYPES = [
+  'cargo_mismatch',
   'receiver_refused',
   'receiver_unreachable',
   'pickup_issue',
@@ -19,6 +20,7 @@ export const ISSUE_TYPES = [
 
 const ISSUE_LABELS = {
   customer: {
+    cargo_mismatch: 'Hàng sai kích thước / quá tải / sai khai báo',
     receiver_refused: 'Người nhận từ chối nhận hàng',
     receiver_unreachable: 'Không liên lạc được người nhận',
     pickup_issue: 'Điểm lấy hàng đóng cửa / chưa có hàng',
@@ -28,6 +30,7 @@ const ISSUE_LABELS = {
     payment_cod: 'Vấn đề thanh toán / COD',
   },
   driver: {
+    cargo_mismatch: 'Hàng sai kích thước / quá khổ / không vừa xe',
     receiver_refused: 'Người nhận từ chối nhận hàng',
     receiver_unreachable: 'Không liên lạc được người nhận',
     pickup_issue: 'Shop đóng cửa / không lấy được hàng',
@@ -52,7 +55,14 @@ export function issueOptionsForStatus(role, status) {
   const phase = orderPhase(status);
   const ids =
     phase === 'pre_pickup'
-      ? ['pickup_issue', 'driver_delay', 'address_issue', 'payment_cod', 'goods_damaged_lost']
+      ? [
+          'pickup_issue',
+          'cargo_mismatch',
+          'driver_delay',
+          'address_issue',
+          'payment_cod',
+          'goods_damaged_lost',
+        ]
       : [
           'receiver_refused',
           'receiver_unreachable',
@@ -106,6 +116,10 @@ export function orderPhase(status) {
 }
 
 const RULES = [
+  [
+    'cargo_mismatch',
+    /\b(sai kich thuoc|kich thuoc (sai|lon|to|qua|vuot|khong dung)|qua kho|qua tai|qua can|qua nang|cong kenh|khong vua xe|vuot kich thuoc|sai khoi luong|sai trong luong|khong dung (loai hang|khai bao|mo ta)|hang (qua to|qua lon|qua nang|qua kho|cong kenh|sai kich thuoc|sai loai|vuot muc))\b/,
+  ],
   ['pickup_issue', /\b(dong cua|khong mo cua|nghi ban|het hang|chua (co hang|xong hang|chuan bi xong)|khong lay duoc hang|(shop|quan|cua hang|kho|nguoi gui) (dong|nghi|het|khong (nghe|mo|co)))\b/],
   ['address_issue', /\b(sai dia chi|dia chi sai|thieu dia chi|sai so nha|khong tim (thay|ra|duoc) (dia chi|duong|nha)|doi dia chi|nham dia chi)\b/],
   ['goods_damaged_lost', /\b(hu hong|hong hang|vo hang|bi vo|bi dap|mat hang|mat do|that lac|thieu hang|bi mat|lam roi|roi hang|hang bi)\b/],
@@ -148,6 +162,28 @@ export function getPlaybook(role, issueType, status) {
 }
 
 const CUSTOMER_BOOK = {
+  cargo_mismatch: {
+    pre_pickup: {
+      summary: 'Nếu hàng thực tế lớn hơn kích thước, cân nặng hoặc khác khai báo trên đơn, tài xế có thể không chở được bằng phương tiện hiện tại.',
+      steps: [
+        'Kiểm tra lại kích thước, cân nặng và số kiện thực tế so với thông tin đã khai báo trên đơn.',
+        'Trao đổi trực tiếp với tài xế; nếu cần đổi phương tiện phù hợp, hủy đơn (khi chưa lấy hàng) rồi tạo lại đơn đúng kích thước.',
+        'Nếu không còn nút Hủy hoặc cần hỗ trợ đối soát, bấm "Chuyển CSKH" kèm mã đơn.',
+      ],
+      escalate: true,
+      priority: 'normal',
+    },
+    default: {
+      summary: 'Đơn đã lấy hàng nên mọi điều chỉnh hoặc hoàn hàng do sai kích thước/khai báo sẽ do CSKH xác nhận.',
+      steps: [
+        'Giữ liên lạc với tài xế để xác nhận tình trạng kiện hàng.',
+        'Cung cấp ảnh hoặc thông tin thực tế của kiện hàng khi CSKH yêu cầu đối chiếu.',
+        'Bấm "Chuyển CSKH" để được hỗ trợ phương án giao tiếp hoặc hoàn hàng phù hợp.',
+      ],
+      escalate: true,
+      priority: 'normal',
+    },
+  },
   receiver_refused: {
     pre_pickup: {
       summary: 'Đơn chưa được lấy hàng nên bạn còn quyền chủ động xử lý.',
@@ -267,6 +303,28 @@ const CUSTOMER_BOOK = {
 };
 
 const DRIVER_BOOK = {
+  cargo_mismatch: {
+    pre_pickup: {
+      summary: 'Không bấm "Đã lấy hàng" khi hàng sai kích thước, quá khổ hoặc quá tải; CSKH sẽ đối chiếu và hỗ trợ Hủy đơn cho tài xế không tính lượt từ chối.',
+      steps: [
+        'Giữ nguyên trạng thái chưa lấy hàng; không cố chở hàng quá khổ, cồng kềnh gây mất an toàn.',
+        'Chụp ảnh rõ kiện hàng thực tế (đặt cạnh xe hoặc vật đối chiếu kích thước) làm bằng chứng.',
+        'Bấm "Chuyển CSKH" ngay bên dưới để CSKH đối chiếu thông tin khai báo và thực hiện Hủy đơn cho tài xế (hoàn phần giữ COD, không tính lỗi từ chối).',
+      ],
+      escalate: true,
+      priority: 'high',
+    },
+    default: {
+      summary: 'Đơn đã chuyển sang giai đoạn giao nên không tự hủy được; giữ hàng an toàn và báo CSKH phối hợp xử lý.',
+      steps: [
+        'Dừng xe an toàn, chụp ảnh hiện trạng kiện hàng và đối chiếu thông tin khai báo trên đơn.',
+        'Không tự ý bỏ hàng hoặc tiếp tục vận chuyển nếu không đảm bảo an toàn.',
+        'Bấm "Chuyển CSKH" để nhân viên phối hợp với khách hàng xác nhận phương án bàn giao hoặc hoàn hàng.',
+      ],
+      escalate: true,
+      priority: 'high',
+    },
+  },
   receiver_refused: {
     pre_pickup: {
       summary: 'Bạn chưa lấy hàng; đừng nhận hàng nếu người gửi/người nhận đã báo hủy.',

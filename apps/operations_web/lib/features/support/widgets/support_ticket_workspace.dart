@@ -20,6 +20,8 @@ class SupportTicketWorkspace extends StatefulWidget {
     required this.onContextChanged,
     this.workQueue = false,
     this.desktopSplitBreakpoint = 760.0,
+    this.hideChatColumn = false,
+    this.chatHeaderExtra,
     super.key,
   });
   final Widget header;
@@ -31,6 +33,8 @@ class SupportTicketWorkspace extends StatefulWidget {
   final ValueChanged<bool> onContextChanged;
   final bool workQueue;
   final double desktopSplitBreakpoint;
+  final bool hideChatColumn;
+  final Widget? chatHeaderExtra;
 
   @override
   State<SupportTicketWorkspace> createState() => _SupportTicketWorkspaceState();
@@ -62,6 +66,19 @@ class _SupportTicketWorkspaceState extends State<SupportTicketWorkspace> {
   @override
   Widget build(BuildContext context) {
     if (widget.workQueue) {
+      if (widget.hideChatColumn) {
+        return ColoredBox(
+          color: SupportWorkColors.bgPage,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              widget.header,
+              ...widget.alerts,
+              Expanded(child: widget.contextPanel),
+            ],
+          ),
+        );
+      }
       return LayoutBuilder(
         builder: (context, constraints) {
           final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
@@ -116,6 +133,7 @@ class _SupportTicketWorkspaceState extends State<SupportTicketWorkspace> {
                       ],
                     ),
                   ),
+                if (widget.chatHeaderExtra != null) widget.chatHeaderExtra!,
                 Expanded(child: widget.chat),
               ],
             ),

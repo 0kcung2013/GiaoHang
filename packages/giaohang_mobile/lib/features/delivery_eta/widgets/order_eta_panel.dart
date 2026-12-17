@@ -166,37 +166,61 @@ class _OrderEtaPanelState extends ConsumerState<OrderEtaPanel> {
     }
 
     final isStale = eta!.staleAt(now);
+    final isArrivalEta = eta.isDeliveryArrival;
+    final arrivedForHandoff =
+        order.status == 'delivering' && eta.hasArrivedAtDelivery;
+    final serverClock = eta.serverTimeAt(now);
+    final isPastDeadline =
+        order.estimatedDeliveryAt != null &&
+        serverClock.isAfter(order.estimatedDeliveryAt!);
     final total = widget.showTotal ? eta.plannedMinutes : null;
     final deadline = widget.showTotal && order.estimatedDeliveryAt != null
         ? VietnamTime.toWallClock(order.estimatedDeliveryAt!)
         : null;
     final remainingMinutes = eta.remainingAt(now);
-    final isDelayed = !isStale && remainingMinutes == 0;
+    final isPastEta = !isStale && !arrivedForHandoff && remainingMinutes == 0;
+    final showErrorTone =
+        !isStale &&
+        ((isArrivalEta && widget.showTotal && isPastDeadline) ||
+            (!isArrivalEta && isPastEta));
+    final showWarningTone =
+        isStale || (isArrivalEta && isPastEta && !showErrorTone);
     final statusLabel = isStale
         ? OrderEtaStrings.stale
-        : isDelayed
-        ? OrderEtaStrings.delayed
+        : arrivedForHandoff
+        ? (widget.showTotal && isPastDeadline
+              ? OrderEtaStrings.pastDeadline
+              : OrderEtaStrings.waitingHandoff)
+        : isPastEta
+        ? (isArrivalEta
+              ? (widget.showTotal && isPastDeadline
+                    ? OrderEtaStrings.pastDeadline
+                    : OrderEtaStrings.pastArrivalEta)
+              : OrderEtaStrings.delayed)
         : OrderEtaStrings.remaining(remainingMinutes);
 
-    final badgeBg = isDelayed
+    final badgeBg = showErrorTone
         ? style.error.withValues(alpha: 0.12)
-        : isStale
+        : showWarningTone
         ? style.warning.withValues(alpha: 0.16)
         : style.accentLight;
-    final badgeFg = isDelayed
+    final badgeFg = showErrorTone
         ? style.error
-        : isStale
+        : showWarningTone
         ? style.textPrimary
         : style.accentInk;
-    final badgeDot = isDelayed
+    final badgeDot = showErrorTone
         ? style.error
-        : isStale
+        : showWarningTone
         ? style.warning
         : style.accent;
 
-    final details = _EtaBreakdownData.from(eta);
+    final details = _EtaBreakdownData.from(
+      eta,
+      showDeadlineHandoffNote: widget.showTotal && deadline != null,
+    );
     final canExpand =
-        (widget.showDetails || eta.usesDirectLightgbm) && details.hasContent;
+        (widget.showDetails || eta.hasLightgbmDetails) && details.hasContent;
     final animDuration = MediaQuery.disableAnimationsOf(context)
         ? Duration.zero
         : AppDuration.fast;
@@ -356,7 +380,9 @@ class _OrderEtaPanelState extends ConsumerState<OrderEtaPanel> {
                           const SizedBox(width: AppSpacing.sm),
                           Expanded(
                             child: Text(
-                              widget.showTotal
+                              isArrivalEta
+                                  ? OrderEtaStrings.predictedArrival
+                                  : widget.showTotal
                                   ? OrderEtaStrings.completion
                                   : OrderEtaStrings.predicted,
                               style: AppTextStyles.labelMedium.copyWith(
@@ -445,7 +471,13 @@ class _OrderEtaPanelState extends ConsumerState<OrderEtaPanel> {
                                     const SizedBox(width: 5),
                                     Flexible(
                                       child: Text(
-                                        OrderEtaStrings.plannedDuration(total),
+                                        isArrivalEta
+                                            ? OrderEtaStrings.plannedArrivalDuration(
+                                                total,
+                                              )
+                                            : OrderEtaStrings.plannedDuration(
+                                                total,
+                                              ),
                                         style: AppTextStyles.bodySmall.copyWith(
                                           color: style.textSecondary,
                                         ),
@@ -634,9 +666,14 @@ class _EtaBreakdownData {
     required this.steps,
     required this.preparationRemoved,
     required this.usesSimulatedLightgbm,
+    this.deadlineHandoffMinutes,
   });
 
-  factory _EtaBreakdownData.from(OrderEta eta) {
+  factory _EtaBreakdownData.from(
+    OrderEta eta, {
+    bool showDeadlineHandoffNote = false,
+  }) {
+    final isArrivalEta = eta.isDeliveryArrival;
     final steps = <_EtaStepItem>[
       if (eta.number('preparation_minutes') > 0)
         _EtaStepItem(
@@ -654,13 +691,11 @@ class _EtaBreakdownData {
         _EtaStepItem(
           label: OrderEtaStrings.pickupHandling,
           minutes: eta.number('pickup_minutes'),
-          source:
-              eta.data?['pickup_duration_source'] ==
-                  'warehouse_pickup_lightgbm_v1'
-              ? OrderEtaStrings.lightgbmSource
-              : eta.usesDirectLightgbm
-              ? OrderEtaStrings.defaultSource
-              : null,
+          source: switch (eta.pickupDurationSource) {
+            'warehouse_pickup_lightgbm_v1' => OrderEtaStrings.lightgbmSource,
+            'default_5m' => OrderEtaStrings.defaultSource,
+            _ => eta.hasLightgbmDetails ? OrderEtaStrings.defaultSource : null,
+          },
         ),
       if (eta.data?['delivery'] != null)
         _EtaStepItem(
@@ -669,19 +704,26 @@ class _EtaBreakdownData {
           isTravel: true,
           source: _travelSource(eta.data!['delivery'] as Map),
         ),
-      if (eta.number('handoff_minutes') > 0)
+      if (!isArrivalEta && eta.number('handoff_minutes') > 0)
         _EtaStepItem(
           label: OrderEtaStrings.deliveryHandling,
           minutes: eta.number('handoff_minutes'),
         ),
     ];
+    final handoffForNote =
+        isArrivalEta &&
+            showDeadlineHandoffNote &&
+            eta.number('handoff_minutes') > 0
+        ? eta.handoffMinutes
+        : null;
     return _EtaBreakdownData(
       distanceMeters: eta.distanceMeters,
       steps: steps,
       preparationRemoved: eta.number('preparation_removed_minutes') == 5,
       usesSimulatedLightgbm:
-          eta.usesDirectLightgbm &&
+          eta.hasLightgbmDetails &&
           (eta.isSynthetic || eta.data?['pickup_sample_source'] == 'synthetic'),
+      deadlineHandoffMinutes: handoffForNote,
     );
   }
 
@@ -689,10 +731,11 @@ class _EtaBreakdownData {
   final List<_EtaStepItem> steps;
   final bool preparationRemoved;
   final bool usesSimulatedLightgbm;
+  final int? deadlineHandoffMinutes;
 
   static String? _travelSource(Map leg) =>
       switch (leg['travel_duration_source']) {
-        'route_duration_lightgbm_v1' =>
+        'route_duration_lightgbm_v1' || 'segment_speed_lightgbm_v1' =>
           leg['baseline_minutes'] is num
               ? OrderEtaStrings.lightgbmWithOsrm(
                   (leg['baseline_minutes'] as num).toDouble(),
@@ -763,6 +806,18 @@ class _EtaDetailsCard extends StatelessWidget {
               ),
               child: _EtaStepRow(step: details.steps[i]),
             ),
+          if (details.deadlineHandoffMinutes != null) ...[
+            if (details.steps.isNotEmpty) const SizedBox(height: AppSpacing.sm),
+            Text(
+              OrderEtaStrings.handoffInDeadlineNote(
+                details.deadlineHandoffMinutes!,
+              ),
+              style: AppTextStyles.labelSmall.copyWith(
+                color: style.textSecondary,
+                letterSpacing: 0,
+              ),
+            ),
+          ],
           if (details.preparationRemoved) ...[
             if (details.steps.isNotEmpty) const SizedBox(height: AppSpacing.sm),
             Container(

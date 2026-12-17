@@ -8,14 +8,31 @@ import 'support_work_theme.dart';
 
 /// Phân nhóm danh mục yêu cầu trong tab Công việc dựa trên dữ liệu hiện có.
 enum SupportWorkCategory {
-  all('Tất cả', CupertinoIcons.square_grid_2x2),
-  order('Hỗ trợ đơn', CupertinoIcons.cube_box),
-  appeal('Kháng cáo / Khiếu nại', CupertinoIcons.exclamationmark_shield),
-  general('Hỗ trợ chung', CupertinoIcons.chat_bubble_2);
+  all(
+    'Tất cả',
+    CupertinoIcons.square_grid_2x2,
+    'assets/support_tabs/tab_all.webp',
+  ),
+  order(
+    'Hỗ trợ đơn',
+    CupertinoIcons.cube_box,
+    'assets/support_tabs/tab_work_order.webp',
+  ),
+  appeal(
+    'Kháng cáo / Khiếu nại',
+    CupertinoIcons.exclamationmark_shield,
+    'assets/support_tabs/tab_work_appeal.webp',
+  ),
+  general(
+    'Hỗ trợ chung',
+    CupertinoIcons.chat_bubble_2,
+    'assets/support_tabs/tab_work_general.webp',
+  );
 
-  const SupportWorkCategory(this.label, this.icon);
+  const SupportWorkCategory(this.label, this.icon, this.assetPath);
   final String label;
   final IconData icon;
+  final String assetPath;
 
   bool matches(SupportTicket ticket) => switch (this) {
     all => true,
@@ -35,6 +52,13 @@ bool isSupportAppealTicket(SupportTicket ticket) {
   return subject.contains('kháng cáo') ||
       subject.contains('khiếu nại') ||
       subject.contains('truy thu');
+}
+
+/// Chỉ true khi hồ sơ thực sự liên quan đến kháng cáo / truy thu hàng hóa
+/// (tránh hiện nhầm thẻ "Hồ sơ kháng cáo truy thu" trên các sự cố rủi ro khác như sai kích thước).
+bool isGoodsRecoveryAppealTicket(SupportTicket ticket) {
+  final subject = ticket.subject.toLowerCase();
+  return subject.contains('kháng cáo') || subject.contains('truy thu');
 }
 
 /// Nhóm lọc ưu tiên & đối tượng gửi trong hàng đợi Công việc CSKH.

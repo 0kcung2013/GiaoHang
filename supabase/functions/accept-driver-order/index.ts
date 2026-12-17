@@ -82,14 +82,14 @@ Deno.serve(async (req) => {
     // refresh-order-eta can retry; committing ETA also commits its deadline.
     try {
       const { data: assigned, error: lookupError } = await admin.from('orders')
-        .select('id,driver_id,status,pickup_lat,pickup_lng,delivery_lat,delivery_lng,delivery_eta,estimated_delivery_at,traffic_demo_key')
+        .select('id,driver_id,status,pickup_lat,pickup_lng,delivery_lat,delivery_lng,delivery_eta,estimated_delivery_at,traffic_demo_key,business_owner_id')
         .eq('id', order.id).single();
       if (lookupError) throw lookupError;
       if (!fixedEtaForOrder(assigned)) {
         const snapshot = await calculateEta({ order: assigned, driver,
           assignedAt: assigned.delivery_eta?.assigned_at,
           departedAt: assigned.delivery_eta?.departed_at,
-          ...etaPredictors(admin, assigned, Deno.env.get('ETA_LIGHTGBM_DEMO')) });
+          ...etaPredictors(admin) });
         if (snapshot) {
           const { error: commitError } = await admin.rpc('commit_order_delivery_eta', {
             p_order_id: assigned.id, p_driver_id: user.id, p_status: assigned.status,

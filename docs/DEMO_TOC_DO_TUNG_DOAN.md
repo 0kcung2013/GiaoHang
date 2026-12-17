@@ -1,5 +1,9 @@
 # AI dự đoán tốc độ từng đoạn và ETA demo — 2026-10-13
 
+> **Cập nhật 2026-12-18 (v3):** mô hình học vận tốc hành trình gồm thời gian dừng trung bình ở đèn,
+> nút giao và đầu/cuối chặng; 11 đặc trưng; tối thiểu 5 km/h. Xem
+> [bàn giao v3](handoff/eta_segment_speed_v3.md). Các số v2 bên dưới là lịch sử.
+
 > Bản giải thích ngắn để trình bày: [GIAI_THICH_AI_ETA_NGAN.md](GIAI_THICH_AI_ETA_NGAN.md).
 > Chi tiết ETA trên app đã bổ sung quãng đường, tốc độ trung bình toàn tuyến và
 > thời gian di chuyển. Tốc độ trung bình lấy tổng quãng đường chia tổng thời gian

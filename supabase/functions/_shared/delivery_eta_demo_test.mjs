@@ -14,7 +14,7 @@ const convert=r=>({distance_meters:r.distance,osrm_seconds:r.duration,points:r.g
 const getRoute=async(from,to)=>convert(routes[to[0]===order.pickup_lng?'driver_to_pickup':'cmt8_pham_van_dong']);
 const forecast=key=>calculateEta({order:{...order,traffic_demo_key:key},driver,assignedAt,now,getRoute});
 
-test('warehouse ML sets both pickup minutes and the predicted delivery time', async () => {
+test('unified LightGBM pickup sets both pickup minutes and the predicted delivery time', async () => {
   const demoOrder = { ...order, traffic_demo_key: 'off_peak',
     delivery_lat: 10.8867033446086, delivery_lng: 106.696797467404 };
   const estimate = (overrides, getPickupPrediction) => calculateEta({
@@ -32,20 +32,35 @@ test('warehouse ML sets both pickup minutes and the predicted delivery time', as
       assert.equal(candidate.pickup_lat, pickup_lat);
       assert.equal(candidate.pickup_lng, pickup_lng);
       assert.equal(Date.parse(arrival), now + 45000);
-      return { pickup_minutes: expected, sample_source: 'synthetic', sample_count: 24 };
+      return {
+        used_lightgbm: true,
+        pickup_minutes: expected,
+        model_version: 'pickup_lgbm_unified_v1',
+        sample_source: 'synthetic',
+        sample_count: 24,
+        fallback_reason: null,
+      };
     };
     const eta = await estimate(pins, predictPickup);
     assert.equal(eta.pickup_minutes, expected);
-    assert.equal(eta.pickup_duration_source, 'warehouse_pickup_regression_v1');
+    assert.equal(eta.pickup_duration_source, 'warehouse_pickup_lightgbm_v1');
+    assert.equal(eta.pickup_model_version, 'pickup_lgbm_unified_v1');
     assert.equal(eta.pickup_sample_source, 'synthetic');
     assert.equal(eta.pickup_sample_count, 24);
-    assert.equal(eta.initial_total_minutes, expected + 6.5);
-    assert.equal(Date.parse(eta.predicted_at), now + (expected + 6.5) * 60000);
+    assert.equal(eta.pickup_fallback_reason, null);
+    assert.equal(eta.initial_total_minutes, expected + 1.5);
+    assert.equal(eta.handoff_minutes, 5);
+    assert.equal(eta.deadline_basis_minutes, expected + 6.5);
+    assert.equal(Date.parse(eta.predicted_at), now + (expected + 1.5) * 60000);
     assert.equal(eta.ai_clock_at, '2020-12-16T05:00:00.000Z');
-    assert.equal((await estimate(pins, () => null)).pickup_minutes, 5);
+    const fallbackEta = await estimate(pins, () => null);
+    assert.equal(fallbackEta.pickup_minutes, 5);
+    assert.equal(fallbackEta.pickup_duration_source, 'default_5m');
     assert.equal((await estimate({ ...pins, delivery_eta: { ...eta, pickup_minutes: 5 } }, predictPickup)).pickup_minutes, 5);
   }
-  assert.equal((await estimate({})).pickup_minutes, 5);
+  const noPredictor = await estimate({});
+  assert.equal(noPredictor.pickup_minutes, 5);
+  assert.equal(noPredictor.pickup_duration_source, 'default_5m');
 });
 
 test('same driver and route: peak is slower, with a later real-world timestamp',async()=>{
@@ -58,7 +73,8 @@ test('same driver and route: peak is slower, with a later real-world timestamp',
   assert.equal(peak.calculation_mode,ETA_MODE);
   assert.equal(peak.computed_at,assignedAt);
   assert.equal(peak.approach.forecast_at,peak.delivery.forecast_at);
-  assert.equal(peak.version,10);
+  assert.equal(peak.version,11);
+  assert.equal(peak.eta_target,'delivery_arrival');
   assert.ok(Date.parse(peak.predicted_at)>now);
   assert.ok(Math.abs(Date.parse(peak.predicted_at)-now-peak.initial_total_minutes*60000)<1);
   assert.equal(peak.ai_clock_at,'2020-12-16T11:00:00.000Z');
@@ -73,13 +89,14 @@ test('saved section speeds exactly reconstruct the travel contribution to ETA',a
       assert.equal(leg.speed_profile[0].start_meters,0);
       assert.equal(leg.speed_profile.at(-1).end_meters,leg.distance_meters);
       for(const s of leg.speed_profile) {
-      assert.ok(s.speed_kmh>=15&&s.speed_kmh<=50);
+      assert.ok(s.speed_kmh>=5&&s.speed_kmh<=50);
         assert.equal(s.traffic_available,true);
         assert.equal(s.used_ai,true);
       }
     }
     assert.equal(eta.preparation_minutes,0);
-    assert.ok(Math.abs(eta.initial_total_minutes-(10+eta.approach.travel_minutes+eta.delivery.travel_minutes))<1e-8);
+    assert.equal(eta.handoff_minutes,5);
+    assert.ok(Math.abs(eta.initial_total_minutes-(5+eta.approach.travel_minutes+eta.delivery.travel_minutes))<1e-8);
   }
 });
 test('early departure and refresh preserve the entire saved speed profile',async()=>{

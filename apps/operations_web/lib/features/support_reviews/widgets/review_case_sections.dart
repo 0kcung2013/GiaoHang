@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:giaohang_design/giaohang_design.dart';
@@ -7,7 +8,7 @@ import '../support_review_repository.dart';
 import 'review_ops_style.dart';
 
 /// Card 1: Clean single-row floating header card with tracking code, status,
-/// icon-only call actions, Xem đơn, and primary coral CTA.
+/// labeled demo call actions, Xem đơn, and primary CTA.
 class ReviewCaseHeaderCard extends StatelessWidget {
   const ReviewCaseHeaderCard({
     required this.row,
@@ -39,6 +40,23 @@ class ReviewCaseHeaderCard extends StatelessWidget {
     final canConclude = data?['mine'] == true && state == 'investigating';
     final rating = (data?['rating'] as num?)?.toInt();
     final trackingCode = (data?['tracking_code'] as String?)?.trim();
+    final isCustomerToDriver = data?['direction'] != 'driver_to_customer';
+    final customerName = data == null
+        ? null
+        : (isCustomerToDriver ? data['sender_name'] : data['recipient_name'])
+              as String?;
+    final customerPhone = data == null
+        ? null
+        : (isCustomerToDriver ? data['sender_phone'] : data['recipient_phone'])
+              as String?;
+    final driverName = data == null
+        ? null
+        : (isCustomerToDriver ? data['recipient_name'] : data['sender_name'])
+              as String?;
+    final driverPhone = data == null
+        ? null
+        : (isCustomerToDriver ? data['recipient_phone'] : data['sender_phone'])
+              as String?;
     final statusStyle = p.stateStyle(state, data?['appeal_state'] as String?);
     final statusLabel =
         reviewAppeals[data?['appeal_state']] ?? reviewStates[state] ?? '—';
@@ -131,25 +149,21 @@ class ReviewCaseHeaderCard extends StatelessWidget {
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               if (data != null) ...[
-                IconButton(
-                  tooltip: 'Gọi khách',
+                _HeaderCallButton(
+                  key: const Key('review-call-customer-button'),
+                  label: 'Gọi khách',
+                  tooltip: _callTooltip(
+                    'khách hàng',
+                    customerName,
+                    customerPhone,
+                  ),
                   onPressed: busy ? null : onCallCustomer,
-                  visualDensity: VisualDensity.compact,
-                  icon: Icon(
-                    Icons.call_outlined,
-                    size: 18,
-                    color: p.inkSecondary,
-                  ),
                 ),
-                IconButton(
-                  tooltip: 'Gọi tài xế',
+                _HeaderCallButton(
+                  key: const Key('review-call-driver-button'),
+                  label: 'Gọi tài xế',
+                  tooltip: _callTooltip('tài xế', driverName, driverPhone),
                   onPressed: busy ? null : onCallDriver,
-                  visualDensity: VisualDensity.compact,
-                  icon: Icon(
-                    Icons.phone_in_talk_outlined,
-                    size: 18,
-                    color: p.inkSecondary,
-                  ),
                 ),
                 OutlinedButton(
                   onPressed: busy ? null : onOpenOrder,
@@ -215,6 +229,8 @@ class ReviewTripSummaryCard extends StatelessWidget {
     required this.row,
     required this.busy,
     required this.onOpenJourney,
+    this.onCallDriver,
+    this.onCallCustomer,
     this.extraLinks = const [],
     super.key,
   });
@@ -222,6 +238,8 @@ class ReviewTripSummaryCard extends StatelessWidget {
   final ReviewRow row;
   final bool busy;
   final VoidCallback onOpenJourney;
+  final VoidCallback? onCallDriver;
+  final VoidCallback? onCallCustomer;
   final List<Widget> extraLinks;
 
   @override
@@ -230,9 +248,17 @@ class ReviewTripSummaryCard extends StatelessWidget {
     final customerName =
         (isCustomerToDriver ? row['sender_name'] : row['recipient_name'])
             as String?;
+    final customerPhone =
+        ((isCustomerToDriver ? row['sender_phone'] : row['recipient_phone'])
+                as String?)
+            ?.trim();
     final driverName =
         (isCustomerToDriver ? row['recipient_name'] : row['sender_name'])
             as String?;
+    final driverPhone =
+        ((isCustomerToDriver ? row['recipient_phone'] : row['sender_phone'])
+                as String?)
+            ?.trim();
     final pickupAddress = (row['pickup_address'] as String?)?.trim();
     final deliveryAddress = (row['delivery_address'] as String?)?.trim();
     final goodsValue = (row['goods_value'] as num?)?.toInt() ?? 0;
@@ -262,8 +288,18 @@ class ReviewTripSummaryCard extends StatelessWidget {
           LayoutBuilder(
             builder: (context, constraints) {
               final items = [
-                _InfoColumn(label: 'Tài xế', value: driverName ?? '—'),
-                _InfoColumn(label: 'Khách', value: customerName ?? '—'),
+                _InfoColumn(
+                  label: 'Tài xế',
+                  value: driverName ?? '—',
+                  phone: driverPhone,
+                  onCall: busy ? null : onCallDriver,
+                ),
+                _InfoColumn(
+                  label: 'Khách',
+                  value: customerName ?? '—',
+                  phone: customerPhone,
+                  onCall: busy ? null : onCallCustomer,
+                ),
                 _InfoColumn(
                   label: 'Giao hàng',
                   value: reviewDate(row['delivered_at']),
@@ -769,18 +805,23 @@ class _InfoColumn extends StatelessWidget {
   const _InfoColumn({
     required this.label,
     required this.value,
+    this.phone,
+    this.onCall,
     this.pill,
     this.mono = false,
   });
 
   final String label;
   final String value;
+  final String? phone;
+  final VoidCallback? onCall;
   final Widget? pill;
   final bool mono;
 
   @override
   Widget build(BuildContext context) {
     final p = ReviewOpsPalette.of(context);
+    final hasPhone = phone != null && phone!.isNotEmpty;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
@@ -808,7 +849,89 @@ class _InfoColumn extends StatelessWidget {
                     fontSize: 13,
                   ),
           ),
+        if (hasPhone) ...[
+          const SizedBox(height: 3),
+          InkWell(
+            onTap: onCall,
+            borderRadius: AppRadius.xs,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 1),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    CupertinoIcons.phone_fill,
+                    size: 11,
+                    color: p.successText,
+                  ),
+                  const SizedBox(width: 4),
+                  Flexible(
+                    child: Text(
+                      phone!,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: reviewMonoStyle(
+                        fontSize: 11.5,
+                        color: p.successText,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
       ],
+    );
+  }
+}
+
+String _callTooltip(String role, String? name, String? phone) {
+  final cleanName = name?.trim();
+  final cleanPhone = phone?.trim();
+  final parts = <String>[
+    'Gọi demo $role',
+    if (cleanName != null && cleanName.isNotEmpty) cleanName,
+    if (cleanPhone != null && cleanPhone.isNotEmpty) cleanPhone,
+  ];
+  return parts.join(' · ');
+}
+
+class _HeaderCallButton extends StatelessWidget {
+  const _HeaderCallButton({
+    required this.label,
+    required this.tooltip,
+    required this.onPressed,
+    super.key,
+  });
+
+  final String label;
+  final String tooltip;
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = ReviewOpsPalette.of(context);
+    return Tooltip(
+      message: tooltip,
+      child: OutlinedButton.icon(
+        onPressed: onPressed,
+        style: OutlinedButton.styleFrom(
+          foregroundColor: p.successText,
+          backgroundColor: p.successBg.withValues(alpha: 0.7),
+          side: BorderSide(color: p.successBorder),
+          minimumSize: const Size(0, 34),
+          padding: const EdgeInsets.symmetric(horizontal: 10),
+          shape: const RoundedRectangleBorder(borderRadius: AppRadius.sm),
+          textStyle: AppTextStyles.labelSmall.copyWith(
+            fontSize: 12,
+            fontWeight: FontWeight.w700,
+            letterSpacing: 0,
+          ),
+        ),
+        icon: Icon(CupertinoIcons.phone_fill, size: 13, color: p.successText),
+        label: Text(label),
+      ),
     );
   }
 }

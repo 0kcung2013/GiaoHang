@@ -87,9 +87,14 @@ void main() {
       colorMeters.add(meters);
     }
 
-    expect(travelMinutes[0] - travelMinutes[1], inInclusiveRange(0.35, 0.55));
+    // v3 effective speed: signal waits grow at peak (about 1.1 minutes here).
+    expect(travelMinutes[0] - travelMinutes[1], inInclusiveRange(0.9, 1.3));
     expect(colorMeters[0][DeliveryTrafficLevel.congested], greaterThan(0));
-    expect(colorMeters[1], isNot(contains(DeliveryTrafficLevel.congested)));
+    // Off-peak still slows at stops and leg ends, but over a shorter distance.
+    expect(
+      colorMeters[1][DeliveryTrafficLevel.congested]!,
+      lessThan(colorMeters[0][DeliveryTrafficLevel.congested]!),
+    );
     expect(
       colorMeters[1][DeliveryTrafficLevel.clear],
       greaterThan(colorMeters[0][DeliveryTrafficLevel.clear]!),

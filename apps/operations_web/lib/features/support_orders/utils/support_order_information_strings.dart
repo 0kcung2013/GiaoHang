@@ -52,8 +52,9 @@ abstract final class SupportOrderInformationStrings {
   static const timing = 'Thời gian và dịch vụ';
   static const created = 'Tạo đơn';
   static const updated = 'Cập nhật gần nhất';
+  static const predictedArrival = 'Dự kiến đến điểm giao (ETA)';
   static const predicted = 'Dự kiến giao (ETA)';
-  static const deadline = 'Hạn giao';
+  static const deadline = 'Hạn hoàn thành đơn';
   static const actualPickup = 'Đã nhận hàng';
   static const actualDelivery = 'Đã giao hàng';
   static const cancelled = 'Hủy đơn';

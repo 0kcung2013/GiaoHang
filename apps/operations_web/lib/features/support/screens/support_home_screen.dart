@@ -469,6 +469,7 @@ class _SupportHomeScreenState extends State<SupportHomeScreen>
         onSelected: (value) => setState(() => _workCategory = value),
         labelFor: (item) => item.label,
         iconFor: (item) => item.icon,
+        iconAssetFor: (item) => item.assetPath,
         itemKeyBuilder: (item) => Key('support-work-category-${item.name}'),
         counts: categoryCounts,
         actions: [

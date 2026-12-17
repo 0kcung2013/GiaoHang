@@ -8,14 +8,13 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../support/constants/support_ticket_strings.dart';
 import '../../support/data/support_ticket_repository.dart';
-import '../../support/models/support_queue_scope.dart';
-import '../../support/models/support_ticket.dart';
 import '../../support/widgets/support_work_theme.dart';
 import '../../support/widgets/support_workspace_scaffold.dart';
 import '../constants/journey_strings.dart';
 import '../data/cached_journey_archive_repository.dart';
 import '../data/journey_archive_repository.dart';
 import '../models/archived_journey_order.dart';
+import '../models/monitoring_order_case.dart';
 import '../widgets/admin_journey_telemetry_view.dart';
 import '../widgets/journey_detail_panel.dart';
 import '../widgets/monitoring_hud_header.dart';
@@ -74,18 +73,20 @@ class _SupportMonitoringScreenState extends State<SupportMonitoringScreen> {
   int? _days = 14;
   DateTimeRange? _range;
 
-  // ---- Chế độ & Hồ sơ sự cố giám sát ----
+  // ---- Chế độ & Hồ sơ sự cố giám sát gộp theo đơn ----
   late MonitoringWorkspaceMode _mode;
+  MonitoringInterventionFilter _interventionFilter =
+      MonitoringInterventionFilter.all;
   SupportTicketRepository? _ticketRepo;
   String _currentUserId = '';
   bool _isAdmin = false;
   StreamSubscription<void>? _ticketChangesSubscription;
   Timer? _ticketRefreshTimer;
   final _ticketSearchController = TextEditingController();
-  List<SupportTicket> _tickets = const [];
-  SupportQueueScope _ticketScope = SupportQueueScope.active;
+  List<MonitoringOrderCase> _orderCases = const [];
   String _ticketQuery = '';
-  SupportTicket? _selectedTicket;
+  String? _selectedCaseId;
+  String? _selectedTicketId;
   String? _appliedInitialTicketId;
   bool _ticketsLoading = false;
   bool _ticketsRefreshing = false;
@@ -163,6 +164,28 @@ class _SupportMonitoringScreenState extends State<SupportMonitoringScreen> {
     }, onError: (_) {});
   }
 
+  MonitoringOrderCase? _findCaseForTicket(
+    List<MonitoringOrderCase> cases,
+    String? ticketId,
+  ) {
+    if (ticketId == null || ticketId.isEmpty) return null;
+    for (final orderCase in cases) {
+      if (orderCase.containsTicket(ticketId)) return orderCase;
+    }
+    return null;
+  }
+
+  MonitoringOrderCase? _findCaseById(
+    List<MonitoringOrderCase> cases,
+    String? caseId,
+  ) {
+    if (caseId == null || caseId.isEmpty) return null;
+    for (final orderCase in cases) {
+      if (orderCase.id == caseId) return orderCase;
+    }
+    return null;
+  }
+
   Future<void> _loadTickets() async {
     final repo = _ticketRepo;
     if (repo == null) return;
@@ -176,28 +199,43 @@ class _SupportMonitoringScreenState extends State<SupportMonitoringScreen> {
       final fetched = await repo.fetchTickets();
       if (!mounted || version != _ticketsVersion) return;
       final monitoringOnly = fetched.where((t) => t.isMonitoring).toList();
-      final selectedId = _selectedTicket?.id;
-      var updatedSelected = selectedId == null
-          ? null
-          : monitoringOnly.where((t) => t.id == selectedId).firstOrNull;
-      var nextScope = _ticketScope;
+      final grouped = MonitoringOrderCase.groupTickets(monitoringOnly);
+
+      var nextCaseId = _selectedCaseId;
+      var nextTicketId = _selectedTicketId;
+      var nextMode = _mode;
+      var nextFilter = _interventionFilter;
+
+      final existingCase = _findCaseById(grouped, nextCaseId);
+      if (existingCase == null) {
+        nextCaseId = null;
+        nextTicketId = null;
+      } else if (!existingCase.containsTicket(nextTicketId)) {
+        nextTicketId = existingCase.primaryTicket.id;
+      }
+
       final requestedId = widget.initialTicketId;
       if (requestedId != null &&
           requestedId.isNotEmpty &&
           _appliedInitialTicketId != requestedId) {
-        final match = monitoringOnly
-            .where((t) => t.id == requestedId)
-            .firstOrNull;
-        if (match != null) {
+        final matchCase = _findCaseForTicket(grouped, requestedId);
+        if (matchCase != null) {
           _appliedInitialTicketId = requestedId;
-          updatedSelected = match;
-          nextScope = _scopeForTicket(match);
+          nextCaseId = matchCase.id;
+          nextTicketId = requestedId;
+          nextMode = MonitoringWorkspaceMode.incidents;
+          nextFilter = matchCase.isAllClosed
+              ? MonitoringInterventionFilter.finished
+              : MonitoringInterventionFilter.all;
         }
       }
+
       setState(() {
-        _tickets = monitoringOnly;
-        _selectedTicket = updatedSelected;
-        _ticketScope = nextScope;
+        _orderCases = grouped;
+        _selectedCaseId = nextCaseId;
+        _selectedTicketId = nextTicketId;
+        _mode = nextMode;
+        _interventionFilter = nextFilter;
         _ticketsLoaded = true;
         _ticketsError = null;
       });
@@ -229,25 +267,20 @@ class _SupportMonitoringScreenState extends State<SupportMonitoringScreen> {
         widget.initialTicketId!.isNotEmpty) {
       _appliedInitialTicketId = null;
       _mode = MonitoringWorkspaceMode.incidents;
-      final match = _tickets
-          .where((t) => t.id == widget.initialTicketId)
-          .firstOrNull;
-      if (match != null) {
+      final matchCase = _findCaseForTicket(_orderCases, widget.initialTicketId);
+      if (matchCase != null) {
         _appliedInitialTicketId = widget.initialTicketId;
-        _selectedTicket = match;
-        _ticketScope = _scopeForTicket(match);
+        _selectedCaseId = matchCase.id;
+        _selectedTicketId = widget.initialTicketId;
+        _interventionFilter = matchCase.isAllClosed
+            ? MonitoringInterventionFilter.finished
+            : MonitoringInterventionFilter.all;
       }
     }
     if (oldWidget.initialMode != widget.initialMode &&
         widget.initialMode != null) {
       _mode = widget.initialMode!;
     }
-  }
-
-  SupportQueueScope _scopeForTicket(SupportTicket ticket) {
-    if (ticket.status.isClosed) return SupportQueueScope.finished;
-    if (ticket.isAutomaticMonitoringNotice) return SupportQueueScope.automatic;
-    return SupportQueueScope.active;
   }
 
   void _openJourneyReplay(String orderId) {
@@ -265,16 +298,31 @@ class _SupportMonitoringScreenState extends State<SupportMonitoringScreen> {
   }
 
   void _selectLinkedTicket(String ticketId) {
-    final match = _tickets.where((t) => t.id == ticketId).firstOrNull;
-    if (match != null) {
+    final matchCase = _findCaseForTicket(_orderCases, ticketId);
+    if (matchCase != null) {
       setState(() {
         _mode = MonitoringWorkspaceMode.incidents;
-        _selectedTicket = match;
-        _ticketScope = _scopeForTicket(match);
+        _selectedCaseId = matchCase.id;
+        _selectedTicketId = ticketId;
+        _interventionFilter = matchCase.isAllClosed
+            ? MonitoringInterventionFilter.finished
+            : MonitoringInterventionFilter.all;
       });
       return;
     }
     context.push('/support-ticket/$ticketId');
+  }
+
+  void _selectOrderCase(MonitoringOrderCase? orderCase, {String? ticketId}) {
+    setState(() {
+      if (orderCase == null) {
+        _selectedCaseId = null;
+        _selectedTicketId = null;
+        return;
+      }
+      _selectedCaseId = orderCase.id;
+      _selectedTicketId = ticketId ?? orderCase.primaryTicket.id;
+    });
   }
 
   void _openInitialOrder() {
@@ -366,31 +414,15 @@ class _SupportMonitoringScreenState extends State<SupportMonitoringScreen> {
     tileProvider: widget.tileProvider,
   );
 
-  int get _interventionCount => _tickets
-      .where((t) => SupportQueueScope.active.includes(t, _currentUserId))
-      .length;
+  int get _interventionOrderCount =>
+      _orderCases.where((c) => c.needsIntervention).length;
 
-  int get _trackingCount => _tickets
-      .where(
-        (t) =>
-            !t.status.isClosed &&
-            !t.isAutomaticMonitoringNotice &&
-            t.assignedTo != null,
-      )
-      .length;
-
-  int get _automaticCount => _tickets
-      .where((t) => SupportQueueScope.automatic.includes(t, _currentUserId))
-      .length;
-
-  String? get _activeKpi {
-    if (_mode == MonitoringWorkspaceMode.journeys) return 'archives';
-    return switch (_ticketScope) {
-      SupportQueueScope.active => 'intervention',
-      SupportQueueScope.mine => 'tracking',
-      SupportQueueScope.automatic => 'automatic',
-      _ => null,
-    };
+  void _refreshActiveTab() {
+    if (_mode == MonitoringWorkspaceMode.journeys) {
+      unawaited(_load());
+    } else {
+      unawaited(_loadTickets());
+    }
   }
 
   @override
@@ -438,51 +470,37 @@ class _SupportMonitoringScreenState extends State<SupportMonitoringScreen> {
             children: [
               MonitoringHudHeader(
                 mode: _mode,
-                onModeChanged: (next) => setState(() => _mode = next),
-                interventionCount: _interventionCount,
-                trackingCount: _trackingCount,
-                automaticCount: _automaticCount,
+                interventionCount: _interventionOrderCount,
                 archiveCount: _archives.length,
                 loadingIncidents: _ticketsLoading && !_ticketsLoaded,
                 loadingArchives: _loading && _archives.isEmpty,
-                activeKpi: _activeKpi,
-                onTapIntervention: () => setState(() {
-                  _mode = MonitoringWorkspaceMode.incidents;
-                  _ticketScope = SupportQueueScope.active;
-                }),
-                onTapTracking: () => setState(() {
-                  _mode = MonitoringWorkspaceMode.incidents;
-                  _ticketScope = SupportQueueScope.mine;
-                }),
-                onTapAutomatic: () => setState(() {
-                  _mode = MonitoringWorkspaceMode.incidents;
-                  _ticketScope = SupportQueueScope.automatic;
-                }),
-                onTapArchives: () => setState(() {
-                  _mode = MonitoringWorkspaceMode.journeys;
-                }),
+                refreshing: _mode == MonitoringWorkspaceMode.journeys
+                    ? _loading
+                    : _ticketsLoading || _ticketsRefreshing,
+                onModeChanged: (next) => setState(() => _mode = next),
+                onRefresh: _refreshActiveTab,
               ),
               Expanded(
                 child: IndexedStack(
-                  index: _mode == MonitoringWorkspaceMode.incidents ? 0 : 1,
+                  index: _mode == MonitoringWorkspaceMode.journeys ? 1 : 0,
                   children: [
                     MonitoringIncidentsPanel(
-                      tickets: _tickets,
-                      scope: _ticketScope,
+                      orderCases: _orderCases,
+                      interventionFilter: _interventionFilter,
                       query: _ticketQuery,
                       searchController: _ticketSearchController,
-                      selectedTicket: _selectedTicket,
+                      selectedCaseId: _selectedCaseId,
+                      selectedTicketId: _selectedTicketId,
                       currentUserId: _currentUserId,
                       isAdmin: _isAdmin,
                       loading: _ticketsLoading,
                       refreshing: _ticketsRefreshing,
                       error: _ticketsError,
                       repository: _ticketRepo,
-                      onScopeChanged: (scope) =>
-                          setState(() => _ticketScope = scope),
+                      onInterventionFilterChanged: (filter) =>
+                          setState(() => _interventionFilter = filter),
                       onQueryChanged: (q) => setState(() => _ticketQuery = q),
-                      onSelectTicket: (ticket) =>
-                          setState(() => _selectedTicket = ticket),
+                      onSelectCase: _selectOrderCase,
                       onRefresh: _loadTickets,
                       onTicketChanged: _loadTickets,
                       onOpenJourneyReplay: _openJourneyReplay,

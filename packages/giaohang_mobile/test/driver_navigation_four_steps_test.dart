@@ -215,6 +215,10 @@ void main() {
               expect(view().onStartSimulation, isNotNull);
               await tester.tap(find.byKey(const ValueKey('driver-open-map')));
               await tester.pump();
+              // Real-time playback (x1): timings below assume predicted speed.
+              view().onCycleSimulationRate!();
+              await tester.pump();
+              expect(view().simulationRate, 1);
               await tester.tap(find.byKey(const ValueKey('driver-map-start')));
               await tester.pump();
               expect(view().simulationRunning, isTrue);
@@ -448,6 +452,8 @@ void main() {
       ) {
         await tester.pump(const Duration(milliseconds: 10));
       }
+      view().onCycleSimulationRate!();
+      await tester.pump();
       view().onStartSimulation!();
       await tester.pump(const Duration(seconds: 20));
       expect(view().arrivedAtTarget, isTrue);

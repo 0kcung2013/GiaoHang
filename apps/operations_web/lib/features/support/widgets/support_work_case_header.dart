@@ -13,6 +13,10 @@ class SupportWorkCaseHeader extends StatelessWidget {
     required this.showContext,
     required this.onToggleContext,
     required this.actions,
+    this.showContextToggle = true,
+    this.titleOverride,
+    this.extraBadges = const [],
+    this.onSimulatedCall,
     super.key,
   });
 
@@ -20,6 +24,10 @@ class SupportWorkCaseHeader extends StatelessWidget {
   final bool showContext;
   final VoidCallback onToggleContext;
   final Widget actions;
+  final bool showContextToggle;
+  final String? titleOverride;
+  final List<Widget> extraBadges;
+  final VoidCallback? onSimulatedCall;
 
   @override
   Widget build(BuildContext context) {
@@ -47,7 +55,9 @@ class SupportWorkCaseHeader extends StatelessWidget {
         child: LayoutBuilder(
           builder: (context, constraints) {
             final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
-            final compact = constraints.maxWidth < 620 * scale;
+            final compact =
+                constraints.maxWidth <
+                (onSimulatedCall != null ? 960 : 620) * scale;
             final iconOnlyToggle = constraints.maxWidth < 780 * scale;
             const buttonKey = Key('support-work-case-context');
 
@@ -130,6 +140,51 @@ class SupportWorkCaseHeader extends StatelessWidget {
                     ),
                   );
 
+            final callButton = onSimulatedCall == null
+                ? null
+                : OutlinedButton.icon(
+                    key: const Key('work-simulated-call-button'),
+                    onPressed: onSimulatedCall,
+                    style: ButtonStyle(
+                      foregroundColor: WidgetStateProperty.all(
+                        SupportWorkColors.success,
+                      ),
+                      backgroundColor: WidgetStateProperty.resolveWith(
+                        (states) => states.contains(WidgetState.hovered)
+                            ? SupportWorkColors.successSoft
+                            : SupportWorkColors.successSoft.withValues(
+                                alpha: 0.6,
+                              ),
+                      ),
+                      side: supportWorkFocusSide(
+                        SupportWorkColors.successBorder,
+                        hoverColor: SupportWorkColors.success,
+                      ),
+                      minimumSize: WidgetStateProperty.all(const Size(0, 34)),
+                      padding: WidgetStateProperty.all(
+                        const EdgeInsets.symmetric(horizontal: 10),
+                      ),
+                      shape: WidgetStateProperty.all(
+                        const RoundedRectangleBorder(
+                          borderRadius: SupportWorkRadius.controlBorder,
+                        ),
+                      ),
+                    ),
+                    icon: const Icon(
+                      CupertinoIcons.phone_fill,
+                      size: 14,
+                      color: SupportWorkColors.success,
+                    ),
+                    label: Text(
+                      iconOnlyToggle ? 'Gọi' : 'Gọi $roleLabel',
+                      style: SupportWorkText.sans(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w700,
+                        color: SupportWorkColors.success,
+                      ),
+                    ),
+                  );
+
             final headline = Row(
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
@@ -138,14 +193,15 @@ class SupportWorkCaseHeader extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        ticket.subject,
+                        titleOverride ?? ticket.subject,
                         key: const Key('support-work-case-title'),
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: SupportWorkText.sans(
-                          fontSize: 17.5,
-                          fontWeight: FontWeight.w700,
+                          fontSize: compact ? 16.5 : 19,
+                          fontWeight: FontWeight.w800,
                           color: SupportWorkColors.text,
+                          letterSpacing: -0.25,
                           height: 1.25,
                         ),
                       ),
@@ -175,6 +231,7 @@ class SupportWorkCaseHeader extends StatelessWidget {
                               foreground: SupportWorkColors.cyan,
                               background: SupportWorkColors.cyanSoft,
                             ),
+                          ...extraBadges,
                           Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
@@ -203,19 +260,34 @@ class SupportWorkCaseHeader extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: 12),
-                if (compact)
-                  toggleControl
-                else ...[
+                if (compact) ...[
+                  if (showContextToggle) toggleControl,
+                ] else ...[
+                  if (callButton != null) ...[
+                    callButton,
+                    const SizedBox(width: 6),
+                  ],
                   actions,
-                  const SizedBox(width: 6),
-                  toggleControl,
+                  if (showContextToggle) ...[
+                    const SizedBox(width: 6),
+                    toggleControl,
+                  ],
                 ],
               ],
             );
             if (!compact) return headline;
             return Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [headline, const SizedBox(height: 10), actions],
+              children: [
+                headline,
+                const SizedBox(height: 10),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 6,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [?callButton, actions],
+                ),
+              ],
             );
           },
         ),

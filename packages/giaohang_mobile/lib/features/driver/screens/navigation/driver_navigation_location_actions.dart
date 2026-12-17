@@ -283,20 +283,18 @@ extension _DriverNavigationLocationActions on _DriverNavigationScreenState {
         return;
       }
       final profile = _routeSpeedProfile;
+      // Playback rate shortens the demo; speeds and ETA remain the model's.
+      final travel =
+          _DriverNavigationScreenState._simulationTick * _simPlaybackRate;
       final step = DriverNavigationMotion.advanceAlongRoute(
         route: pts,
         current: current,
         nextRouteIndex: _simRouteIndex,
         maxDistanceMeters:
-            (profile?.metersForDuration(
-                  current,
-                  _DriverNavigationScreenState._simulationTick,
-                ) ??
+            (profile?.metersForDuration(current, travel) ??
                 DriverNavigationMotion.defaultSimulationSpeedKmh /
                     3.6 *
-                    _DriverNavigationScreenState
-                        ._simulationTick
-                        .inMilliseconds /
+                    travel.inMilliseconds /
                     1000) *
             (profile?.geometryScale ?? 1),
       );

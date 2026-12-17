@@ -129,6 +129,7 @@ class _DriverNavigationScreenState
   bool _pickupConfirmed = false;
   bool _exitingForOrderCancellation = false;
   bool _simulationRequested = false;
+  int _simPlaybackRate = DriverNavigationMotion.defaultPlaybackRate;
   final _etaDepartureDetector = DriverDepartureDetector();
   bool _etaDeparturePending = false;
   bool _etaDepartureRecorded = false;
@@ -466,6 +467,12 @@ class _DriverNavigationScreenState
       onReturnCancelled: _resumeAfterReturnCancelled,
       showMapStart: _usesRouteSimulation,
       simulationRunning: _canSimulateMovement && (_simTimer?.isActive ?? false),
+      simulationRate: _simPlaybackRate,
+      onCycleSimulationRate: () => _updateUi(
+        () => _simPlaybackRate = DriverNavigationMotion.nextPlaybackRate(
+          _simPlaybackRate,
+        ),
+      ),
       onStopSimulation: _stopSimulationFromMap,
       onStartSimulation:
           _routePoints != null &&

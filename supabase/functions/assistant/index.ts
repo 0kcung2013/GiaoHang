@@ -148,6 +148,7 @@ Deno.serve(async (req) => {
     const routeToOrderSupport =
       Boolean(supportOrderId) && (Boolean(explicitIssueType) || !isGeneralQ);
 
+    const startedAt = Date.now();
     let reply: Record<string, unknown>;
     if (routeToOrderSupport && supportOrderId) {
       reply = await generateOrderSupportReply({
@@ -203,6 +204,8 @@ Deno.serve(async (req) => {
         event: 'assistant_reply',
         role,
         provider: reply.provider,
+        model: reply.model,
+        latency_ms: Date.now() - startedAt,
         tools_used: reply.tools_used,
         card_count: Array.isArray(reply.cards) ? reply.cards.length : 0,
         needs_support: reply.needs_support,

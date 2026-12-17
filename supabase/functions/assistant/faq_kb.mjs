@@ -112,6 +112,24 @@ export const FAQ_ENTRIES = [
       'Đánh dấu đến điểm giao, thử gọi và nhắn tin cho người nhận, đảm bảo thời gian chờ và chụp ảnh bằng chứng theo hướng dẫn trên đơn. Nếu vẫn không giao được, gửi yêu cầu hỗ trợ trên đơn và chờ CSKH xác nhận phương án hoàn hàng.',
   },
   {
+    id: 'driver-cargo-mismatch-cancel',
+    roles: ['driver'],
+    title: 'Hàng sai kích thước / quá khổ & CSKH hủy đơn cho tài xế',
+    keywords: [
+      'sai kich thuoc',
+      'qua kho',
+      'qua tai',
+      'cong kenh',
+      'khong vua xe',
+      'huy don cho tai xe',
+      'qua can',
+      'qua nang',
+      'sai khai bao',
+    ],
+    answer:
+      'Khi đến điểm lấy phát hiện hàng sai kích thước, quá khổ, quá cân hoặc không đúng khai báo, tài xế không bấm "Đã lấy hàng". Hãy chụp ảnh kiện hàng làm bằng chứng và bấm "Chuyển CSKH" (hoặc báo sự cố trên đơn) để CSKH đối chiếu và thực hiện Hủy đơn cho tài xế: phần giữ COD được hoàn lại và không tính lượt từ chối hay điểm vi phạm.',
+  },
+  {
     id: 'driver-goods-recovery',
     roles: ['driver'],
     title: 'Truy thu hàng hóa & kháng cáo tài xế',
@@ -243,7 +261,7 @@ export function describeScreenContext(screenContext) {
 }
 
 const DOMAIN_PATTERN =
-  /\b(don|van don|hang|giao|nhan|lay|hoan|tra|huy|tai xe|khach|nguoi nhan|nguoi gui|shop|quan|cua hang|kho|dong cua|nghi ban|het hang|chua xong|ket xe|tac duong|hong xe|hu xe|be banh|thung lop|phi|cuoc|cod|tien|vi|so du|nap|rut|thu nhap|khoa|tam khoa|tu choi|bo qua|muon|tre|vi pham|diem|danh gia|khang cao|kyc|ho so|duyet|cccd|bang lai|bien so|xe|gps|vi tri|ban do|theo doi|eta|doanh nghiep|nhan vien|loi moi|pin|mat khau|tai khoan|cskh|ho tro|khieu nai|su co|hu hong|thieu|mat|truy thu|boi hoan|thoi tiet|giam gia|khuyen mai|ma giam|voucher|chinh sach|quy dinh|giaohang|app|ung dung|thu hoi|giam sat|lien he|goi|nhan tin|dia chi|boom|bom)\b/;
+  /\b(don|van don|hang|giao|nhan|lay|hoan|tra|huy|tai xe|khach|nguoi nhan|nguoi gui|shop|quan|cua hang|kho|dong cua|nghi ban|het hang|chua xong|ket xe|tac duong|hong xe|hu xe|be banh|thung lop|phi|cuoc|cod|tien|vi|so du|nap|rut|thu nhap|khoa|tam khoa|tu choi|bo qua|muon|tre|vi pham|diem|danh gia|khang cao|kyc|ho so|duyet|cccd|bang lai|bien so|xe|gps|vi tri|ban do|theo doi|eta|doanh nghiep|nhan vien|loi moi|pin|mat khau|tai khoan|thong tin|ca nhan|cskh|ho tro|khieu nai|su co|hu hong|thieu|mat|truy thu|boi hoan|thoi tiet|giam gia|khuyen mai|ma giam|voucher|chinh sach|quy dinh|giaohang|app|ung dung|thu hoi|giam sat|lien he|goi|nhan tin|dia chi|boom|bom|kich thuoc|qua kho|qua tai|cong kenh|can nang|trong luong|khoi luong|vua xe|khai bao)\b/;
 
 // Internal Admin / CSKH Operations topics blocked for both Customer and Driver.
 const OPS_INTERNAL_PATTERN =
@@ -268,10 +286,11 @@ export function isInDomainScope(message) {
 }
 
 /**
- * Strict role-scope guardrail. Ensures Customers only query Customer scope,
- * Drivers only query Driver scope, and neither can query internal CSKH/Admin ops.
+ * Hard security guardrail run BEFORE Gemini Function Calling:
+ * blocks empty input, internal CSKH/Admin topics, and explicit cross-role queries,
+ * while letting Gemini naturally understand free-form Vietnamese questions and greetings.
  */
-export function checkRoleScope(message, role) {
+export function checkHardRoleGuardrail(message, role) {
   const q = normalizeVietnamese(message);
   if (!q) {
     return {
@@ -287,17 +306,6 @@ export function checkRoleScope(message, role) {
       reason: 'OPS_INTERNAL_BLOCKED',
       refusal:
         'Thông tin vận hành nội bộ của CSKH/Admin không thuộc phạm vi hỗ trợ của Trợ lý AI. Nếu cần hỗ trợ xử lý yêu cầu, bạn vui lòng bấm "Chuyển CSKH".',
-    };
-  }
-
-  if (!isInDomainScope(message)) {
-    return {
-      allowed: false,
-      reason: 'OUT_OF_DOMAIN',
-      refusal:
-        role === 'driver'
-          ? 'Mình chỉ hỗ trợ tra cứu thông tin dành cho Tài xế (đơn đang giao, ví & thu nhập, khóa nhận đơn, điểm vi phạm 14 ngày, truy thu/kháng cáo và hồ sơ KYC). Bạn vui lòng hỏi trong phạm vi này.'
-          : 'Mình chỉ hỗ trợ tra cứu thông tin dành cho Khách hàng (đơn hàng, theo dõi ETA, ví khách hàng/doanh nghiệp, phí giao/COD, hủy đơn & hoàn tiền). Bạn vui lòng hỏi trong phạm vi này.',
     };
   }
 
@@ -323,12 +331,40 @@ export function checkRoleScope(message, role) {
 }
 
 /**
+ * Strict role-scope guardrail. Ensures Customers only query Customer scope,
+ * Drivers only query Driver scope, and neither can query internal CSKH/Admin ops.
+ */
+export function checkRoleScope(message, role) {
+  const hard = checkHardRoleGuardrail(message, role);
+  if (!hard.allowed) return hard;
+
+  if (!isInDomainScope(message)) {
+    return {
+      allowed: false,
+      reason: 'OUT_OF_DOMAIN',
+      refusal:
+        role === 'driver'
+          ? 'Mình chỉ hỗ trợ tra cứu thông tin dành cho Tài xế (đơn đang giao, ví & thu nhập, khóa nhận đơn, điểm vi phạm 14 ngày, truy thu/kháng cáo và hồ sơ KYC). Bạn vui lòng hỏi trong phạm vi này.'
+          : 'Mình chỉ hỗ trợ tra cứu thông tin dành cho Khách hàng (đơn hàng, theo dõi ETA, ví khách hàng/doanh nghiệp, phí giao/COD, hủy đơn & hoàn tiền). Bạn vui lòng hỏi trong phạm vi này.',
+    };
+  }
+
+  return { allowed: true };
+}
+
+/**
  * Deterministic fallback intent router when LLM is unavailable or API key is not configured.
  */
 export function detectFallbackTools(message, role, screenContext = '') {
   const q = normalizeVietnamese(message);
   const tools = [];
   const trackingCode = extractTrackingCode(message) ?? extractTrackingCode(screenContext);
+
+  if (
+    /\b(thong tin cua toi|thong tin ca nhan|thong tin tai khoan|tai khoan cua toi|ho so cua toi)\b/.test(q)
+  ) {
+    tools.push({ name: 'get_my_profile', args: {} });
+  }
 
   if (
     trackingCode ||
@@ -369,9 +405,62 @@ export function detectFallbackTools(message, role, screenContext = '') {
     tools.push({ name: 'get_driver_kyc_status', args: {} });
   }
 
-  if (tools.length === 0) {
-    tools.push({ name: 'search_faq', args: { query: message } });
+  const onlyOrderFromContext =
+    tools.length === 1 &&
+    tools[0].name === 'get_order_status' &&
+    !extractTrackingCode(message) &&
+    !/\b(trang thai don|o dau|eta|bao gio giao|khi nao giao|giao toi dau)\b/.test(q);
+
+  if (tools.length === 0 || onlyOrderFromContext || searchFaq(message, role, 1).length > 0) {
+    if (!tools.some((t) => t.name === 'search_faq')) {
+      tools.push({ name: 'search_faq', args: { query: message } });
+    }
   }
 
   return tools;
+}
+
+/**
+ * High-confidence 1-turn fast-path for short, unambiguous self-data queries
+ * (profile, wallet, lock, violations, KYC, or explicit tracking code).
+ * Returns null for open-ended/policy/multi-intent questions so full Gemini
+ * Function Calling handles them naturally.
+ */
+export function detectFastPathTool(message, role) {
+  const q = normalizeVietnamese(message);
+  if (!q || q.length > 72) return null;
+  // Don't hijack compound/policy/how-to questions.
+  if (/\b(quy dinh|chinh sach|la gi|nhu the nao|cach|huong dan|va|voi|hay|hoac|tai sao lai)\b/.test(q)) {
+    return null;
+  }
+
+  if (/^(xem |kiem tra |cho toi xem )?(thong tin|ho so|tai khoan)( ca nhan)?( cua toi)?$/.test(q)) {
+    return { name: 'get_my_profile', args: {} };
+  }
+  if (/^(xem |kiem tra )?(so du |tien )?(vi|thu nhap)( cua toi| hom nay)?$/.test(q)) {
+    return { name: 'get_wallet_summary', args: {} };
+  }
+  if (
+    role === 'driver' &&
+    /^(vi sao |tai sao )?(toi )?(bi )?(khoa|tam khoa)( nhan don)?( moi)?$/.test(q)
+  ) {
+    return { name: 'get_driver_acceptance_lock', args: {} };
+  }
+  if (
+    role === 'driver' &&
+    /^(xem |kiem tra )?(diem )?vi pham( cua toi)?( con bao lau het han| 14 ngay)?$/.test(q)
+  ) {
+    return { name: 'get_driver_violations', args: {} };
+  }
+  if (
+    role === 'driver' &&
+    /^(xem |kiem tra )?(trang thai )?(ho so )?kyc( cua toi)?( duyet chua)?$/.test(q)
+  ) {
+    return { name: 'get_driver_kyc_status', args: {} };
+  }
+  const code = extractTrackingCode(message);
+  if (code && /^(xem |kiem tra |trang thai )?(don )?gh[-_]?[a-z0-9]{4,16}( o dau| dang o dau| the nao)?$/.test(q)) {
+    return { name: 'get_order_status', args: { tracking_code: code } };
+  }
+  return null;
 }

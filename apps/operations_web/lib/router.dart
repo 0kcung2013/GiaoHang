@@ -205,7 +205,7 @@ GoRouter createOperationsRouter() {
           ),
           GoRoute(
             path: '/support-reviews',
-            builder: (_, _) => const SupportReviewsScreen(initialTwin: false),
+            builder: (_, _) => const SupportReviewsScreen(),
           ),
           GoRoute(
             path: '/support-review/:id',

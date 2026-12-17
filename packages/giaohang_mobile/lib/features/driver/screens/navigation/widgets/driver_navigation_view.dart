@@ -61,6 +61,8 @@ class DriverNavigationView extends StatelessWidget {
     this.simulationRunning = false,
     this.onStartSimulation,
     this.onStopSimulation,
+    this.simulationRate = 1,
+    this.onCycleSimulationRate,
     this.onReturnCancelled,
     this.monitoringPanel,
     this.onHoldOrder,
@@ -100,6 +102,8 @@ class DriverNavigationView extends StatelessWidget {
   final bool simulationRunning;
   final VoidCallback? onStartSimulation;
   final VoidCallback? onStopSimulation;
+  final int simulationRate;
+  final VoidCallback? onCycleSimulationRate;
   final ValueChanged<ReturnRedeliveryResult>? onReturnCancelled;
   final Widget? monitoringPanel;
   final VoidCallback? onHoldOrder;
@@ -235,6 +239,16 @@ class DriverNavigationView extends StatelessWidget {
                           )
                         else
                           const SizedBox.shrink(),
+                        if (!arrivedAtTarget &&
+                            showMapStart &&
+                            onCycleSimulationRate != null) ...[
+                          const SizedBox(width: AppSpacing.sm),
+                          DriverMapPlaybackRateControl(
+                            rate: simulationRate,
+                            onPressed: onCycleSimulationRate!,
+                          ),
+                        ],
+                        const Spacer(),
                         const SizedBox(width: AppSpacing.sm),
                         _MapControlButton(
                           icon: Icons.my_location_rounded,
