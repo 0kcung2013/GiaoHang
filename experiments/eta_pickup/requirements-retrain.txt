@@ -1,0 +1,5 @@
+# Pinned minimal dependencies for scheduled pickup duration LightGBM retraining.
+lightgbm==4.7.0
+joblib==1.5.3
+numpy==2.5.1
+psycopg[binary]==3.2.6

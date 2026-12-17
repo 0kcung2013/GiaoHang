@@ -1,0 +1,85 @@
+name: Retrain LightGBM Pickup Duration Model
+
+on:
+  schedule:
+    # Daily at 20:00 UTC (03:00 Asia/Ho_Chi_Minh, UTC+7)
+    - cron: '0 20 * * *'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Evaluate candidate model without writing to Supabase
+        required: false
+        default: true
+        type: boolean
+      force:
+        description: Force training even when new sample count is below threshold
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pickup-lightgbm-retrain
+  cancel-in-progress: false
+
+jobs:
+  retrain-pickup-model:
+    if: github.event_name == 'workflow_dispatch' || vars.PICKUP_TRAINER_ENABLED == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: 'pip'
+          cache-dependency-path: experiments/eta_pickup/requirements-retrain.txt
+
+      - name: Set up Node.js for Python-JS parity verification
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Install pinned training dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install --only-binary=:all: -r experiments/eta_pickup/requirements-retrain.txt
+
+      - name: Run unit tests before touching database
+        run: |
+          python -m unittest discover -s experiments/eta_pickup -p "test_*.py" -v
+
+      - name: Check new pickup samples, retrain, evaluate gate, and publish if improved
+        env:
+          PGHOST: ${{ vars.PICKUP_TRAINER_PGHOST }}
+          PGPORT: ${{ vars.PICKUP_TRAINER_PGPORT || '5432' }}
+          PGDATABASE: ${{ vars.PICKUP_TRAINER_PGDATABASE || 'postgres' }}
+          PGUSER: ${{ vars.PICKUP_TRAINER_PGUSER }}
+          PGPASSWORD: ${{ secrets.PICKUP_TRAINER_PGPASSWORD }}
+          DRY_RUN: ${{ inputs.dry_run }}
+          FORCE_RUN: ${{ inputs.force }}
+        shell: bash
+        run: |
+          for required in PGHOST PGUSER PGPASSWORD; do
+            if [[ -z "${!required}" ]]; then
+              echo "::error::Missing required GitHub variable/secret: $required"
+              exit 1
+            fi
+          done
+
+          args=()
+          if [[ "$DRY_RUN" == "true" ]]; then
+            args+=(--dry-run)
+          fi
+          if [[ "$FORCE_RUN" == "true" ]]; then
+            args+=(--force)
+          fi
+
+          python experiments/eta_pickup/retrain_pipeline.py "${args[@]}"
