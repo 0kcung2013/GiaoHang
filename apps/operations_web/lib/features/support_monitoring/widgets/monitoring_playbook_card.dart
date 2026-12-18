@@ -132,8 +132,9 @@ class MonitoringPlaybookCard extends StatelessWidget {
                           icon: CupertinoIcons.shield_fill,
                           label: 'Mở hồ sơ sự cố liên quan',
                           tone: SupportWorkColors.warning,
-                          onTap: () =>
-                              context.push('/support-case/${ticket.riskReportId}'),
+                          onTap: () => context.push(
+                            '/support-case/${ticket.riskReportId}',
+                          ),
                         )
                       : canConvertToRisk && onConvertToRisk != null
                       ? _PlaybookInlineAction(

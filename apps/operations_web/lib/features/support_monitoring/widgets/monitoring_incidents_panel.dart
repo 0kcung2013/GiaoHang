@@ -5,8 +5,10 @@ import '../../support/constants/support_monitoring_strings.dart';
 import '../../support/constants/support_ticket_strings.dart';
 import '../../support/data/support_ticket_repository.dart';
 import '../../support/dialogs/support_ticket_detail_dialog.dart';
+import '../../support/models/support_ticket.dart';
 import '../../support/widgets/support_work_theme.dart';
 import '../models/monitoring_order_case.dart';
+import 'custody_case_cockpit.dart';
 import 'monitoring_channel_switcher.dart';
 import 'monitoring_hud_header.dart';
 import 'monitoring_order_timeline_card.dart';
@@ -239,12 +241,7 @@ class _MonitoringIncidentsPanelState extends State<MonitoringIncidentsPanel> {
         desktopSplitBreakpoint: 760.0,
         titleOverride: selectedCase.primaryEvent.title,
         headerExtraBadges: extraBadges,
-        monitoringTimeline: MonitoringOrderTimelineCard(
-          orderCase: selectedCase,
-          activeTicketId: activeTicket.id,
-          onSelectTicket: (ticketId) =>
-              widget.onSelectCase(selectedCase, ticketId: ticketId),
-        ),
+        monitoringTimeline: _buildCaseTools(selectedCase, activeTicket),
         channelSwitcher: MonitoringChannelSwitcher(
           orderCase: selectedCase,
           activeTicketId: activeTicket.id,
@@ -256,6 +253,38 @@ class _MonitoringIncidentsPanelState extends State<MonitoringIncidentsPanel> {
         onChanged: widget.onTicketChanged,
         onClose: () => widget.onSelectCase(null),
       ),
+    );
+  }
+
+  Widget _buildCaseTools(
+    MonitoringOrderCase selectedCase,
+    SupportTicket activeTicket,
+  ) {
+    final timeline = MonitoringOrderTimelineCard(
+      orderCase: selectedCase,
+      activeTicketId: activeTicket.id,
+      onSelectTicket: (ticketId) =>
+          widget.onSelectCase(selectedCase, ticketId: ticketId),
+    );
+    final repository = widget.repository;
+    if (repository is! SupportTicketConversationRepository ||
+        !CustodyCaseCockpit.appliesTo(selectedCase)) {
+      return timeline;
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 12,
+      children: [
+        CustodyCaseCockpit(
+          orderCase: selectedCase,
+          repository: repository as SupportTicketConversationRepository,
+          currentUserId: widget.currentUserId,
+          onSelectTicket: (ticketId) =>
+              widget.onSelectCase(selectedCase, ticketId: ticketId),
+          onChanged: widget.onTicketChanged,
+        ),
+        timeline,
+      ],
     );
   }
 
@@ -323,10 +352,7 @@ class _MonitoringIncidentsPanelState extends State<MonitoringIncidentsPanel> {
             ),
             focusedBorder: const OutlineInputBorder(
               borderRadius: SupportWorkRadius.controlBorder,
-              borderSide: BorderSide(
-                color: SupportWorkColors.cyan,
-                width: 1.5,
-              ),
+              borderSide: BorderSide(color: SupportWorkColors.cyan, width: 1.5),
             ),
           ),
         ),
@@ -592,8 +618,7 @@ class _MonitoringOrderCaseRow extends StatelessWidget {
 
   ({String label, Color fg, Color bg, Color border, Color bar}) _visualStyle() {
     if (orderCase.needsIntervention) {
-      if (orderCase.hasWaitingChannel &&
-          !orderCase.primaryEvent.isUrgentKind) {
+      if (orderCase.hasWaitingChannel && !orderCase.primaryEvent.isUrgentKind) {
         return (
           label: 'Chờ phản hồi',
           fg: SupportWorkColors.warning,

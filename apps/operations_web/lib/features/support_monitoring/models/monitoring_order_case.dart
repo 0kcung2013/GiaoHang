@@ -117,8 +117,7 @@ class MonitoringOrderCase {
 
   /// Chỉ coi là thuần thông báo tự động khi MỌI ticket của đơn đều là thông báo tự động chưa có xử lý CSKH.
   bool get isAutomaticOnly =>
-      !needsIntervention &&
-      tickets.every((t) => t.isAutomaticMonitoringNotice);
+      !needsIntervention && tickets.every((t) => t.isAutomaticMonitoringNotice);
 
   /// Đơn đã từng có hồ sơ CSKH can thiệp và toàn bộ ca CSKH đó đã đóng.
   bool get hasClosedIntervention =>
@@ -146,9 +145,8 @@ class MonitoringOrderCase {
 
   int get distinctEventCount => events.length;
 
-  DateTime get latestUpdatedAt => tickets
-      .map((t) => t.updatedAt)
-      .reduce((a, b) => a.isAfter(b) ? a : b);
+  DateTime get latestUpdatedAt =>
+      tickets.map((t) => t.updatedAt).reduce((a, b) => a.isAfter(b) ? a : b);
 
   DateTime get urgentSince {
     final urgent = tickets.where((t) => t.needsSupportAttention).toList();
@@ -162,7 +160,9 @@ class MonitoringOrderCase {
     final code = trackingCode?.trim();
     if (code != null && code.isNotEmpty) return code;
     final oid = orderId?.trim();
-    if (oid != null && oid.isNotEmpty) return '#${SupportTicketUi.shortId(oid)}';
+    if (oid != null && oid.isNotEmpty) {
+      return '#${SupportTicketUi.shortId(oid)}';
+    }
     final requester = primaryTicket.requesterName?.trim();
     if (requester != null && requester.isNotEmpty) return requester;
     return '#${SupportTicketUi.shortId(primaryTicket.id)}';
@@ -187,6 +187,38 @@ class MonitoringOrderCase {
     }
     return null;
   }
+
+  /// Sự cố "Mất GPS khi đang giữ hàng" mới nhất của đơn, nếu có.
+  MonitoringOrderEvent? get custodyGpsEvent {
+    for (final event in events) {
+      if (event.kind == MonitoringEventKind.lostGpsCustody) return event;
+    }
+    return null;
+  }
+
+  /// Kênh Tài xế của sự cố mất GPS khi giữ hàng (nơi lưu kết luận xác minh).
+  SupportTicket? get custodyDriverTicket {
+    final event = custodyGpsEvent;
+    if (event == null) return null;
+    for (final ticket in event.tickets) {
+      if (ticket.isDriverRequester) return ticket;
+    }
+    return null;
+  }
+
+  /// Kênh Khách dùng để báo tình hình cho vụ mất GPS khi giữ hàng.
+  SupportTicket? get custodyCustomerTicket {
+    final event = custodyGpsEvent;
+    if (event == null) return null;
+    for (final ticket in [...event.tickets, ...tickets]) {
+      if (!ticket.isDriverRequester) return ticket;
+    }
+    return null;
+  }
+
+  /// Phân loại một ticket giám sát (dùng chung cho chặn kết thúc hồ sơ).
+  static MonitoringEventKind classifyTicket(SupportTicket ticket) =>
+      _classifyKind(ticket);
 
   /// Tìm ticket thuộc hồ sơ đơn theo ID.
   SupportTicket? ticketById(String? ticketId) {
@@ -329,7 +361,8 @@ class MonitoringOrderCase {
     for (final ticket in tickets) {
       final kind = _classifyKind(ticket);
       final normalizedBody = _normalizeBody(ticket.message);
-      final minuteBucket = ticket.createdAt.toUtc().millisecondsSinceEpoch ~/ 120000;
+      final minuteBucket =
+          ticket.createdAt.toUtc().millisecondsSinceEpoch ~/ 120000;
       final dedupGroup = _dedupKindKey(kind);
       final key = normalizedBody.isNotEmpty
           ? '$dedupGroup::$normalizedBody'
@@ -342,8 +375,9 @@ class MonitoringOrderCase {
       final group = entry.value;
       // Chọn ticket đại diện giàu ngữ nghĩa nhất (ưu tiên ticket tài xế / lostGpsCustody).
       group.sort((a, b) {
-        final sev = _severityOf(_classifyKind(a))
-            .compareTo(_severityOf(_classifyKind(b)));
+        final sev = _severityOf(
+          _classifyKind(a),
+        ).compareTo(_severityOf(_classifyKind(b)));
         if (sev != 0) return sev;
         final aRole = a.isDriverRequester ? 0 : 1;
         final bRole = b.isDriverRequester ? 0 : 1;
@@ -444,22 +478,25 @@ class MonitoringOrderCase {
     MonitoringEventKind.other => 6,
   };
 
-  static String _eventTitle(MonitoringEventKind kind, SupportTicket ticket) =>
-      switch (kind) {
-        MonitoringEventKind.lostGpsCustody => 'Mất GPS khi đang giữ hàng',
-        MonitoringEventKind.custodyVerify => 'Cần xác minh hành trình & hàng hóa',
-        MonitoringEventKind.participantReply => 'Có trao đổi mới cần CSKH xử lý',
-        MonitoringEventKind.notDeparted =>
-          'Chưa xuất phát sau 10 phút · Thu hồi phân công',
-        MonitoringEventKind.gpsLostReclaimed =>
-          'Mất GPS trước nhận hàng · Thu hồi phân công',
-        MonitoringEventKind.reclaimed => 'Thu hồi phân công · Tìm tài xế thay thế',
-        MonitoringEventKind.other => ticket.subject.replaceFirst(
-          RegExp(r'^Giám sát:\s*', caseSensitive: false),
-          '',
-        ),
-      };
+  static String _eventTitle(
+    MonitoringEventKind kind,
+    SupportTicket ticket,
+  ) => switch (kind) {
+    MonitoringEventKind.lostGpsCustody => 'Mất GPS khi đang giữ hàng',
+    MonitoringEventKind.custodyVerify => 'Cần xác minh hành trình & hàng hóa',
+    MonitoringEventKind.participantReply => 'Có trao đổi mới cần CSKH xử lý',
+    MonitoringEventKind.notDeparted =>
+      'Chưa xuất phát sau 10 phút · Thu hồi phân công',
+    MonitoringEventKind.gpsLostReclaimed =>
+      'Mất GPS trước nhận hàng · Thu hồi phân công',
+    MonitoringEventKind.reclaimed => 'Thu hồi phân công · Tìm tài xế thay thế',
+    MonitoringEventKind.other => ticket.subject.replaceFirst(
+      RegExp(r'^Giám sát:\s*', caseSensitive: false),
+      '',
+    ),
+  };
 
-  static String _normalizeBody(String text) =>
-      CaseMessageContent.decode(text).text.trim().replaceAll(RegExp(r'\s+'), ' ');
+  static String _normalizeBody(String text) => CaseMessageContent.decode(
+    text,
+  ).text.trim().replaceAll(RegExp(r'\s+'), ' ');
 }

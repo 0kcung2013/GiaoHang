@@ -6,6 +6,9 @@ import 'package:giaohang_domain/giaohang_domain.dart' show SupportIssue;
 import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../support_monitoring/constants/custody_strings.dart';
+import '../../support_monitoring/models/custody_escalation.dart';
+import '../../support_monitoring/models/monitoring_order_case.dart';
 import '../../support_reviews/twin/review_hud_theme.dart';
 import '../../support_orders/data/support_order_repository.dart';
 import '../data/support_ticket_repository.dart';
@@ -336,6 +339,10 @@ class _SupportTicketDetailDialogState extends State<SupportTicketDetailDialog> {
     if (repository is! SupportTicketCommandRepository) return;
     String? resolution;
     if (status.isClosed) {
+      if (_custodyVerdictMissing) {
+        setState(() => _error = CustodyStrings.closeBlocked);
+        return;
+      }
       if (!await _checkCompletion() || !mounted) {
         if (mounted) {
           setState(() {
@@ -356,6 +363,19 @@ class _SupportTicketDetailDialogState extends State<SupportTicketDetailDialog> {
         resolution: resolution,
       ),
     );
+  }
+
+  /// Kênh Tài xế của vụ mất GPS khi giữ hàng chỉ đóng khi đã có kết luận
+  /// "Hàng an toàn" hoặc "Nghi chiếm giữ" trong ghi chú nội bộ.
+  bool get _custodyVerdictMissing {
+    final ticket = _ticket;
+    if (!ticket.isMonitoring || !ticket.isDriverRequester) return false;
+    if (MonitoringOrderCase.classifyTicket(ticket) !=
+        MonitoringEventKind.lostGpsCustody) {
+      return false;
+    }
+    final record = CustodyVerdictRecord.latest(_messages);
+    return record == null || !record.verdict.allowsClosing;
   }
 
   Future<void> _sendMessage(

@@ -187,10 +187,12 @@ class _TimelineEventRow extends StatelessWidget {
       );
     }
     if (event.isClosed) {
+      // Sự cố đã đóng: dùng màu trung tính để nhãn sự cố (vd. "Mất GPS")
+      // không bị đọc thành trạng thái tốt.
       return (
-        fg: SupportWorkColors.success,
-        bg: SupportWorkColors.successSoft,
-        border: SupportWorkColors.successBorder,
+        fg: SupportWorkColors.textSecondary,
+        bg: SupportWorkColors.neutralSoft,
+        border: SupportWorkColors.neutralBorder,
         statusText: 'Đã xong',
       );
     }
@@ -225,10 +227,7 @@ class _TimelineEventRow extends StatelessWidget {
                   decoration: BoxDecoration(
                     color: tone.fg,
                     shape: BoxShape.circle,
-                    border: Border.all(
-                      color: tone.bg,
-                      width: 2,
-                    ),
+                    border: Border.all(color: tone.bg, width: 2),
                   ),
                 ),
                 if (!isLast)

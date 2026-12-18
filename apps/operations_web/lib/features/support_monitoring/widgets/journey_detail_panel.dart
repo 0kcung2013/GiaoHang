@@ -55,7 +55,9 @@ class _JourneyDetailPanelState extends State<JourneyDetailPanel> {
       future: _journey,
       builder: (context, snapshot) {
         if (snapshot.connectionState != ConnectionState.done) {
-          return _JourneyMapSkeleton(trackingCode: widget.item.order.trackingCode);
+          return _JourneyMapSkeleton(
+            trackingCode: widget.item.order.trackingCode,
+          );
         }
         if (snapshot.hasError) {
           return JourneyEmptyState(

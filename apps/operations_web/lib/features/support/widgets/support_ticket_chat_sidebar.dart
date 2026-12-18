@@ -4,6 +4,7 @@ import 'package:giaohang_design/giaohang_design.dart';
 import 'package:giaohang_domain/giaohang_domain.dart' show SupportIssue;
 import 'package:go_router/go_router.dart';
 
+import '../../support_monitoring/models/monitoring_order_case.dart';
 import '../../support_monitoring/widgets/monitoring_playbook_card.dart';
 import '../../support_orders/widgets/support_order_information_components.dart';
 import '../../support_reviews/twin/review_hud_theme.dart';
@@ -68,7 +69,8 @@ class SupportTicketChatSidebar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final darkHud = workQueue || Theme.of(context).brightness == Brightness.dark;
+    final darkHud =
+        workQueue || Theme.of(context).brightness == Brightness.dark;
     final automatic = automaticMonitoring ?? ticket.isAutomaticMonitoringNotice;
     final nextSteps = SupportNextSteps(
       ticket: ticket,
@@ -358,7 +360,10 @@ class SupportTicketChatSidebar extends StatelessWidget {
                                 SupportIssue.payment,
                           ),
                   ),
-                  if (ticket.isMonitoring && !automatic) ...[
+                  if (ticket.isMonitoring &&
+                      !automatic &&
+                      MonitoringOrderCase.classifyTicket(ticket) !=
+                          MonitoringEventKind.lostGpsCustody) ...[
                     const SizedBox(height: 16),
                     MonitoringPlaybookCard(
                       ticket: ticket,

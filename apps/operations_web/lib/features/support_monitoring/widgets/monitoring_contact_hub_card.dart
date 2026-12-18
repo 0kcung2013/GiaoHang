@@ -262,7 +262,10 @@ class _ContactPartyCard extends StatelessWidget {
 
   Future<void> _callPhone(BuildContext context, String rawPhone) async {
     final normalized = rawPhone.replaceAll(RegExp(r'[^0-9+]'), '');
-    final uri = Uri(scheme: 'tel', path: normalized.isEmpty ? rawPhone : normalized);
+    final uri = Uri(
+      scheme: 'tel',
+      path: normalized.isEmpty ? rawPhone : normalized,
+    );
     var launched = false;
     try {
       launched = await launchUrl(uri);

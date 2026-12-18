@@ -90,13 +90,18 @@ void main() {
 
       // Top bar chỉ còn đúng 2 tab: Cần xử lý và Hành trình GPS (đã xóa Nhật ký tự động).
       expect(find.byKey(const Key('monitoring-top-bar')), findsOneWidget);
-      expect(find.byKey(const Key('monitoring-mode-incidents')), findsOneWidget);
+      expect(
+        find.byKey(const Key('monitoring-mode-incidents')),
+        findsOneWidget,
+      );
       expect(find.byKey(const Key('monitoring-mode-journeys')), findsOneWidget);
       expect(find.text('Nhật ký tự động'), findsNothing);
 
       // Icon động dùng bộ asset WebP mới (trạng thái cảnh báo đỏ khi có đơn cần xử lý).
       expect(
-        find.byKey(const ValueKey('assets/journeys/tab_intervention_alert.webp')),
+        find.byKey(
+          const ValueKey('assets/journeys/tab_intervention_alert.webp'),
+        ),
         findsOneWidget,
       );
       expect(
@@ -105,7 +110,10 @@ void main() {
       );
 
       // Đơn thuần tự động (order-2) không hiện trong hàng đợi giám sát.
-      expect(find.byKey(const ValueKey('monitoring-order-order-2')), findsNothing);
+      expect(
+        find.byKey(const ValueKey('monitoring-order-order-2')),
+        findsNothing,
+      );
 
       // Đơn cần xử lý (order-1) gộp 3 ticket vào 1 thẻ duy nhất.
       final order1Card = find.byKey(const ValueKey('monitoring-order-order-1'));
@@ -113,14 +121,19 @@ void main() {
       await tester.tap(order1Card);
       await tester.pumpAndSettle();
 
-      expect(find.byKey(const Key('monitoring-order-timeline')), findsOneWidget);
+      expect(
+        find.byKey(const Key('monitoring-order-timeline')),
+        findsOneWidget,
+      );
       expect(
         find.byKey(const Key('monitoring-channel-switcher')),
         findsOneWidget,
       );
 
       // Bộ lọc "Đã xong" hiển thị đơn đã có ca CSKH kết thúc (order-3).
-      await tester.tap(find.byKey(const ValueKey('monitoring-filter-finished')));
+      await tester.tap(
+        find.byKey(const ValueKey('monitoring-filter-finished')),
+      );
       await tester.pumpAndSettle();
       expect(
         find.byKey(const ValueKey('monitoring-order-order-3')),
@@ -179,35 +192,34 @@ void main() {
     },
   );
 
-  testWidgets(
-    'Calm icon renders when 0 incidents need intervention',
-    (tester) async {
-      await tester.binding.setSurfaceSize(const Size(1440, 900));
-      addTearDown(() => tester.binding.setSurfaceSize(null));
+  testWidgets('Calm icon renders when 0 incidents need intervention', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(1440, 900));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
 
-      await tester.pumpWidget(
-        MaterialApp(
-          home: SupportMonitoringScreen(
-            repository: WorkspaceRepository(),
-            ticketRepository: _EmptyMonitoringTicketRepo(),
-            currentUserId: 'staff',
-            isAdmin: false,
-            tileProvider: WorkspaceTiles(),
-          ),
+    await tester.pumpWidget(
+      MaterialApp(
+        home: SupportMonitoringScreen(
+          repository: WorkspaceRepository(),
+          ticketRepository: _EmptyMonitoringTicketRepo(),
+          currentUserId: 'staff',
+          isAdmin: false,
+          tileProvider: WorkspaceTiles(),
         ),
-      );
-      await tester.pumpAndSettle();
+      ),
+    );
+    await tester.pumpAndSettle();
 
-      expect(
-        find.byKey(const ValueKey('assets/journeys/tab_intervention_calm.webp')),
-        findsOneWidget,
-      );
-      expect(find.text('GPS ỔN ĐỊNH'), findsOneWidget);
-    },
-  );
+    expect(
+      find.byKey(const ValueKey('assets/journeys/tab_intervention_calm.webp')),
+      findsOneWidget,
+    );
+    expect(find.text('GPS ỔN ĐỊNH'), findsOneWidget);
+  });
 
   testWidgets(
-    'Grouped monitoring preserves initialTicketId deep-link, contact hub, playbook, and journey replay jump',
+    'Grouped monitoring preserves initialTicketId deep-link, contact hub, custody cockpit, and journey replay jump',
     (tester) async {
       tester.view.physicalSize = const Size(1440, 900);
       tester.view.devicePixelRatio = 1;
@@ -230,7 +242,10 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.byKey(const Key('monitoring-order-timeline')), findsOneWidget);
+      expect(
+        find.byKey(const Key('monitoring-order-timeline')),
+        findsOneWidget,
+      );
       final contactHub = find.byKey(const Key('monitoring-contact-hub'));
       expect(contactHub, findsOneWidget);
       expect(
@@ -252,12 +267,16 @@ void main() {
             matching: find.byType(Scrollable),
           )
           .first;
+      // Vụ mất GPS khi giữ hàng dùng khung leo thang + kết luận thay cho
+      // thẻ quy trình chung.
+      expect(find.byKey(const Key('custody-escalation-card')), findsOneWidget);
       await tester.scrollUntilVisible(
-        find.byKey(const Key('monitoring-playbook-card')),
+        find.byKey(const Key('custody-verdict-card')),
         220,
         scrollable: lookupScrollable,
       );
-      expect(find.byKey(const Key('monitoring-playbook-card')), findsOneWidget);
+      expect(find.byKey(const Key('custody-verdict-card')), findsOneWidget);
+      expect(find.byKey(const Key('monitoring-playbook-card')), findsNothing);
 
       final replayButton = find.byKey(
         const Key('monitoring-open-journey-replay'),
@@ -367,26 +386,21 @@ class _GroupedMonitoringTicketRepo extends MonitoringRepository
   ];
 
   @override
-  Future<SupportOrderContextData> fetch(String orderId) async =>
-      SupportOrderContextData(
-        order: RiskOrderSummary(
-          id: orderId,
-          trackingCode: orderId == 'order-2' ? 'GH-10647' : 'GH-10645',
-          status: orderId == 'order-2' ? 'pending' : 'delivering',
-          customerId: 'customer-1',
-          driverId: orderId == 'order-2' ? null : 'driver-1',
-          pickupAddress: 'Kho lấy hàng',
-          deliveryAddress: 'Điểm giao hàng',
-          recipientName: 'Trần Người Nhận',
-          recipientPhone: '0907555666',
-          driver: const RiskContact(
-            name: 'Nguyễn Văn Tài',
-            phone: '0909111222',
-          ),
-          customer: const RiskContact(
-            name: 'Lê Khách Đặt',
-            phone: '0908333444',
-          ),
-        ),
-      );
+  Future<SupportOrderContextData> fetch(
+    String orderId,
+  ) async => SupportOrderContextData(
+    order: RiskOrderSummary(
+      id: orderId,
+      trackingCode: orderId == 'order-2' ? 'GH-10647' : 'GH-10645',
+      status: orderId == 'order-2' ? 'pending' : 'delivering',
+      customerId: 'customer-1',
+      driverId: orderId == 'order-2' ? null : 'driver-1',
+      pickupAddress: 'Kho lấy hàng',
+      deliveryAddress: 'Điểm giao hàng',
+      recipientName: 'Trần Người Nhận',
+      recipientPhone: '0907555666',
+      driver: const RiskContact(name: 'Nguyễn Văn Tài', phone: '0909111222'),
+      customer: const RiskContact(name: 'Lê Khách Đặt', phone: '0908333444'),
+    ),
+  );
 }

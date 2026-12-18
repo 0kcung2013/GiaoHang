@@ -129,7 +129,8 @@ class _SupportMonitoringScreenState extends State<SupportMonitoringScreen> {
     } else {
       final client = Supabase.instance.client;
       _ticketRepo = SupabaseSupportTicketRepository(client);
-      _currentUserId = widget.currentUserId ?? client.auth.currentUser?.id ?? '';
+      _currentUserId =
+          widget.currentUserId ?? client.auth.currentUser?.id ?? '';
       _isAdmin = widget.isAdmin ?? false;
       if (widget.isAdmin == null) unawaited(_loadRole(client));
     }

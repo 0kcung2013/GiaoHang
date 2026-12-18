@@ -23,6 +23,7 @@ class SupportMonitoringOverview extends StatelessWidget {
   Widget build(BuildContext context) {
     final useWorkTokens = isSupportWorkSurface(context);
     final isAutomatic = automatic ?? ticket.isAutomaticMonitoringNotice;
+    final closed = ticket.status.isClosed;
     final body = ticket.lastMessageBody ?? ticket.message;
     final lostGps =
         ticket.subject.toLowerCase().contains('mất gps') ||
@@ -38,7 +39,11 @@ class SupportMonitoringOverview extends StatelessWidget {
             ) ??
             false);
 
-    final accentColor = useWorkTokens
+    final accentColor = closed
+        ? (useWorkTokens
+              ? SupportWorkColors.textSecondary
+              : AppColors.textSecondary)
+        : useWorkTokens
         ? (isAutomatic
               ? SupportWorkColors.cyan
               : custody
@@ -50,7 +55,11 @@ class SupportMonitoringOverview extends StatelessWidget {
               ? AppColors.error
               : AppColors.warning);
 
-    final bgColor = useWorkTokens
+    final bgColor = closed
+        ? (useWorkTokens
+              ? SupportWorkColors.neutralSoft
+              : accentColor.withValues(alpha: 0.06))
+        : useWorkTokens
         ? (isAutomatic
               ? SupportWorkColors.cyanSoft.withValues(alpha: 0.55)
               : custody
@@ -58,23 +67,29 @@ class SupportMonitoringOverview extends StatelessWidget {
               : SupportWorkColors.warningSoft.withValues(alpha: 0.7))
         : accentColor.withValues(alpha: 0.06);
 
-    final elapsed = DateTime.now().toUtc().difference(
-      ticket.createdAt.toUtc(),
-    );
+    final elapsed = DateTime.now().toUtc().difference(ticket.createdAt.toUtc());
     final elapsedText = _formatElapsed(elapsed);
     final createdText = SupportTicketUi.dateTimeLabel(ticket.createdAt);
 
-    final headline = isAutomatic
+    final headline = closed
+        ? SupportMonitoringStrings.closedHeadline
+        : isAutomatic
         ? SupportMonitoringStrings.automaticStatus
         : custody
         ? SupportMonitoringStrings.verify
         : SupportMonitoringStrings.participantRequest;
-    final summary = isAutomatic
+    final summary = closed
+        ? (ticket.resolution?.trim().isNotEmpty ?? false)
+              ? ticket.resolution!.trim()
+              : SupportMonitoringStrings.closedSummary
+        : isAutomatic
         ? SupportMonitoringStrings.automaticSummary
         : custody
         ? SupportMonitoringStrings.verifySummary
         : SupportMonitoringStrings.participantHelp;
-    final help = isAutomatic
+    final help = closed
+        ? ''
+        : isAutomatic
         ? SupportMonitoringStrings.automaticHelp
         : custody
         ? SupportMonitoringStrings.verifyHelp
@@ -96,7 +111,9 @@ class SupportMonitoringOverview extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Icon(
-            isAutomatic
+            closed
+                ? CupertinoIcons.checkmark_circle
+                : isAutomatic
                 ? CupertinoIcons.clock_fill
                 : CupertinoIcons.exclamationmark_triangle_fill,
             size: 17,
@@ -146,6 +163,8 @@ class SupportMonitoringOverview extends StatelessWidget {
                 const SizedBox(height: 4),
                 Text(
                   summary,
+                  maxLines: closed ? 2 : null,
+                  overflow: closed ? TextOverflow.ellipsis : null,
                   style: useWorkTokens
                       ? SupportWorkText.sans(
                           fontSize: 13,
@@ -153,18 +172,20 @@ class SupportMonitoringOverview extends StatelessWidget {
                         )
                       : AppTextStyles.bodyMedium,
                 ),
-                const SizedBox(height: 2),
-                Text(
-                  help,
-                  style: useWorkTokens
-                      ? SupportWorkText.sans(
-                          fontSize: 12,
-                          color: SupportWorkColors.textSecondary,
-                        )
-                      : AppTextStyles.bodySmall.copyWith(
-                          color: AppColors.textSecondary,
-                        ),
-                ),
+                if (help.isNotEmpty) ...[
+                  const SizedBox(height: 2),
+                  Text(
+                    help,
+                    style: useWorkTokens
+                        ? SupportWorkText.sans(
+                            fontSize: 12,
+                            color: SupportWorkColors.textSecondary,
+                          )
+                        : AppTextStyles.bodySmall.copyWith(
+                            color: AppColors.textSecondary,
+                          ),
+                  ),
+                ],
               ],
             ),
           ),

@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mẫu CSKH · Một vụ việc, một màn hình</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css" rel="stylesheet">
+<style>
+:root{
+  --page:#F6F8FB;--panel:#FFFFFF;--raised:#F1F5F9;--sel:#F0F9FF;
+  --border:#E2E8F0;--border-s:#CBD5E1;
+  --text:#0F172A;--text-2:#475569;--muted:#64748B;
+  --cyan:#0284C7;--cyan-soft:#E0F2FE;--cyan-b:#7DD3FC;
+  --ok:#059669;--ok-soft:#DCFCE7;--ok-b:#86EFAC;
+  --warn:#B45309;--warn-soft:#FEF3C7;--warn-b:#FCD34D;
+  --err:#DC2626;--err-soft:#FEE2E2;--err-b:#FCA5A5;
+  --nav:#0B1220;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"Plus Jakarta Sans",system-ui,sans-serif;background:var(--page);color:var(--text);font-size:14px;line-height:1.45}
+.mono{font-family:"JetBrains Mono",monospace;font-size:12px}
+.app{display:grid;grid-template-columns:200px 300px minmax(0,1fr) 340px;height:100vh;min-height:760px}
+.nav{background:var(--nav);color:#CBD5E1;padding:16px 12px;display:flex;flex-direction:column;gap:4px}
+.brand{display:flex;align-items:center;gap:10px;color:#fff;font-weight:700;font-size:16px;margin-bottom:18px}
+.brand i{background:#38BDF8;color:var(--nav);border-radius:8px;padding:6px;font-size:18px}
+.nav a{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:8px;color:#CBD5E1;text-decoration:none;font-size:13px}
+.nav a.on{background:#16233A;color:#7DD3FC}
+.nav .sec{font-size:11px;color:#64748B;margin:14px 10px 4px;letter-spacing:.04em}
+.nav .count{margin-left:auto;background:var(--err);color:#fff;font-size:11px;border-radius:10px;padding:0 7px}
+
+.queue{background:var(--panel);border-right:1px solid var(--border);display:flex;flex-direction:column;min-width:0}
+.qhead{padding:14px 14px 10px;border-bottom:1px solid var(--border)}
+.qhead h2{font-size:15px;font-weight:700;display:flex;align-items:center;gap:8px}
+.qstats{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:10px}
+.qs{background:var(--raised);border-radius:8px;padding:6px 8px}
+.qs b{display:block;font-size:17px}
+.qs span{font-size:11px;color:var(--muted)}
+.qs.err b{color:var(--err)}
+.search{margin-top:10px;display:flex;align-items:center;gap:6px;border:1px solid var(--border);border-radius:8px;padding:7px 10px;color:var(--muted);font-size:13px}
+.filters{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+.chip{font-size:12px;border:1px solid var(--border-s);border-radius:999px;padding:3px 10px;color:var(--text-2);background:#fff}
+.chip.on{background:var(--cyan-soft);border-color:var(--cyan-b);color:#0369A1;font-weight:600}
+.qlist{overflow:auto;flex:1}
+.qi{padding:11px 14px;border-bottom:1px solid var(--border);cursor:pointer}
+.qi.on{background:var(--sel);box-shadow:inset 3px 0 0 var(--cyan)}
+.qi .top{display:flex;align-items:center;gap:6px}
+.qi .ttl{font-weight:600;font-size:13px;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.qi .meta{display:flex;align-items:center;gap:6px;margin-top:4px;font-size:12px;color:var(--muted);flex-wrap:wrap}
+.sla{font-size:11px;font-weight:700;border-radius:6px;padding:1px 6px}
+.sla.late{background:var(--err-soft);color:var(--err)}
+.sla.soon{background:var(--warn-soft);color:var(--warn)}
+.sla.ok{background:var(--raised);color:var(--text-2)}
+.badge{font-size:11px;border-radius:6px;padding:1px 7px;font-weight:600;border:1px solid}
+.b-err{background:var(--err-soft);color:#B91C1C;border-color:var(--err-b)}
+.b-warn{background:var(--warn-soft);color:var(--warn);border-color:var(--warn-b)}
+.b-ok{background:var(--ok-soft);color:#047857;border-color:var(--ok-b)}
+.b-cy{background:var(--cyan-soft);color:#0369A1;border-color:var(--cyan-b)}
+.b-ne{background:var(--raised);color:var(--text-2);border-color:var(--border-s)}
+
+.case{overflow:auto;min-width:0}
+.chead{background:var(--panel);border-bottom:1px solid var(--border);padding:14px 20px;position:sticky;top:0;z-index:2}
+.crow{display:flex;align-items:center;gap:10px}
+.chead h1{font-size:19px;font-weight:700}
+.cmeta{display:flex;align-items:center;gap:8px;margin-top:6px;font-size:12px;color:var(--text-2);flex-wrap:wrap}
+.btn{display:inline-flex;align-items:center;gap:6px;font:inherit;font-size:13px;font-weight:600;border-radius:8px;padding:7px 12px;border:1px solid var(--border-s);background:#fff;color:var(--text);cursor:pointer}
+.btn.pri{background:var(--cyan);border-color:var(--cyan);color:#fff}
+.btn.ok{border-color:var(--ok-b);color:#047857;background:var(--ok-soft)}
+.btn.dan{border-color:var(--err-b);color:#B91C1C;background:#fff}
+.btn.sm{font-size:12px;padding:5px 9px}
+.spacer{flex:1}
+
+.facts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;padding:14px 20px 0}
+.fact{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:9px 11px}
+.fact span{font-size:11px;color:var(--muted);display:block}
+.fact b{font-size:15px;display:block;margin-top:2px}
+.fact small{font-size:11px;color:var(--text-2)}
+.fact.alert{border-color:var(--err-b);background:#FFF7F7}
+.fact.alert b{color:#B91C1C}
+
+.body{padding:14px 20px 24px;display:grid;gap:14px}
+.card{background:var(--panel);border:1px solid var(--border);border-radius:12px}
+.card > .h{display:flex;align-items:center;gap:8px;padding:12px 14px;border-bottom:1px solid var(--border);font-weight:700;font-size:13px}
+.card > .h .sub{font-weight:500;color:var(--muted);font-size:12px}
+
+.esc{padding:14px}
+.steps{display:grid;grid-template-columns:repeat(4,1fr);position:relative}
+.steps:before{content:"";position:absolute;left:12.5%;right:12.5%;top:13px;height:3px;background:var(--border)}
+.steps .fill{position:absolute;left:12.5%;top:13px;height:3px;background:var(--ok);width:calc(37.5% + 0px)}
+.st{text-align:center;position:relative;padding:0 6px}
+.dot{width:29px;height:29px;border-radius:50%;margin:0 auto;display:flex;align-items:center;justify-content:center;font-size:15px;border:2px solid var(--border-s);background:#fff;color:var(--muted);position:relative;z-index:1}
+.st.done .dot{background:var(--ok);border-color:var(--ok);color:#fff}
+.st.now .dot{background:#fff;border-color:var(--warn);color:var(--warn);box-shadow:0 0 0 4px var(--warn-soft)}
+.st .when{font-size:11px;color:var(--muted);margin-top:6px}
+.st .what{font-size:12.5px;font-weight:600;margin-top:2px}
+.st.now .what{color:var(--warn)}
+.st .res{font-size:11px;color:#047857;margin-top:2px}
+.escnote{margin-top:12px;display:flex;align-items:center;gap:8px;background:var(--warn-soft);border:1px solid var(--warn-b);border-radius:8px;padding:8px 10px;font-size:12.5px;color:#92400E}
+
+.todo{padding:6px 14px 12px}
+.ti-row{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px dashed var(--border)}
+.ti-row:last-child{border-bottom:0}
+.ck{width:18px;height:18px;border-radius:5px;border:1.5px solid var(--border-s);display:flex;align-items:center;justify-content:center;flex:none}
+.ti-row.done .ck{background:var(--ok);border-color:var(--ok);color:#fff;font-size:12px}
+.ti-row.done .lbl{color:var(--muted);text-decoration:line-through}
+.lbl{flex:1;font-size:13px}
+.lbl small{display:block;color:var(--muted);font-size:11.5px;text-decoration:none}
+
+.verdict{padding:12px 14px;display:grid;gap:10px}
+.opts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.opt{border:1.5px solid var(--border);border-radius:10px;padding:10px;cursor:pointer;font-size:12.5px}
+.opt b{display:flex;align-items:center;gap:6px;font-size:13px;margin-bottom:3px}
+.opt.on{border-color:var(--cyan);background:var(--sel)}
+.opt .hint{color:var(--muted)}
+textarea{font:inherit;font-size:13px;border:1px solid var(--border-s);border-radius:8px;padding:8px 10px;resize:vertical;min-height:58px;width:100%}
+
+.two{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:14px}
+.map{height:200px;border-radius:0 0 12px 12px;background:
+  linear-gradient(90deg,transparent 49.5%,#E2E8F0 49.5%,#E2E8F0 50.5%,transparent 50.5%) 0 0/60px 60px,
+  linear-gradient(0deg,transparent 49.5%,#E2E8F0 49.5%,#E2E8F0 50.5%,transparent 50.5%) 0 0/60px 60px,#F8FAFC;position:relative;overflow:hidden}
+.route{position:absolute;left:12%;top:70%;width:55%;height:3px;background:var(--cyan);transform:rotate(-24deg);transform-origin:left}
+.pin{position:absolute;width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-size:13px;font-weight:700;border:2px solid #fff;box-shadow:0 1px 3px rgba(15,23,42,.3)}
+.maplbl{position:absolute;font-size:11px;background:#fff;border:1px solid var(--border);border-radius:6px;padding:2px 6px}
+.kv{padding:6px 14px 12px}
+.kv div{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px solid var(--raised);font-size:12.5px}
+.kv div:last-child{border-bottom:0}
+.kv span{color:var(--muted)}
+.kv a{color:var(--cyan);text-decoration:none;font-weight:600}
+
+.chat{background:var(--panel);border-left:1px solid var(--border);display:flex;flex-direction:column;min-width:0}
+.chh{padding:12px 14px;border-bottom:1px solid var(--border)}
+.chh .t{font-weight:700;font-size:13px;display:flex;align-items:center;gap:6px}
+.tabs{display:flex;gap:6px;margin-top:10px}
+.tab{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;border:1px solid var(--border-s);border-radius:8px;padding:6px;font-size:12.5px;font-weight:600;color:var(--text-2)}
+.tab.on{border-color:var(--cyan);background:var(--sel);color:#0369A1}
+.tab .u{background:var(--err);color:#fff;border-radius:10px;font-size:10.5px;padding:0 6px}
+.msgs{flex:1;overflow:auto;padding:12px 14px;display:flex;flex-direction:column;gap:10px}
+.sys{align-self:center;display:flex;align-items:center;gap:6px;font-size:11.5px;color:var(--text-2);background:var(--raised);border-radius:999px;padding:4px 10px}
+.m{max-width:85%;border-radius:12px;padding:8px 11px;font-size:13px}
+.m.in{background:var(--raised);align-self:flex-start;border-top-left-radius:4px}
+.m.out{background:var(--cyan);color:#fff;align-self:flex-end;border-top-right-radius:4px}
+.m small{display:block;font-size:10.5px;opacity:.7;margin-top:3px}
+.compose{border-top:1px solid var(--border);padding:10px 14px;display:grid;gap:8px}
+.tpls{display:flex;gap:6px;flex-wrap:wrap}
+.tpl{font-size:11.5px;border:1px solid var(--border-s);border-radius:999px;padding:3px 9px;color:var(--text-2)}
+.inp{display:flex;gap:8px}
+.inp div{flex:1;border:1px solid var(--border-s);border-radius:8px;padding:8px 10px;color:var(--muted);font-size:13px}
+.mode{display:flex;gap:10px;font-size:12px;color:var(--text-2)}
+.mode b{color:#0369A1}
+
+.legend{position:fixed;left:14px;bottom:14px;flex-wrap:wrap;max-width:180px;background:#0F172A;color:#E2E8F0;border-radius:10px;padding:10px 12px;font-size:12px;display:flex;gap:8px;align-items:center;z-index:9}
+.legend button{font:inherit;font-size:12px;border-radius:6px;border:1px solid #334155;background:#1E293B;color:#E2E8F0;padding:4px 8px;cursor:pointer}
+.legend button.on{background:#0284C7;border-color:#0284C7}
+body.closed .opt.on{border-color:var(--border);background:#fff}
+body.closed .opt:first-child{border-color:var(--ok);background:#F0FDF4}
+body.closed .open-only{display:none!important}
+body:not(.closed) .closed-only{display:none!important}
+</style>
+</head>
+<body>
+<div class="app">
+  <nav class="nav" aria-label="Điều hướng CSKH">
+    <div class="brand"><i class="ti ti-headset"></i>CSKH</div>
+    <a href="#"><i class="ti ti-layout-dashboard"></i>Tổng quan</a>
+    <a href="#" class="on"><i class="ti ti-inbox"></i>Công việc<span class="count">4</span></a>
+    <a href="#"><i class="ti ti-shield"></i>Sự cố</a>
+    <a href="#"><i class="ti ti-arrow-back-up"></i>Đơn hoàn</a>
+    <a href="#"><i class="ti ti-star"></i>Đánh giá xấu</a>
+    <div class="sec">TRA CỨU</div>
+    <a href="#"><i class="ti ti-package"></i>Tra cứu đơn</a>
+    <a href="#"><i class="ti ti-receipt"></i>Giao dịch</a>
+    <a href="#"><i class="ti ti-users"></i>Người dùng</a>
+  </nav>
+
+  <section class="queue" aria-label="Hàng đợi vụ việc">
+    <div class="qhead">
+      <h2><i class="ti ti-inbox"></i>Vụ việc cần xử lý</h2>
+      <div class="qstats">
+        <div class="qs err"><b>1</b><span>Quá hạn</span></div>
+        <div class="qs"><b>2</b><span>Của tôi</span></div>
+        <div class="qs"><b>1</b><span>Chưa ai nhận</span></div>
+      </div>
+      <div class="search"><i class="ti ti-search"></i>Mã đơn, tên, số điện thoại</div>
+      <div class="filters">
+        <span class="chip on">Cần xử lý · 4</span><span class="chip">Giám sát · 2</span><span class="chip">Hỗ trợ đơn · 1</span><span class="chip">Sự cố · 1</span>
+      </div>
+    </div>
+    <div class="qlist">
+      <div class="qi on">
+        <div class="top"><span class="ttl">Mất GPS khi đang giữ hàng</span><span class="sla late open-only">Quá 3p</span><span class="sla ok closed-only">Xong</span></div>
+        <div class="meta"><span class="mono">GH-10668</span><span class="badge b-err open-only">Tài xế giữ hàng</span><span><i class="ti ti-messages"></i> 2 kênh</span></div>
+        <div class="meta open-only">Bước 3/4 · Báo khách và Admin · Bạn</div><div class="meta closed-only">Hàng an toàn · đã giao</div>
+      </div>
+      <div class="qi">
+        <div class="top"><span class="ttl">Khách hỏi giờ giao dự kiến</span><span class="sla soon">Còn 4p</span></div>
+        <div class="meta"><span class="mono">GH-MAU-001</span><span class="badge b-cy">Hỗ trợ đơn</span></div>
+        <div class="meta">Chưa ai nhận</div>
+      </div>
+      <div class="qi">
+        <div class="top"><span class="ttl">Chưa xuất phát · thu hồi phân công</span><span class="sla ok">Còn 9p</span></div>
+        <div class="meta"><span class="mono">GH-10216</span><span class="badge b-warn">Đang tìm TX mới</span><span><i class="ti ti-messages"></i> 2 kênh</span></div>
+        <div class="meta">Bước 1/2 · Báo khách · Bạn</div>
+      </div>
+      <div class="qi">
+        <div class="top"><span class="ttl">Hàng vượt kích thước xe</span><span class="sla ok">Còn 25p</span></div>
+        <div class="meta"><span class="mono">GH-MAU-002</span><span class="badge b-ne">Sự cố</span></div>
+        <div class="meta">Lan · CSKH</div>
+      </div>
+    </div>
+  </section>
+
+  <main class="case" aria-label="Hồ sơ vụ việc">
+    <header class="chead">
+      <div class="crow">
+        <h1>Mất GPS khi đang giữ hàng</h1>
+        <span class="badge b-err open-only">Đang xử lý</span>
+        <span class="badge b-ne closed-only">Đã kết thúc</span>
+        <div class="spacer"></div>
+        <button class="btn sm"><i class="ti ti-refresh"></i></button>
+        <button class="btn sm"><i class="ti ti-dots"></i></button>
+      </div>
+      <div class="cmeta">
+        <span class="mono">GH-10668</span>·<span>Phát hiện 21:23 · 15/12</span>·<span>Phụ trách: Bạn</span>·<span>Hạn bước hiện tại <b style="color:var(--err)" class="open-only">quá 3 phút</b><b class="closed-only">—</b></span>
+      </div>
+    </header>
+
+    <div class="facts">
+      <div class="fact alert open-only"><span>Hàng đang ở</span><b>Tài xế dat dat</b><small>Nhận hàng 20:58 · <a href="#" style="color:#B91C1C">0987 654 321</a></small></div>
+      <div class="fact closed-only"><span>Hàng đang ở</span><b>Đã giao khách</b><small>22:41 · có ảnh</small></div>
+      <div class="fact"><span>GPS hợp lệ cuối</span><b>21:13</b><small>Cách đây 28 phút</small></div>
+      <div class="fact"><span>Giờ đến dự kiến</span><b>21:15</b><small>Hạn hoàn thành 21:26</small></div>
+      <div class="fact"><span>Thu hộ COD</span><b>50.000đ</b><small>Phí giao 15.000đ</small></div>
+    </div>
+
+    <div class="body">
+      <section class="card open-only" aria-label="Các bước leo thang">
+        <div class="h"><i class="ti ti-timeline"></i>Các bước xử lý theo thời gian <span class="sub">tính từ lúc phát hiện</span></div>
+        <div class="esc">
+          <div class="steps"><div class="fill"></div>
+            <div class="st done"><div class="dot"><i class="ti ti-check"></i></div><div class="when">Phút 0 · 21:23</div><div class="what">Hệ thống phát hiện</div><div class="res">Tạo vụ việc, giữ tài xế</div></div>
+            <div class="st done"><div class="dot"><i class="ti ti-check"></i></div><div class="when">Đến phút 10</div><div class="what">Gọi tài xế xác minh</div><div class="res">Không nghe máy · 21:30</div></div>
+            <div class="st now"><div class="dot"><i class="ti ti-bell-ringing"></i></div><div class="when">Đến phút 30 · 21:53</div><div class="what">Báo khách và Admin</div></div>
+            <div class="st"><div class="dot"><i class="ti ti-scale"></i></div><div class="when">Phút 60 · 22:23</div><div class="what">Gợi ý lập truy thu</div></div>
+          </div>
+          <div class="escnote"><i class="ti ti-alert-triangle"></i>Bước hiện tại đã quá hạn 3 phút. Bấm “Báo khách” để gửi mẫu tin, hệ thống tự ghi lại vào vụ việc.</div>
+        </div>
+      </section>
+
+      <section class="card open-only" aria-label="Việc cần làm">
+        <div class="h"><i class="ti ti-list-check"></i>Việc cần làm <span class="sub">2/5 xong</span></div>
+        <div class="todo">
+          <div class="ti-row done"><div class="ck"><i class="ti ti-check"></i></div><div class="lbl">Gọi tài xế xác minh vị trí và hàng<small>21:30 · Không nghe máy</small></div></div>
+          <div class="ti-row done"><div class="ck"><i class="ti ti-check"></i></div><div class="lbl">Xem bằng chứng nhận hàng<small>Ảnh lúc 20:58 · khớp mô tả</small></div></div>
+          <div class="ti-row"><div class="ck"></div><div class="lbl">Báo khách tình hình<small>Gửi qua kênh Khách · có mẫu sẵn</small></div><button class="btn sm pri"><i class="ti ti-send"></i>Báo khách</button></div>
+          <div class="ti-row"><div class="ck"></div><div class="lbl">Báo Admin vụ việc chưa liên lạc được</div><button class="btn sm"><i class="ti ti-bell"></i>Báo Admin</button></div>
+          <div class="ti-row"><div class="ck"></div><div class="lbl">Ghi kết luận xác minh</div><button class="btn sm"><i class="ti ti-arrow-down"></i>Xuống mục kết luận</button></div>
+        </div>
+      </section>
+
+      <div class="two">
+        <section class="card" aria-label="Hành trình">
+          <div class="h"><i class="ti ti-map-pin"></i>Hành trình <span class="sub">GPS cuối 21:13</span><div class="spacer"></div><button class="btn sm"><i class="ti ti-player-play"></i>Phát lại</button></div>
+          <div class="map">
+            <div class="route"></div>
+            <div class="pin" style="left:9%;top:64%;background:var(--cyan)">L</div>
+            <div class="pin" style="left:60%;top:36%;background:#475569"><i class="ti ti-motorbike"></i></div>
+            <div class="pin" style="left:82%;top:16%;background:#F26B1D">G</div>
+            <div class="maplbl" style="left:46%;top:54%">GPS cuối 21:13</div>
+          </div>
+        </section>
+        <section class="card" aria-label="Đối chiếu">
+          <div class="h"><i class="ti ti-clipboard-text"></i>Đối chiếu nhanh</div>
+          <div class="kv">
+            <div><span>Khách</span><b>Dat65 · 0987 654 321</b></div>
+            <div><span>Xuất phát</span><b>20:51</b></div>
+            <div><span>Hàng hóa</span><b>Đồ ăn · 1 kiện</b></div>
+            <div><span>Thanh toán</span><b>COD 50.000đ</b></div>
+            <div><span>Lịch sử trạng thái</span><a href="#">Xem 6 mốc</a></div>
+            <div><span>Bằng chứng</span><a href="#">2 ảnh nhận hàng</a></div>
+          </div>
+        </section>
+      </div>
+
+      <section class="card" aria-label="Kết luận xác minh">
+        <div class="h"><i class="ti ti-gavel"></i>Kết luận xác minh <span class="sub open-only">bắt buộc trước khi kết thúc</span><span class="sub closed-only">đã ghi 22:45 · Bạn</span></div>
+        <div class="verdict">
+          <div class="opts">
+            <div class="opt"><b><i class="ti ti-circle-check" style="color:var(--ok)"></i>Hàng an toàn</b><span class="hint">Liên lạc được, tiếp tục giao</span></div>
+            <div class="opt on"><b><i class="ti ti-phone-off" style="color:var(--warn)"></i>Chưa liên lạc được</b><span class="hint">Giữ vụ việc mở, chờ bước kế</span></div>
+            <div class="opt"><b><i class="ti ti-alert-octagon" style="color:var(--err)"></i>Nghi chiếm giữ</b><span class="hint">Mở hồ sơ truy thu cho đơn này</span></div>
+          </div>
+          <textarea class="open-only" placeholder="Căn cứ: đã gọi 2 lần lúc 21:30 và 21:41, tài xế không nghe máy.">Đã gọi tài xế 2 lần (21:30, 21:41), không nghe máy. GPS dừng tại Đường DX 124.</textarea>
+          <div class="crow open-only"><button class="btn dan"><i class="ti ti-scale"></i>Lập truy thu</button><div class="spacer"></div><button class="btn">Lưu kết luận</button><button class="btn pri" title="Cần kết luận Hàng an toàn hoặc đã lập truy thu">Kết thúc vụ việc</button></div>
+          <div class="closed-only" style="font-size:13px;color:var(--text-2)">Hàng an toàn · Tài xế gọi lại 22:05, điện thoại hết pin. Đã giao khách 22:41.</div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <aside class="chat" aria-label="Trao đổi">
+    <div class="chh">
+      <div class="t"><i class="ti ti-messages"></i>Trao đổi</div>
+      <div class="tabs">
+        <div class="tab on"><i class="ti ti-motorbike"></i>Tài xế</div>
+        <div class="tab"><i class="ti ti-user"></i>Khách<span class="u">1</span></div>
+      </div>
+    </div>
+    <div class="msgs">
+      <div class="sys"><i class="ti ti-robot"></i>21:23 · Mất GPS 10 phút, tài xế đang giữ hàng</div>
+      <div class="m out">Chào anh, CSKH thấy vị trí của anh ngừng cập nhật từ 21:13. Anh kiểm tra giúp GPS và cho em biết hàng vẫn an toàn nhé.<small>21:31 · Bạn</small></div>
+      <div class="sys"><i class="ti ti-phone"></i>21:30 · Gọi tài xế · không nghe máy</div>
+      <div class="sys"><i class="ti ti-phone"></i>21:41 · Gọi tài xế · không nghe máy</div>
+      <div class="m in closed-only">Em xin lỗi, điện thoại hết pin. Hàng vẫn còn, em đi giao ngay.<small>22:05 · dat dat</small></div>
+    </div>
+    <div class="compose open-only">
+      <div class="tpls"><span class="tpl">Nhờ bật lại GPS</span><span class="tpl">Xác nhận hàng còn</span><span class="tpl">Hẹn gọi lại</span></div>
+      <div class="mode"><b>Gửi tài xế</b><span>Ghi chú nội bộ</span></div>
+      <div class="inp"><div>Nhập tin cho tài xế…</div><button class="btn pri"><i class="ti ti-send"></i></button></div>
+    </div>
+    <div class="compose closed-only" style="color:var(--muted);font-size:12.5px"><i class="ti ti-lock"></i> Vụ việc đã kết thúc</div>
+  </aside>
+</div>
+
+<div class="legend">Trạng thái mẫu:
+  <button id="s-open" class="on" onclick="document.body.classList.remove('closed');this.classList.add('on');document.getElementById('s-closed').classList.remove('on')">Đang xử lý</button>
+  <button id="s-closed" onclick="document.body.classList.add('closed');this.classList.add('on');document.getElementById('s-open').classList.remove('on')">Đã kết thúc</button>
+</div>
+</body>
+</html>

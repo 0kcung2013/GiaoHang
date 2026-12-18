@@ -8,6 +8,7 @@
   Từ **Báo cáo sự cố → Chi tiết báo cáo**, nút **Xử lý truy thu** mở hồ sơ
   của cùng đơn hàng.
 - Khi khách chọn **Người nhận báo chưa nhận được hàng**, CSKH mở **Bằng chứng và truy thu** ngay trong phần tra cứu đơn của yêu cầu. Ảnh bàn giao phục vụ xác minh, sau đó CSKH có thể mở **Xử lý truy thu** để lập đề xuất cho cùng đơn. [Luồng báo của khách](customer_order_feedback.md).
+- Với hồ sơ giám sát **Mất GPS khi đang giữ hàng**, khi CSKH chọn kết luận **Nghi chiếm giữ** thì lối vào truy thu hiện ngay trong hồ sơ. [Các bước xử lý](support_custody_gps_escalation.md).
 - Mức gợi ý là 1 điểm cho hư hỏng, 2 điểm cho mất hàng hoặc giao sai và 10
   điểm khi xác minh cố ý chiếm giữ. Ngưỡng 10 điểm gợi ý khóa nhận đơn mới
   3 ngày. Người xử lý chọn biện pháp và ghi căn cứ. Các mốc nhanh là 1, 3

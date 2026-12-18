@@ -197,7 +197,9 @@ class MonitoringMiniGpsMap extends StatelessWidget {
                     style: OutlinedButton.styleFrom(
                       foregroundColor: SupportWorkColors.cyan,
                       backgroundColor: SupportWorkColors.cyanSoft,
-                      side: const BorderSide(color: SupportWorkColors.cyanBorder),
+                      side: const BorderSide(
+                        color: SupportWorkColors.cyanBorder,
+                      ),
                       minimumSize: const Size(double.infinity, 32),
                       padding: const EdgeInsets.symmetric(
                         horizontal: 10,
@@ -211,10 +213,7 @@ class MonitoringMiniGpsMap extends StatelessWidget {
                         fontWeight: FontWeight.w700,
                       ),
                     ),
-                    icon: const Icon(
-                      CupertinoIcons.play_circle_fill,
-                      size: 14,
-                    ),
+                    icon: const Icon(CupertinoIcons.play_circle_fill, size: 14),
                     label: const Text('Phát lại hành trình GPS 14 ngày'),
                   ),
                 ],

@@ -17,10 +17,7 @@ class JourneyMapTiles extends StatelessWidget {
       evictErrorTileStrategy: EvictErrorTileStrategy.dispose,
     );
     if (Theme.of(context).brightness == Brightness.dark) {
-      return ColorFiltered(
-        colorFilter: JourneyPalette.mapFilter,
-        child: tiles,
-      );
+      return ColorFiltered(colorFilter: JourneyPalette.mapFilter, child: tiles);
     }
     return tiles;
   }

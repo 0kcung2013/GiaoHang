@@ -29,7 +29,10 @@ class JourneyPlayback extends StatefulWidget {
   final TileProvider? tileProvider;
   final Widget? topOverlay;
   final Widget? eventsOverlay;
-  final Widget Function(DateTime? selectedTime, ValueChanged<DateTime> onSelect)?
+  final Widget Function(
+    DateTime? selectedTime,
+    ValueChanged<DateTime> onSelect,
+  )?
   eventsBuilder;
 
   @override

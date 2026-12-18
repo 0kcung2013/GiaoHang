@@ -17,6 +17,8 @@ abstract final class SupportMonitoringStrings {
   static const verifySummary =
       'Liên hệ tài xế, xác minh hàng và vị trí thực tế.';
   static const verifyHelp = 'Không tự thu hồi tài xế đang giữ hàng.';
+  static const closedHeadline = 'Vụ việc đã kết thúc';
+  static const closedSummary = 'Hồ sơ giám sát đã đóng.';
   static const participantRequest = 'Có trao đổi cần CSKH xử lý';
   static const participantHelp =
       'Đọc trao đổi mới để xác định việc cần hỗ trợ.';
